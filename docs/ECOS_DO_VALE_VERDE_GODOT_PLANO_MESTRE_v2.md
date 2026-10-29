@@ -394,22 +394,22 @@ Se a gravação falhar, apresentar erro sem alegar sucesso; permitir tentar nova
 **Objetivo:** preservar o trabalho antigo e obter um projeto Godot reproduzível.
 
 - [ ] `F0-01` Identificar a pasta real do projeto RMMZ e fazer backup integral; registrar que é **legado de referência**.
-- [ ] `F0-02` Verificar se já existe `project.godot`. Se não existir, criar uma **nova pasta** para o jogo Godot, sem sobrescrever a anterior.
-- [ ] `F0-03` Verificar instalação da versão Godot (preferência 4.7.2 stable) e suporte a execução pelo terminal.
-- [ ] `F0-04` Inicializar repositório Git, `.gitignore` apropriado ao Godot (incluindo `.godot/`) e primeiro commit.
-- [ ] `F0-05` Configurar nome, idioma, resolução, renderizador, projeto 2D e Input Map.
-- [ ] `F0-06` Criar `main.tscn` com carregamento correto e `README.md` de como abrir/executar.
+- [x] `F0-02` Verificar se já existe `project.godot`. Se não existir, criar uma **nova pasta** para o jogo Godot, sem sobrescrever a anterior.
+- [x] `F0-03` Verificar instalação da versão Godot (preferência 4.7.2 stable) e suporte a execução pelo terminal.
+- [x] `F0-04` Inicializar repositório Git, `.gitignore` apropriado ao Godot (incluindo `.godot/`) e primeiro commit.
+- [x] `F0-05` Configurar nome, idioma, resolução, renderizador, projeto 2D e Input Map.
+- [x] `F0-06` Criar `main.tscn` com carregamento correto e `README.md` de como abrir/executar.
 - [ ] `F0-07` Colocar este plano na raiz do projeto novo e registrar ajustes técnicos no log.
 
 **Aceite F0:** `project.godot` válido, `main.tscn` executável e projeto abre sem erros de parse; nenhuma alteração destrutiva no legado.
 
 ### Fase 1 — Movimento, grid e mapa da fazenda | P0
 
-- [ ] `F1-01` Criar personagem top-down com animação placeholder e movimentação cardinal.
+- [x] `F1-01` Criar personagem top-down com animação placeholder e movimentação cardinal.
 - [ ] `F1-02` Configurar câmera, colisões básicas e limite do mapa.
-- [ ] `F1-03` Criar `farm.tscn` com camadas `TileMapLayer` e `TileSet` de placeholders próprios.
-- [ ] `F1-04` Definir área cultivável por camada máscara ou `TileSet` custom data; registrar escolha.
-- [ ] `F1-05` Identificar o **tile à frente**, mostrar indicação em debug e testar todos os sentidos.
+- [x] `F1-03` Criar `farm.tscn` com camadas `TileMapLayer` e `TileSet` de placeholders próprios.
+- [x] `F1-04` Definir área cultivável por camada máscara ou `TileSet` custom data; registrar escolha.
+- [x] `F1-05` Identificar o **tile à frente**, mostrar indicação em debug e testar todos os sentidos.
 - [ ] `F1-06` Configurar sinal de interação; impedir que ações de fazenda atinjam áreas inválidas.
 - [ ] `F1-07` Garantir que cena, jogador e HUD básico não quebrem ao reiniciar a execução.
 
@@ -511,9 +511,9 @@ Preencher `NÃO TESTADO`, `OK` ou `FALHOU` + build/commit em registro de sessão
 
 | ID | Cenário | Resultado esperado | Estado |
 |---|---|---|---|
-| T01 | Abrir `main.tscn` | Carrega sem erro de parsing/runtime inicial | NÃO TESTADO |
-| T02 | Andar em quatro direções | Movimento e direção corretos, sem atravessar obstáculo | NÃO TESTADO |
-| T03 | Interagir com tiles em todas as direções | Célula-alvo correta, inclusive perto de bordas | NÃO TESTADO |
+| T01 | Abrir `main.tscn` | Carrega sem erro de parsing/runtime inicial | OK (headless + quadro renderizado, 29/10/2026) |
+| T02 | Andar em quatro direções | Movimento e direção corretos, sem atravessar obstáculo | OK headless (input simulado); visual manual pendente |
+| T03 | Interagir com tiles em todas as direções | Célula-alvo correta, inclusive perto de bordas | OK headless; visual manual pendente |
 | T04 | Arar tile permitido | Solo muda; energia reduz uma única vez | NÃO TESTADO |
 | T05 | Arar fora da máscara | Recusa, sem gasto de energia nem mudança de tile | NÃO TESTADO |
 | T06 | Plantar em solo arado | Consome 1 semente e exibe broto | NÃO TESTADO |
@@ -661,7 +661,10 @@ claramente o que precisa de teste visual manual.
 | 29/10/2026 | **Migrar o plano de desenvolvimento de RMMZ para Godot** | DECIDIDO |
 | 29/10/2026 | Preservar nome `Ecos do Vale Verde` e conceito de fazenda acolhedora | DECIDIDO |
 | 29/10/2026 | Não portar literalmente o plugin antigo; reimplementar em GDScript | DECIDIDO |
-| 29/10/2026 | Godot 4.7.2 stable como referência | DEFINIDO NO PLANO; verificar instalação |
+| 29/10/2026 | Godot 4.7.2 stable como referência | VERIFICADO (4.7.2.stable.official.ed1daf0bf) |
+| 29/10/2026 | Área cultivável: custom data `plantable` (bool) no TileSet, lida na camada `Ground`; tile com obstáculo nunca é cultivável | DECIDIDO (Pacote A) |
+| 29/10/2026 | Renderizador Compatibility; viewport 640×360, stretch `viewport` + `expand`, Nearest, snap de pixel | DECIDIDO (Pacote A) |
+| 29/10/2026 | Plano mantido em `docs/` (não na raiz); placeholders gerados por `tools/generate_placeholders.gd` | DECIDIDO (Pacote A) |
 | 29/10/2026 | Priorizar Windows, pixel art 32 px e dia avançando ao dormir | PADRÃO PROPOSTO |
 | A confirmar | Direção de arte final, protagonista, nomes da vila, preços finais | PENDENTE |
 | A confirmar | Android, estações e tempo real | PÓS-MVP |
@@ -671,7 +674,7 @@ claramente o que precisa de teste visual manual.
 | Data | Pacote / tarefas | O que foi realmente validado | Pendências |
 |---|---|---|---|
 | 29/10/2026 | Planejamento v2.0 | Documento adaptado para Godot; **nenhum projeto Godot testado aqui** | Começar Pacote A |
-| — | — | — | — |
+| 29/10/2026 | Pacote A: F0-02..F0-06, F1-01, F1-03..F1-05 | Godot 4.7.2 stable; import headless sem erros; `test_package_a.gd` 35/35 ok (grid, alvo 4 direções, movimento, colisão com cerca/pedra); main roda 120 frames headless sem erro; quadro renderizado conferido | F0-01 (sem RMMZ neste workspace), F1-02 câmera visual, F1-06 parcial, F1-07, testes manuais T01–T03 |
 
 ### 12.3 Próximo objetivo concreto
 
