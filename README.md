@@ -13,6 +13,7 @@ G="/e/Arquivos/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.e
 "$G" --path .                                   # jogar
 "$G" --headless --path . --editor --quit        # importar/validar recursos
 "$G" --headless --path . --script res://scripts/tests/test_package_a.gd   # testes (exit 0 = ok)
+"$G" --headless --path . --script res://scripts/tests/test_touch_controls.gd
 ```
 
 ## Controles (teclado)
@@ -23,6 +24,12 @@ G="/e/Arquivos/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.e
 | Interagir | Espaço / E |
 | Hotbar próximo / anterior | Tab, roda do mouse / Q, roda do mouse (ainda sem uso) |
 | Pausa | Esc (ainda sem uso) |
+
+## Controles (toque)
+
+- **Analógico flutuante:** encoste em qualquer ponto da metade esquerda da tela e arraste (4 direções).
+- **Botão "Usar":** canto inferior direito (equivale a Espaço/E). Dá para andar e apertar ao mesmo tempo.
+- Aparecem sozinhos em aparelhos com tela de toque. No PC, para testar com o mouse: `"$G" --path . -- --touch`.
 
 ## Estrutura
 

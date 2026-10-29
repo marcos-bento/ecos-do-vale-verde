@@ -665,6 +665,7 @@ claramente o que precisa de teste visual manual.
 | 29/10/2026 | Área cultivável: custom data `plantable` (bool) no TileSet, lida na camada `Ground`; tile com obstáculo nunca é cultivável | DECIDIDO (Pacote A) |
 | 29/10/2026 | Renderizador Compatibility; viewport 640×360, stretch `viewport` + `expand`, Nearest, snap de pixel | DECIDIDO (Pacote A) |
 | 29/10/2026 | Plano mantido em `docs/` (não na raiz); placeholders gerados por `tools/generate_placeholders.gd` | DECIDIDO (Pacote A) |
+| 29/10/2026 | **Controle por toque antecipado** a pedido do desenvolvedor (jogo é para celular): analógico flutuante 4 direções + botão "Usar", alimentando o Input Map | DECIDIDO |
 | 29/10/2026 | Priorizar Windows, pixel art 32 px e dia avançando ao dormir | PADRÃO PROPOSTO |
 | A confirmar | Direção de arte final, protagonista, nomes da vila, preços finais | PENDENTE |
 | A confirmar | Android, estações e tempo real | PÓS-MVP |
@@ -675,6 +676,7 @@ claramente o que precisa de teste visual manual.
 |---|---|---|---|
 | 29/10/2026 | Planejamento v2.0 | Documento adaptado para Godot; **nenhum projeto Godot testado aqui** | Começar Pacote A |
 | 29/10/2026 | Pacote A: F0-02..F0-06, F1-01, F1-03..F1-05 | Godot 4.7.2 stable; import headless sem erros; `test_package_a.gd` 35/35 ok (grid, alvo 4 direções, movimento, colisão com cerca/pedra); main roda 120 frames headless sem erro; quadro renderizado conferido | F0-01 (sem RMMZ neste workspace), F1-02 câmera visual, F1-06 parcial, F1-07, testes manuais T01–T03 |
+| 29/10/2026 | Antecipado da Fase 6: controles de toque (`touch_controls.gd`) | `test_touch_controls.gd` ok headless (analógico 4 direções, zona morta, histerese, botão Usar, multitoque, reset); quadro renderizado com `--touch` conferido | Teste em aparelho Android real; export preset Android |
 
 ### 12.3 Próximo objetivo concreto
 
