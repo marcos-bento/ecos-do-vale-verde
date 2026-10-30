@@ -417,17 +417,17 @@ Se a gravação falhar, apresentar erro sem alegar sucesso; permitir tentar nova
 
 ### Fase 2 — Núcleo de agricultura e save | P0 — marco técnico
 
-- [ ] `F2-01` Implementar `GameState` e `SaveManager` com Novo Jogo, salvar e carregar sem vazamento de estado.
-- [ ] `F2-02` Implementar `FarmingController` e representação persistente de tiles por mapa e célula.
-- [ ] `F2-03` Implementar enxada e alteração visual de terra arada (`SoilVisual`).
-- [ ] `F2-04` Impedir arar fora da área cultivável, sobre obstáculo ou sem energia.
+- [x] `F2-01` Implementar `GameState` e `SaveManager` com Novo Jogo, salvar e carregar sem vazamento de estado.
+- [x] `F2-02` Implementar `FarmingController` e representação persistente de tiles por mapa e célula.
+- [x] `F2-03` Implementar enxada e alteração visual de terra arada (`SoilVisual`).
+- [x] `F2-04` Impedir arar fora da área cultivável, sobre obstáculo ou sem energia.
 - [ ] `F2-05` Implementar `CropDefinition` e `ItemDefinition` com IDs estáveis.
 - [ ] `F2-06` Implementar plantio com consumo real de semente e sprite de broto.
 - [ ] `F2-07` Implementar rega, indicador visual de solo úmido e custos de energia.
 - [ ] `F2-08` Implementar crescimento por dias regados e os estágios visuais.
 - [ ] `F2-09` Implementar maturidade e colheita sem duplicação.
-- [ ] `F2-10` Reconstruir corretamente sprites ao retornar ao mapa e após carregar.
-- [ ] `F2-11` Validar carregamento, arquivo corrompido e Novo Jogo após outra sessão.
+- [x] `F2-10` Reconstruir corretamente sprites ao retornar ao mapa e após carregar.
+- [x] `F2-11` Validar carregamento, arquivo corrompido e Novo Jogo após outra sessão.
 
 **Marco técnico M1 (obrigatório antes de avançar):** **arar → visualizar solo → salvar → fechar → carregar e ver o mesmo tile arado**.  
 **Aceite F2:** crescer/colher uma cultura com persistência e feedback, mesmo usando interfaces provisórias de teste.
@@ -514,8 +514,8 @@ Preencher `NÃO TESTADO`, `OK` ou `FALHOU` + build/commit em registro de sessão
 | T01 | Abrir `main.tscn` | Carrega sem erro de parsing/runtime inicial | OK (headless + quadro renderizado, 29/10/2026) |
 | T02 | Andar em quatro direções | Movimento e direção corretos, sem atravessar obstáculo | OK headless (input simulado); visual manual pendente |
 | T03 | Interagir com tiles em todas as direções | Célula-alvo correta, inclusive perto de bordas | OK headless; visual manual pendente |
-| T04 | Arar tile permitido | Solo muda; energia reduz uma única vez | NÃO TESTADO |
-| T05 | Arar fora da máscara | Recusa, sem gasto de energia nem mudança de tile | NÃO TESTADO |
+| T04 | Arar tile permitido | Solo muda; energia reduz uma única vez | OK headless (test_package_b) |
+| T05 | Arar fora da máscara | Recusa, sem gasto de energia nem mudança de tile | OK headless (grama, caminho, pedra, cerca, fora do mapa) |
 | T06 | Plantar em solo arado | Consome 1 semente e exibe broto | NÃO TESTADO |
 | T07 | Plantar sem semente / em tile ocupado | Recusa sem alterar inventário | NÃO TESTADO |
 | T08 | Regar solo/cultura | Feedback de solo úmido e gasto correto | NÃO TESTADO |
@@ -523,14 +523,14 @@ Preencher `NÃO TESTADO`, `OK` ou `FALHOU` + build/commit em registro de sessão
 | T10 | Dormir sem regar | Planta pausa crescimento; não morre no MVP | NÃO TESTADO |
 | T11 | Colher cultura madura | Produto entra no inventário; plantio é removido | NÃO TESTADO |
 | T12 | Tentar colher duas vezes | Não duplica produtos | NÃO TESTADO |
-| T13 | Arar → salvar → fechar → abrir | Solo arado persiste (marco M1) | NÃO TESTADO |
+| T13 | Arar → salvar → fechar → abrir | Solo arado persiste (marco M1) | OK headless (cena destruída e recriada + load); fechar/abrir o app real: manual pendente |
 | T14 | Salvar plantas em vários estágios | Todas restauram aparência/estado corretos | NÃO TESTADO |
-| T15 | Sair do mapa e voltar | Visuais são reconstruídos; sem sprites fantasmas | NÃO TESTADO |
-| T16 | Novo Jogo após carregar slot existente | Estado começa limpo sem apagar save sem confirmação | NÃO TESTADO |
-| T17 | Carregar arquivo inexistente/corrompido | Mensagem de erro, sem crash nem sobrescrever save válido | NÃO TESTADO |
+| T15 | Sair do mapa e voltar | Visuais são reconstruídos; sem sprites fantasmas | PARCIAL: recriar a cena reconstrói o solo sem fantasmas; troca de mapa ainda não existe |
+| T16 | Novo Jogo após carregar slot existente | Estado começa limpo sem apagar save sem confirmação | OK headless |
+| T17 | Carregar arquivo inexistente/corrompido | Mensagem de erro, sem crash nem sobrescrever save válido | OK headless (inexistente, corrompido, versão, tipos inválidos, fallback .bak) |
 | T18 | Depositar itens na caixa e dormir | Produtos retirados; moedas creditadas uma só vez | NÃO TESTADO |
 | T19 | Salvar/recarregar após venda | Não recebe crédito novamente | NÃO TESTADO |
-| T20 | Energia insuficiente | Bloqueio correto sem consumir item | NÃO TESTADO |
+| T20 | Energia insuficiente | Bloqueio correto sem consumir item | PARCIAL: enxada recusa sem gastar energia; itens ainda não existem |
 | T21 | Dormir várias vezes / acionar cama rapidamente | Não executa transição duplicada | NÃO TESTADO |
 | T22 | Alterar cena antes/depois do save | Posição, mapa, dinheiro e inventário coerentes | NÃO TESTADO |
 | T23 | Jogar 10 dias de três culturas | Sem regressões, crescimento válido e economia coerente | NÃO TESTADO |
@@ -666,6 +666,8 @@ claramente o que precisa de teste visual manual.
 | 29/10/2026 | Renderizador Compatibility; viewport 640×360, stretch `viewport` + `expand`, Nearest, snap de pixel | DECIDIDO (Pacote A) |
 | 29/10/2026 | Plano mantido em `docs/` (não na raiz); placeholders gerados por `tools/generate_placeholders.gd` | DECIDIDO (Pacote A) |
 | 29/10/2026 | **Controle por toque antecipado** a pedido do desenvolvedor (jogo é para celular): analógico flutuante 4 direções + botão "Usar", alimentando o Input Map | DECIDIDO |
+| 29/10/2026 | Save/Carregar/Novo Jogo num menu de pausa simples (toque, Esc, voltar do Android); boot continua o save se existir (sem tela de título ainda) | DECIDIDO (Pacote B) |
+| 29/10/2026 | Testes rodam como cena (`scripts/tests/test_runner.tscn`), pois em `--script` os Autoloads não compilam | DECIDIDO (Pacote B) |
 | 29/10/2026 | Priorizar Windows, pixel art 32 px e dia avançando ao dormir | PADRÃO PROPOSTO |
 | A confirmar | Direção de arte final, protagonista, nomes da vila, preços finais | PENDENTE |
 | A confirmar | Android, estações e tempo real | PÓS-MVP |
@@ -678,6 +680,7 @@ claramente o que precisa de teste visual manual.
 | 29/10/2026 | Pacote A: F0-02..F0-06, F1-01, F1-03..F1-05 | Godot 4.7.2 stable; import headless sem erros; `test_package_a.gd` 35/35 ok (grid, alvo 4 direções, movimento, colisão com cerca/pedra); main roda 120 frames headless sem erro; quadro renderizado conferido | F0-01 (sem RMMZ neste workspace), F1-02 câmera visual, F1-06 parcial, F1-07, testes manuais T01–T03 |
 | 29/10/2026 | Antecipado da Fase 6: controles de toque (`touch_controls.gd`) | `test_touch_controls.gd` ok headless (analógico 4 direções, zona morta, histerese, botão Usar, multitoque, reset); quadro renderizado com `--touch` conferido | Teste em aparelho Android real; export preset Android |
 | 29/10/2026 | Preset de exportação Android (`export_presets.cfg`), ETC2/ASTC habilitado | `--export-debug "Android"` gerou APK (28 MB); `aapt`: pacote com.ecosdovaleverde.jogo 0.1.0, minSdk 24, arm64-v8a; `apksigner` ok (chave debug); `tools/`, testes e docs fora do APK | Instalar e jogar em aparelho real; keystore de release; ícone do app |
+| 29/10/2026 | Pacote B: F2-01..F2-04, F2-10, F2-11 | `test_runner.tscn` 112 checks ok (A 35, toque 24, B 53): arar/recusas/energia, save JSON v1 com .tmp/.bak/.corrupt, load substitui estado, Novo Jogo não apaga save, boot com save corrompido, marco M1 (arar → salvar → recriar cena → carregar → mesmo solo); quadros renderizados de solo arado e menu de pausa conferidos; APK reexportado | M1 manual (fechar e abrir o app de verdade, PC e celular); autosave ao minimizar no Android ainda não existe |
 
 ### 12.3 Próximo objetivo concreto
 

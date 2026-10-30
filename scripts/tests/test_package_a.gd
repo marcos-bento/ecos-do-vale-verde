@@ -1,7 +1,7 @@
 # Testes headless do Pacote A (T01–T03 automatizáveis + colisão).
-# Rodar: godot --headless --path . --script res://scripts/tests/test_package_a.gd
-# Exit code = número de falhas. Não substitui o teste visual/manual.
-extends SceneTree
+# Rodar: godot --headless --path . res://scripts/tests/test_runner.tscn -- test_package_a
+# run() retorna o número de falhas. Não substitui o teste visual/manual.
+extends Node
 
 var _failures := 0
 var _main: Node
@@ -9,20 +9,20 @@ var _farm: FarmMap
 var _player: Player
 
 
-func _initialize() -> void:
-	_run.call_deferred()
+func run() -> int:
+	# Isola do save real: diretório de teste vazio => main começa Novo Jogo.
+	SaveManager.save_dir = "user://test_saves/package_a/"
+	for file_name in ["slot_01.json", "slot_01.json.bak", "slot_01.json.tmp", "slot_01.json.corrupt"]:
+		DirAccess.remove_absolute(SaveManager.save_dir.path_join(file_name))
 
-
-func _run() -> void:
 	# T01: cena principal carrega e monta os nós esperados.
 	var packed := load("res://scenes/main.tscn") as PackedScene
 	_check(packed != null, "T01 main.tscn carrega")
 	if packed == null:
-		quit(1)
-		return
+		return 1
 	_main = packed.instantiate()
-	root.add_child(_main)
-	await process_frame
+	add_child(_main)
+	await get_tree().process_frame
 	_farm = _main.get_node("World/Farm")
 	_player = _main.get_node("Player")
 	_check(_farm != null and _player != null, "T01 Farm e Player existem")
@@ -35,7 +35,7 @@ func _run() -> void:
 	await _test_wall_collision()
 
 	print("\n%s — %d falha(s)" % ["OK" if _failures == 0 else "FALHOU", _failures])
-	quit(_failures)
+	return _failures
 
 
 func _test_grid_rules() -> void:
@@ -121,7 +121,7 @@ func _test_wall_collision() -> void:
 
 func _physics_frames(count: int) -> void:
 	for i in count:
-		await physics_frame
+		await get_tree().physics_frame
 
 
 func _check(cond: bool, label: String) -> void:

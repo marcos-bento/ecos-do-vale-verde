@@ -6,8 +6,10 @@ extends Node2D
 @export var map_id: StringName = &"farm"
 
 @onready var ground: TileMapLayer = $Ground
+@onready var soil: TileMapLayer = $SoilVisual
 @onready var obstacles: TileMapLayer = $Obstacles
 @onready var player_spawn: Marker2D = $PlayerSpawn
+@onready var farming: FarmingController = $FarmingController
 
 
 func world_to_cell(global_pos: Vector2) -> Vector2i:

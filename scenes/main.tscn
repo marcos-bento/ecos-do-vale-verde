@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/maps/farm.tscn" id="2_farm"]
@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/debug/target_indicator.gd" id="4_target"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="5_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/touch_controls.tscn" id="6_touch"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="7_pause"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
@@ -23,3 +24,5 @@ script = ExtResource("4_target")
 [node name="HUD" parent="." instance=ExtResource("5_hud")]
 
 [node name="TouchLayer" parent="." instance=ExtResource("6_touch")]
+
+[node name="PauseMenu" parent="." instance=ExtResource("7_pause")]

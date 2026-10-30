@@ -1,7 +1,7 @@
 # Testes headless dos controles de toque (analógico + botão de ação).
-# Rodar: godot --headless --path . --script res://scripts/tests/test_touch_controls.gd
-# Exit code = número de falhas. Não substitui o teste num aparelho real.
-extends SceneTree
+# Rodar: godot --headless --path . res://scripts/tests/test_runner.tscn -- test_touch_controls
+# run() retorna o número de falhas. Não substitui o teste num aparelho real.
+extends Node
 
 var _failures := 0
 var _main: Node
@@ -11,14 +11,13 @@ var _touch: TouchControls
 var _interacts := 0
 
 
-func _initialize() -> void:
-	_run.call_deferred()
-
-
-func _run() -> void:
+func run() -> int:
+	SaveManager.save_dir = "user://test_saves/touch/"
+	for file_name in ["slot_01.json", "slot_01.json.bak"]:
+		DirAccess.remove_absolute(SaveManager.save_dir.path_join(file_name))
 	_main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
-	root.add_child(_main)
-	await process_frame
+	add_child(_main)
+	await get_tree().process_frame
 	_farm = _main.get_node("World/Farm")
 	_player = _main.get_node("Player")
 	_touch = _main.get_node("TouchLayer/TouchControls")
@@ -33,7 +32,7 @@ func _run() -> void:
 	_test_reset()
 
 	print("\n%s — %d falha(s)" % ["OK" if _failures == 0 else "FALHOU", _failures])
-	quit(_failures)
+	return _failures
 
 
 func _test_stick_moves_player() -> void:
@@ -79,9 +78,9 @@ func _test_action_button() -> void:
 	var before := _interacts
 	var center := _touch.get_action_button_center()
 	_touch_at(1, center + Vector2(5, -5), true)
-	await process_frame
+	await get_tree().process_frame
 	_touch_at(1, center, false)
-	await process_frame
+	await get_tree().process_frame
 	_check(_interacts == before + 1, "botão Usar dispara interact_requested uma vez (%d)" % (_interacts - before))
 
 
@@ -91,7 +90,7 @@ func _test_multitouch() -> void:
 	_touch_at(0, origin, true)
 	_drag(0, origin + Vector2(0, -30))
 	_touch_at(1, _touch.get_action_button_center(), true)
-	await process_frame
+	await get_tree().process_frame
 	_check(Input.is_action_pressed("move_up") and _interacts == before + 1, "andar e apertar Usar ao mesmo tempo")
 	_touch_at(1, _touch.get_action_button_center(), false)
 	_check(Input.is_action_pressed("move_up"), "soltar o botão não solta o analógico")
@@ -134,7 +133,7 @@ func _any_move_pressed() -> bool:
 
 func _physics_frames(count: int) -> void:
 	for i in count:
-		await physics_frame
+		await get_tree().physics_frame
 
 
 func _check(cond: bool, label: String) -> void:

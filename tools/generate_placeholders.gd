@@ -23,6 +23,7 @@ const FENCE := Vector2i(0, 1)
 const ROCK := Vector2i(1, 1)
 const BUSH := Vector2i(2, 1)
 const WATER := Vector2i(3, 1)
+const TILLED := Vector2i(0, 2)
 
 # Legenda: . grama  , grama2  F campo cultivável  = caminho
 #          # cerca   R pedra   T arbusto           ~ água   P spawn (grama)
@@ -68,7 +69,7 @@ func _make_images() -> bool:
 	DirAccess.make_dir_recursive_absolute("res://assets/tilesets")
 	DirAccess.make_dir_recursive_absolute("res://assets/characters")
 
-	var tiles := Image.create(TILE * 4, TILE * 2, false, Image.FORMAT_RGBA8)
+	var tiles := Image.create(TILE * 4, TILE * 3, false, Image.FORMAT_RGBA8)
 	_draw_grass(tiles, GRASS, Color("5a9a3c"), Color("4c8a33"), 11)
 	_draw_grass(tiles, GRASS_ALT, Color("5f9f3f"), Color("74b04c"), 23)
 	_draw_field(tiles, FIELD)
@@ -77,6 +78,7 @@ func _make_images() -> bool:
 	_draw_rock(tiles, ROCK)
 	_draw_bush(tiles, BUSH)
 	_draw_water(tiles, WATER)
+	_draw_tilled(tiles, TILLED)
 
 	var player := _draw_player_sheet()
 	return tiles.save_png(TILES_PNG) == OK and player.save_png(PLAYER_PNG) == OK
@@ -151,6 +153,15 @@ func _draw_water(img: Image, cell: Vector2i) -> void:
 		img.fill_rect(Rect2i(r.position + Vector2i(5 + y % 7, y), Vector2i(8, 1)), Color("7fb3e0"))
 
 
+func _draw_tilled(img: Image, cell: Vector2i) -> void:
+	# Terra arada: marrom com sulcos horizontais; desenhada sobre o Ground, cobre o tile inteiro.
+	var r := _cell_rect(cell)
+	img.fill_rect(r, Color("7a5230"))
+	for y in [5, 13, 21, 29]:
+		img.fill_rect(Rect2i(r.position + Vector2i(2, y), Vector2i(TILE - 4, 2)), Color("5c3b1f"))
+	img.fill_rect(Rect2i(r.position, Vector2i(TILE, 1)), Color("8e6440"))
+
+
 func _disc(img: Image, center: Vector2i, radius: int, color: Color) -> void:
 	for y in range(-radius, radius + 1):
 		for x in range(-radius, radius + 1):
@@ -223,7 +234,7 @@ func _make_resources(force: bool) -> bool:
 	var half := TILE / 2.0
 	var full_square := PackedVector2Array([
 		Vector2(-half, -half), Vector2(half, -half), Vector2(half, half), Vector2(-half, half)])
-	for coords in [GRASS, GRASS_ALT, FIELD, PATH, FENCE, ROCK, BUSH, WATER]:
+	for coords in [GRASS, GRASS_ALT, FIELD, PATH, FENCE, ROCK, BUSH, WATER, TILLED]:
 		source.create_tile(coords)
 		var data := source.get_tile_data(coords, 0)
 		data.set_custom_data("plantable", coords == FIELD)
@@ -242,12 +253,19 @@ func _make_resources(force: bool) -> bool:
 	ground.name = "Ground"
 	ground.tile_set = tileset
 	ground.collision_enabled = false
+	var soil := TileMapLayer.new()
+	soil.name = "SoilVisual"
+	soil.tile_set = tileset
+	soil.collision_enabled = false
 	var obstacles := TileMapLayer.new()
 	obstacles.name = "Obstacles"
 	obstacles.tile_set = tileset
 	var spawn := Marker2D.new()
 	spawn.name = "PlayerSpawn"
-	for node in [ground, obstacles, spawn]:
+	var farming := Node.new()
+	farming.name = "FarmingController"
+	farming.set_script(load("res://scripts/farming/farming_controller.gd"))
+	for node in [ground, soil, obstacles, spawn, farming]:
 		farm.add_child(node)
 		node.owner = farm
 
