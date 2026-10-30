@@ -668,6 +668,7 @@ claramente o que precisa de teste visual manual.
 | 29/10/2026 | **Controle por toque antecipado** a pedido do desenvolvedor (jogo é para celular): analógico flutuante 4 direções + botão "Usar", alimentando o Input Map | DECIDIDO |
 | 29/10/2026 | Save/Carregar/Novo Jogo num menu de pausa simples (toque, Esc, voltar do Android); boot continua o save se existir (sem tela de título ainda) | DECIDIDO (Pacote B) |
 | 29/10/2026 | Testes rodam como cena (`scripts/tests/test_runner.tscn`), pois em `--script` os Autoloads não compilam | DECIDIDO (Pacote B) |
+| 30/10/2026 | Arte de terreno/objetos gerada pelo desenvolvedor (IA) integrada via `tools/import_tileset.gd` → atlas 32 px; caminho por máscara de vizinhos; lago removido até existir arte de água | DECIDIDO |
 | 29/10/2026 | Priorizar Windows, pixel art 32 px e dia avançando ao dormir | PADRÃO PROPOSTO |
 | A confirmar | Direção de arte final, protagonista, nomes da vila, preços finais | PENDENTE |
 | A confirmar | Android, estações e tempo real | PÓS-MVP |
@@ -681,6 +682,7 @@ claramente o que precisa de teste visual manual.
 | 29/10/2026 | Antecipado da Fase 6: controles de toque (`touch_controls.gd`) | `test_touch_controls.gd` ok headless (analógico 4 direções, zona morta, histerese, botão Usar, multitoque, reset); quadro renderizado com `--touch` conferido | Teste em aparelho Android real; export preset Android |
 | 29/10/2026 | Preset de exportação Android (`export_presets.cfg`), ETC2/ASTC habilitado | `--export-debug "Android"` gerou APK (28 MB); `aapt`: pacote com.ecosdovaleverde.jogo 0.1.0, minSdk 24, arm64-v8a; `apksigner` ok (chave debug); `tools/`, testes e docs fora do APK | Instalar e jogar em aparelho real; keystore de release; ícone do app |
 | 29/10/2026 | Pacote B: F2-01..F2-04, F2-10, F2-11 | `test_runner.tscn` 112 checks ok (A 35, toque 24, B 53): arar/recusas/energia, save JSON v1 com .tmp/.bak/.corrupt, load substitui estado, Novo Jogo não apaga save, boot com save corrompido, marco M1 (arar → salvar → recriar cena → carregar → mesmo solo); quadros renderizados de solo arado e menu de pausa conferidos; APK reexportado | M1 manual (fechar e abrir o app de verdade, PC e celular); autosave ao minimizar no Android ainda não existe |
+| 30/10/2026 | Antecipado de F4-05: tileset próprio no lugar dos placeholders de terreno/objetos | Testes 112/112 ok após troca; quadros renderizados conferidos (campo, sulcos, caminho com junção e ponta, decoração, cerca) | Personagem ainda placeholder; faltam água, transições grama↔terra do campo e poço 2×2 |
 
 ### 12.3 Próximo objetivo concreto
 

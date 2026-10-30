@@ -4,7 +4,7 @@
 extends Node
 
 const TEST_DIR := "user://test_saves/package_b/"
-const TILLED_ATLAS := Vector2i(0, 2)
+const TILLED_ATLAS := Vector2i(4, 0) # terra arada com sulcos no terrain_32.png
 
 var _failures := 0
 var _main: Node

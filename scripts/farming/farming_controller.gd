@@ -15,7 +15,7 @@ const OUTCOME_MESSAGES := {
 ## Custo temporário (plano §3.1).
 @export var till_energy_cost: int = 2
 ## Tile do atlas usado para terra arada no SoilVisual.
-@export var tilled_atlas_coords: Vector2i = Vector2i(0, 2)
+@export var tilled_atlas_coords: Vector2i = Vector2i(4, 0)
 
 @onready var farm: FarmMap = get_parent()
 # Referência direta: o _ready do FarmMap (pai) roda depois do nosso.
