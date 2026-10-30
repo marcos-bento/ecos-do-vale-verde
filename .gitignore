@@ -12,3 +12,6 @@ export_presets.cfg.bak
 # SO
 Thumbs.db
 .DS_Store
+*.apk
+*.aab
+*.idsig

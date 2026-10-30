@@ -31,6 +31,18 @@ G="/e/Arquivos/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.e
 - **Botão "Usar":** canto inferior direito (equivale a Espaço/E). Dá para andar e apertar ao mesmo tempo.
 - Aparecem sozinhos em aparelhos com tela de toque. No PC, para testar com o mouse: `"$G" --path . -- --touch`.
 
+## Android
+
+Preset `Android` em `export_presets.cfg` (APK debug, arm64-v8a, Android 7.0+, pacote `com.ecosdovaleverde.jogo`).
+Usa SDK/JDK 17/keystore de debug configurados nas *Configurações do Editor*.
+
+```bash
+"$G" --headless --path . --export-debug "Android" build/android/ecos_do_vale_verde.apk
+adb install -r build/android/ecos_do_vale_verde.apk    # celular com depuração USB ativa
+```
+
+No editor, com o celular conectado, o ícone do Android no canto superior direito (*Remote Debug*) instala e roda direto.
+
 ## Estrutura
 
 ```text
