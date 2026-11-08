@@ -467,6 +467,96 @@ def positional_grass(fill, win, edge=EDGE):
     return atlas
 
 
+STONE_SAT = 0.35   # saturação abaixo disto é pedra (cinza); acima, terra (laranja)
+STONE_RIM = 4      # pedra que chega a menos disto (px) da grama é trocada por terra inteira
+STONE_EDGE = 3     # px junto da divisa que vêm do anel (contorno escuro e beirada de terra)
+
+
+def stone_labels(fill):
+    """Pedras do bloco (repetição toroidal, como no mundo): rótulo por pixel, -1 = terra.
+    O contorno escuro conta como pedra, para não sobrar contorno solto nem sujar a terra que a substitui."""
+    mx, mn = fill.max(2), fill.min(2)
+    stone = ((mx - mn) / np.maximum(mx, 1) < STONE_SAT) | (mx < 120)
+    stone = np.asarray(Image.fromarray(stone.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(3))) > 0
+    lab = np.full(stone.shape, -1, int)
+    n = stone.shape[0]
+    count = 0
+    for sy, sx in zip(*np.nonzero(stone)):
+        if lab[sy, sx] >= 0:
+            continue
+        lab[sy, sx] = count
+        stack = [(sy, sx)]
+        while stack:
+            y, x = stack.pop()
+            for ny, nx in ((y - 1) % n, x), ((y + 1) % n, x), (y, (x - 1) % n), (y, (x + 1) % n):
+                if stone[ny, nx] and lab[ny, nx] < 0:
+                    lab[ny, nx] = count
+                    stack.append((ny, nx))
+        count += 1
+    return lab
+
+
+def dirt_only(fill, lab):
+    """O bloco sem pedras: cada pixel de pedra recebe a média da terra vizinha, de fora para dentro."""
+    out = fill.copy()
+    known = lab < 0
+    while not known.all():
+        acc = np.zeros_like(out)
+        cnt = np.zeros(known.shape)
+        for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            k = np.roll(known, (dy, dx), (0, 1))
+            acc += np.roll(out, (dy, dx), (0, 1)) * k[..., None]
+            cnt += k
+        grow = ~known & (cnt > 0)
+        out[grow] = acc[grow] / cnt[grow][:, None]
+        known = known | grow
+    return out
+
+
+def positional_stones(fill, win):
+    """Como positional_grass, para chão de peças grandes (pedras): nenhuma pedra é cortada.
+    As pedras vêm todas da textura do miolo; as que encostariam na grama viram terra inteira,
+    e do anel só vem o contorno fino (sem as pedras dele, que não casam com as da textura)."""
+    lab = stone_labels(fill)
+    dirt = dirt_only(fill, lab)
+    # Pedra que sai da janela da peça aparece também na vizinha (que pode ser o miolo e mantê-la):
+    # só some a pedra que cabe inteira na peça, senão ficaria cortada reta na divisa entre as duas.
+    sizes = np.bincount(lab[lab >= 0])
+    atlas = np.zeros((4 * BLOCK, 4 * BLOCK, 4), np.uint8)
+
+    def grow(mask, r):
+        return np.asarray(Image.fromarray(mask.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(2 * r + 1))) > 0
+
+    for py in range(4):
+        for px in range(4):
+            oy, ox = (py * T - T // 2) % BLOCK, (px * T - T // 2) % BLOCK
+            ys, xs = (np.arange(T) + oy) % BLOCK, (np.arange(T) + ox) % BLOCK
+            here, here_dirt, here_lab = fill[ys][:, xs], dirt[ys][:, xs], lab[ys][:, xs]
+            inside = here_lab[here_lab >= 0]
+            whole = set(np.nonzero(np.bincount(inside, minlength=len(sizes)) == sizes)[0].tolist())
+            for m in range(1, 16):
+                if m == 15:
+                    tile = np.dstack([here, np.full((T, T), 255.0)])
+                else:
+                    vs = win[m]
+                    w = vs[(px + py) % len(vs)]
+                    solid = w[..., 3] > 0
+                    rim = grow(~solid, STONE_RIM) & solid
+                    touching = set(np.unique(here_lab[rim & (here_lab >= 0)]).tolist())
+                    doomed = np.isin(here_lab, list(touching & whole))
+                    rgb = np.where(doomed[..., None], here_dirt, here)
+                    wmx, wmn = w[..., :3].max(2), w[..., :3].min(2)
+                    ring_dirt = (wmx - wmn) / np.maximum(wmx, 1) >= STONE_SAT
+                    ring_dark = wmx < 90  # contorno escuro do anel
+                    edge = grow(~solid, STONE_EDGE) & (ring_dirt | ring_dark)
+                    rgb = np.where(edge[..., None], w[..., :3], rgb)
+                    tile = np.dstack([rgb, solid * 255.0])
+                c, r = PIECES[m] if m != 15 else (2, 1)
+                y, x = py * BLOCK + r * T, px * BLOCK + c * T
+                atlas[y:y + T, x:x + T] = np.clip(tile, 0, 255).astype(np.uint8)
+    return atlas
+
+
 def meadow_tint(atlas):
     """Grama 2 (manchas de campina): a mesma grama, mais clara e amarelada."""
     out = atlas.copy().astype(float)
@@ -495,7 +585,8 @@ def gpt_overlays():
             warn(f"{name}: faltam {tex} e/ou {ring_file}; não gerado")
             continue
         ring, xs, ys = gpt_ring(paths[1])
-        out.append((name, positional_grass(gpt_block(paths[0], k, cut), ring_windows(ring, xs, ys), edge)))
+        fill, win = gpt_block(paths[0], k, cut), ring_windows(ring, xs, ys)
+        out.append((name, positional_stones(fill, win) if cut else positional_grass(fill, win, edge)))
     return out
 
 
