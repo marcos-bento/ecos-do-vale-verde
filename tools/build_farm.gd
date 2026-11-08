@@ -48,6 +48,9 @@ const SPAWN := Vector2i(18, 9)
 
 const PROPS_PNG := DIR + "props_32.png"
 const PROPS_JSON := DIR + "props_32.json"
+## Água animada: o shader redesenha o miolo da camada a partir do bloco contínuo (gerar_arte.py).
+const WATER_SHADER := "res://assets/shaders/water.gdshader"
+const WATER_FILL := DIR + "agua_miolo.png"
 ## Árvores: [porte, célula do tronco]. Cada vaga sorteia entre as árvores do porte (altura >= TALL_TREE = grande).
 ## Copas fora do mapa são cortadas pela câmera.
 const TALL_TREE := 80
@@ -194,6 +197,15 @@ func _make_farm(tileset: TileSet) -> bool:
 	path_layer.position = grass.position
 	var water_layer := _layer("Agua", tileset, false)
 	water_layer.position = grass.position
+	var water_fill := load(WATER_FILL) as Texture2D
+	if water_fill == null:
+		push_error("Textura não importada: %s. Rode tools/arte/gerar_arte.py e importe o projeto." % WATER_FILL)
+		farm.free()
+		return false
+	var water_material := ShaderMaterial.new()
+	water_material.shader = load(WATER_SHADER)
+	water_material.set_shader_parameter("water_tex", water_fill)
+	water_layer.material = water_material
 	var ground := _layer("Ground", tileset, false)
 	ground.visible = false
 	var soil := _layer("SoilVisual", tileset, false)

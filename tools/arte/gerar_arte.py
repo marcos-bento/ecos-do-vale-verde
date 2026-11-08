@@ -13,6 +13,8 @@ tem prioridade sobre a conversão antiga. Nesse caso:
                                   cada um com as 16 peças no layout abaixo; o miolo vem do bloco de grama
                                   contínuo, a borda (EDGE px) vem do anel. Grama 2 = mesma, tingida.
     solo_32.png                   bloco de 128 da textura de terra, sem emenda
+    caminho_32.png / agua_32.png  mesmo esquema, por cima da grama (pedras do caminho nunca cortadas)
+    agua_miolo.png                bloco de 128 da água: o shader water.gdshader anima o miolo com ele
 
 Props do GPT (art_source/gpt_props.png 4x4, gpt_arvores.png 2x2): cada célula da grade vira um prop com o
 nome/tipo/colisão de GPT_PROPS e GPT_TREES, reduzido por GPT_K (mesma escala do chão). Se existirem, substituem
@@ -349,10 +351,15 @@ BLOCK = 4 * T                       # 128: a textura repete a cada 4 tiles
 # Outros chãos no mesmo esquema (textura + anel): saída, textura, anel, px da textura por pixel do jogo, EDGE,
 # emenda por corte (pedras) em vez de fusão.
 # A textura do caminho veio com pixel de ~8 (o anel dele, ~6); a borda de terra do caminho é mais larga.
+# Último campo: se não for None, o chão é animado por shader e o bloco contínuo é salvo com esse nome
+# (o shader redesenha o miolo a partir dele; ver ANIM_EDGE_ALPHA).
 GPT_OVERLAYS = [
-    ("caminho_32.png", "gpt_caminho.png", "gpt_caminho_borda.png", 8, 8, True),
-    ("agua_32.png", "gpt_agua.png", "gpt_agua_borda.png", 6, 7, False),
+    ("caminho_32.png", "gpt_caminho.png", "gpt_caminho_borda.png", 8, 8, True, None),
+    ("agua_32.png", "gpt_agua.png", "gpt_agua_borda.png", 6, 7, False, "agua_miolo.png"),
 ]
+# Em chão animado, os pixels que vêm do anel (barranco, mato) têm alfa 254: o shader os deixa parados.
+# Os de alfa 255 são miolo e ele redesenha. A diferença é invisível e a importação sem compressão a preserva.
+ANIM_EDGE_ALPHA = 254
 
 
 def seam_mask(A, B):
@@ -441,7 +448,7 @@ def ring_windows(ring, xs, ys):
     return win
 
 
-def positional_grass(fill, win, edge=EDGE):
+def positional_grass(fill, win, edge=EDGE, mark_edge=False):
     """Atlas 512x512: 16 blocos (um por posição (x%4, y%4) da peça), cada um com as 16 peças no layout PIECES.
     O miolo de cada peça é o próprio bloco de grama na posição do mundo, então peça e grama cheia
     emendam sem costura; só a faixa EDGE junto da divisa vem do anel."""
@@ -460,7 +467,11 @@ def positional_grass(fill, win, edge=EDGE):
                     solid = w[..., 3] > 0
                     near = np.asarray(Image.fromarray((~solid).astype(np.uint8) * 255)
                                       .filter(ImageFilter.MaxFilter(2 * edge + 1))) > 0
-                    tile = np.dstack([np.where(near[..., None], w[..., :3], here), solid * 255.0])
+                    # Água do anel (azul) também é miolo, senão ficaria uma moldura parada junto do barranco.
+                    r_, g_, b_ = w[..., 0], w[..., 1], w[..., 2]
+                    still = near & ~((b_ > r_ + 40) & (g_ > r_ + 20)) & mark_edge
+                    alpha = solid * np.where(still, float(ANIM_EDGE_ALPHA), 255.0)
+                    tile = np.dstack([np.where(near[..., None], w[..., :3], here), alpha])
                 c, r = PIECES[m] if m != 15 else (2, 1)
                 y, x = py * BLOCK + r * T, px * BLOCK + c * T
                 atlas[y:y + T, x:x + T] = np.clip(tile, 0, 255).astype(np.uint8)
@@ -577,16 +588,19 @@ def gpt_terrain():
 
 
 def gpt_overlays():
-    """Caminho e água: atlas por posição como a grama, desenhados por cima dela. Pula os que faltarem."""
+    """Caminho e água: atlas por posição como a grama, desenhados por cima dela. Pula os que faltarem.
+    Devolve (arquivo, imagem RGBA) dos atlas e, nos animados, também do bloco contínuo."""
     out = []
-    for name, tex, ring_file, k, edge, cut in GPT_OVERLAYS:
+    for name, tex, ring_file, k, edge, cut, fill_name in GPT_OVERLAYS:
         paths = [os.path.join(SRC, tex), os.path.join(SRC, ring_file)]
         if not all(os.path.exists(p) for p in paths):
             warn(f"{name}: faltam {tex} e/ou {ring_file}; não gerado")
             continue
         ring, xs, ys = gpt_ring(paths[1])
         fill, win = gpt_block(paths[0], k, cut), ring_windows(ring, xs, ys)
-        out.append((name, positional_stones(fill, win) if cut else positional_grass(fill, win, edge)))
+        out.append((name, positional_stones(fill, win) if cut else positional_grass(fill, win, edge, fill_name is not None)))
+        if fill_name is not None:
+            out.append((fill_name, np.dstack([fill, np.full(fill.shape[:2], 255.0)]).astype(np.uint8)))
     return out
 
 
