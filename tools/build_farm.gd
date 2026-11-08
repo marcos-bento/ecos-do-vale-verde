@@ -51,6 +51,13 @@ const PROPS_JSON := DIR + "props_32.json"
 ## Água animada: o shader redesenha o miolo da camada a partir do bloco contínuo (gerar_arte.py).
 const WATER_SHADER := "res://assets/shaders/water.gdshader"
 const WATER_FILL := DIR + "agua_miolo.png"
+## Vento: um material por tipo de vegetação (uniforms do wind_sway.gdshader). Copa balança devagar.
+const WIND_SHADER := "res://assets/shaders/wind_sway.gdshader"
+const WIND := {
+	"flor": {"sway_px": 1.0, "sway_speed": 2.4, "gust_px": 1.5},
+	"folhagem": {"sway_px": 1.0, "sway_speed": 1.7, "gust_px": 1.0},
+	"copa": {"sway_px": 1.0, "sway_speed": 0.9, "gust_px": 1.5},
+}
 ## Árvores: [porte, célula do tronco]. Cada vaga sorteia entre as árvores do porte (altura >= TALL_TREE = grande).
 ## Copas fora do mapa são cortadas pela câmera.
 const TALL_TREE := 80
@@ -382,6 +389,14 @@ func _place_props(props: Node2D, canopies: Node2D, obstacles: TileMapLayer, hole
 			push_error("Nenhum prop do tipo '%s' em props_32.json." % key)
 			return false
 
+	var wind := {}
+	for kind: String in WIND:
+		var material := ShaderMaterial.new()
+		material.shader = load(WIND_SHADER)
+		for param: String in WIND[kind]:
+			material.set_shader_parameter(param, WIND[kind][param])
+		wind[kind] = material
+
 	var taken := {SPAWN: true}
 	for entry: Array in TREES:
 		var cell: Vector2i = entry[1]
@@ -391,7 +406,7 @@ func _place_props(props: Node2D, canopies: Node2D, obstacles: TileMapLayer, hole
 		var split: int = d["canopy_bottom"]
 		# Tronco por baixo do jogador, copa por cima.
 		_sprite(props, texture, Rect2(r[0], r[1] + split, r[2], r[3] - split), cell, Vector2.ZERO)
-		_sprite(canopies, texture, Rect2(r[0], r[1], r[2], split), cell, Vector2(0, -(r[3] - split)))
+		_sprite(canopies, texture, Rect2(r[0], r[1], r[2], split), cell, Vector2(0, -(r[3] - split)), wind["copa"])
 		obstacles.set_cell(cell, GRASS, CENTER)
 		taken[cell] = true
 	var rocks: Array = by_kind["pedra_solida"]
@@ -419,7 +434,7 @@ func _place_props(props: Node2D, canopies: Node2D, obstacles: TileMapLayer, hole
 					break
 			var pool: Array = by_kind[kind]
 			var offset := Vector2(rng.randi_range(-8, 8), rng.randi_range(-6, 4))
-			_sprite(props, texture, _rect2(pool[rng.randi_range(0, pool.size() - 1)]), cell, offset)
+			_sprite(props, texture, _rect2(pool[rng.randi_range(0, pool.size() - 1)]), cell, offset, wind.get(kind))
 			taken[cell] = true
 	return true
 
@@ -438,14 +453,18 @@ func _rect2(d: Dictionary) -> Rect2:
 
 
 ## Sprite com a base apoiada no fundo da célula (2 px acima), centralizado na horizontal.
-func _sprite(parent: Node2D, texture: Texture2D, region: Rect2, cell: Vector2i, offset: Vector2) -> void:
+## A origem do nó fica na base (canto inferior esquerdo): o shader de vento prende os vértices de y = 0.
+func _sprite(parent: Node2D, texture: Texture2D, region: Rect2, cell: Vector2i, offset: Vector2,
+		material: Material = null) -> void:
 	var s := Sprite2D.new()
 	s.texture = texture
 	s.region_enabled = true
 	s.region_rect = region
 	s.centered = false
-	s.position = Vector2(cell.x * TILE + (TILE - region.size.x) / 2.0, (cell.y + 1) * TILE - 2 - region.size.y) + offset
+	s.offset = Vector2(0, -region.size.y)
+	s.position = Vector2(cell.x * TILE + (TILE - region.size.x) / 2.0, (cell.y + 1) * TILE - 2) + offset
 	s.position = s.position.round()
+	s.material = material
 	parent.add_child(s)
 	s.owner = parent.owner if parent.owner != null else parent.get_parent()
 
