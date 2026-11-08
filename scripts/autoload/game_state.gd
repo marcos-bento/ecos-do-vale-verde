@@ -17,7 +17,7 @@ var day: int
 var energy: int
 var max_energy: int
 var wallet: int
-## item_id -> quantidade. Sem regras ainda (Pacote D).
+## item_id -> quantidade.
 var inventory: Dictionary
 ## [{item_id, quantity}]. Sem regras ainda (Pacote D).
 var shipping_bin: Array
@@ -28,7 +28,8 @@ var has_player_cell: bool
 var player_cell: Vector2i
 var player_facing: Vector2i
 
-## map_id (String) -> { Vector2i: { "tilled": bool } }
+## map_id (String) -> { Vector2i: { "tilled": bool, "watered_today": bool,
+##   e, com planta: "crop_id": String, "growth_days": int, "planted_on_day": int } }
 var farms: Dictionary
 
 
@@ -48,7 +49,7 @@ func _reset() -> void:
 	max_energy = START_MAX_ENERGY
 	energy = max_energy
 	wallet = START_WALLET
-	inventory = {}
+	inventory = GameData.STARTER_INVENTORY.duplicate()
 	shipping_bin = []
 	player_map_id = START_MAP_ID
 	has_player_cell = false
@@ -72,6 +73,26 @@ func spend_energy(amount: int) -> bool:
 	return true
 
 
+# ---------------------------------------------------------------- inventário
+
+func item_count(item_id: String) -> int:
+	return int(inventory.get(item_id, 0))
+
+
+func add_item(item_id: String, quantity: int) -> void:
+	inventory[item_id] = item_count(item_id) + quantity
+
+
+## Remove só se houver o suficiente. Retorna false sem alterar nada caso contrário.
+func remove_item(item_id: String, quantity: int) -> bool:
+	if quantity < 0 or item_count(item_id) < quantity:
+		return false
+	inventory[item_id] = item_count(item_id) - quantity
+	if inventory[item_id] == 0:
+		inventory.erase(item_id)
+	return true
+
+
 # ---------------------------------------------------------------- fazendas
 
 func get_tile(map_id: String, cell: Vector2i) -> Dictionary:
@@ -91,10 +112,50 @@ func set_tilled(map_id: String, cell: Vector2i) -> void:
 	if not farms.has(map_id):
 		farms[map_id] = {}
 	var tiles: Dictionary = farms[map_id]
-	var tile: Dictionary = tiles.get(cell, {})
-	tile["tilled"] = true
-	tiles[cell] = tile
+	tiles[cell] = {"tilled": true, "watered_today": false}
 	farm_tile_changed.emit(map_id, cell)
+
+
+## Validação (solo arado, semente, energia) é do FarmingController, como em set_tilled.
+func plant_crop(map_id: String, cell: Vector2i, crop_id: String) -> void:
+	var tile: Dictionary = farms[map_id][cell]
+	tile["crop_id"] = crop_id
+	tile["growth_days"] = 0
+	tile["planted_on_day"] = day
+	farm_tile_changed.emit(map_id, cell)
+
+
+func set_watered(map_id: String, cell: Vector2i) -> void:
+	farms[map_id][cell]["watered_today"] = true
+	farm_tile_changed.emit(map_id, cell)
+
+
+## Remove a planta; o solo continua arado.
+func clear_crop(map_id: String, cell: Vector2i) -> void:
+	var tile: Dictionary = farms[map_id][cell]
+	tile.erase("crop_id")
+	tile.erase("growth_days")
+	tile.erase("planted_on_day")
+	farm_tile_changed.emit(map_id, cell)
+
+
+# ---------------------------------------------------------------- fim do dia
+
+## Ordem do plano §4.7: crescer o que foi regado, (remessas: Pacote D), limpar rega,
+## recuperar energia e só então avançar o dia. Quem salva é quem chamou.
+func end_day() -> void:
+	for map_id: String in farms:
+		var tiles: Dictionary = farms[map_id]
+		for cell: Vector2i in tiles:
+			var tile: Dictionary = tiles[cell]
+			if tile["watered_today"] and tile.has("crop_id") \
+					and not GameData.get_crop(tile["crop_id"]).is_mature(tile["growth_days"]):
+				tile["growth_days"] += 1
+			tile["watered_today"] = false
+			farm_tile_changed.emit(map_id, cell)
+	energy = max_energy
+	day += 1
+	energy_changed.emit(energy, max_energy)
 
 
 # ---------------------------------------------------------------- jogador
@@ -148,6 +209,7 @@ func apply_dict(data: Dictionary) -> void:
 		player_cell = Vector2i(int(player["cell"]["x"]), int(player["cell"]["y"]))
 		has_player_cell = true
 	wallet = int(data["wallet"])
+	inventory = {}
 	for item_id: String in data["inventory"]:
 		inventory[item_id] = int(data["inventory"][item_id])
 	shipping_bin = (data["shipping_bin"] as Array).duplicate(true)
@@ -155,7 +217,13 @@ func apply_dict(data: Dictionary) -> void:
 		var tiles := {}
 		var tiles_in: Dictionary = data["farms"][map_id]
 		for key: String in tiles_in:
-			tiles[key_to_cell(key)] = {"tilled": bool(tiles_in[key]["tilled"])}
+			var tile_in: Dictionary = tiles_in[key]
+			var tile := {"tilled": bool(tile_in["tilled"]), "watered_today": bool(tile_in["watered_today"])}
+			if tile_in.has("crop_id"):
+				tile["crop_id"] = String(tile_in["crop_id"])
+				tile["growth_days"] = int(tile_in["growth_days"])
+				tile["planted_on_day"] = int(tile_in["planted_on_day"])
+			tiles[key_to_cell(key)] = tile
 		farms[map_id] = tiles
 	state_replaced.emit()
 	energy_changed.emit(energy, max_energy)

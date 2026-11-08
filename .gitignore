@@ -15,3 +15,6 @@ Thumbs.db
 *.apk
 *.aab
 *.idsig
+
+# Python
+__pycache__/

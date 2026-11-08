@@ -4,7 +4,7 @@
 extends Node
 
 const TEST_DIR := "user://test_saves/package_b/"
-const TILLED_ATLAS := Vector2i(4, 0) # terra arada com sulcos no terrain_32.png
+const TILLED_ATLAS := Vector2i(2, 1) # centro de tileset_02_lama.png
 
 var _failures := 0
 var _main: Node
@@ -39,7 +39,7 @@ func run() -> int:
 
 func _test_new_game_defaults() -> void:
 	_check(GameState.day == 1 and GameState.energy == 100 and GameState.max_energy == 100, "Novo Jogo: dia 1, energia 100/100")
-	_check(GameState.wallet == 200 and GameState.inventory.is_empty(), "Novo Jogo: 200 moedas, inventário vazio")
+	_check(GameState.wallet == 200 and GameState.inventory == GameData.STARTER_INVENTORY, "Novo Jogo: 200 moedas, sementes iniciais")
 	_check(GameState.farms.is_empty() and _soil().get_used_cells().is_empty(), "Novo Jogo: nenhum tile arado")
 	_check(_player_cell() == Vector2i(18, 9), "Novo Jogo: jogador no spawn")
 
@@ -47,7 +47,7 @@ func _test_new_game_defaults() -> void:
 # T04
 func _test_till_valid() -> void:
 	var outcome := _farm.farming.try_till(Vector2i(2, 4))
-	_check(outcome == FarmingController.Outcome.OK, "T04 arar (2,4) é aceito")
+	_check(outcome == FarmingController.Outcome.TILLED, "T04 arar (2,4) é aceito")
 	_check(GameState.is_tilled("farm", Vector2i(2, 4)), "T04 estado: (2,4) arado")
 	_check(_soil().get_cell_atlas_coords(Vector2i(2, 4)) == TILLED_ATLAS, "T04 visual: SoilVisual mostra terra arada")
 	_check(GameState.energy == 98, "T04 energia 100 → 98 (obtido %d)" % GameState.energy)
@@ -101,7 +101,7 @@ func _test_m1_save_close_load() -> void:
 	_check(FileAccess.file_exists(path) and not FileAccess.file_exists(SaveManager.get_temp_path()), "Salvar cria o arquivo e não deixa .tmp")
 
 	var json: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-	_check(json.get("schema_version") == 1.0, "JSON tem schema_version 1")
+	_check(json.get("schema_version") == 2.0, "JSON tem schema_version 2")
 	_check(json["farms"]["farm"].has("2,4") and json["farms"]["farm"].has("3,4"), "JSON tem tiles por chave \"x,y\"")
 	_check(json["player"]["cell"] == {"x": 10.0, "y": 10.0} and json["player"]["facing"] == "left", "JSON tem célula e direção do jogador")
 
@@ -157,7 +157,7 @@ func _test_missing_incompatible_invalid() -> void:
 	_check(not SaveManager.has_save() and SaveManager.load_game() == SaveManager.Result.NO_SAVE, "T17 sem arquivo: NO_SAVE")
 
 	var good := GameState.to_dict()
-	good["schema_version"] = 1
+	good["schema_version"] = SaveManager.SCHEMA_VERSION
 	var cases := [
 		[{"schema_version": 99}, SaveManager.Result.INCOMPATIBLE_VERSION, "versão 99"],
 		[_with(good, ["player", "energy"], 500), SaveManager.Result.INVALID, "energia > máximo"],

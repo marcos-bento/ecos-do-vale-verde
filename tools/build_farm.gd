@@ -1,86 +1,67 @@
-# Monta o TileSet (a partir dos atlas de 32 px) e a cena da fazenda (a partir de FARM_LAYOUT).
+# Monta farm_tileset.tres e farm.tscn a partir dos atlas gerados por tools/arte/gerar_arte.py.
 #
-# Pré-requisitos: tools/import_tileset.gd já rodou e o projeto foi importado
-#                 (godot --headless --path . --editor --quit).
+# Pré-requisito: projeto importado ('godot --headless --path . --editor --quit').
 # godot --headless --path . --script res://tools/build_farm.gd -- --force
 #
-# Sobrescreve farm_tileset.tres e farm.tscn. Depois que o mapa for editado à mão
-# no editor, NÃO rode de novo (por isso exige "--force").
+# Dual grid: as camadas de grama ficam meia tile deslocadas; cada peça é escolhida pelas 4 células lógicas
+# nos seus cantos. Ground e Obstacles são lógicas e invisíveis.
+# Coordenadas mantidas para os testes do jogo: 30x20, campo 2..12 x 4..11, pedra (7,7), spawn (18,9).
 extends SceneTree
 
 const TILE := 32
-const TERRAIN_PNG := "res://assets/tilesets/terrain_32.png"
-const OBJECTS_PNG := "res://assets/tilesets/objects_32.png"
+const DIR := "res://assets/tilesets/"
 const TILESET_TRES := "res://assets/tilesets/farm_tileset.tres"
 const FARM_TSCN := "res://scenes/maps/farm.tscn"
 
-const TERRAIN := 0
-const OBJECTS := 1
+## A fonte 0 é a que o FarmingController usa para a terra arada.
+const TILLED_SOURCE := 0
+const GRASS := 1
+const SOIL := 2
+const GRASS2 := 3
+## Caminho de pedra e água: atlas por posição como a grama, em camadas por cima dela. A água bloqueia.
+const PATH := 4
+const WATER := 5
 
-# --- Terreno (terrain_32.png)
-const GRASS := [
-	Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(3, 0),
-	Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1), Vector2i(3, 1),
-	Vector2i(0, 2), Vector2i(1, 2), Vector2i(2, 2), Vector2i(3, 2),
-	Vector2i(0, 3), Vector2i(1, 3), Vector2i(2, 3), Vector2i(3, 3),
-]
-## Terra lisa: única fonte da área cultivável (custom data "plantable").
-const DIRT := [Vector2i(6, 0), Vector2i(4, 1), Vector2i(7, 1), Vector2i(5, 2), Vector2i(6, 3)]
-## Terra arada (usada pelo FarmingController no SoilVisual).
-const TILLED := Vector2i(4, 0)
-## Caminho: máscara de vizinhos N=1 L=2 S=4 O=8 → (m % 8, 8 + m / 8).
-const PATH_ROW := 8
+const CENTER := Vector2i(2, 1)
+## Peça para cada máscara de cantos: NO=1, NE=2, SO=4, SE=8. A máscara 0 é a peça vazia.
+const PIECES := {
+	1: Vector2i(3, 3), 2: Vector2i(0, 2), 3: Vector2i(1, 2), 4: Vector2i(0, 0), 5: Vector2i(3, 2),
+	6: Vector2i(2, 3), 7: Vector2i(3, 1), 8: Vector2i(1, 3), 9: Vector2i(0, 1), 10: Vector2i(1, 0),
+	11: Vector2i(2, 2), 12: Vector2i(3, 0), 13: Vector2i(2, 0), 14: Vector2i(1, 1), 15: CENTER,
+}
+## Atlas de grama antigo/nativo: miolo em 4..6, raros na 7, bordas extras a partir da 8 (máscara n na linha 7 + n).
+## O atlas por posição (512 de largura) não usa essas linhas: ver _is_positional.
+const CALM_ROWS := [4, 5, 6]
+const RARE_ROW := 7
+const BORDER_FIRST_ROW := 8
+const COLUMNS := 4
+const RARE_CHANCE := 0.05
+const SEED := 2026
+## Ainda não há arte de terra arada nem regada: o solo escurecido é provisório.
+const TILLED_MODULATE := Color(0.72, 0.68, 0.68)
+const WET_MODULATE := Color(0.48, 0.48, 0.6)
 
-# --- Objetos (objects_32.png)
-const ROCKS := [
-	Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(3, 0), Vector2i(4, 0), Vector2i(5, 0), Vector2i(6, 0), Vector2i(7, 0),
-	Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1), Vector2i(3, 1), Vector2i(4, 1), Vector2i(5, 1), Vector2i(6, 1), Vector2i(7, 1),
-]
-const FENCE_H := Vector2i(0, 2)
-const FENCE_POST := Vector2i(7, 2)
-const BUSHES := [Vector2i(0, 5), Vector2i(1, 5), Vector2i(2, 5)]
-const FLOWERS := [Vector2i(5, 5), Vector2i(6, 5), Vector2i(7, 5), Vector2i(7, 6)]
-const STUMP := Vector2i(0, 4)
-const LOG := Vector2i(1, 4)
-const BARREL := Vector2i(3, 4)
-const WOODPILE := Vector2i(7, 4)
-const TWIGS := Vector2i(2, 6)
-const PEBBLES := Vector2i(4, 6)
-## Objetos sem colisão (vão na camada Decor): flores, plantinhas, folhas, manchas de chão.
-const DECOR_ONLY := [
-	Vector2i(5, 5), Vector2i(6, 5), Vector2i(7, 5), Vector2i(7, 6), Vector2i(0, 6), Vector2i(1, 6), Vector2i(3, 6),
-	Vector2i(5, 6), Vector2i(6, 6), Vector2i(5, 7), Vector2i(6, 7), Vector2i(7, 7),
-]
+const MAP_SIZE := Vector2i(30, 20)
+const FIELD := Rect2i(2, 4, 11, 8)
+const BLOCK := Vector2i(7, 7)
+const SPAWN := Vector2i(18, 9)
 
-# Legenda:  . grama      F terra cultivável   = caminho   P caminho + spawn
-#           # cerca      R pedra              T arbusto   * flores (decoração)
-#           S toco       B barril             W lenha     L tronco   x gravetos   o pedrinhas
-# O campo, a pedra (7,7), o spawn (18,9) e as cercas ficam nas mesmas células do mapa
-# anterior: saves antigos e testes continuam válidos.
-const FARM_LAYOUT := [
-	"##############################",
-	"#..*.........=.......*.....TT#",
-	"#.......x....=...........*..T#",
-	"#..T.........=......*.S......#",
-	"#.FFFFFFFFFFF=.....T*...o....#",
-	"#.FFFFFFFFFFF=......B.W*.....#",
-	"#.FFFFFFFFFFF=...*.......T...#",
-	"#.FFFFFRFFFFF=.....*...*.....#",
-	"#.FFFFFFFFFFF=...............#",
-	"#.FFFFFFFFFFF=====P=========.#",
-	"#.FFFFFFFFFFF=...............#",
-	"#.FFFFFFFFFFF=...........R...#",
-	"#.*..........=...............#",
-	"#.....R......=........T......#",
-	"#..*.........=..*.........*..#",
-	"#.....T......=.....L.........#",
-	"#..*.........=..........R....#",
-	"#.........*..=..x.........*..#",
-	"#T...........=..............T#",
-	"##############################",
+const PROPS_PNG := DIR + "props_32.png"
+const PROPS_JSON := DIR + "props_32.json"
+## Árvores: [porte, célula do tronco]. Cada vaga sorteia entre as árvores do porte (altura >= TALL_TREE = grande).
+## Copas fora do mapa são cortadas pela câmera.
+const TALL_TREE := 80
+const TREES := [
+	["grande", Vector2i(27, 11)],
+	["pequena", Vector2i(0, 13)], ["pequena", Vector2i(0, 17)],
+	["pequena", Vector2i(3, 19)], ["pequena", Vector2i(8, 19)],
+	["pequena", Vector2i(13, 19)], ["pequena", Vector2i(22, 19)],
+	["pequena", Vector2i(27, 19)], ["pequena", Vector2i(29, 3)],
+	["pequena", Vector2i(29, 7)], ["pequena", Vector2i(29, 16)],
 ]
-
-const SINGLE_OBJECTS := {"S": STUMP, "B": BARREL, "W": WOODPILE, "L": LOG, "x": TWIGS, "o": PEBBLES}
+## Pedras grandes (bloqueiam a célula). (7,7) é a pedra dentro do campo que os testes esperam.
+const BIG_ROCKS := [BLOCK, Vector2i(18, 4), Vector2i(11, 16), Vector2i(24, 17), Vector2i(4, 2)]
+const DECOR_CHANCE := 0.16
 
 
 func _initialize() -> void:
@@ -92,63 +73,111 @@ func _initialize() -> void:
 
 
 func _build() -> bool:
-	var terrain_tex := load(TERRAIN_PNG) as Texture2D
-	var objects_tex := load(OBJECTS_PNG) as Texture2D
-	if terrain_tex == null or objects_tex == null:
-		push_error("Atlas não importados. Rode tools/import_tileset.gd e depois 'godot --headless --path . --editor --quit'.")
-		return false
-	var tileset := _make_tileset(terrain_tex, objects_tex)
-	if ResourceSaver.save(tileset, TILESET_TRES) != OK:
-		return false
-	return _make_farm(load(TILESET_TRES))
-
-
-func _make_tileset(terrain_tex: Texture2D, objects_tex: Texture2D) -> TileSet:
 	var tileset := TileSet.new()
 	tileset.tile_size = Vector2i(TILE, TILE)
 	tileset.add_physics_layer()
 	tileset.set_physics_layer_collision_layer(0, 1)
 	tileset.set_physics_layer_collision_mask(0, 0)
-	# Fonte ÚNICA da área cultivável: custom data "plantable" nos tiles do Ground.
 	tileset.add_custom_data_layer()
 	tileset.set_custom_data_layer_name(0, "plantable")
 	tileset.set_custom_data_layer_type(0, TYPE_BOOL)
 
-	var terrain := _add_atlas(tileset, terrain_tex, TERRAIN)
-	for coords: Vector2i in _all_cells(terrain):
-		terrain.get_tile_data(coords, 0).set_custom_data("plantable", coords in DIRT)
-
-	var objects := _add_atlas(tileset, objects_tex, OBJECTS)
+	var tilled := _add_atlas(tileset, "solo_32.png", TILLED_SOURCE, false)
+	var grass := _add_atlas(tileset, "grama_32.png", GRASS, true)
+	var soil := _add_atlas(tileset, "solo_32.png", SOIL, false)
+	var grass2 := _add_atlas(tileset, "grama2_32.png", GRASS2, true)
+	var path := _add_atlas(tileset, "caminho_32.png", PATH, true)
+	var water := _add_atlas(tileset, "agua_32.png", WATER, true)
+	if tilled == null or grass == null or soil == null or grass2 == null or path == null or water == null:
+		return false
+	tilled.get_tile_data(CENTER, 0).modulate = TILLED_MODULATE
+	var wet_id := tilled.create_alternative_tile(CENTER)
+	tilled.get_tile_data(CENTER, wet_id).modulate = WET_MODULATE
+	soil.get_tile_data(CENTER, 0).set_custom_data("plantable", true)
 	var half := TILE / 2.0
-	var square := PackedVector2Array([Vector2(-half, -half), Vector2(half, -half), Vector2(half, half), Vector2(-half, half)])
-	for coords: Vector2i in _all_cells(objects):
-		var data := objects.get_tile_data(coords, 0)
-		data.set_custom_data("plantable", false)
-		if coords not in DECOR_ONLY:
-			data.add_collision_polygon(0)
-			data.set_collision_polygon_points(0, 0, square)
-	return tileset
+	var wall := grass.get_tile_data(CENTER, 0)
+	wall.add_collision_polygon(0)
+	wall.set_collision_polygon_points(0, 0, PackedVector2Array([Vector2(-half, -half), Vector2(half, -half), Vector2(half, half), Vector2(-half, half)]))
+
+	if ResourceSaver.save(tileset, TILESET_TRES) != OK:
+		return false
+	return _make_farm(load(TILESET_TRES))
 
 
-func _add_atlas(tileset: TileSet, texture: Texture2D, source_id: int) -> TileSetAtlasSource:
+## Atlas de grama: todas as células do layout; atlas de solo: grade 4x4 inteira.
+func _add_atlas(tileset: TileSet, file: String, source_id: int, grass_layout: bool) -> TileSetAtlasSource:
+	var texture := load(DIR + file) as Texture2D
+	if texture == null:
+		push_error("Textura não importada: %s. Rode tools/arte/gerar_arte.py e importe o projeto." % file)
+		return null
 	var source := TileSetAtlasSource.new()
 	source.texture = texture
 	source.texture_region_size = Vector2i(TILE, TILE)
 	tileset.add_source(source, source_id)
 	var grid := Vector2i(texture.get_size()) / TILE
-	var image := texture.get_image()
+	var empty := Vector2i(0, 3)
 	for y in grid.y:
 		for x in grid.x:
-			# Pula células totalmente vazias (ex.: máscara 0 do caminho).
-			if not image.get_region(Rect2i(Vector2i(x, y) * TILE, Vector2i(TILE, TILE))).is_invisible():
-				source.create_tile(Vector2i(x, y))
+			var coords := Vector2i(x, y)
+			if grass_layout and (coords % 4 if _is_positional(texture) else coords) == empty:
+				continue # peça vazia
+			source.create_tile(coords)
 	return source
 
 
-func _all_cells(source: TileSetAtlasSource) -> Array:
-	var cells := []
-	for i in source.get_tiles_count():
-		cells.append(source.get_tile_id(i))
+## Células sem grama. O conjunto cobre as 16 combinações de canto.
+func _holes() -> Dictionary:
+	var holes := _rect(FIELD)
+	holes.merge(_rect(Rect2i(20, 2, 7, 5))) # clareira com recorte e braço
+	holes.erase(Vector2i(23, 2))
+	holes.erase(Vector2i(23, 3))
+	holes.merge(_rect(Rect2i(24, 7, 2, 2)))
+	for cell: Vector2i in [Vector2i(20, 13), Vector2i(23, 13), Vector2i(24, 14), Vector2i(26, 14), Vector2i(25, 15)]:
+		holes[cell] = true # buracos soltos e pares na diagonal
+	return holes
+
+
+## Caminho de pedra sobre a grama: vertical com braço em T até o spawn.
+func _path_cells() -> Dictionary:
+	var cells := _rect(Rect2i(15, 2, 2, 16))
+	cells.merge(_rect(Rect2i(15, 9, 3, 2)))
+	return cells
+
+
+## Lagoa no gramado de baixo, com contorno irregular.
+func _pond_cells() -> Dictionary:
+	var cells := _rect(Rect2i(4, 14, 5, 2))
+	cells.merge(_rect(Rect2i(5, 13, 4, 1)))
+	cells.merge(_rect(Rect2i(6, 16, 3, 1)))
+	cells[Vector2i(9, 15)] = true
+	return cells
+
+
+## Manchas da grama 2 sobre a grama 1, longe dos buracos para a borda não invadir o solo.
+func _grass2_cells(holes: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+	var cells := {}
+	for blob: Array in [[Vector2(5.5, 15.5), Vector2(4.2, 2.6)], [Vector2(21.5, 17.0), Vector2(3.6, 1.8)],
+			[Vector2(9.0, 1.8), Vector2(3.5, 1.4)], [Vector2(26.5, 9.5), Vector2(2.0, 2.2)]]:
+		var c: Vector2 = blob[0]
+		var r: Vector2 = blob[1]
+		for y in MAP_SIZE.y:
+			for x in MAP_SIZE.x:
+				var d := Vector2((x - c.x) / r.x, (y - c.y) / r.y).length()
+				if d < 1.0 - rng.randf() * 0.35:
+					cells[Vector2i(x, y)] = true
+	for cell: Vector2i in cells.keys():
+		for dy in range(-1, 2):
+			for dx in range(-1, 2):
+				if holes.has(cell + Vector2i(dx, dy)):
+					cells.erase(cell)
+	return cells
+
+
+func _rect(rect: Rect2i) -> Dictionary:
+	var cells := {}
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			cells[Vector2i(x, y)] = true
 	return cells
 
 
@@ -156,60 +185,257 @@ func _make_farm(tileset: TileSet) -> bool:
 	var farm := Node2D.new()
 	farm.name = "Farm"
 	farm.set_script(load("res://scripts/maps/farm_map.gd"))
+	var base := _layer("Base", tileset, false)
+	var grass := _layer("Grama", tileset, false)
+	grass.position = Vector2(-TILE / 2.0, -TILE / 2.0)
+	var grass2 := _layer("Grama2", tileset, false)
+	grass2.position = grass.position
+	var path_layer := _layer("Caminho", tileset, false)
+	path_layer.position = grass.position
+	var water_layer := _layer("Agua", tileset, false)
+	water_layer.position = grass.position
 	var ground := _layer("Ground", tileset, false)
+	ground.visible = false
 	var soil := _layer("SoilVisual", tileset, false)
-	var decor := _layer("Decor", tileset, false)
+	var crops := Node2D.new()
+	crops.name = "CropsVisual"
+	var props := Node2D.new()
+	props.name = "Props"
+	var canopies := Node2D.new()
+	canopies.name = "Copas"
+	canopies.z_index = 1 # acima do jogador, que fica fora desta cena
 	var obstacles := _layer("Obstacles", tileset, true)
+	obstacles.visible = false
 	var spawn := Marker2D.new()
 	spawn.name = "PlayerSpawn"
 	var farming := Node.new()
 	farming.name = "FarmingController"
 	farming.set_script(load("res://scripts/farming/farming_controller.gd"))
-	for node in [ground, soil, decor, obstacles, spawn, farming]:
+	for node in [base, grass, grass2, path_layer, water_layer, ground, soil, crops, props, canopies, obstacles, spawn, farming]:
 		farm.add_child(node)
 		node.owner = farm
 
-	# Sorteio determinístico: rodar de novo gera o mesmo mapa.
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 2026
-	var height := FARM_LAYOUT.size()
-	for y in height:
-		var row: String = FARM_LAYOUT[y]
-		for x in row.length():
+	rng.seed = SEED
+	var holes := _holes()
+	holes[BLOCK] = true # a pedra do campo fica sobre a terra
+	var field := _rect(FIELD)
+	field.erase(BLOCK)
+	for y in MAP_SIZE.y:
+		for x in MAP_SIZE.x:
 			var cell := Vector2i(x, y)
-			var ch := row[x]
-			match ch:
-				"F":
-					ground.set_cell(cell, TERRAIN, _pick(rng, DIRT))
-				"=", "P":
-					ground.set_cell(cell, TERRAIN, _path_tile(x, y))
-					if ch == "P":
-						spawn.position = ground.map_to_local(cell)
-				"R":
-					ground.set_cell(cell, TERRAIN, _pick(rng, DIRT) if _next_to_field(x, y) else _pick(rng, GRASS))
-					obstacles.set_cell(cell, OBJECTS, _pick(rng, ROCKS))
-				_:
-					ground.set_cell(cell, TERRAIN, _pick(rng, GRASS))
-			match ch:
-				"#":
-					var is_edge_row := y == 0 or y == height - 1
-					var is_corner := x == 0 or x == row.length() - 1
-					obstacles.set_cell(cell, OBJECTS, FENCE_H if is_edge_row and not is_corner else FENCE_POST)
-				"T":
-					obstacles.set_cell(cell, OBJECTS, _pick(rng, BUSHES))
-				"*":
-					decor.set_cell(cell, OBJECTS, _pick(rng, FLOWERS))
-				_:
-					if SINGLE_OBJECTS.has(ch):
-						obstacles.set_cell(cell, OBJECTS, SINGLE_OBJECTS[ch])
+			# O solo é uma imagem contínua de 4x4 tiles: sortear quebraria a continuidade.
+			base.set_cell(cell, SOIL, Vector2i(x % 4, y % 4))
+			ground.set_cell(cell, SOIL if field.has(cell) else GRASS, CENTER)
+			if x == 0 or y == 0 or x == MAP_SIZE.x - 1 or y == MAP_SIZE.y - 1:
+				obstacles.set_cell(cell, GRASS, CENTER)
+	_paint(grass, GRASS, func(c: Vector2i) -> bool: return not holes.has(c), rng)
+	var meadow := _grass2_cells(holes, rng)
+	_paint(grass2, GRASS2, func(c: Vector2i) -> bool: return meadow.has(c), rng)
+	var path_cells := _path_cells()
+	_paint(path_layer, PATH, func(c: Vector2i) -> bool: return path_cells.has(c), rng)
+	var pond := _pond_cells()
+	_paint(water_layer, WATER, func(c: Vector2i) -> bool: return pond.has(c), rng)
+	for cell: Vector2i in pond:
+		obstacles.set_cell(cell, GRASS, CENTER)
+	spawn.position = ground.map_to_local(SPAWN)
 
-	DirAccess.make_dir_recursive_absolute("res://scenes/maps")
+	# Props não caem no caminho nem na água, nem encostados neles.
+	var clear := holes.duplicate()
+	clear.merge(path_cells)
+	clear.merge(pond)
+	if not _place_props(props, canopies, obstacles, clear, rng):
+		farm.free()
+		return false
+
 	var packed := PackedScene.new()
 	if packed.pack(farm) != OK:
+		farm.free()
 		return false
 	var err := ResourceSaver.save(packed, FARM_TSCN)
 	farm.free()
 	return err == OK
+
+
+## A peça (x,y) tem nos cantos as células lógicas (x-1,y-1), (x,y-1), (x-1,y) e (x,y). Fora do mapa repete a borda.
+func _paint(layer: TileMapLayer, source: int, has: Callable, rng: RandomNumberGenerator) -> void:
+	var texture := (layer.tile_set.get_source(source) as TileSetAtlasSource).texture
+	var positional := _is_positional(texture)
+	_layer_images[layer.get_instance_id()] = texture.get_image()
+	var calm := _calm_variants()
+	calm.append(CENTER)
+	var rare := _rare_variants()
+	for y in MAP_SIZE.y + 1:
+		for x in MAP_SIZE.x + 1:
+			var mask := 0
+			if has.call(_clamp(Vector2i(x - 1, y - 1))): mask |= 1
+			if has.call(_clamp(Vector2i(x, y - 1))): mask |= 2
+			if has.call(_clamp(Vector2i(x - 1, y))): mask |= 4
+			if has.call(_clamp(Vector2i(x, y))): mask |= 8
+			var cell := Vector2i(x, y)
+			if positional:
+				# Sem sorteio: a peça precisa ser a do bloco da sua posição para emendar com a vizinha.
+				if mask != 0:
+					layer.set_cell(cell, source, Vector2i(x % 4, y % 4) * 4 + PIECES[mask])
+			elif mask == 15:
+				layer.set_cell(cell, source, _pick_from(layer, cell, rng, rare if rng.randf() < RARE_CHANCE else calm))
+			elif mask != 0:
+				layer.set_cell(cell, source, _pick_from(layer, cell, rng, _border_variants(mask)))
+
+
+## Atlas "por posição" (gerar_arte.py, chão do GPT): 512x512, 16 blocos de 4x4 peças, um por (x%4, y%4).
+## O atlas antigo/nativo tem 128 de largura.
+func _is_positional(texture: Texture2D) -> bool:
+	return texture.get_width() == 16 * TILE
+
+
+func _clamp(cell: Vector2i) -> Vector2i:
+	return Vector2i(clampi(cell.x, 0, MAP_SIZE.x - 1), clampi(cell.y, 0, MAP_SIZE.y - 1))
+
+
+## Sorteia sem repetir a peça da esquerda nem a de cima. Só usa células desenhadas do atlas,
+## então um atlas nativo pode ter só as 16 peças básicas (as variações são opcionais).
+func _pick_from(layer: TileMapLayer, cell: Vector2i, rng: RandomNumberGenerator, all: Array[Vector2i]) -> Vector2i:
+	var pool: Array[Vector2i] = []
+	for coords in all:
+		if _drawn(layer, coords):
+			pool.append(coords)
+	if pool.is_empty():
+		pool.append(all[0])
+	var left := layer.get_cell_atlas_coords(cell + Vector2i.LEFT)
+	var up := layer.get_cell_atlas_coords(cell + Vector2i.UP)
+	var choice := pool[rng.randi_range(0, pool.size() - 1)]
+	while pool.size() > 2 and (choice == left or choice == up):
+		choice = pool[rng.randi_range(0, pool.size() - 1)]
+	return choice
+
+
+var _drawn_cache := {}
+
+
+## A célula existe no atlas da camada e tem algum pixel visível.
+func _drawn(layer: TileMapLayer, coords: Vector2i) -> bool:
+	var key := [layer.get_instance_id(), coords]
+	if not _drawn_cache.has(key):
+		var image: Image = _layer_images.get(layer.get_instance_id())
+		var rect := Rect2i(coords * TILE, Vector2i(TILE, TILE))
+		_drawn_cache[key] = image != null and Rect2i(Vector2i.ZERO, image.get_size()).encloses(rect) \
+				and not image.get_region(rect).is_invisible()
+	return _drawn_cache[key]
+
+
+var _layer_images := {}
+
+
+func _calm_variants() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for row: int in CALM_ROWS:
+		for col in COLUMNS:
+			out.append(Vector2i(col, row))
+	return out
+
+
+func _rare_variants() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for col in COLUMNS:
+		out.append(Vector2i(col, RARE_ROW))
+	return out
+
+
+func _border_variants(mask: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = [PIECES[mask]]
+	for col in COLUMNS:
+		out.append(Vector2i(col, BORDER_FIRST_ROW + mask - 1))
+	return out
+
+
+func _place_props(props: Node2D, canopies: Node2D, obstacles: TileMapLayer, holes: Dictionary, rng: RandomNumberGenerator) -> bool:
+	var defs: Array = JSON.parse_string(FileAccess.get_file_as_string(PROPS_JSON))
+	var texture := load(PROPS_PNG) as Texture2D
+	if defs == null or texture == null:
+		push_error("props_32.png/json ausentes. Rode tools/arte/gerar_arte.py e importe o projeto.")
+		return false
+	var by_kind := {}
+	for d: Dictionary in defs:
+		var key: String = d["kind"]
+		if key == "arvore":
+			key += "_grande" if int(d["rect"][3]) >= TALL_TREE else "_pequena"
+		elif d["solid"]:
+			key += "_solida"
+		if not by_kind.has(key):
+			by_kind[key] = []
+		by_kind[key].append(d)
+	for key in ["arvore_grande", "arvore_pequena", "pedra_solida", "flor", "folhagem", "pedra"]:
+		if not by_kind.has(key):
+			push_error("Nenhum prop do tipo '%s' em props_32.json." % key)
+			return false
+
+	var taken := {SPAWN: true}
+	for entry: Array in TREES:
+		var cell: Vector2i = entry[1]
+		var trees: Array = by_kind["arvore_" + entry[0]]
+		var d: Dictionary = trees[rng.randi_range(0, trees.size() - 1)]
+		var r: Array = d["rect"]
+		var split: int = d["canopy_bottom"]
+		# Tronco por baixo do jogador, copa por cima.
+		_sprite(props, texture, Rect2(r[0], r[1] + split, r[2], r[3] - split), cell, Vector2.ZERO)
+		_sprite(canopies, texture, Rect2(r[0], r[1], r[2], split), cell, Vector2(0, -(r[3] - split)))
+		obstacles.set_cell(cell, GRASS, CENTER)
+		taken[cell] = true
+	var rocks: Array = by_kind["pedra_solida"]
+	for cell: Vector2i in BIG_ROCKS:
+		if cell != BLOCK and holes.has(cell):
+			push_error("Pedra grande em %s cairia no solo." % cell)
+			return false
+		_sprite(props, texture, _rect2(rocks[rng.randi_range(0, rocks.size() - 1)]), cell, Vector2.ZERO)
+		obstacles.set_cell(cell, GRASS, CENTER)
+		taken[cell] = true
+
+	# Detalhes sem colisão: só na grama, sem encostar no solo.
+	var kinds := [["flor", 0.4], ["folhagem", 0.45], ["pedra", 0.15]]
+	for y in range(1, MAP_SIZE.y - 1):
+		for x in range(1, MAP_SIZE.x - 1):
+			var cell := Vector2i(x, y)
+			if taken.has(cell) or rng.randf() >= DECOR_CHANCE or _near_hole(cell, holes):
+				continue
+			var roll := rng.randf()
+			var kind := "flor"
+			for k: Array in kinds:
+				roll -= k[1]
+				if roll < 0.0:
+					kind = k[0]
+					break
+			var pool: Array = by_kind[kind]
+			var offset := Vector2(rng.randi_range(-8, 8), rng.randi_range(-6, 4))
+			_sprite(props, texture, _rect2(pool[rng.randi_range(0, pool.size() - 1)]), cell, offset)
+			taken[cell] = true
+	return true
+
+
+func _near_hole(cell: Vector2i, holes: Dictionary) -> bool:
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			if holes.has(cell + Vector2i(dx, dy)):
+				return true
+	return false
+
+
+func _rect2(d: Dictionary) -> Rect2:
+	var r: Array = d["rect"]
+	return Rect2(r[0], r[1], r[2], r[3])
+
+
+## Sprite com a base apoiada no fundo da célula (2 px acima), centralizado na horizontal.
+func _sprite(parent: Node2D, texture: Texture2D, region: Rect2, cell: Vector2i, offset: Vector2) -> void:
+	var s := Sprite2D.new()
+	s.texture = texture
+	s.region_enabled = true
+	s.region_rect = region
+	s.centered = false
+	s.position = Vector2(cell.x * TILE + (TILE - region.size.x) / 2.0, (cell.y + 1) * TILE - 2 - region.size.y) + offset
+	s.position = s.position.round()
+	parent.add_child(s)
+	s.owner = parent.owner if parent.owner != null else parent.get_parent()
 
 
 func _layer(layer_name: String, tileset: TileSet, collision: bool) -> TileMapLayer:
@@ -218,32 +444,3 @@ func _layer(layer_name: String, tileset: TileSet, collision: bool) -> TileMapLay
 	layer.tile_set = tileset
 	layer.collision_enabled = collision
 	return layer
-
-
-func _pick(rng: RandomNumberGenerator, options: Array) -> Vector2i:
-	return options[rng.randi_range(0, options.size() - 1)]
-
-
-func _is_path(x: int, y: int) -> bool:
-	if y < 0 or y >= FARM_LAYOUT.size():
-		return false
-	var row: String = FARM_LAYOUT[y]
-	return x >= 0 and x < row.length() and row[x] in ["=", "P"]
-
-
-func _path_tile(x: int, y: int) -> Vector2i:
-	var mask := 0
-	if _is_path(x, y - 1): mask |= 1
-	if _is_path(x + 1, y): mask |= 2
-	if _is_path(x, y + 1): mask |= 4
-	if _is_path(x - 1, y): mask |= 8
-	if mask == 0:
-		push_error("Caminho isolado em (%d,%d)" % [x, y])
-		mask = 15
-	return Vector2i(mask % 8, PATH_ROW + mask / 8)
-
-
-func _next_to_field(x: int, y: int) -> bool:
-	# Pedra dentro do campo fica sobre terra (testa a regra "obstáculo bloqueia o cultivo").
-	var row: String = FARM_LAYOUT[y]
-	return (x > 0 and row[x - 1] == "F") or (x + 1 < row.length() and row[x + 1] == "F")

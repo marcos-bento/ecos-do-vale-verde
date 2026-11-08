@@ -5,7 +5,7 @@ extends Node
 
 enum Result { OK, NO_SAVE, READ_ERROR, PARSE_ERROR, INVALID, INCOMPATIBLE_VERSION, WRITE_ERROR }
 
-const SCHEMA_VERSION := 1
+const SCHEMA_VERSION := 2
 const DEFAULT_DIR := "user://saves/"
 const SLOT_FILE := "slot_01.json"
 
@@ -129,11 +129,29 @@ func _validate_file(path: String) -> Dictionary:
 	var data: Dictionary = json.data
 	if not _is_number(data.get("schema_version")):
 		return {"result": Result.INVALID, "data": {}}
-	if int(data["schema_version"]) != SCHEMA_VERSION:
+	if int(data["schema_version"]) == 1:
+		_migrate_v1_to_v2(data)
+	elif int(data["schema_version"]) != SCHEMA_VERSION:
 		return {"result": Result.INCOMPATIBLE_VERSION, "data": {}}
 	if not validate_data(data):
 		return {"result": Result.INVALID, "data": {}}
 	return {"result": Result.OK, "data": data}
+
+
+## v1 só tinha solo arado e nenhum item: sem as sementes iniciais o save ficaria sem como plantar.
+## Tolera dados malformados; quem os rejeita é validate_data(), logo depois.
+static func _migrate_v1_to_v2(data: Dictionary) -> void:
+	var inventory = data.get("inventory")
+	if inventory is Dictionary and inventory.is_empty():
+		data["inventory"] = GameData.STARTER_INVENTORY.duplicate()
+	var farms = data.get("farms")
+	if not (farms is Dictionary):
+		return
+	for map_id in farms:
+		if farms[map_id] is Dictionary:
+			for key in farms[map_id]:
+				if farms[map_id][key] is Dictionary:
+					farms[map_id][key]["watered_today"] = false
 
 
 ## Checa tipos e faixas de todos os campos usados por GameState.apply_dict().
@@ -163,7 +181,7 @@ static func validate_data(data: Dictionary) -> bool:
 	if not (inventory is Dictionary):
 		return false
 	for item_id in inventory:
-		if not (item_id is String) or not _is_int_at_least(inventory[item_id], 0):
+		if not (item_id is String) or not GameData.ITEMS.has(item_id) or not _is_int_at_least(inventory[item_id], 0):
 			return false
 	if not (data.get("shipping_bin") is Array):
 		return false
@@ -179,9 +197,18 @@ static func validate_data(data: Dictionary) -> bool:
 			var tile = tiles[key]
 			if not (key is String) or not GameState.is_valid_cell_key(key):
 				return false
-			if not (tile is Dictionary) or not (tile.get("tilled") is bool):
+			if not (tile is Dictionary) or not _is_valid_tile(tile):
 				return false
 	return true
+
+
+static func _is_valid_tile(tile: Dictionary) -> bool:
+	if not (tile.get("tilled") is bool) or not (tile.get("watered_today") is bool):
+		return false
+	if not tile.has("crop_id"):
+		return true
+	return tile["tilled"] and tile["crop_id"] is String and GameData.CROPS.has(tile["crop_id"]) \
+		and _is_int_at_least(tile.get("growth_days"), 0) and _is_int_at_least(tile.get("planted_on_day"), 1)
 
 
 static func _is_number(value) -> bool:

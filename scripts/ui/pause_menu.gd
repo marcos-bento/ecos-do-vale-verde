@@ -1,10 +1,11 @@
-## Menu de pausa mínimo: Continuar, Salvar, Carregar, Novo Jogo.
+## Menu de pausa mínimo: Continuar, Dormir (provisório), Salvar, Carregar, Novo Jogo.
 ## Só emite pedidos; quem executa é a cena principal.
 ## Abre pelo botão "II" (toque), Esc ou o botão "voltar" do Android.
 class_name PauseMenu
 extends CanvasLayer
 
 signal opened
+signal sleep_requested
 signal save_requested
 signal load_requested
 signal new_game_requested
@@ -15,6 +16,7 @@ const NEW_GAME_CONFIRM_TEXT := "Confirmar Novo Jogo?"
 @onready var pause_button: Button = %PauseButton
 @onready var overlay: Control = %Overlay
 @onready var continue_button: Button = %ContinueButton
+@onready var sleep_button: Button = %SleepButton
 @onready var save_button: Button = %SaveButton
 @onready var load_button: Button = %LoadButton
 @onready var new_game_button: Button = %NewGameButton
@@ -28,6 +30,7 @@ func _ready() -> void:
 	overlay.visible = false
 	pause_button.pressed.connect(open)
 	continue_button.pressed.connect(close)
+	sleep_button.pressed.connect(func() -> void: sleep_requested.emit())
 	save_button.pressed.connect(func() -> void: save_requested.emit())
 	load_button.pressed.connect(func() -> void: load_requested.emit())
 	new_game_button.pressed.connect(_on_new_game_pressed)

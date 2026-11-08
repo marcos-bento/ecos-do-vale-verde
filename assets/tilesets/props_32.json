@@ -1,0 +1,215 @@
+[
+ {
+  "name": "flor_amarela",
+  "kind": "flor",
+  "solid": false,
+  "rect": [
+   0,
+   0,
+   16,
+   15
+  ]
+ },
+ {
+  "name": "flor_branca",
+  "kind": "flor",
+  "solid": false,
+  "rect": [
+   17,
+   0,
+   16,
+   16
+  ]
+ },
+ {
+  "name": "flor_rosa",
+  "kind": "flor",
+  "solid": false,
+  "rect": [
+   34,
+   0,
+   19,
+   16
+  ]
+ },
+ {
+  "name": "flor_lilas",
+  "kind": "flor",
+  "solid": false,
+  "rect": [
+   54,
+   0,
+   16,
+   16
+  ]
+ },
+ {
+  "name": "trevo",
+  "kind": "folhagem",
+  "solid": false,
+  "rect": [
+   71,
+   0,
+   22,
+   18
+  ]
+ },
+ {
+  "name": "capim",
+  "kind": "folhagem",
+  "solid": false,
+  "rect": [
+   94,
+   0,
+   31,
+   27
+  ]
+ },
+ {
+  "name": "arbusto",
+  "kind": "folhagem",
+  "solid": false,
+  "rect": [
+   126,
+   0,
+   36,
+   27
+  ]
+ },
+ {
+  "name": "arbusto_florido",
+  "kind": "folhagem",
+  "solid": false,
+  "rect": [
+   163,
+   0,
+   35,
+   28
+  ]
+ },
+ {
+  "name": "pedrinhas",
+  "kind": "pedra",
+  "solid": false,
+  "rect": [
+   199,
+   0,
+   20,
+   14
+  ]
+ },
+ {
+  "name": "pedra_media",
+  "kind": "pedra",
+  "solid": true,
+  "rect": [
+   220,
+   0,
+   22,
+   17
+  ]
+ },
+ {
+  "name": "pedra_musgo",
+  "kind": "pedra",
+  "solid": true,
+  "rect": [
+   0,
+   29,
+   45,
+   30
+  ]
+ },
+ {
+  "name": "toco",
+  "kind": "pedra",
+  "solid": true,
+  "rect": [
+   46,
+   29,
+   36,
+   24
+  ]
+ },
+ {
+  "name": "tronco_caido",
+  "kind": "pedra",
+  "solid": true,
+  "rect": [
+   83,
+   29,
+   48,
+   25
+  ]
+ },
+ {
+  "name": "galho",
+  "kind": "pedra",
+  "solid": false,
+  "rect": [
+   132,
+   29,
+   29,
+   14
+  ]
+ },
+ {
+  "name": "cogumelos",
+  "kind": "folhagem",
+  "solid": false,
+  "rect": [
+   162,
+   29,
+   16,
+   13
+  ]
+ },
+ {
+  "name": "arvore_grande_1",
+  "kind": "arvore",
+  "solid": true,
+  "canopy_bottom": 71,
+  "rect": [
+   0,
+   60,
+   94,
+   94
+  ]
+ },
+ {
+  "name": "arvore_grande_2",
+  "kind": "arvore",
+  "solid": true,
+  "canopy_bottom": 72,
+  "rect": [
+   95,
+   60,
+   94,
+   94
+  ]
+ },
+ {
+  "name": "arvore_media",
+  "kind": "arvore",
+  "solid": true,
+  "canopy_bottom": 49,
+  "rect": [
+   190,
+   60,
+   64,
+   66
+  ]
+ },
+ {
+  "name": "arvore_pequena",
+  "kind": "arvore",
+  "solid": true,
+  "canopy_bottom": 32,
+  "rect": [
+   0,
+   155,
+   42,
+   45
+  ]
+ }
+]

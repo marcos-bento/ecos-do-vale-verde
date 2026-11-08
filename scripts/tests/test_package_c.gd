@@ -1,0 +1,321 @@
+# Testes headless do Pacote C: plantar, regar, crescer, colher e persistência das plantas.
+# Rodar: godot --headless --path . res://scripts/tests/test_runner.tscn -- test_package_c
+# run() retorna o número de falhas. Usa um diretório de save próprio (não toca no save real).
+extends Node
+
+const TEST_DIR := "user://test_saves/package_c/"
+const Out := FarmingController.Outcome
+const Act := FarmingController.Action
+const A := Vector2i(2, 4)
+const B := Vector2i(3, 4)
+const C := Vector2i(4, 4)
+
+var _failures := 0
+var _main: Node
+var _farm: FarmMap
+var _player: Player
+
+
+func run() -> int:
+	SaveManager.save_dir = TEST_DIR
+	_clear_saves()
+	await _spawn_main()
+	GameState.new_game()
+
+	_test_catalog()
+	_test_stage_math()
+	_test_plant()
+	_test_plant_refused()
+	_test_water()
+	_test_growth_only_when_watered()
+	_test_sleep_button()
+	_test_harvest()
+	_test_no_energy()
+	_test_use_button_flow()
+	await _test_persist_stages()
+	_test_save_validation()
+	_test_migration_v1()
+
+	_clear_saves()
+	print("\n%s — %d falha(s)" % ["OK" if _failures == 0 else "FALHOU", _failures])
+	return _failures
+
+
+# ---------------------------------------------------------------- casos
+
+func _test_catalog() -> void:
+	for crop_id: String in GameData.CROPS:
+		var crop := GameData.get_crop(crop_id)
+		_check(crop.id == crop_id, "Catálogo: ID estável de %s" % crop_id)
+		_check(GameData.ITEMS.has(crop.seed_item_id) and GameData.ITEMS.has(crop.harvest_item_id), "Catálogo: %s aponta para itens existentes" % crop_id)
+		_check(crop.stages_texture != null and crop.stages_texture.get_width() == crop.stage_count * 32, "Catálogo: %s tem um quadro de 32 px por estágio" % crop_id)
+	for item_id: String in GameData.ITEMS:
+		_check((GameData.ITEMS[item_id] as ItemDefinition).id == item_id, "Catálogo: ID estável de %s" % item_id)
+
+
+func _test_stage_math() -> void:
+	var slow := CropDefinition.new()
+	slow.growth_days_required = 4
+	slow.stage_count = 3
+	var stages := [slow.stage_for(0), slow.stage_for(1), slow.stage_for(2), slow.stage_for(3), slow.stage_for(4), slow.stage_for(9)]
+	_check(stages == [0, 0, 1, 1, 2, 2], "Estágio proporcional, independente dos dias (obtido %s)" % [stages])
+	_check(not slow.is_mature(3) and slow.is_mature(4), "Maturidade exata em growth_days_required")
+
+
+# T06
+func _test_plant() -> void:
+	_farm.farming.try_till(A)
+	var energy := GameState.energy
+	var seeds := GameState.item_count("turnip_seed")
+	_check(_farm.farming.try_plant(A, "turnip") == Out.PLANTED, "T06 plantar em solo arado é aceito")
+	_check(GameState.item_count("turnip_seed") == seeds - 1, "T06 consome 1 semente")
+	_check(GameState.energy == energy - 1, "T06 gasta 1 de energia")
+	var tile := GameState.get_tile("farm", A)
+	_check(tile["crop_id"] == "turnip" and tile["growth_days"] == 0 and tile["planted_on_day"] == GameState.day, "T06 estado da planta criado")
+	var sprite := _farm.farming.get_crop_sprite(A)
+	_check(sprite != null and sprite.frame == 0, "T06 mostra broto (quadro 0)")
+	_check(sprite.global_position == _farm.cell_to_world(A), "T06 broto fica na célula certa")
+
+
+# T07
+func _test_plant_refused() -> void:
+	var energy := GameState.energy
+	var inventory := GameState.inventory.duplicate()
+	_check(_farm.farming.try_plant(A, "turnip") == Out.OCCUPIED, "T07 tile ocupado: recusa")
+	_check(_farm.farming.try_plant(Vector2i(8, 8), "turnip") == Out.NOT_TILLED, "T07 solo não arado: recusa")
+	_farm.farming.try_till(B)
+	energy = GameState.energy
+	_check(_farm.farming.try_plant(B, "cultura_inexistente") == Out.NO_SEED, "T07 cultura desconhecida: recusa")
+	GameState.inventory = {}
+	_check(_farm.farming.try_plant(B, "turnip") == Out.NO_SEED, "T07 sem semente: recusa")
+	_check(GameState.inventory.is_empty(), "T07 sem semente: não cria itens")
+	GameState.inventory = inventory
+	_check(GameState.inventory == inventory and GameState.energy == energy, "T07 recusas não alteram inventário nem energia")
+	_check(not GameState.get_tile("farm", B).has("crop_id") and _farm.farming.get_crop_sprite(B) == null, "T07 recusas não criam planta")
+
+
+# T08
+func _test_water() -> void:
+	var energy := GameState.energy
+	_check(_farm.farming.try_water(A) == Out.WATERED and GameState.energy == energy - 1, "T08 regar é aceito e gasta 1 de energia")
+	_check(_soil().get_cell_alternative_tile(A) == _farm.farming.wet_alternative_tile, "T08 solo úmido visível")
+	_check(_farm.farming.try_water(A) == Out.ALREADY_WATERED and GameState.energy == energy - 1, "T08 regar de novo: recusa sem gastar")
+	_check(_farm.farming.try_water(Vector2i(8, 8)) == Out.NOT_TILLED and GameState.energy == energy - 1, "T08 regar solo não arado: recusa sem gastar")
+
+
+# T09 + T10
+func _test_growth_only_when_watered() -> void:
+	# A regada, B plantada sem água.
+	_farm.farming.try_plant(B, "turnip")
+	GameState.energy = 10
+	var day := GameState.day
+	GameState.end_day()
+	_check(GameState.day == day + 1, "T09 dia incrementa")
+	_check(GameState.energy == GameState.max_energy, "T09 energia recupera")
+	_check(GameState.get_tile("farm", A)["growth_days"] == 1, "T09 planta regada cresce 1 dia")
+	_check(_farm.farming.get_crop_sprite(A).frame == 1, "T09 visual avança de estágio")
+	_check(GameState.get_tile("farm", B)["growth_days"] == 0, "T10 sem água: não cresce")
+	_check(_farm.farming.get_crop_sprite(B) != null, "T10 sem água: planta não morre")
+	_check(not GameState.get_tile("farm", A)["watered_today"], "Rega zera ao dormir")
+	_check(_soil().get_cell_alternative_tile(A) == 0, "Solo volta a ficar seco ao dormir")
+
+
+func _test_sleep_button() -> void:
+	var day := GameState.day
+	_farm.farming.try_water(A)
+	_main.pause_menu.open()
+	_main.pause_menu.sleep_button.pressed.emit()
+	_check(GameState.day == day + 1 and GameState.get_tile("farm", A)["growth_days"] == 2, "Dormir pelo menu avança o dia uma única vez")
+	_check(not _main.pause_menu.is_open() and not get_tree().paused, "Dormir fecha o menu e despausa")
+	var json: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SaveManager.get_save_path()))
+	_check(int(json["day"]) == GameState.day, "Dormir grava snapshot do novo dia")
+
+
+# T11 + T12
+func _test_harvest() -> void:
+	_check(_farm.farming.try_harvest(B) == Out.NOT_MATURE, "Planta imatura: não colhe")
+	_check(_farm.farming.try_harvest(C) == Out.NO_CROP, "Sem planta: nada a colher")
+	_check(_farm.farming.try_water(A) == Out.ALREADY_MATURE, "Planta madura: não precisa de rega")
+	_check(_farm.farming.get_crop_sprite(A).frame == 2, "Planta madura usa o último quadro")
+	var turnips := GameState.item_count("turnip")
+	var energy := GameState.energy
+	_check(_farm.farming.try_harvest(A) == Out.HARVESTED and GameState.energy == energy - 1, "T11 colher madura é aceito e gasta 1 de energia")
+	_check(GameState.item_count("turnip") == turnips + 1, "T11 produto entra no inventário")
+	_check(not GameState.get_tile("farm", A).has("crop_id") and _farm.farming.get_crop_sprite(A) == null, "T11 plantio removido")
+	_check(GameState.is_tilled("farm", A), "T11 solo continua arado para replantar")
+	energy = GameState.energy
+	_check(_farm.farming.try_harvest(A) == Out.NO_CROP, "T12 segunda colheita: recusa")
+	_check(GameState.item_count("turnip") == turnips + 1 and GameState.energy == energy, "T12 não duplica produto nem gasta energia")
+
+
+# T20
+func _test_no_energy() -> void:
+	_farm.farming.try_till(C)
+	var seeds := GameState.item_count("turnip_seed")
+	GameState.energy = 0
+	_check(_farm.farming.try_plant(C, "turnip") == Out.NO_ENERGY and GameState.item_count("turnip_seed") == seeds
+		and not GameState.get_tile("farm", C).has("crop_id"), "T20 plantar sem energia: não consome semente")
+	_check(_farm.farming.try_water(B) == Out.NO_ENERGY and not GameState.get_tile("farm", B)["watered_today"], "T20 regar sem energia: recusa")
+	GameState.set_watered("farm", B)
+	GameState.end_day()
+	GameState.set_watered("farm", B)
+	GameState.end_day()
+	GameState.energy = 0
+	var turnips := GameState.item_count("turnip")
+	_check(_farm.farming.try_harvest(B) == Out.NO_ENERGY and GameState.item_count("turnip") == turnips
+		and GameState.get_tile("farm", B).has("crop_id"), "T20 colher sem energia: planta fica, sem produto")
+	GameState.energy = GameState.max_energy
+	_farm.farming.try_harvest(B)
+
+
+# O botão Usar é o único comando do jogador nesta fase: percorre o ciclo sem hotbar.
+func _test_use_button_flow() -> void:
+	GameState.new_game()
+	var cell := Vector2i(5, 5)
+	_player.global_position = _farm.cell_to_world(Vector2i(5, 6))
+	_player.facing = Vector2i.UP
+	_check(_farm.farming.get_action(cell) == Act.TILL, "Usar: terra lisa → arar")
+	_player.interact_requested.emit()
+	_check(GameState.is_tilled("farm", cell), "Usar arou")
+	_check(_farm.farming.get_action(cell) == Act.PLANT, "Usar: solo arado → plantar")
+	_player.interact_requested.emit()
+	_check(GameState.get_tile("farm", cell).has("crop_id"), "Usar plantou")
+	_check(_farm.farming.get_action(cell) == Act.WATER, "Usar: planta seca → regar")
+	_player.interact_requested.emit()
+	_check(GameState.get_tile("farm", cell)["watered_today"], "Usar regou")
+	_check(_farm.farming.get_action(cell) == Act.NONE, "Usar: planta regada → nada")
+	_check(_farm.farming.try_use(cell) == Out.ALREADY_WATERED, "Usar sem ação explica o motivo")
+	GameState.end_day()
+	_player.interact_requested.emit()
+	GameState.end_day()
+	_check(_farm.farming.get_action(cell) == Act.HARVEST, "Usar: planta madura → colher")
+	_player.interact_requested.emit()
+	_check(GameState.item_count("turnip") == 1 and not GameState.get_tile("farm", cell).has("crop_id"), "Usar colheu")
+
+	GameState.inventory = {}
+	_check(_farm.farming.get_action(cell) == Act.WATER, "Usar: sem semente, solo vazio → regar")
+	_check(_farm.farming.get_action(Vector2i(1, 4)) == Act.NONE and _farm.farming.try_use(Vector2i(1, 4)) == Out.NOT_PLANTABLE, "Usar: grama → recusa")
+
+
+# T14
+func _test_persist_stages() -> void:
+	GameState.new_game()
+	var cells := [Vector2i(2, 5), Vector2i(3, 5), Vector2i(4, 5)]
+	for cell: Vector2i in cells:
+		_farm.farming.try_till(cell)
+		_farm.farming.try_plant(cell, "turnip")
+	# Estágios 2, 1 e 0, com a planta (4,5) e o solo (3,5) regados no dia do save.
+	_farm.farming.try_water(cells[0])
+	_farm.farming.try_water(cells[1])
+	GameState.end_day()
+	_farm.farming.try_water(cells[0])
+	GameState.end_day()
+	_farm.farming.try_water(cells[2])
+	var before := JSON.stringify(GameState.to_dict(), "", true)
+	_check(SaveManager.save_game() == SaveManager.Result.OK, "T14 salvar")
+
+	_main.queue_free()
+	await get_tree().process_frame
+	GameState.new_game()
+	await _spawn_main()
+	var frames := []
+	for cell: Vector2i in cells:
+		frames.append(_farm.farming.get_crop_sprite(cell).frame)
+	_check(frames == [2, 1, 0], "T14 estágios restaurados (obtido %s)" % [frames])
+	_check(_farm.farming.get_crop_sprite_count() == 3 and _farm.get_node("CropsVisual").get_child_count() == 3, "T14 sem plantas fantasmas")
+	_check(_soil().get_cell_alternative_tile(cells[2]) == _farm.farming.wet_alternative_tile, "T14 solo úmido restaurado")
+	_check(_soil().get_cell_alternative_tile(cells[1]) == 0, "T14 solo seco restaurado")
+	_check(JSON.stringify(GameState.to_dict(), "", true).contains('"growth_days":2'), "T14 progresso restaurado")
+	GameState.apply_dict(JSON.parse_string(before))
+	_check(JSON.stringify(GameState.to_dict(), "", true) == before, "T14 ida e volta JSON com plantas é idêntica")
+
+	# Colher e recarregar devolve a planta e tira o produto: nada se cria no load.
+	var turnips := GameState.item_count("turnip")
+	_farm.farming.try_harvest(cells[0])
+	_check(SaveManager.load_game() == SaveManager.Result.OK, "T14 carregar substitui a colheita não salva")
+	_check(GameState.item_count("turnip") == turnips and GameState.get_tile("farm", cells[0]).has("crop_id"), "Invariante 1/2: load não cria nem duplica produto")
+
+	GameState.new_game()
+	_check(_farm.farming.get_crop_sprite_count() == 0 and _farm.get_node("CropsVisual").get_child_count() == 0, "T16 Novo Jogo remove as plantas")
+
+
+func _test_save_validation() -> void:
+	var good := GameState.to_dict()
+	good["schema_version"] = SaveManager.SCHEMA_VERSION
+	var plant := {"tilled": true, "watered_today": false, "crop_id": "turnip", "growth_days": 0, "planted_on_day": 1}
+	_check(SaveManager.validate_data(_with(good, ["farms"], {"farm": {"1,1": plant}})), "Validação aceita planta correta")
+	var cases := {
+		"cultura desconhecida": {"crop_id": "abacaxi"},
+		"crescimento negativo": {"growth_days": -1},
+		"crescimento texto": {"growth_days": "um"},
+		"dia de plantio 0": {"planted_on_day": 0},
+		"planta em solo não arado": {"tilled": false},
+		"rega não-bool": {"watered_today": 1},
+	}
+	for label: String in cases:
+		var tile := plant.duplicate()
+		tile.merge(cases[label], true)
+		_check(not SaveManager.validate_data(_with(good, ["farms"], {"farm": {"1,1": tile}})), "Validação rejeita %s" % label)
+	_check(not SaveManager.validate_data(_with(good, ["inventory"], {"item_inexistente": 1})), "Validação rejeita item desconhecido")
+
+
+func _test_migration_v1() -> void:
+	_clear_saves()
+	GameState.new_game()
+	var v1 := {
+		"schema_version": 1, "day": 3, "wallet": 200, "inventory": {}, "shipping_bin": [],
+		"player": {"map_id": "farm", "facing": "down", "energy": 90, "max_energy": 100},
+		"farms": {"farm": {"2,4": {"tilled": true}}},
+	}
+	_write(SaveManager.get_save_path(), JSON.stringify(v1))
+	_check(SaveManager.load_game() == SaveManager.Result.OK, "Migração: save v1 carrega")
+	_check(GameState.day == 3 and GameState.is_tilled("farm", Vector2i(2, 4)) and GameState.energy == 90, "Migração: preserva dia, solo e energia")
+	_check(GameState.inventory == GameData.STARTER_INVENTORY, "Migração: save v1 recebe as sementes iniciais")
+	_check(_farm.farming.try_water(Vector2i(2, 4)) == Out.WATERED, "Migração: solo antigo aceita rega")
+
+	v1["farms"] = {"farm": {"2,4": {"tilled": "sim"}}}
+	_write(SaveManager.get_save_path(), JSON.stringify(v1))
+	_check(SaveManager.load_game() == SaveManager.Result.INVALID, "Migração: v1 malformado continua rejeitado")
+
+
+# ---------------------------------------------------------------- utilidades
+
+func _spawn_main() -> void:
+	_main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	add_child(_main)
+	await get_tree().process_frame
+	_farm = _main.get_node("World/Farm")
+	_player = _main.get_node("Player")
+
+
+func _soil() -> TileMapLayer:
+	return _farm.get_node("SoilVisual")
+
+
+func _with(base: Dictionary, path: Array, value) -> Dictionary:
+	var copy := base.duplicate(true)
+	var node: Dictionary = copy
+	for i in path.size() - 1:
+		node = node[path[i]]
+	node[path[-1]] = value
+	return copy
+
+
+func _write(path: String, text: String) -> void:
+	DirAccess.make_dir_recursive_absolute(TEST_DIR)
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+
+
+func _clear_saves() -> void:
+	for suffix in ["", ".bak", ".tmp", ".corrupt"]:
+		DirAccess.remove_absolute(TEST_DIR.path_join(SaveManager.SLOT_FILE + suffix))
+
+
+func _check(cond: bool, label: String) -> void:
+	if cond:
+		print("  ok    ", label)
+	else:
+		_failures += 1
+		printerr("  FALHA ", label)

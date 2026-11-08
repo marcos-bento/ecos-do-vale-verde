@@ -2,9 +2,11 @@
 
 | Arquivo(s) | Origem | Licença / uso |
 |---|---|---|
-| `art_source/tileset_01_terreno.png`, `art_source/tileset_02_objetos.png` | Gerados pelo desenvolvedor com ferramenta de IA (29–30/10/2026) | Arte própria do projeto |
-| `assets/tilesets/terrain_32.png`, `assets/tilesets/objects_32.png` | Derivados dos arquivos acima por `tools/import_tileset.gd` (recorte 32 px, limpeza de transparência, normalização de cor da grama, peças de caminho giradas) | Arte própria do projeto |
+| `art_source/gpt_grama.png`, `gpt_terra.png`, `gpt_grama_borda.png`, `gpt_props.png`, `gpt_arvores.png`, `gpt_caminho.png`, `gpt_caminho_borda.png`, `gpt_agua.png`, `gpt_agua_borda.png` (+ testes `gpt_teste01_grama_terra.png`) | Gerados pelo desenvolvedor com ChatGPT (04/11/2026), prompts em `docs/PROMPTS_ARTE_GPT.md` | Arte própria do projeto |
+| `art_source/tile_grama_01.png`, `tile_grama_02.png`, `solo.png`, `solo_02.png` (chão: não usados desde 04/11, substituídos pelos `gpt_*`), `props_flores.png`, `props_folhagens.png`, `props_pedras.png`, `prop_arvore01.png` (props: não usados desde 04/11, substituídos por `gpt_props.png` e `gpt_arvores.png`) | Gerados pelo desenvolvedor com ferramenta de IA (02/11/2026) | Arte própria do projeto |
+| `assets/tilesets/grama_32.png`, `grama2_32.png`, `solo_32.png`, `caminho_32.png`, `agua_32.png`, `props_32.png` (+ `props_32.json`) | Derivados dos arquivos acima por `tools/arte/gerar_arte.py` (chão desde 04/11: texturas `gpt_*` com emenda contínua em blocos de 128 e peças de borda recortadas do anel `gpt_grama_borda.png`, grama 2 tingida; caminho e água no mesmo esquema da grama (emenda do caminho por corte, não fusão); props e árvores recortados por célula das folhas `gpt_*` e reduzidos por 6; antes: redução para 32 px, alfa binário, variações de grama e de borda recortadas da própria imagem, bordas sem flores, terra recortada de `solo_02.png` sem pedrinhas e com emenda contínua, limpeza do fundo dos props) | Arte própria do projeto |
 | `assets/characters/player_placeholder.png` | Placeholder gerado por código (`tools/generate_placeholders.gd`) | Arte própria, temporária |
+| `assets/crops/turnip_stages.png` | Placeholder gerado por código (`tools/generate_placeholders.gd`) | Arte própria, temporária |
 | `icon.svg` | Ícone padrão do Godot | MIT (Godot Engine) |
 
 Antes de publicar, confirmar que os termos da ferramenta de IA usada permitem uso comercial das imagens geradas.

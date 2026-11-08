@@ -421,11 +421,11 @@ Se a gravação falhar, apresentar erro sem alegar sucesso; permitir tentar nova
 - [x] `F2-02` Implementar `FarmingController` e representação persistente de tiles por mapa e célula.
 - [x] `F2-03` Implementar enxada e alteração visual de terra arada (`SoilVisual`).
 - [x] `F2-04` Impedir arar fora da área cultivável, sobre obstáculo ou sem energia.
-- [ ] `F2-05` Implementar `CropDefinition` e `ItemDefinition` com IDs estáveis.
-- [ ] `F2-06` Implementar plantio com consumo real de semente e sprite de broto.
-- [ ] `F2-07` Implementar rega, indicador visual de solo úmido e custos de energia.
-- [ ] `F2-08` Implementar crescimento por dias regados e os estágios visuais.
-- [ ] `F2-09` Implementar maturidade e colheita sem duplicação.
+- [x] `F2-05` Implementar `CropDefinition` e `ItemDefinition` com IDs estáveis.
+- [x] `F2-06` Implementar plantio com consumo real de semente e sprite de broto.
+- [x] `F2-07` Implementar rega, indicador visual de solo úmido e custos de energia.
+- [x] `F2-08` Implementar crescimento por dias regados e os estágios visuais.
+- [x] `F2-09` Implementar maturidade e colheita sem duplicação.
 - [x] `F2-10` Reconstruir corretamente sprites ao retornar ao mapa e após carregar.
 - [x] `F2-11` Validar carregamento, arquivo corrompido e Novo Jogo após outra sessão.
 
@@ -516,21 +516,21 @@ Preencher `NÃO TESTADO`, `OK` ou `FALHOU` + build/commit em registro de sessão
 | T03 | Interagir com tiles em todas as direções | Célula-alvo correta, inclusive perto de bordas | OK headless; visual manual pendente |
 | T04 | Arar tile permitido | Solo muda; energia reduz uma única vez | OK headless (test_package_b) |
 | T05 | Arar fora da máscara | Recusa, sem gasto de energia nem mudança de tile | OK headless (grama, caminho, pedra, cerca, fora do mapa) |
-| T06 | Plantar em solo arado | Consome 1 semente e exibe broto | NÃO TESTADO |
-| T07 | Plantar sem semente / em tile ocupado | Recusa sem alterar inventário | NÃO TESTADO |
-| T08 | Regar solo/cultura | Feedback de solo úmido e gasto correto | NÃO TESTADO |
-| T09 | Dormir após regar | Planta avança conforme regra; dia incrementa; energia recupera | NÃO TESTADO |
-| T10 | Dormir sem regar | Planta pausa crescimento; não morre no MVP | NÃO TESTADO |
-| T11 | Colher cultura madura | Produto entra no inventário; plantio é removido | NÃO TESTADO |
-| T12 | Tentar colher duas vezes | Não duplica produtos | NÃO TESTADO |
+| T06 | Plantar em solo arado | Consome 1 semente e exibe broto | OK headless (test_package_c); quadro renderizado conferido |
+| T07 | Plantar sem semente / em tile ocupado | Recusa sem alterar inventário | OK headless |
+| T08 | Regar solo/cultura | Feedback de solo úmido e gasto correto | OK headless; quadro renderizado conferido |
+| T09 | Dormir após regar | Planta avança conforme regra; dia incrementa; energia recupera | OK headless (dormir provisório pelo menu; cama no Pacote D) |
+| T10 | Dormir sem regar | Planta pausa crescimento; não morre no MVP | OK headless |
+| T11 | Colher cultura madura | Produto entra no inventário; plantio é removido | OK headless |
+| T12 | Tentar colher duas vezes | Não duplica produtos | OK headless |
 | T13 | Arar → salvar → fechar → abrir | Solo arado persiste (marco M1) | OK headless (cena destruída e recriada + load); fechar/abrir o app real: manual pendente |
-| T14 | Salvar plantas em vários estágios | Todas restauram aparência/estado corretos | NÃO TESTADO |
+| T14 | Salvar plantas em vários estágios | Todas restauram aparência/estado corretos | OK headless (cena recriada + load); fechar/abrir o app real: manual pendente |
 | T15 | Sair do mapa e voltar | Visuais são reconstruídos; sem sprites fantasmas | PARCIAL: recriar a cena reconstrói o solo sem fantasmas; troca de mapa ainda não existe |
 | T16 | Novo Jogo após carregar slot existente | Estado começa limpo sem apagar save sem confirmação | OK headless |
 | T17 | Carregar arquivo inexistente/corrompido | Mensagem de erro, sem crash nem sobrescrever save válido | OK headless (inexistente, corrompido, versão, tipos inválidos, fallback .bak) |
 | T18 | Depositar itens na caixa e dormir | Produtos retirados; moedas creditadas uma só vez | NÃO TESTADO |
 | T19 | Salvar/recarregar após venda | Não recebe crédito novamente | NÃO TESTADO |
-| T20 | Energia insuficiente | Bloqueio correto sem consumir item | PARCIAL: enxada recusa sem gastar energia; itens ainda não existem |
+| T20 | Energia insuficiente | Bloqueio correto sem consumir item | OK headless (arar, plantar, regar, colher) |
 | T21 | Dormir várias vezes / acionar cama rapidamente | Não executa transição duplicada | NÃO TESTADO |
 | T22 | Alterar cena antes/depois do save | Posição, mapa, dinheiro e inventário coerentes | NÃO TESTADO |
 | T23 | Jogar 10 dias de três culturas | Sem regressões, crescimento válido e economia coerente | NÃO TESTADO |
@@ -669,6 +669,10 @@ claramente o que precisa de teste visual manual.
 | 29/10/2026 | Save/Carregar/Novo Jogo num menu de pausa simples (toque, Esc, voltar do Android); boot continua o save se existir (sem tela de título ainda) | DECIDIDO (Pacote B) |
 | 29/10/2026 | Testes rodam como cena (`scripts/tests/test_runner.tscn`), pois em `--script` os Autoloads não compilam | DECIDIDO (Pacote B) |
 | 30/10/2026 | Arte de terreno/objetos gerada pelo desenvolvedor (IA) integrada via `tools/import_tileset.gd` → atlas 32 px; caminho por máscara de vizinhos; lago removido até existir arte de água | DECIDIDO |
+| 30/10/2026 | Botão "Usar" contextual (arar → plantar → regar → colher, conforme o tile) no lugar de seleção de ferramenta, até a hotbar do Pacote D; funciona por toque e teclado | DECIDIDO (Pacote C, provisório) |
+| 30/10/2026 | "Dormir" provisório no menu de pausa até a cama do Pacote D; avança o dia e salva | DECIDIDO (Pacote C, provisório) |
+| 30/10/2026 | Pacote C com uma cultura (nabo) e 5 sementes iniciais; Batata e Cenoura ficam para F3-03 | DECIDIDO (Pacote C) |
+| 30/10/2026 | Save `schema_version` 2 com migração de v1 (adiciona rega e sementes iniciais); catálogo explícito em `GameData` | DECIDIDO (Pacote C) |
 | 29/10/2026 | Priorizar Windows, pixel art 32 px e dia avançando ao dormir | PADRÃO PROPOSTO |
 | A confirmar | Direção de arte final, protagonista, nomes da vila, preços finais | PENDENTE |
 | A confirmar | Android, estações e tempo real | PÓS-MVP |
@@ -683,10 +687,11 @@ claramente o que precisa de teste visual manual.
 | 29/10/2026 | Preset de exportação Android (`export_presets.cfg`), ETC2/ASTC habilitado | `--export-debug "Android"` gerou APK (28 MB); `aapt`: pacote com.ecosdovaleverde.jogo 0.1.0, minSdk 24, arm64-v8a; `apksigner` ok (chave debug); `tools/`, testes e docs fora do APK | Instalar e jogar em aparelho real; keystore de release; ícone do app |
 | 29/10/2026 | Pacote B: F2-01..F2-04, F2-10, F2-11 | `test_runner.tscn` 112 checks ok (A 35, toque 24, B 53): arar/recusas/energia, save JSON v1 com .tmp/.bak/.corrupt, load substitui estado, Novo Jogo não apaga save, boot com save corrompido, marco M1 (arar → salvar → recriar cena → carregar → mesmo solo); quadros renderizados de solo arado e menu de pausa conferidos; APK reexportado | M1 manual (fechar e abrir o app de verdade, PC e celular); autosave ao minimizar no Android ainda não existe |
 | 30/10/2026 | Antecipado de F4-05: tileset próprio no lugar dos placeholders de terreno/objetos | Testes 112/112 ok após troca; quadros renderizados conferidos (campo, sulcos, caminho com junção e ponta, decoração, cerca) | Personagem ainda placeholder; faltam água, transições grama↔terra do campo e poço 2×2 |
+| 30/10/2026 | Pacote C: F2-05..F2-09 | `test_runner.tscn` 195 checks ok (A 35, toque 24, B 53, C 83): T06–T12, T14, T20, migração v1→v2, validação de plantas; quadros renderizados de estágios, solo úmido e menu conferidos; APK reexportado com dados e sprites | Teste manual em aparelho: ciclo completo e fechar/abrir o app; arte do nabo é placeholder; sem som ainda |
 
 ### 12.3 Próximo objetivo concreto
 
-**Abrir o projeto Godot e controlar um personagem na fazenda; em seguida implementar o marco M1: arar um tile, salvar, fechar e carregar o mesmo estado.**
+**Validar o ciclo do Pacote C no aparelho (arar, plantar, regar, dormir, colher, fechar e abrir); em seguida, Pacote D: inventário, hotbar, cama, três culturas, loja e caixa de envio.**
 
 ---
 

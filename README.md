@@ -21,9 +21,9 @@ G="/e/Arquivos/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.e
 | Ação | Teclas |
 |---|---|
 | Andar | WASD / setas |
-| Interagir (arar com a enxada) | Espaço / E |
+| Usar (arar, plantar, regar ou colher, conforme o tile à frente) | Espaço / E |
 | Hotbar próximo / anterior | Tab, roda do mouse / Q, roda do mouse (ainda sem uso) |
-| Pausa (Salvar / Carregar / Novo Jogo) | Esc, botão "II" no canto, botão voltar do Android |
+| Pausa (Dormir / Salvar / Carregar / Novo Jogo) | Esc, botão "II" no canto, botão voltar do Android |
 
 ## Controles (toque)
 
@@ -45,8 +45,8 @@ No editor, com o celular conectado, o ícone do Android no canto superior direit
 
 ## Save
 
-- Um slot em `user://saves/slot_01.json` (JSON, `schema_version` 1). No Windows: `%APPDATA%Godotpp_userdatacos do Vale Verdesaves`.
-- Salva só pelo menu de pausa (por enquanto). Ao abrir, o jogo continua o save se existir; senão começa um jogo novo.
+- Um slot em `user://saves/slot_01.json` (JSON, `schema_version` 2; saves v1 são migrados ao carregar). No Windows: `%APPDATA%Godotpp_userdatacos do Vale Verdesaves`.
+- Salva pelo menu de pausa e ao dormir. Ao abrir, o jogo continua o save se existir; senão começa um jogo novo.
 - Gravação segura: `.tmp` → promove; o save anterior vira `.bak`. Save principal ilegível é carregado do `.bak` e, ao salvar por cima, guardado como `.corrupt` (nunca apagado).
 - Novo Jogo limpa a sessão, não apaga o save.
 - Os testes usam `user://test_saves/`, nunca o save real.
@@ -55,22 +55,25 @@ No editor, com o celular conectado, o ícone do Android no canto superior direit
 
 ```text
 scenes/main.tscn            Cena principal (World/Farm, Player, TargetIndicator, HUD)
-scenes/maps/farm.tscn       Fazenda: Ground, SoilVisual, Decor, Obstacles (TileMapLayer) + PlayerSpawn
+scenes/maps/farm.tscn       Fazenda: Ground, SoilVisual, CropsVisual, Decor, Obstacles + PlayerSpawn
 scenes/player/player.tscn   Jogador (CharacterBody2D + Sprite2D + Camera2D)
 scenes/ui/hud.tscn          HUD mínimo (dia, energia, debug do grid, mensagens)
 scenes/ui/pause_menu.tscn   Menu de pausa (Continuar, Salvar, Carregar, Novo Jogo)
 scripts/autoload/           GameState (estado da sessão) e SaveManager (JSON)
-scripts/farming/            FarmingController (regras de cultivo no grid)
+scripts/farming/            FarmingController (regras de cultivo no grid), definições e catálogo GameData
+data/                       Culturas e itens (.tres), com IDs estáveis
 scripts/                    GDScript (maps, player, ui, debug, tests)
-assets/                     Atlas de 32 px (gerados de art_source/) e placeholder do jogador
+assets/                     Atlas de 32 px (gerados de art_source/) e placeholders do jogador e do nabo
 art_source/                 Arte-fonte original (não importada)
-tools/                      Importação de arte e montagem do mapa (não fazem parte do jogo)
+tools/                      Montagem do mapa e placeholders (não fazem parte do jogo)
 ```
 
 ## Decisões técnicas
 
 - **Área cultivável:** fonte única = custom data `plantable` (bool) dos tiles do `TileSet` (só a terra lisa), lida na camada `Ground`. Um tile com obstáculo na camada `Obstacles` nunca é cultivável.
 - **Estado x visual:** `GameState.farms[map_id][Vector2i]` é a fonte; `SoilVisual` (TileMapLayer) é reconstruída a partir dele ao abrir a cena, no Novo Jogo e no load.
+- **Cultivo sem hotbar (provisório):** o botão Usar age conforme o estado do tile; dormir fica no menu de pausa até existir a cama. Uma cultura (nabo), 5 sementes iniciais.
+- **Novos dados:** cada cultura/item novo precisa entrar na lista de `scripts/farming/game_data.gd`; a tira de estágios tem um quadro de 32 px por estágio.
 - **Colisão:** tiles de `Obstacles` (cerca, pedra, arbusto, água) têm polígono de física; `Ground` não colide.
 - **Tile-alvo:** célula sob os pés do jogador (`local_to_map(to_local(...))`) + direção cardinal.
 - **Resolução:** 640×360, stretch `viewport` + aspect `expand`, filtro Nearest e snap de pixel.
@@ -78,17 +81,17 @@ tools/                      Importação de arte e montagem do mapa (não fazem 
 
 ## Arte e mapa
 
+- **Guia para criar arte:** [`docs/GUIA_DE_ARTE.md`](docs/GUIA_DE_ARTE.md) (tamanhos, 16 peças de terreno, paleta, props, onde salvar).
 - Arte-fonte em `art_source/` (ignorada pelo Godot via `.gdignore`; não vai para o jogo). Origem em `assets/CREDITS.md`.
+- `tools/arte/gerar_arte.py` converte a arte-fonte nos atlas de `assets/tilesets/` (precisa de Python com `pip install pillow numpy`). O cabeçalho do script descreve o layout de cada atlas: grama em dual grid (16 peças + variações de miolo e de borda), solo contínuo em 4x4 tiles e props empacotados com `props_32.json`.
 - Pipeline (rodar de novo quando a arte-fonte mudar):
 
 ```bash
-"$G" --headless --path . --script res://tools/import_tileset.gd          # art_source -> terrain_32.png / objects_32.png
+python tools/arte/gerar_arte.py                                            # art_source -> assets/tilesets
 "$G" --headless --path . --editor --quit                                   # importar
 "$G" --headless --path . --script res://tools/build_farm.gd -- --force    # TileSet + farm.tscn (sobrescreve o mapa!)
 "$G" --headless --path . --editor --quit
 ```
 
-- `terrain_32.png`: linhas 0–7 = as 64 células do terreno (grama em 0–3×0–3, terra/sulcos em 4–7×0–3); linhas 8–9 = caminho indexado pela máscara de vizinhos (N=1, L=2, S=4, O=8 → coluna `m % 8`, linha `8 + m / 8`).
-- `objects_32.png`: as 64 células de objetos; flores, folhas e manchas de chão não colidem (camada `Decor`), o resto colide (`Obstacles`).
-- Camadas da fazenda: `Ground` → `SoilVisual` → `Decor` → `Obstacles`.
-- O jogador ainda é placeholder: `"$G" --headless --path . --script res://tools/generate_placeholders.gd`.
+- Camadas da fazenda: `Base` (solo) → `Grama` e `Grama2` (meia tile deslocadas) → `Caminho` e `Agua` (também deslocadas, por cima da grama; a água bloqueia pelo `Obstacles`) → `SoilVisual` → `CropsVisual` → `Props` → `Copas` (z 1, acima do jogador). `Ground` e `Obstacles` são lógicas e invisíveis; árvores e pedras grandes bloqueiam a célula pelo `Obstacles`. A terra arada e a regada são o solo escurecido, provisoriamente (fonte 0 do TileSet, alternativa 1 = regada).
+- O jogador e o nabo ainda são placeholders: `"$G" --headless --path . --script res://tools/generate_placeholders.gd`.

@@ -17,6 +17,7 @@ func _ready() -> void:
 	player.interact_requested.connect(_on_player_interact_requested)
 	GameState.state_replaced.connect(_place_player)
 	pause_menu.opened.connect(touch_controls.reset)
+	pause_menu.sleep_requested.connect(_on_sleep_requested)
 	pause_menu.save_requested.connect(_on_save_requested)
 	pause_menu.load_requested.connect(_on_load_requested)
 	pause_menu.new_game_requested.connect(_on_new_game_requested)
@@ -44,9 +45,17 @@ func _process(_delta: float) -> void:
 	var plantable := current_map.is_plantable(target)
 	var blocked := current_map.is_blocked(target) or not current_map.is_inside(target)
 	target_indicator.show_cell(current_map.cell_to_world(target), plantable, blocked)
-	hud.set_debug_text("Dia %d  ·  Energia %d/%d\nCélula %s → alvo %s  |  cultivável: %s" % [
+	hud.set_debug_text("Dia %d  ·  Energia %d/%d  ·  Usar: %s\n%s\nCélula %s → alvo %s  |  cultivável: %s" % [
 		GameState.day, GameState.energy, GameState.max_energy,
+		FarmingController.ACTION_NAMES[current_map.farming.get_action(target)], _inventory_text(),
 		cell, target, "sim" if plantable else "não"])
+
+
+func _inventory_text() -> String:
+	var parts := PackedStringArray()
+	for item_id: String in GameState.inventory:
+		parts.append("%s: %d" % [GameData.item_name(item_id), GameState.item_count(item_id)])
+	return "  ·  ".join(parts) if not parts.is_empty() else "Inventário vazio"
 
 
 func get_player_cell() -> Vector2i:
@@ -71,15 +80,30 @@ func _place_player() -> void:
 
 
 func _on_player_interact_requested() -> void:
-	# Única ferramenta por enquanto: enxada (seleção de ferramentas vem no Pacote D).
-	var outcome := current_map.farming.try_till(get_target_cell())
+	# Sem hotbar ainda (Pacote D): o estado do tile decide entre arar, plantar, regar e colher.
+	var outcome := current_map.farming.try_use(get_target_cell())
 	hud.show_message(FarmingController.message_for(outcome))
 
 
+## Provisório até existir a cama (Pacote D). Se a gravação falhar, o dia não é refeito:
+## basta tentar "Salvar" de novo.
+func _on_sleep_requested() -> void:
+	GameState.end_day()
+	var result := _save_game()
+	pause_menu.close()
+	if result == SaveManager.Result.OK:
+		hud.show_message("Dia %d. Jogo salvo." % GameState.day)
+	else:
+		hud.show_message("Dia %d. %s" % [GameState.day, SaveManager.message_for(result)])
+
+
 func _on_save_requested() -> void:
+	pause_menu.show_status(SaveManager.message_for(_save_game()))
+
+
+func _save_game() -> SaveManager.Result:
 	GameState.set_player_location(String(current_map.map_id), get_player_cell(), player.facing)
-	var result := SaveManager.save_game()
-	pause_menu.show_status(SaveManager.message_for(result))
+	return SaveManager.save_game()
 
 
 func _on_load_requested() -> void:
