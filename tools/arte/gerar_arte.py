@@ -27,6 +27,8 @@ Sem os arquivos do GPT, gera (conversão antiga):
                    (célula (x,y) usa a tile (x%4, y%4))
     props_32.png   flores, folhagens, pedras e árvores reduzidos e empacotados
     props_32.json  nome, tipo, retângulo, se bloqueia e onde a copa termina (árvores)
+                   + sombras (tipo "sombra"): uma por árvore (campo "shadow" da árvore) e elipses sombra_p/m/g
+    ../characters/sombra_jogador.png  elipse de sombra sob o jogador
 
 Layout dos atlas de grama (128 px de largura, 4 tiles por linha):
     linhas 0-3   as 16 peças de cantos (dual grid), (2,1) = grama cheia
@@ -652,6 +654,50 @@ def canopy_bottom(a):
     return a.shape[0]
 
 
+# ---------------------------------------------------------------- sombras
+
+SHADOW_RGB = (25, 57, 34)   # tom mais escuro da paleta das árvores: a sombra fica esverdeada, não preta
+SHADOW_ALPHA = 92           # ~36%
+CANOPY_SHADOW_SQUASH = 0.5  # sombra da copa = silhueta achatada na vertical
+# Elipses de contato (largura, altura): sob pedras grandes e personagens.
+CONTACT_SHADOWS = {"sombra_p": (12, 4), "sombra_m": (18, 5), "sombra_g": (24, 7)}
+PLAYER_SHADOW = ("sombra_jogador.png", 14, 5)
+
+
+def shadow_from_mask(mask):
+    out = np.zeros(mask.shape + (4,), np.uint8)
+    out[mask] = SHADOW_RGB + (SHADOW_ALPHA,)
+    return out
+
+
+def ellipse_shadow(w, h):
+    """Elipse de pixel art (sem antisserrilhado), w x h px."""
+    yy, xx = np.mgrid[0:h, 0:w]
+    return shadow_from_mask(((xx + 0.5 - w / 2) / (w / 2)) ** 2 + ((yy + 0.5 - h / 2) / (h / 2)) ** 2 <= 1.0)
+
+
+def canopy_shadow(img, bottom):
+    """Silhueta da copa (linhas acima de canopy_bottom), achatada na vertical."""
+    canopy = img[:bottom, :, 3] > 0
+    h = max(1, round(canopy.shape[0] * CANOPY_SHADOW_SQUASH))
+    small = Image.fromarray(canopy.astype(np.uint8) * 255).resize((canopy.shape[1], h), Image.NEAREST)
+    return shadow_from_mask(np.asarray(small) > 0)
+
+
+def shadow_items(items):
+    """Sombras que entram no atlas de props: uma por árvore (o item da árvore ganha 'shadow' com o nome)
+    e as elipses de contato."""
+    out = []
+    for it in items:
+        if it["kind"] == "arvore":
+            it["shadow"] = it["name"] + "_sombra"
+            out.append({"name": it["shadow"], "kind": "sombra", "solid": False,
+                        "img": canopy_shadow(it["img"], it["canopy_bottom"])})
+    for name, (w, h) in CONTACT_SHADOWS.items():
+        out.append({"name": name, "kind": "sombra", "solid": False, "img": ellipse_shadow(w, h)})
+    return out
+
+
 PROP_KINDS = ("flor", "folhagem", "pedra", "arvore")
 PROP_MAX = 256
 
@@ -780,6 +826,7 @@ def build_props():
         img = prop_from(np.asarray(Image.open(os.path.join(SRC, fname)).convert("RGBA")), scale)
         items.append({"name": name, "kind": "arvore", "img": img, "solid": True, "canopy_bottom": canopy_bottom(img)})
     items += native_props()
+    items += shadow_items(items)
     # Prateleiras de 256 px de largura, 1 px de folga
     width, x, y, shelf = 256, 0, 0, 0
     for it in items:
@@ -864,6 +911,9 @@ def main():
          build_soil(os.path.join(SRC, SOIL_SRC)), "solo_32.png")
     for name, atlas in gpt_overlays():
         save(atlas, name)
+    name, w, h = PLAYER_SHADOW
+    Image.fromarray(ellipse_shadow(w, h), "RGBA").save(os.path.join(ROOT, "assets", "characters", name))
+    print(f"  {name}: {w}x{h}")
     atlas, items = build_props()
     save(atlas, "props_32.png")
     with open(os.path.join(OUT, "props_32.json"), "w", encoding="utf-8") as f:

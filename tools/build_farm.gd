@@ -58,6 +58,11 @@ const WIND := {
 	"folhagem": {"sway_px": 1.0, "sway_speed": 1.7, "gust_px": 1.0},
 	"copa": {"sway_px": 1.0, "sway_speed": 0.9, "gust_px": 1.5},
 }
+## Sombras (geradas no props_32 pelo gerar_arte.py). Sol vindo do alto à esquerda: a sombra da copa
+## fica centrada na base do tronco, puxada para a direita.
+const CANOPY_SHADOW_SHIFT := 4
+## Elipses de contato para pedras grandes, da menor para a maior.
+const CONTACT_SHADOWS := ["sombra_p", "sombra_m", "sombra_g"]
 ## Árvores: [porte, célula do tronco]. Cada vaga sorteia entre as árvores do porte (altura >= TALL_TREE = grande).
 ## Copas fora do mapa são cortadas pela câmera.
 const TALL_TREE := 80
@@ -218,6 +223,8 @@ func _make_farm(tileset: TileSet) -> bool:
 	var soil := _layer("SoilVisual", tileset, false)
 	var crops := Node2D.new()
 	crops.name = "CropsVisual"
+	var shadows := Node2D.new()
+	shadows.name = "Sombras" # entre o chão e os props: tronco e pedra cobrem a própria sombra
 	var props := Node2D.new()
 	props.name = "Props"
 	var canopies := Node2D.new()
@@ -230,7 +237,7 @@ func _make_farm(tileset: TileSet) -> bool:
 	var farming := Node.new()
 	farming.name = "FarmingController"
 	farming.set_script(load("res://scripts/farming/farming_controller.gd"))
-	for node in [base, grass, grass2, path_layer, water_layer, ground, soil, crops, props, canopies, obstacles, spawn, farming]:
+	for node in [base, grass, grass2, path_layer, water_layer, ground, soil, crops, shadows, props, canopies, obstacles, spawn, farming]:
 		farm.add_child(node)
 		node.owner = farm
 
@@ -263,7 +270,7 @@ func _make_farm(tileset: TileSet) -> bool:
 	var clear := holes.duplicate()
 	clear.merge(path_cells)
 	clear.merge(pond)
-	if not _place_props(props, canopies, obstacles, clear, rng):
+	if not _place_props(props, canopies, shadows, obstacles, clear, rng):
 		farm.free()
 		return false
 
@@ -368,14 +375,17 @@ func _border_variants(mask: int) -> Array[Vector2i]:
 	return out
 
 
-func _place_props(props: Node2D, canopies: Node2D, obstacles: TileMapLayer, holes: Dictionary, rng: RandomNumberGenerator) -> bool:
+func _place_props(props: Node2D, canopies: Node2D, shadows: Node2D, obstacles: TileMapLayer, holes: Dictionary,
+		rng: RandomNumberGenerator) -> bool:
 	var defs: Array = JSON.parse_string(FileAccess.get_file_as_string(PROPS_JSON))
 	var texture := load(PROPS_PNG) as Texture2D
 	if defs == null or texture == null:
 		push_error("props_32.png/json ausentes. Rode tools/arte/gerar_arte.py e importe o projeto.")
 		return false
 	var by_kind := {}
+	var by_name := {}
 	for d: Dictionary in defs:
+		by_name[d["name"]] = d
 		var key: String = d["kind"]
 		if key == "arvore":
 			key += "_grande" if int(d["rect"][3]) >= TALL_TREE else "_pequena"
@@ -407,6 +417,9 @@ func _place_props(props: Node2D, canopies: Node2D, obstacles: TileMapLayer, hole
 		# Tronco por baixo do jogador, copa por cima.
 		_sprite(props, texture, Rect2(r[0], r[1] + split, r[2], r[3] - split), cell, Vector2.ZERO)
 		_sprite(canopies, texture, Rect2(r[0], r[1], r[2], split), cell, Vector2(0, -(r[3] - split)), wind["copa"])
+		if d.has("shadow") and by_name.has(d["shadow"]):
+			var shadow := _rect2(by_name[d["shadow"]])
+			_sprite(shadows, texture, shadow, cell, Vector2(CANOPY_SHADOW_SHIFT, round(shadow.size.y / 2.0)))
 		obstacles.set_cell(cell, GRASS, CENTER)
 		taken[cell] = true
 	var rocks: Array = by_kind["pedra_solida"]
@@ -414,7 +427,11 @@ func _place_props(props: Node2D, canopies: Node2D, obstacles: TileMapLayer, hole
 		if cell != BLOCK and holes.has(cell):
 			push_error("Pedra grande em %s cairia no solo." % cell)
 			return false
-		_sprite(props, texture, _rect2(rocks[rng.randi_range(0, rocks.size() - 1)]), cell, Vector2.ZERO)
+		var rock := _rect2(rocks[rng.randi_range(0, rocks.size() - 1)])
+		_sprite(props, texture, rock, cell, Vector2.ZERO)
+		var contact := _contact_shadow(by_name, rock.size.x)
+		if contact != Rect2():
+			_sprite(shadows, texture, contact, cell, Vector2(1, round(contact.size.y / 2.0)))
 		obstacles.set_cell(cell, GRASS, CENTER)
 		taken[cell] = true
 
@@ -437,6 +454,18 @@ func _place_props(props: Node2D, canopies: Node2D, obstacles: TileMapLayer, hole
 			_sprite(props, texture, _rect2(pool[rng.randi_range(0, pool.size() - 1)]), cell, offset, wind.get(kind))
 			taken[cell] = true
 	return true
+
+
+## A maior elipse de contato que não passa da largura do objeto (ou a menor, se todas passarem).
+func _contact_shadow(by_name: Dictionary, width: float) -> Rect2:
+	var best := Rect2()
+	for shadow_name: String in CONTACT_SHADOWS:
+		if not by_name.has(shadow_name):
+			continue
+		var r := _rect2(by_name[shadow_name])
+		if best == Rect2() or r.size.x <= width:
+			best = r
+	return best
 
 
 func _near_hole(cell: Vector2i, holes: Dictionary) -> bool:

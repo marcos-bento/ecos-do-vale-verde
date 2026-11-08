@@ -169,6 +169,7 @@
   "kind": "arvore",
   "solid": true,
   "canopy_bottom": 71,
+  "shadow": "arvore_grande_1_sombra",
   "rect": [
    0,
    60,
@@ -181,6 +182,7 @@
   "kind": "arvore",
   "solid": true,
   "canopy_bottom": 72,
+  "shadow": "arvore_grande_2_sombra",
   "rect": [
    95,
    60,
@@ -193,6 +195,7 @@
   "kind": "arvore",
   "solid": true,
   "canopy_bottom": 49,
+  "shadow": "arvore_media_sombra",
   "rect": [
    190,
    60,
@@ -205,11 +208,89 @@
   "kind": "arvore",
   "solid": true,
   "canopy_bottom": 32,
+  "shadow": "arvore_pequena_sombra",
   "rect": [
    0,
    155,
    42,
    45
+  ]
+ },
+ {
+  "name": "arvore_grande_1_sombra",
+  "kind": "sombra",
+  "solid": false,
+  "rect": [
+   43,
+   155,
+   94,
+   36
+  ]
+ },
+ {
+  "name": "arvore_grande_2_sombra",
+  "kind": "sombra",
+  "solid": false,
+  "rect": [
+   138,
+   155,
+   94,
+   36
+  ]
+ },
+ {
+  "name": "arvore_media_sombra",
+  "kind": "sombra",
+  "solid": false,
+  "rect": [
+   0,
+   201,
+   64,
+   24
+  ]
+ },
+ {
+  "name": "arvore_pequena_sombra",
+  "kind": "sombra",
+  "solid": false,
+  "rect": [
+   65,
+   201,
+   42,
+   16
+  ]
+ },
+ {
+  "name": "sombra_p",
+  "kind": "sombra",
+  "solid": false,
+  "rect": [
+   108,
+   201,
+   12,
+   4
+  ]
+ },
+ {
+  "name": "sombra_m",
+  "kind": "sombra",
+  "solid": false,
+  "rect": [
+   121,
+   201,
+   18,
+   5
+  ]
+ },
+ {
+  "name": "sombra_g",
+  "kind": "sombra",
+  "solid": false,
+  "rect": [
+   140,
+   201,
+   24,
+   7
   ]
  }
 ]
