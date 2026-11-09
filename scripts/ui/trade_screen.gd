@@ -1,4 +1,4 @@
-## Tela de troca, em dois modos: barraca de sementes (comprar) e caixa de envio (depositar e devolver).
+## Tela de troca, em dois modos: Empório (comprar sementes) e caixa de envio (depositar e devolver).
 ## Só mostra o GameState e chama os métodos dele (buy_item, ship_item, unship_item).
 ## Quem pausa o jogo ao abrir e despausa ao fechar é a cena principal.
 class_name TradeScreen
@@ -46,9 +46,10 @@ func is_open() -> bool:
 	return overlay.visible
 
 
-func open(new_mode: Mode) -> void:
+## note: fala de quem atende (ex.: Dona Cida no Empório), mostrada embaixo até a primeira compra.
+func open(new_mode: Mode, note: String = "") -> void:
 	mode = new_mode
-	status_label.text = ""
+	status_label.text = note
 	overlay.visible = true
 	_rebuild()
 	close_button.grab_focus()
@@ -95,7 +96,7 @@ func _rebuild() -> void:
 
 
 func _build_shop() -> void:
-	title_label.text = "Barraca de sementes"
+	title_label.text = "Empório"
 	for item_id: String in GameData.ITEMS:
 		var item := GameData.get_item(item_id)
 		if item.buy_price <= 0:

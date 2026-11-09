@@ -1,0 +1,26 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc.gd" id="1_npc"]
+[ext_resource type="Texture2D" path="res://assets/characters/sombra_jogador.png" id="2_shadow"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(22, 14)
+
+[node name="Npc" type="Node2D"]
+script = ExtResource("1_npc")
+
+[node name="Sombra" type="Sprite2D" parent="."]
+texture = ExtResource("2_shadow")
+centered = false
+offset = Vector2(-7, -1)
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+position = Vector2(0, -14)
+hframes = 2
+vframes = 4
+
+[node name="Body" type="StaticBody2D" parent="."]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Body"]
+position = Vector2(0, -2)
+shape = SubResource("RectangleShape2D_body")

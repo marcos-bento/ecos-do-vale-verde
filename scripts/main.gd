@@ -19,6 +19,7 @@ const START_ENTRY := "inicio"
 @onready var day_end: DayEndScreen = $DayEndScreen
 @onready var trade: TradeScreen = $TradeScreen
 @onready var screen_fade: ScreenFade = $ScreenFade
+@onready var dialogue: DialogueBox = $DialogueBox
 
 var current_map: GameMap
 ## Da confirmação até clarear a tela: impede dormir duas vezes (T21).
@@ -40,6 +41,7 @@ func _ready() -> void:
 	day_end.retry_save_requested.connect(_on_retry_save)
 	day_end.finished.connect(_on_day_end_finished)
 	trade.closed.connect(_close_modal)
+	dialogue.finished.connect(_close_modal)
 	pause_menu.save_requested.connect(_on_save_requested)
 	pause_menu.load_requested.connect(_on_load_requested)
 	pause_menu.new_game_requested.connect(_on_new_game_requested)
@@ -69,7 +71,8 @@ func _process(_delta: float) -> void:
 	target_indicator.show_cell(current_map.cell_to_world(target), plantable, blocked)
 	var farming := current_map.get_farming()
 	var action := farming.get_action(target) if farming != null else FarmingController.Action.NONE
-	hud.set_hint(_hint_for(action, current_map.get_interactable(target)))
+	var npc := current_map.get_npc(target)
+	hud.set_hint("Conversar: " + npc.display_name() if npc != null else _hint_for(action, current_map.get_interactable(target)))
 	hud.set_debug_text("%s  ·  Dia %d  ·  Energia %d/%d  ·  %s: %s\n%s\nCélula %s → alvo %s  |  cultivável: %s" % [
 		current_map.map_id, GameState.day, GameState.energy, GameState.max_energy, GameState.equipped,
 		FarmingController.ACTION_NAMES[action], _inventory_text(), cell, target, "sim" if plantable else "não"])
@@ -127,9 +130,9 @@ func get_target_cell() -> Vector2i:
 # ---------------------------------------------------------------- mapas
 
 ## Porta ou saída: escurece, troca o mapa, põe o jogador na entrada e clareia.
-## Retorna false (sem fazer nada) se já houver uma troca em andamento ou o mapa não existir.
+## Retorna false (sem fazer nada) se o mapa não existir ou houver troca, tela, conversa ou noite em andamento.
 func change_map(map_id: String, entry_id: String) -> bool:
-	if _transitioning or not GameData.MAPS.has(map_id):
+	if _is_busy() or not GameData.MAPS.has(map_id):
 		return false
 	_transitioning = true
 	_open_modal()
@@ -188,6 +191,10 @@ func _place_player() -> void:
 
 func _on_player_interact_requested() -> void:
 	var target := get_target_cell()
+	var npc := current_map.get_npc(target)
+	if npc != null:
+		talk_to(npc)
+		return
 	var interactable := current_map.get_interactable(target)
 	if interactable != null:
 		_use_interactable(interactable)
@@ -214,12 +221,32 @@ func _use_interactable(interactable: Interactable) -> void:
 			open_trade(TradeScreen.Mode.SHOP)
 
 
-## Barraca ou caixa de envio: pausa o jogo enquanto a tela está aberta.
-func open_trade(mode: TradeScreen.Mode) -> void:
-	if trade.is_open() or day_end.is_open() or _transitioning:
+## Conversa: o morador vira para o jogador e diz a fala da vez. Pausa o jogo enquanto a caixa está aberta.
+func talk_to(npc: Npc) -> void:
+	if _is_busy() or npc.definition == null:
 		return
+	npc.face(-player.facing)
+	var line := npc.definition.line_for(GameState.register_talk(npc.npc_id))
 	_open_modal()
-	trade.open(mode)
+	dialogue.open(npc.display_name(), [line] as Array[String])
+
+
+## Loja ou caixa de envio: pausa o jogo enquanto a tela está aberta.
+## Na loja, quem atende (morador "cida" no mapa) diz a fala da vez.
+func open_trade(mode: TradeScreen.Mode) -> void:
+	if _is_busy():
+		return
+	var note := ""
+	var clerk := current_map.find_npc("cida")
+	if mode == TradeScreen.Mode.SHOP and clerk != null and clerk.definition != null:
+		note = "%s: %s" % [clerk.display_name(), clerk.definition.line_for(GameState.register_talk("cida"))]
+	_open_modal()
+	trade.open(mode, note)
+
+
+## Alguma tela, conversa, noite ou troca de mapa em andamento.
+func _is_busy() -> bool:
+	return _sleeping or _transitioning or day_end.is_open() or trade.is_open() or dialogue.is_open()
 
 
 func _open_modal() -> void:
@@ -237,7 +264,7 @@ func _close_modal() -> void:
 
 ## Cama: pergunta se quer dormir. Retorna false se já houver uma noite, tela ou troca de mapa em andamento.
 func request_sleep() -> bool:
-	if _sleeping or _transitioning or day_end.is_open() or trade.is_open():
+	if _is_busy():
 		return false
 	_open_modal()
 	day_end.ask_confirm()

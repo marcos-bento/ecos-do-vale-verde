@@ -106,6 +106,9 @@ const VILLAGE_TREES := [
 	["pequena", Vector2i(22, 1)], ["pequena", Vector2i(7, 1)],
 ]
 const VILLAGE_ROCKS := [Vector2i(10, 12), Vector2i(19, 13)]
+## Moradores: [id, célula, para onde olha]. A célula fica livre de decoração.
+const NPC_SCENE := "res://scenes/npc/npc.tscn"
+const VILLAGE_NPCS := [["tiao", Vector2i(10, 8), Vector2i.DOWN], ["lina", Vector2i(8, 11), Vector2i.RIGHT]]
 ## Árvores: [porte, célula do tronco]. Cada vaga sorteia entre as árvores do porte (altura >= TALL_TREE = grande).
 ## Copas fora do mapa são cortadas pela câmera.
 const TALL_TREE := 80
@@ -412,7 +415,9 @@ func _make_village(tileset: TileSet) -> bool:
 	entries.name = "Entries"
 	var warps := Node2D.new()
 	warps.name = "Warps"
-	for node in [base, grass, grass2, path_layer, ground, shadows, props, buildings, canopies, butterflies, clouds,
+	var npcs := Node2D.new()
+	npcs.name = "NPCs"
+	for node in [base, grass, grass2, path_layer, ground, shadows, props, buildings, npcs, canopies, butterflies, clouds,
 			obstacles, entries, warps]:
 		village.add_child(node)
 		node.owner = village
@@ -445,6 +450,15 @@ func _make_village(tileset: TileSet) -> bool:
 	var reserved := {}
 	for entry_id: String in VILLAGE_ENTRIES:
 		reserved[VILLAGE_ENTRIES[entry_id]] = true
+	for spec: Array in VILLAGE_NPCS:
+		reserved[spec[1]] = true
+		var npc := (load(NPC_SCENE) as PackedScene).instantiate()
+		npc.name = String(spec[0]).capitalize()
+		npc.set("npc_id", spec[0])
+		npc.set("facing", spec[2])
+		npc.position = ground.map_to_local(spec[1])
+		npcs.add_child(npc)
+		npc.owner = village
 	if not _place_props(props, canopies, shadows, obstacles, clear, rng, VILLAGE_TREES, VILLAGE_ROCKS, reserved):
 		village.free()
 		return false

@@ -84,6 +84,21 @@ func get_warp(cell: Vector2i) -> Warp:
 	return _warps.get(cell)
 
 
+## Morador parado nesta célula, ou null.
+func get_npc(cell: Vector2i) -> Npc:
+	for npc in _children_of("NPCs"):
+		if npc is Npc and world_to_cell(npc.global_position) == cell:
+			return npc
+	return null
+
+
+func find_npc(npc_id: String) -> Npc:
+	for npc in _children_of("NPCs"):
+		if npc is Npc and npc.npc_id == npc_id:
+			return npc
+	return null
+
+
 ## Lavoura do mapa (só a fazenda tem).
 func get_farming() -> FarmingController:
 	return null

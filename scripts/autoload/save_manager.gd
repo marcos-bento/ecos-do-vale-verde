@@ -5,7 +5,7 @@ extends Node
 
 enum Result { OK, NO_SAVE, READ_ERROR, PARSE_ERROR, INVALID, INCOMPATIBLE_VERSION, WRITE_ERROR }
 
-const SCHEMA_VERSION := 3
+const SCHEMA_VERSION := 4
 const DEFAULT_DIR := "user://saves/"
 const SLOT_FILE := "slot_01.json"
 
@@ -136,6 +136,8 @@ func _validate_file(path: String) -> Dictionary:
 		_migrate_v1_to_v2(data)
 	if version <= 2:
 		_migrate_v2_to_v3(data)
+	if version <= 3:
+		_migrate_v3_to_v4(data)
 	if not validate_data(data):
 		return {"result": Result.INVALID, "data": {}}
 	return {"result": Result.OK, "data": data}
@@ -160,6 +162,12 @@ static func _migrate_v1_to_v2(data: Dictionary) -> void:
 ## v3: hotbar com item equipado (a enxada, como no Novo Jogo).
 static func _migrate_v2_to_v3(data: Dictionary) -> void:
 	data["equipped"] = GameData.STARTER_EQUIPPED
+
+
+## v4: conversas com moradores e marcas de progresso (tutorial), vazias.
+static func _migrate_v3_to_v4(data: Dictionary) -> void:
+	data["npc_talks"] = {}
+	data["flags"] = {}
 
 
 ## Checa tipos e faixas de todos os campos usados por GameState.apply_dict().
@@ -196,6 +204,18 @@ static func validate_data(data: Dictionary) -> bool:
 	var equipped = data.get("equipped")
 	if not (equipped is String) or not (GameData.is_tool_item(equipped) or GameData.crop_for_seed(equipped) != ""):
 		return false
+	var npc_talks = data.get("npc_talks")
+	if not (npc_talks is Dictionary):
+		return false
+	for npc_id in npc_talks:
+		if not (npc_id is String) or not GameData.NPCS.has(npc_id) or not _is_int_at_least(npc_talks[npc_id], 0):
+			return false
+	var flags = data.get("flags")
+	if not (flags is Dictionary):
+		return false
+	for flag in flags:
+		if not (flag is String) or not (flags[flag] is bool):
+			return false
 	var shipping_bin = data.get("shipping_bin")
 	if not (shipping_bin is Array):
 		return false

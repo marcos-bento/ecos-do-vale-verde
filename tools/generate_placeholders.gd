@@ -12,6 +12,13 @@ const ICONS_DIR := "res://assets/items/"
 const BUILDINGS_DIR := "res://assets/buildings/"
 const INTERIOR_DIR := "res://assets/interior/"
 
+## Aparência dos personagens (folhas 2x4 iguais à do jogador): cores e um detalhe opcional.
+const PLAYER_LOOK := {"skin": Color("f0c08a"), "hair": Color("6b3f1d"), "shirt": Color("d0453a"), "pants": Color("34507a")}
+const NPC_LOOKS := {
+	"tiao": {"skin": Color("e0a878"), "hair": Color("d8d8d0"), "shirt": Color("c9b48a"), "pants": Color("5a4a3a"), "extra": "barba"},
+	"lina": {"skin": Color("c98a5a"), "hair": Color("2e1c14"), "shirt": Color("e07ab0"), "pants": Color("f0d070"), "extra": "marias"},
+	"cida": {"skin": Color("f0c08a"), "hair": Color("8a6a5a"), "shirt": Color("6aa2c8"), "pants": Color("4a5a7a"), "extra": "avental"},
+}
 const LEAF := Color("7ed64a")
 const LEAF_DARK := Color("3f9a34")
 const OUTLINE := Color("3a2a22")
@@ -22,7 +29,7 @@ func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(CROPS_DIR)
 	DirAccess.make_dir_recursive_absolute(ICONS_DIR)
 	var images := {
-		PLAYER_PNG: _draw_player_sheet(),
+		PLAYER_PNG: _draw_person_sheet(PLAYER_LOOK),
 		CROPS_DIR + "turnip_stages.png": _draw_turnip_stages(),
 		CROPS_DIR + "potato_stages.png": _draw_potato_stages(),
 		CROPS_DIR + "carrot_stages.png": _draw_carrot_stages(),
@@ -36,6 +43,8 @@ func _initialize() -> void:
 	var furniture := _draw_furniture()
 	for furniture_name: String in furniture:
 		images[INTERIOR_DIR + furniture_name + ".png"] = furniture[furniture_name]
+	for npc_id: String in NPC_LOOKS:
+		images["res://assets/characters/npc_%s.png" % npc_id] = _draw_person_sheet(NPC_LOOKS[npc_id])
 	var icons := _draw_icons()
 	for item_id: String in icons:
 		images[ICONS_DIR + item_id + ".png"] = icons[item_id]
@@ -454,13 +463,14 @@ func _draw_turnip_stages() -> Image:
 	return img
 
 
-func _draw_player_sheet() -> Image:
+func _draw_person_sheet(look: Dictionary) -> Image:
 	# 2 colunas (parado, passo) x 4 linhas (baixo, esquerda, direita, cima).
 	var img := Image.create(TILE * 2, TILE * 4, false, Image.FORMAT_RGBA8)
-	var skin := Color("f0c08a")
-	var hair := Color("6b3f1d")
-	var shirt := Color("d0453a")
-	var pants := Color("34507a")
+	var skin: Color = look["skin"]
+	var hair: Color = look["hair"]
+	var shirt: Color = look["shirt"]
+	var pants: Color = look["pants"]
+	var extra: String = look.get("extra", "")
 	var eye := Color("1c1c1c")
 	for row in 4:
 		for col in 2:
@@ -485,4 +495,16 @@ func _draw_player_sheet() -> Image:
 					img.fill_rect(Rect2i(o + Vector2i(19, 9), Vector2i(2, 2)), eye)
 				3: # cima: só cabelo
 					img.fill_rect(Rect2i(o + Vector2i(10, 4), Vector2i(12, 9)), hair)
+			match extra:
+				"barba": # barba branca (não aparece de costas)
+					if row != 3:
+						img.fill_rect(Rect2i(o + Vector2i(11, 12), Vector2i(10, 4)), hair)
+				"marias": # marias-chiquinhas dos dois lados
+					img.fill_rect(Rect2i(o + Vector2i(6, 5), Vector2i(3, 6)), hair)
+					img.fill_rect(Rect2i(o + Vector2i(23, 5), Vector2i(3, 6)), hair)
+				"avental": # avental branco por cima da roupa (de costas, só a amarração)
+					if row == 3:
+						img.fill_rect(Rect2i(o + Vector2i(14, 18), Vector2i(4, 2)), Color("f4f0e8"))
+					else:
+						img.fill_rect(Rect2i(o + Vector2i(11, 17), Vector2i(10, 9)), Color("f4f0e8"))
 	return img

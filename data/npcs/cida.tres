@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="NpcDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc_definition.gd" id="1_npc"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_cida.png" id="2_sheet"]
+
+[resource]
+script = ExtResource("1_npc")
+id = "cida"
+display_name = "Dona Cida"
+sheet = ExtResource("2_sheet")
+greeting = "Bem-vindo ao Empório! Semente boa, preço justo e prosa de graça."
+lines = Array[String](["Nabo pra quem tem pressa, batata pra quem é paciente, cenoura pra quem quer lucro.", "Faltou dinheiro? Mande uns nabos pela caixa de envio e volte amanhã.", "As sementes chegam fresquinhas toda manhã. Volte sempre!"])

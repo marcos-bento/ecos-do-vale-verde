@@ -18,6 +18,11 @@ const ITEMS := {
 	"potato": preload("res://data/items/potato.tres"),
 	"carrot": preload("res://data/items/carrot.tres"),
 }
+const NPCS := {
+	"tiao": preload("res://data/npcs/tiao.tres"),
+	"lina": preload("res://data/npcs/lina.tres"),
+	"cida": preload("res://data/npcs/cida.tres"),
+}
 ## Mapas por ID estável (o save guarda o ID do mapa onde o jogador está).
 const MAPS := {
 	"farm": "res://scenes/maps/farm.tscn",
@@ -34,6 +39,10 @@ const STARTER_EQUIPPED := "hoe"
 
 static func get_crop(crop_id: String) -> CropDefinition:
 	return CROPS.get(crop_id)
+
+
+static func get_npc(npc_id: String) -> NpcDefinition:
+	return NPCS.get(npc_id)
 
 
 static func get_item(item_id: String) -> ItemDefinition:

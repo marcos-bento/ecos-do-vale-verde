@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="NpcDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc_definition.gd" id="1_npc"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_lina.png" id="2_sheet"]
+
+[resource]
+script = ExtResource("1_npc")
+id = "lina"
+display_name = "Lina"
+sheet = ExtResource("2_sheet")
+greeting = "Oi! Eu sou a Lina. Você viu as borboletas? Elas adoram as flores da sua fazenda!"
+lines = Array[String](["Uma vez eu contei sete borboletas numa flor só. Tá bom, talvez fossem três.", "A Dona Cida guarda balas no balcão. Mas só dá se a gente pedir com educação.", "O Seu Tião diz que ouve a terra falar. Eu encostei a orelha no chão e só ouvi formiga.", "Quando eu crescer vou ter uma fazenda só de cenoura. Muita cenoura!"])

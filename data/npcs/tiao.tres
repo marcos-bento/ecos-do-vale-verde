@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="NpcDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc_definition.gd" id="1_npc"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_tiao.png" id="2_sheet"]
+
+[resource]
+script = ExtResource("1_npc")
+id = "tiao"
+display_name = "Seu Tião"
+sheet = ExtResource("2_sheet")
+greeting = "Então foi você que ficou com a fazenda lá de cima? Faz anos que aquela terra não vê uma enxada. Seja bem-vindo ao Vale Verde!"
+lines = Array[String](["Planta só cresce no dia em que recebe água. Esqueceu de regar, ela espera: não morre, mas também não anda.", "Nabo é ligeiro: dois dias regados e está pronto. Cenoura demora mais, mas paga melhor.", "A caixa ao lado da sua casa é a do envio. O pessoal da cidade passa de madrugada e deixa o dinheiro.", "Na minha idade, o melhor da vida é um banco na praça e cheiro de terra molhada.", "Dormir cedo também é trabalho de fazendeiro. Sem energia, a enxada não levanta."])

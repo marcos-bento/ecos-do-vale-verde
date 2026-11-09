@@ -59,8 +59,10 @@ const ROOMS := {
 			["Porta", Interactable.Kind.DOOR, "", [Vector2i(4, 7)], "village", "porta_loja"],
 		],
 		"entries": {"porta": Vector2i(4, 6)},
+		"npcs": [["cida", Vector2i(4, 2), Vector2i.DOWN]],
 	},
 }
+const NPC_SCENE := "res://scenes/npc/npc.tscn"
 const SEED := 2026
 
 
@@ -120,7 +122,9 @@ func _make_room(map_id: String, room: Dictionary, tileset: TileSet) -> bool:
 	obstacles.visible = false
 	var entries := Node2D.new()
 	entries.name = "Entries"
-	for node in [ground, rug, props, interactables, obstacles, entries]:
+	var npcs := Node2D.new()
+	npcs.name = "NPCs"
+	for node in [ground, rug, props, npcs, interactables, obstacles, entries]:
 		root.add_child(node)
 		node.owner = root
 
@@ -181,6 +185,14 @@ func _make_room(map_id: String, room: Dictionary, tileset: TileSet) -> bool:
 			sprite.owner = root
 		for cell: Vector2i in spec[3]:
 			obstacles.set_cell(cell, 0, COLLIDER)
+	for spec: Array in room.get("npcs", []):
+		var npc := (load(NPC_SCENE) as PackedScene).instantiate()
+		npc.name = String(spec[0]).capitalize()
+		npc.set("npc_id", spec[0])
+		npc.set("facing", spec[2])
+		npc.position = ground.map_to_local(spec[1])
+		npcs.add_child(npc)
+		npc.owner = root
 	var entry_map: Dictionary = room["entries"]
 	for entry_id: String in entry_map:
 		var marker := Marker2D.new()

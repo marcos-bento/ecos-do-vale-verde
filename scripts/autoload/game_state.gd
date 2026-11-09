@@ -34,6 +34,11 @@ var has_player_cell: bool
 var player_cell: Vector2i
 var player_facing: Vector2i
 
+## npc_id -> quantas vezes o jogador já conversou (escolhe a fala).
+var npc_talks: Dictionary
+## Marcas de progresso (tutorial etc.): nome -> true.
+var flags: Dictionary
+
 ## map_id (String) -> { Vector2i: { "tilled": bool, "watered_today": bool,
 ##   e, com planta: "crop_id": String, "growth_days": int, "planted_on_day": int } }
 var farms: Dictionary
@@ -66,6 +71,8 @@ func _reset() -> void:
 	inventory = GameData.STARTER_INVENTORY.duplicate()
 	equipped = GameData.STARTER_EQUIPPED
 	shipping_bin = []
+	npc_talks = {}
+	flags = {}
 	player_map_id = START_MAP_ID
 	has_player_cell = false
 	player_cell = Vector2i.ZERO
@@ -298,6 +305,26 @@ func end_day() -> Dictionary:
 	return {"day": day, "sold": sold, "earned": earned}
 
 
+# ---------------------------------------------------------------- moradores e marcas
+
+## Conta uma conversa e retorna o número dela (1 = primeira).
+func register_talk(npc_id: String) -> int:
+	npc_talks[npc_id] = int(npc_talks.get(npc_id, 0)) + 1
+	return npc_talks[npc_id]
+
+
+func talk_count(npc_id: String) -> int:
+	return int(npc_talks.get(npc_id, 0))
+
+
+func has_flag(flag: String) -> bool:
+	return flags.get(flag, false)
+
+
+func set_flag(flag: String) -> void:
+	flags[flag] = true
+
+
 # ---------------------------------------------------------------- jogador
 
 func set_player_location(map_id: String, cell: Vector2i, facing: Vector2i) -> void:
@@ -332,6 +359,8 @@ func to_dict() -> Dictionary:
 		"wallet": wallet,
 		"inventory": inventory.duplicate(),
 		"equipped": equipped,
+		"npc_talks": npc_talks.duplicate(),
+		"flags": flags.duplicate(),
 		"farms": farms_out,
 		"shipping_bin": shipping_bin.duplicate(true),
 	}
@@ -355,6 +384,10 @@ func apply_dict(data: Dictionary) -> void:
 		if int(data["inventory"][item_id]) > 0:
 			inventory[item_id] = int(data["inventory"][item_id])
 	equipped = String(data["equipped"])
+	for npc_id: String in data["npc_talks"]:
+		npc_talks[npc_id] = int(data["npc_talks"][npc_id])
+	for flag: String in data["flags"]:
+		flags[flag] = bool(data["flags"][flag])
 	shipping_bin = []
 	for entry: Dictionary in data["shipping_bin"]:
 		shipping_bin.append({"item_id": String(entry["item_id"]), "quantity": int(entry["quantity"])})

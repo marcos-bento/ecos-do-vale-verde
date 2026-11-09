@@ -28,6 +28,12 @@ func run() -> int:
 	_test_bad_map_in_save()
 	await _test_transition_guard()
 	_test_village_route()
+	_main.dialogue.chars_per_second = 0.0
+	_test_npc_data()
+	_test_talk()
+	_test_typewriter()
+	_test_shop_clerk()
+	_test_save_v4()
 
 	_clear_saves()
 	print("\n%s — %d falha(s)" % ["OK" if _failures == 0 else "FALHOU", _failures])
@@ -185,6 +191,102 @@ func _test_village_route() -> void:
 	_main._process(0.0)
 	farm = _main.current_map
 	_check(farm.map_id == &"farm" and _main.get_player_cell() == farm.world_to_cell(farm.get_entry("saida_vila").global_position), "Estrada da vila volta à fazenda, na entrada da estrada")
+
+
+func _test_npc_data() -> void:
+	_check(GameData.NPCS.keys() == ["tiao", "lina", "cida"], "Três moradores no catálogo")
+	for npc_id: String in GameData.NPCS:
+		var npc := GameData.get_npc(npc_id)
+		_check(npc.id == npc_id and npc.sheet != null and npc.greeting != "" and npc.lines.size() >= 3, "%s: folha, apresentação e ao menos 3 falas" % npc_id)
+		_check(npc.line_for(1) == npc.greeting and npc.line_for(2) == npc.lines[0] and npc.line_for(npc.lines.size() + 2) == npc.lines[0], "%s: apresentação na 1ª conversa, depois as falas em ciclo" % npc_id)
+	var where := {"village": ["tiao", "lina"], "shop": ["cida"]}
+	for map_id: String in where:
+		var map := (load(GameData.MAPS[map_id]) as PackedScene).instantiate() as GameMap
+		add_child(map)
+		for npc_id: String in where[map_id]:
+			var npc := map.find_npc(npc_id)
+			var cell := map.world_to_cell(npc.global_position) if npc != null else Vector2i(-1, -1)
+			_check(npc != null and map.is_inside(cell) and not map.is_blocked(cell) and npc.has_node("Body"), "%s está em %s, numa célula livre, com corpo" % [npc_id, map_id])
+		map.free()
+
+
+func _test_talk() -> void:
+	GameState.new_game()
+	_main.change_map("village", "saida_fazenda")
+	var village: GameMap = _main.current_map
+	var tiao := village.find_npc("tiao")
+	var cell := village.world_to_cell(tiao.global_position)
+	_player.global_position = village.cell_to_world(cell + Vector2i.LEFT)
+	_player.facing = Vector2i.RIGHT
+	_main._process(0.0)
+	_check(_main.hud.hint_label.text == "Conversar: Seu Tião", "Dica mostra com quem conversar")
+	var energy := GameState.energy
+	_player.interact_requested.emit()
+	var box: DialogueBox = _main.dialogue
+	_check(box.is_open() and get_tree().paused and box.name_label.text == "Seu Tião", "Usar no morador abre a conversa e pausa")
+	_check(box.text_label.text == tiao.definition.greeting, "Primeira conversa: apresentação")
+	_check(tiao.facing == Vector2i.LEFT and GameState.energy == energy, "Morador vira para o jogador; conversar não gasta energia")
+	_check(not _main.request_sleep(), "Não dorme no meio da conversa")
+	_check(not _main.change_map("farm", "saida_vila") and _main.current_map == village, "Não troca de mapa no meio da conversa")
+	box.advance()
+	_check(not box.is_open() and not get_tree().paused and not _main.pause_menu.locked, "Avançar a última fala fecha e despausa")
+	_player.interact_requested.emit()
+	_check(box.text_label.text == tiao.definition.lines[0] and GameState.talk_count("tiao") == 2, "Segunda conversa: próxima fala")
+	box.advance()
+
+
+func _test_typewriter() -> void:
+	var box: DialogueBox = _main.dialogue
+	box.chars_per_second = 30.0
+	box.open("Teste", ["Uma fala comprida o bastante.", "Segunda."] as Array[String])
+	_check(not box.is_line_complete(), "Fala começa a aparecer aos poucos")
+	box.advance()
+	_check(box.is_open() and box.is_line_complete() and box.text_label.text.begins_with("Uma"), "Primeiro toque completa a fala, sem pular")
+	box.advance()
+	_check(box.text_label.text == "Segunda.", "Segundo toque vai para a próxima")
+	box.advance()
+	box.advance()
+	_check(not box.is_open(), "Fecha depois da última")
+	box.chars_per_second = 0.0
+
+
+func _test_shop_clerk() -> void:
+	GameState.new_game()
+	_main.change_map("shop", "porta")
+	_main.open_trade(TradeScreen.Mode.SHOP)
+	var cida := GameData.get_npc("cida")
+	_check(_main.trade.status_label.text == "Dona Cida: " + cida.greeting, "Loja abre com a fala da Dona Cida")
+	_main.trade.close()
+	_main.open_trade(TradeScreen.Mode.SHOP)
+	_check(_main.trade.status_label.text == "Dona Cida: " + cida.lines[0], "Na volta, a próxima fala")
+	_main.trade.close()
+	_main.change_map("farm", "porta_casa")
+
+
+func _test_save_v4() -> void:
+	GameState.new_game()
+	GameState.register_talk("lina")
+	GameState.set_flag("tutorial_arar")
+	_check(SaveManager.save_game() == SaveManager.Result.OK, "Salva v4")
+	GameState.new_game()
+	_check(SaveManager.load_game() == SaveManager.Result.OK and GameState.talk_count("lina") == 1 and GameState.has_flag("tutorial_arar"), "Conversas e marcas voltam ao carregar")
+	var data: Dictionary = GameState.to_dict()
+	data["schema_version"] = SaveManager.SCHEMA_VERSION
+	var bad_npc := data.duplicate(true)
+	bad_npc["npc_talks"] = {"ninguem": 1}
+	_check(not SaveManager.validate_data(bad_npc), "Inválido: conversa com morador desconhecido")
+	var bad_flag := data.duplicate(true)
+	bad_flag["flags"] = {"x": 1}
+	_check(not SaveManager.validate_data(bad_flag), "Inválido: marca que não é verdadeiro/falso")
+	var v3 := data.duplicate(true)
+	v3.erase("npc_talks")
+	v3.erase("flags")
+	v3["schema_version"] = 3
+	DirAccess.make_dir_recursive_absolute(TEST_DIR)
+	var file := FileAccess.open(SaveManager.get_save_path(), FileAccess.WRITE)
+	file.store_string(JSON.stringify(v3))
+	file.close()
+	_check(SaveManager.load_game() == SaveManager.Result.OK and GameState.npc_talks.is_empty() and GameState.flags.is_empty(), "Migração v3 → v4: sem conversas nem marcas")
 
 
 # ---------------------------------------------------------------- utilidades
