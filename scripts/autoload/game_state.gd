@@ -9,6 +9,7 @@ signal farm_tile_changed(map_id: String, cell: Vector2i)
 signal inventory_changed
 signal wallet_changed(wallet: int)
 signal equipped_changed(item_id: String)
+signal shipping_changed
 
 # Valores temporários de balanceamento (plano §3.1).
 const START_DAY := 1
@@ -24,7 +25,7 @@ var wallet: int
 var inventory: Dictionary
 ## Item da hotbar em uso: ferramenta ou semente.
 var equipped: String
-## [{item_id, quantity}]. Sem regras ainda (Pacote D).
+## Caixa de envio: [{item_id, quantity}], uma entrada por item. Paga uma única vez, ao dormir.
 var shipping_bin: Array
 
 var player_map_id: String
@@ -54,6 +55,7 @@ func _emit_all() -> void:
 	inventory_changed.emit()
 	wallet_changed.emit(wallet)
 	equipped_changed.emit(equipped)
+	shipping_changed.emit()
 
 
 func _reset() -> void:
@@ -134,6 +136,50 @@ func earn_money(amount: int) -> void:
 	wallet_changed.emit(wallet)
 
 
+# ---------------------------------------------------------------- caixa de envio
+
+## Só vai para a caixa item vendável que o jogador tem. Retorna false sem alterar nada caso contrário.
+func ship_item(item_id: String, quantity: int) -> bool:
+	var item := GameData.get_item(item_id)
+	if quantity <= 0 or item == null or item.sell_price <= 0 or not remove_item(item_id, quantity):
+		return false
+	for entry: Dictionary in shipping_bin:
+		if entry["item_id"] == item_id:
+			entry["quantity"] += quantity
+			shipping_changed.emit()
+			return true
+	shipping_bin.append({"item_id": item_id, "quantity": quantity})
+	shipping_changed.emit()
+	return true
+
+
+## Antes de dormir dá para desfazer: devolve ao inventário tudo deste item que está na caixa.
+func unship_item(item_id: String) -> int:
+	for i in shipping_bin.size():
+		var entry: Dictionary = shipping_bin[i]
+		if entry["item_id"] == item_id:
+			shipping_bin.remove_at(i)
+			add_item(item_id, entry["quantity"])
+			shipping_changed.emit()
+			return entry["quantity"]
+	return 0
+
+
+func shipped_count(item_id: String) -> int:
+	for entry: Dictionary in shipping_bin:
+		if entry["item_id"] == item_id:
+			return entry["quantity"]
+	return 0
+
+
+## Quanto a caixa vai render ao dormir.
+func shipping_value() -> int:
+	var total := 0
+	for entry: Dictionary in shipping_bin:
+		total += GameData.get_item(entry["item_id"]).sell_price * int(entry["quantity"])
+	return total
+
+
 # ---------------------------------------------------------------- hotbar
 
 ## Slots da hotbar, na ordem do catálogo: ferramentas, depois as sementes que o jogador tem.
@@ -211,9 +257,10 @@ func clear_crop(map_id: String, cell: Vector2i) -> void:
 
 # ---------------------------------------------------------------- fim do dia
 
-## Ordem do plano §4.7: crescer o que foi regado, (remessas: Pacote D), limpar rega,
-## recuperar energia e só então avançar o dia. Quem salva é quem chamou.
-func end_day() -> void:
+## Ordem do plano §4.7: crescer o que foi regado, pagar a caixa de envio (uma vez, esvaziando-a),
+## limpar rega, recuperar energia e só então avançar o dia. Quem salva é quem chamou.
+## Retorna o resumo da noite: {"day": novo dia, "sold": [{item_id, quantity, earned}], "earned": total}.
+func end_day() -> Dictionary:
 	for map_id: String in farms:
 		var tiles: Dictionary = farms[map_id]
 		for cell: Vector2i in tiles:
@@ -223,9 +270,21 @@ func end_day() -> void:
 				tile["growth_days"] += 1
 			tile["watered_today"] = false
 			farm_tile_changed.emit(map_id, cell)
+	var sold: Array = []
+	var earned := 0
+	for entry: Dictionary in shipping_bin:
+		var value: int = GameData.get_item(entry["item_id"]).sell_price * int(entry["quantity"])
+		sold.append({"item_id": entry["item_id"], "quantity": entry["quantity"], "earned": value})
+		earned += value
+	shipping_bin = []
+	if earned > 0:
+		wallet += earned
+		wallet_changed.emit(wallet)
+	shipping_changed.emit()
 	energy = max_energy
 	day += 1
 	energy_changed.emit(energy, max_energy)
+	return {"day": day, "sold": sold, "earned": earned}
 
 
 # ---------------------------------------------------------------- jogador

@@ -29,6 +29,13 @@ func run() -> int:
 	_test_hotbar_keys()
 	_test_save_v3()
 	_test_migration_v2()
+	_main.day_end.fade_time = 0.0
+	_test_buildings()
+	_test_shipping_rules()
+	_test_sleep_pays_once()
+	_test_sleep_guard()
+	_test_sleep_save_failure()
+	_test_door_by_player()
 
 	_clear_saves()
 	print("\n%s — %d falha(s)" % ["OK" if _failures == 0 else "FALHOU", _failures])
@@ -193,6 +200,114 @@ func _test_migration_v2() -> void:
 	v2["schema_version"] = SaveManager.SCHEMA_VERSION + 1
 	_write(SaveManager.get_save_path(), JSON.stringify(v2))
 	_check(SaveManager.load_game() == SaveManager.Result.INCOMPATIBLE_VERSION, "Save de versão futura é recusado")
+
+
+func _test_buildings() -> void:
+	var door := _farm.get_interactable_of_kind(Interactable.Kind.HOUSE_DOOR)
+	var bin := _farm.get_interactable_of_kind(Interactable.Kind.SHIPPING_BIN)
+	var shop := _farm.get_interactable_of_kind(Interactable.Kind.SHOP)
+	_check(door != null and bin != null and shop != null, "Mapa tem porta, caixa de envio e barraca")
+	for it: Interactable in [door, bin, shop]:
+		for cell: Vector2i in it.cells:
+			_check(_farm.is_blocked(cell) and _farm.get_interactable(cell) == it, "%s: célula %s bloqueia e responde ao Usar" % [it.display_name, cell])
+	_check(_farm.wake_spot != null and not _farm.is_blocked(_farm.world_to_cell(_farm.wake_spot.global_position)), "Ponto de acordar existe e é livre")
+	_check(not _farm.is_plantable(door.cells[0]), "Porta não é cultivável")
+
+
+func _test_shipping_rules() -> void:
+	GameState.new_game()
+	GameState.add_item("turnip", 3)
+	GameState.add_item("potato", 1)
+	_check(not GameState.ship_item("turnip_seed", 1), "Semente não é vendável pela caixa")
+	_check(not GameState.ship_item("turnip", 4) and GameState.item_count("turnip") == 3, "Não envia mais do que tem")
+	_check(not GameState.ship_item("turnip", 0), "Quantidade zero recusada")
+	_check(GameState.ship_item("turnip", 2) and GameState.ship_item("turnip", 1) and GameState.item_count("turnip") == 0, "Envia e tira do inventário")
+	_check(GameState.shipping_bin == [{"item_id": "turnip", "quantity": 3}], "Mesmo item soma na mesma entrada")
+	GameState.ship_item("potato", 1)
+	_check(GameState.shipping_value() == 3 * 25 + 50, "Valor da caixa = soma dos preços de venda")
+	_check(GameState.unship_item("potato") == 1 and GameState.item_count("potato") == 1 and GameState.shipped_count("potato") == 0, "Retirar devolve ao inventário")
+	_check(GameState.unship_item("carrot") == 0, "Retirar o que não está na caixa não faz nada")
+
+
+# T18 + T19
+func _test_sleep_pays_once() -> void:
+	GameState.new_game()
+	GameState.add_item("carrot", 2)
+	GameState.ship_item("carrot", 2)
+	var wallet := GameState.wallet
+	_check(_main.request_sleep(), "Pedir para dormir abre a confirmação")
+	_check(get_tree().paused and _main.pause_menu.locked, "Confirmação pausa o jogo e trava o menu de pausa")
+	_main.day_end.sleep_button.pressed.emit()
+	_check(GameState.wallet == wallet + 160 and GameState.shipping_bin.is_empty(), "T18: dormir paga a caixa e a esvazia")
+	_check(_main.day_end.sales_label.text.contains("160"), "Resumo mostra o valor recebido")
+	_check(_main.day_end.save_label.text == "Jogo salvo." and not _main.day_end.retry_button.visible, "Resumo confirma o save")
+	_check(_farm.world_to_cell(_player.global_position) == _farm.world_to_cell(_farm.wake_spot.global_position) and _player.facing == Vector2i.DOWN, "Acorda em frente à porta")
+	_main.day_end.continue_button.pressed.emit()
+	_check(not get_tree().paused and not _main.pause_menu.locked, "Continuar despausa e destrava o menu")
+	var after := GameState.wallet
+	_check(SaveManager.load_game() == SaveManager.Result.OK and GameState.wallet == after and GameState.shipping_bin.is_empty(), "T19: recarregar após a venda não paga de novo")
+	GameState.end_day()
+	_check(GameState.wallet == after, "T19: dormir de novo não paga de novo")
+
+
+# T21
+func _test_sleep_guard() -> void:
+	GameState.new_game()
+	var day := GameState.day
+	_check(_main.request_sleep() and not _main.request_sleep(), "Segundo pedido enquanto a confirmação está aberta é ignorado")
+	_main.day_end.sleep_button.pressed.emit()
+	_main.day_end.sleep_button.pressed.emit()
+	_main.day_end.confirmed.emit()
+	_check(GameState.day == day + 1, "T21: confirmar várias vezes passa um dia só")
+	_check(not _main.request_sleep(), "Não pede de novo com o resumo na tela")
+	_main.pause_menu.open()
+	_check(not _main.pause_menu.is_open(), "Menu de pausa não abre durante o fim do dia")
+	_main.day_end.continue_button.pressed.emit()
+	_main.day_end.continue_button.pressed.emit()
+	_check(GameState.day == day + 1 and not get_tree().paused, "Continuar duas vezes não faz nada a mais")
+	_check(_main.request_sleep(), "Depois de acordar, pode dormir de novo")
+	_main.day_end.cancel_button.pressed.emit()
+	_check(GameState.day == day + 1 and not get_tree().paused and not _main.day_end.is_open(), "Agora não: fecha sem passar o dia")
+
+
+func _test_sleep_save_failure() -> void:
+	GameState.new_game()
+	GameState.add_item("potato", 1)
+	GameState.ship_item("potato", 1)
+	var day := GameState.day
+	var wallet := GameState.wallet
+	# Um arquivo no lugar da pasta de saves faz a gravação falhar.
+	_write(TEST_DIR + "bloqueio", "x")
+	SaveManager.save_dir = TEST_DIR + "bloqueio/"
+	_main.request_sleep()
+	_main.day_end.sleep_button.pressed.emit()
+	_check(_main.day_end.retry_button.visible and _main.day_end.save_label.text != "Jogo salvo.", "Falha ao salvar: resumo avisa e oferece tentar de novo")
+	_main.day_end.retry_button.pressed.emit()
+	_check(_main.day_end.retry_button.visible, "Tentar de novo com o disco ainda ruim continua avisando")
+	SaveManager.save_dir = TEST_DIR
+	_main.day_end.retry_button.pressed.emit()
+	_check(not _main.day_end.retry_button.visible and _main.day_end.save_label.text == "Jogo salvo.", "Tentar de novo salva")
+	_check(GameState.day == day + 1 and GameState.wallet == wallet + 50, "Tentativas de salvar não refazem o dia nem pagam de novo")
+	var json: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SaveManager.get_save_path()))
+	_check(int(json["day"]) == day + 1 and int(json["wallet"]) == wallet + 50, "Save gravado é o do novo dia")
+	_main.day_end.continue_button.pressed.emit()
+	DirAccess.remove_absolute(TEST_DIR + "bloqueio")
+
+
+func _test_door_by_player() -> void:
+	GameState.new_game()
+	var door := _farm.get_interactable_of_kind(Interactable.Kind.HOUSE_DOOR)
+	_player.global_position = _farm.cell_to_world(door.cells[0] + Vector2i.DOWN)
+	_player.facing = Vector2i.UP
+	_player.interact_requested.emit()
+	_check(_main.day_end.confirm_panel.visible, "Usar de frente para a porta pergunta se quer dormir")
+	_main.day_end.cancel_button.pressed.emit()
+	var bin := _farm.get_interactable_of_kind(Interactable.Kind.SHIPPING_BIN)
+	_player.global_position = _farm.cell_to_world(bin.cells[0] + Vector2i.LEFT)
+	_player.facing = Vector2i.RIGHT
+	var energy := GameState.energy
+	_player.interact_requested.emit()
+	_check(GameState.energy == energy and not _main.day_end.is_open(), "Usar na caixa não gasta energia nem dorme")
 
 
 # ---------------------------------------------------------------- utilidades

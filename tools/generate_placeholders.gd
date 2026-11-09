@@ -9,6 +9,7 @@ const ICON := 16
 const PLAYER_PNG := "res://assets/characters/player_placeholder.png"
 const CROPS_DIR := "res://assets/crops/"
 const ICONS_DIR := "res://assets/items/"
+const BUILDINGS_DIR := "res://assets/buildings/"
 
 const LEAF := Color("7ed64a")
 const LEAF_DARK := Color("3f9a34")
@@ -25,6 +26,10 @@ func _initialize() -> void:
 		CROPS_DIR + "potato_stages.png": _draw_potato_stages(),
 		CROPS_DIR + "carrot_stages.png": _draw_carrot_stages(),
 	}
+	DirAccess.make_dir_recursive_absolute(BUILDINGS_DIR)
+	images[BUILDINGS_DIR + "casa.png"] = _draw_house()
+	images[BUILDINGS_DIR + "caixa_envio.png"] = _draw_shipping_bin()
+	images[BUILDINGS_DIR + "barraca.png"] = _draw_stall()
 	var icons := _draw_icons()
 	for item_id: String in icons:
 		images[ICONS_DIR + item_id + ".png"] = icons[item_id]
@@ -89,6 +94,75 @@ func _draw_carrot_stages() -> Image:
 	img.fill_rect(Rect2i(o + Vector2i(11, 22), Vector2i(10, 5)), Color("ee8a2c"))
 	img.fill_rect(Rect2i(o + Vector2i(13, 27), Vector2i(6, 2)), Color("d06f1c"))
 	img.fill_rect(Rect2i(o + Vector2i(15, 29), Vector2i(2, 2)), Color("d06f1c"))
+	return img
+
+
+## Casa 96x96 (3x3 tiles): telhado nas duas linhas de cima, parede com porta no meio da linha de baixo.
+func _draw_house() -> Image:
+	var img := Image.create(96, 96, false, Image.FORMAT_RGBA8)
+	var roof := Color("b0503a")
+	var roof_dark := Color("7e3528")
+	var wall := Color("e8d3a8")
+	var wall_dark := Color("c4a97c")
+	var wood := Color("7a4a2a")
+	var glass := Color("8fc4dd")
+	# Parede.
+	img.fill_rect(Rect2i(6, 50, 84, 44), wall)
+	img.fill_rect(Rect2i(6, 88, 84, 6), wall_dark)
+	img.fill_rect(Rect2i(4, 48, 2, 46), OUTLINE)
+	img.fill_rect(Rect2i(90, 48, 2, 46), OUTLINE)
+	img.fill_rect(Rect2i(4, 94, 88, 2), OUTLINE)
+	# Telhado em degraus (triângulo de pixel art).
+	for row in 22:
+		var inset := 24 - row
+		img.fill_rect(Rect2i(inset, 6 + row * 2, 96 - inset * 2, 2), roof if row % 4 != 3 else roof_dark)
+	img.fill_rect(Rect2i(0, 48, 96, 4), roof_dark)
+	# Porta (centro, embaixo) e janelas.
+	img.fill_rect(Rect2i(38, 62, 20, 32), OUTLINE)
+	img.fill_rect(Rect2i(40, 64, 16, 30), wood)
+	img.fill_rect(Rect2i(52, 78, 2, 3), Color("e2c05a"))
+	for x: int in [14, 66]:
+		img.fill_rect(Rect2i(x, 60, 16, 14), OUTLINE)
+		img.fill_rect(Rect2i(x + 2, 62, 12, 10), glass)
+		img.fill_rect(Rect2i(x + 7, 62, 2, 10), OUTLINE)
+	return img
+
+
+## Caixa de envio 32x32 (1 tile): caixote de madeira com tampa.
+func _draw_shipping_bin() -> Image:
+	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	var wood := Color("9a6438")
+	var wood_dark := Color("6e4526")
+	img.fill_rect(Rect2i(3, 10, 26, 20), OUTLINE)
+	img.fill_rect(Rect2i(5, 14, 22, 14), wood)
+	for y: int in [18, 23]:
+		img.fill_rect(Rect2i(5, y, 22, 1), wood_dark)
+	img.fill_rect(Rect2i(2, 8, 28, 6), OUTLINE)
+	img.fill_rect(Rect2i(4, 9, 24, 4), Color("b9814b"))
+	img.fill_rect(Rect2i(14, 15, 4, 3), Color("e2c05a"))
+	return img
+
+
+## Barraca de sementes 64x48 (2 tiles de largura): balcão com toldo listrado.
+func _draw_stall() -> Image:
+	var img := Image.create(64, 48, false, Image.FORMAT_RGBA8)
+	var wood := Color("9a6438")
+	# Postes.
+	for x: int in [4, 57]:
+		img.fill_rect(Rect2i(x, 10, 3, 36), OUTLINE)
+	# Toldo listrado.
+	img.fill_rect(Rect2i(0, 4, 64, 12), OUTLINE)
+	for i in 8:
+		img.fill_rect(Rect2i(1 + i * 8, 5, 8, 10), Color("d9534a") if i % 2 == 0 else Color("f4ead6"))
+	# Balcão com sacos de semente.
+	img.fill_rect(Rect2i(2, 28, 60, 18), OUTLINE)
+	img.fill_rect(Rect2i(4, 30, 56, 14), wood)
+	var seed_colors := [Color("a84f9c"), Color("c7955b"), Color("ee8a2c")]
+	for i in 3:
+		var x := 10 + i * 17
+		img.fill_rect(Rect2i(x, 20, 12, 10), OUTLINE)
+		img.fill_rect(Rect2i(x + 1, 21, 10, 8), Color("c9a26e"))
+		img.fill_rect(Rect2i(x + 3, 23, 6, 4), seed_colors[i])
 	return img
 
 

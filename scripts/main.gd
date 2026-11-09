@@ -8,6 +8,10 @@ extends Node
 @onready var hud: Hud = $HUD
 @onready var touch_controls: TouchControls = $TouchLayer/TouchControls
 @onready var pause_menu: PauseMenu = $PauseMenu
+@onready var day_end: DayEndScreen = $DayEndScreen
+
+## Da confirmação até clarear a tela: impede dormir duas vezes (T21).
+var _sleeping := false
 
 
 func _ready() -> void:
@@ -18,7 +22,10 @@ func _ready() -> void:
 	touch_controls.blockers = [hud.hotbar]
 	GameState.state_replaced.connect(_place_player)
 	pause_menu.opened.connect(touch_controls.reset)
-	pause_menu.sleep_requested.connect(_on_sleep_requested)
+	day_end.confirmed.connect(_on_sleep_confirmed)
+	day_end.cancelled.connect(_close_day_end)
+	day_end.retry_save_requested.connect(_on_retry_save)
+	day_end.finished.connect(_on_day_end_finished)
 	pause_menu.save_requested.connect(_on_save_requested)
 	pause_menu.load_requested.connect(_on_load_requested)
 	pause_menu.new_game_requested.connect(_on_new_game_requested)
@@ -109,21 +116,80 @@ func _place_player() -> void:
 
 
 func _on_player_interact_requested() -> void:
+	var target := get_target_cell()
+	var interactable := current_map.get_interactable(target)
+	if interactable != null:
+		_use_interactable(interactable)
+		return
 	# Usar age com o item equipado na hotbar; planta madura sempre colhe.
-	var outcome := current_map.farming.try_use(get_target_cell())
+	var outcome := current_map.farming.try_use(target)
 	hud.show_message(FarmingController.message_for(outcome))
 
 
-## Provisório até existir a cama (Pacote D). Se a gravação falhar, o dia não é refeito:
-## basta tentar "Salvar" de novo.
-func _on_sleep_requested() -> void:
-	GameState.end_day()
+func _use_interactable(interactable: Interactable) -> void:
+	match interactable.kind:
+		Interactable.Kind.HOUSE_DOOR:
+			request_sleep()
+		Interactable.Kind.SHIPPING_BIN:
+			hud.show_message("Caixa de envio: %d moedas para receber ao dormir." % GameState.shipping_value())
+		Interactable.Kind.SHOP:
+			hud.show_message("Barraca de sementes: em breve.")
+
+
+# ---------------------------------------------------------------- fim do dia (plano §4.7)
+
+## Porta da casa: pergunta se quer dormir. Retorna false se já houver uma noite em andamento.
+func request_sleep() -> bool:
+	if _sleeping or day_end.is_open():
+		return false
+	touch_controls.reset()
+	pause_menu.locked = true
+	get_tree().paused = true
+	day_end.ask_confirm()
+	return true
+
+
+## Ordem: escurecer, GameState.end_day() (crescer, pagar remessa, limpar rega, energia, dia),
+## acordar em frente à porta, salvar o snapshot completo e só então mostrar se salvou.
+## Se a gravação falhar, o resumo oferece tentar de novo; o dia nunca é refeito.
+func _on_sleep_confirmed() -> void:
+	if _sleeping:
+		return
+	_sleeping = true
+	await day_end.fade_out()
+	var report := GameState.end_day()
+	_place_player_at_wake()
 	var result := _save_game()
-	pause_menu.close()
-	if result == SaveManager.Result.OK:
-		hud.show_message("Dia %d. Jogo salvo." % GameState.day)
-	else:
-		hud.show_message("Dia %d. %s" % [GameState.day, SaveManager.message_for(result)])
+	day_end.show_summary(report, result == SaveManager.Result.OK, _save_message(result))
+
+
+func _on_retry_save() -> void:
+	var result := _save_game()
+	day_end.set_save_status(result == SaveManager.Result.OK, _save_message(result))
+
+
+func _on_day_end_finished() -> void:
+	await day_end.fade_in()
+	_sleeping = false
+	_close_day_end()
+	hud.show_message("Dia %d." % GameState.day)
+
+
+func _close_day_end() -> void:
+	pause_menu.locked = false
+	get_tree().paused = false
+
+
+func _save_message(result: SaveManager.Result) -> String:
+	return "Jogo salvo." if result == SaveManager.Result.OK else SaveManager.message_for(result)
+
+
+func _place_player_at_wake() -> void:
+	var spot := current_map.wake_spot if current_map.wake_spot != null else current_map.player_spawn
+	player.global_position = spot.global_position
+	player.facing = Vector2i.DOWN
+	player.velocity = Vector2.ZERO
+	player.camera.reset_smoothing()
 
 
 func _on_save_requested() -> void:

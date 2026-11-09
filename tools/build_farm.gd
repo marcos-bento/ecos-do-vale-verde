@@ -71,6 +71,18 @@ const LEAF_LIFETIME := 10.0
 const LEAF_VISIBLE := 0.3
 const LEAVES_BIG := 3
 const LEAVES_SMALL := 1
+## Construções (placeholders de tools/generate_placeholders.gd) na clareira de terra do alto à direita:
+## [nome, Interactable.Kind, textura, canto superior esquerdo da área ocupada, tamanho em células,
+##  células que respondem ao Usar]. A sprite apoia a base no fundo da área.
+const BUILDINGS_DIR := "res://assets/buildings/"
+const BUILDINGS := [
+	["Casa", Interactable.Kind.HOUSE_DOOR, "casa.png", Vector2i(20, 1), Vector2i(3, 3), [Vector2i(21, 3)]],
+	["CaixaDeEnvio", Interactable.Kind.SHIPPING_BIN, "caixa_envio.png", Vector2i(22, 4), Vector2i(1, 1), [Vector2i(22, 4)]],
+	["Barraca", Interactable.Kind.SHOP, "barraca.png", Vector2i(25, 3), Vector2i(2, 1), [Vector2i(25, 3), Vector2i(26, 3)]],
+]
+const BUILDING_NAMES := {"Casa": "Casa", "CaixaDeEnvio": "Caixa de envio", "Barraca": "Barraca de sementes"}
+## Em frente à porta: onde o jogador acorda.
+const WAKE_CELL := Vector2i(21, 4)
 ## Árvores: [porte, célula do tronco]. Cada vaga sorteia entre as árvores do porte (altura >= TALL_TREE = grande).
 ## Copas fora do mapa são cortadas pela câmera.
 const TALL_TREE := 80
@@ -235,6 +247,10 @@ func _make_farm(tileset: TileSet) -> bool:
 	shadows.name = "Sombras" # entre o chão e os props: tronco e pedra cobrem a própria sombra
 	var props := Node2D.new()
 	props.name = "Props"
+	var buildings := Node2D.new()
+	buildings.name = "Interactables"
+	var wake := Marker2D.new()
+	wake.name = "WakeSpot"
 	var canopies := Node2D.new()
 	canopies.name = "Copas"
 	canopies.z_index = 1 # acima do jogador, que fica fora desta cena
@@ -259,8 +275,8 @@ func _make_farm(tileset: TileSet) -> bool:
 	clouds.set_script(load("res://scripts/fx/cloud_shadows.gd"))
 	clouds.set("texture", load(FX_DIR + "nuvem.png"))
 	clouds.set("area", Rect2(Vector2.ZERO, Vector2(MAP_SIZE * TILE)))
-	for node in [base, grass, grass2, path_layer, water_layer, ground, soil, crops, shadows, props, effects, canopies,
-			butterflies, clouds, obstacles, spawn, farming]:
+	for node in [base, grass, grass2, path_layer, water_layer, ground, soil, crops, shadows, props, buildings, effects,
+			canopies, butterflies, clouds, obstacles, spawn, wake, farming]:
 		farm.add_child(node)
 		node.owner = farm
 
@@ -288,11 +304,17 @@ func _make_farm(tileset: TileSet) -> bool:
 	for cell: Vector2i in pond:
 		obstacles.set_cell(cell, GRASS, CENTER)
 	spawn.position = ground.map_to_local(SPAWN)
+	wake.position = ground.map_to_local(WAKE_CELL)
+	var building_cells := _place_buildings(buildings, obstacles)
+	if building_cells.is_empty():
+		farm.free()
+		return false
 
 	# Props não caem no caminho nem na água, nem encostados neles.
 	var clear := holes.duplicate()
 	clear.merge(path_cells)
 	clear.merge(pond)
+	clear.merge(building_cells)
 	if not _place_props(props, canopies, shadows, obstacles, clear, rng):
 		farm.free()
 		return false
@@ -533,6 +555,40 @@ func _leaves(parent: Node2D, cell: Vector2i, canopy: Vector2, trunk_height: floa
 	p.color_ramp = fade
 	parent.add_child(p)
 	p.owner = parent.owner
+
+
+## Casa, caixa de envio e barraca: Interactable com a sprite (origem na base) e as células bloqueadas.
+## Retorna as células ocupadas (vazio se faltar textura).
+func _place_buildings(parent: Node2D, obstacles: TileMapLayer) -> Dictionary:
+	var used := {}
+	for b: Array in BUILDINGS:
+		var texture := load(BUILDINGS_DIR + b[2]) as Texture2D
+		if texture == null:
+			push_error("Placeholder ausente: %s. Rode tools/generate_placeholders.gd e importe o projeto." % b[2])
+			return {}
+		var top_left: Vector2i = b[3]
+		var size: Vector2i = b[4]
+		var it := Interactable.new()
+		it.name = b[0]
+		it.kind = b[1]
+		it.display_name = BUILDING_NAMES[b[0]]
+		it.cells.assign(b[5])
+		# Base: fundo da área ocupada, centro na horizontal.
+		it.position = Vector2((top_left.x + size.x / 2.0) * TILE, (top_left.y + size.y) * TILE).round()
+		parent.add_child(it)
+		it.owner = parent.owner
+		var sprite := Sprite2D.new()
+		sprite.texture = texture
+		sprite.centered = false
+		sprite.offset = (Vector2(-texture.get_width() / 2.0, -texture.get_height())).round()
+		it.add_child(sprite)
+		sprite.owner = parent.owner
+		for y in size.y:
+			for x in size.x:
+				var cell := top_left + Vector2i(x, y)
+				obstacles.set_cell(cell, GRASS, CENTER)
+				used[cell] = true
+	return used
 
 
 func _near_hole(cell: Vector2i, holes: Dictionary) -> bool:

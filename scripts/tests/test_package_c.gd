@@ -124,10 +124,12 @@ func _test_growth_only_when_watered() -> void:
 func _test_sleep_button() -> void:
 	var day := GameState.day
 	_farm.farming.try_water(A)
-	_main.pause_menu.open()
-	_main.pause_menu.sleep_button.pressed.emit()
-	_check(GameState.day == day + 1 and GameState.get_tile("farm", A)["growth_days"] == 2, "Dormir pelo menu avança o dia uma única vez")
-	_check(not _main.pause_menu.is_open() and not get_tree().paused, "Dormir fecha o menu e despausa")
+	_main.day_end.fade_time = 0.0
+	_check(_main.request_sleep(), "Porta da casa pergunta se quer dormir")
+	_main.day_end.sleep_button.pressed.emit()
+	_check(GameState.day == day + 1 and GameState.get_tile("farm", A)["growth_days"] == 2, "Dormir avança o dia uma única vez")
+	_main.day_end.continue_button.pressed.emit()
+	_check(not _main.day_end.is_open() and not get_tree().paused, "Ao continuar, fecha o resumo e despausa")
 	var json: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SaveManager.get_save_path()))
 	_check(int(json["day"]) == GameState.day, "Dormir grava snapshot do novo dia")
 

@@ -10,6 +10,33 @@ extends Node2D
 @onready var obstacles: TileMapLayer = $Obstacles
 @onready var player_spawn: Marker2D = $PlayerSpawn
 @onready var farming: FarmingController = $FarmingController
+## Onde o jogador acorda (em frente à porta da casa). Opcional: sem ele, usa o spawn.
+@onready var wake_spot: Marker2D = get_node_or_null("WakeSpot")
+
+## Vector2i -> Interactable (porta, caixa de envio, barraca).
+var _interactables := {}
+
+
+func _ready() -> void:
+	var holder := get_node_or_null("Interactables")
+	if holder == null:
+		return
+	for child in holder.get_children():
+		if child is Interactable:
+			for cell: Vector2i in (child as Interactable).cells:
+				_interactables[cell] = child
+
+
+## Objeto que responde ao Usar nesta célula, ou null.
+func get_interactable(cell: Vector2i) -> Interactable:
+	return _interactables.get(cell)
+
+
+func get_interactable_of_kind(kind: Interactable.Kind) -> Interactable:
+	for it: Interactable in _interactables.values():
+		if it.kind == kind:
+			return it
+	return null
 
 
 func world_to_cell(global_pos: Vector2) -> Vector2i:
