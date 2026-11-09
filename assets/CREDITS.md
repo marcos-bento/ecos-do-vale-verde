@@ -9,7 +9,9 @@
 | `assets/crops/*_stages.png`, `assets/items/*.png` | Placeholders gerados por código (`tools/generate_placeholders.gd`) | Arte própria, temporária |
 | `assets/buildings/casa.png`, `caixa_envio.png`, `emporio.png`, `assets/interior/*.png` | Placeholders gerados por código (`tools/generate_placeholders.gd`) | Arte própria, temporária |
 | `assets/fx/*.png`, `assets/shaders/*.gdshader` | Gerados por código (`tools/arte/gerar_arte.py`) e escritos para o projeto | Arte própria |
-| `assets/audio/sfx/*.wav` | Sintetizados por código (`tools/audio/gerar_sons.py`), sem amostras externas | Arte própria, temporária |
+| `assets/audio/sfx/regar.wav`, `dormir.wav` | Sintetizados por código (`tools/audio/gerar_sons.py`), sem amostras externas | Arte própria, temporária |
+| `assets/audio/sfx/*.ogg` (202 arquivos) | Adicionados pelo desenvolvedor em 08/11/2026. Os nomes coincidem com os pacotes da Kenney (Interface Sounds, UI Audio, RPG Audio — kenney.nl), que são CC0 | **A confirmar:** origem e licença (guardar o `License.txt` do pacote junto). Em uso: ver `scripts/autoload/sfx.gd` |
+| `assets/audio/bgm/main-menu.ogg`, `Morning-on-the-Farm.ogg`, `Night-on-the-Farm.ogg`, `Village.ogg`, `Cozy-Rainy-Day.ogg` | Adicionados pelo desenvolvedor em 08/11/2026 | **A confirmar:** autor, origem e licença (atribuição exigida?) |
 | Fonte das telas | Fonte padrão embutida no Godot | Coberta pela licença do Godot Engine (MIT) e das fontes que ele embute; ver `Help > About > Third-party Licenses` no editor |
 | `icon.svg` | Ícone padrão do Godot | MIT (Godot Engine) |
 

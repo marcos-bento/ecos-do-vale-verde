@@ -11,6 +11,7 @@ signal day_ended
 const WAKE_MAP := "house"
 const WAKE_ENTRY := "cama"
 const START_ENTRY := "inicio"
+const MAIN_MENU := "res://scenes/ui/main_menu.tscn"
 
 ## Carta do tutorial num jogo novo (os testes desligam antes de montar a cena).
 @export var show_intro := true
@@ -39,6 +40,7 @@ func _ready() -> void:
 	_on_map_loaded()
 	target_indicator.visible = OS.is_debug_build()
 	player.interact_requested.connect(_on_player_interact_requested)
+	player.stepped.connect(func() -> void: Sfx.play("passo"))
 	touch_controls.blockers = [hud.hotbar]
 	GameState.state_replaced.connect(_place_player)
 	pause_menu.opened.connect(touch_controls.reset)
@@ -50,7 +52,7 @@ func _ready() -> void:
 	dialogue.finished.connect(_close_modal)
 	pause_menu.save_requested.connect(_on_save_requested)
 	pause_menu.load_requested.connect(_on_load_requested)
-	pause_menu.new_game_requested.connect(_on_new_game_requested)
+	pause_menu.main_menu_requested.connect(_on_main_menu_requested)
 	pause_menu.tips_toggle_requested.connect(_on_tips_toggle_requested)
 	tutorial = Tutorial.new()
 	tutorial.name = "Tutorial"
@@ -60,8 +62,17 @@ func _ready() -> void:
 	pause_menu.set_tips_enabled(tutorial.is_enabled())
 
 
-## Sem tela de título ainda: continua o save se existir, senão começa um jogo novo.
+## Pedido do menu principal ("new" ou "continue"); sem pedido (testes, rodar a cena direto):
+## continua o save se existir, senão começa um jogo novo.
 func _boot() -> void:
+	var request := GameState.boot_request
+	GameState.boot_request = ""
+	if request == "new":
+		GameState.new_game()
+		hud.show_message("Novo jogo.")
+		if show_intro:
+			tutorial.show_letter_if_new()
+		return
 	if not SaveManager.has_save():
 		GameState.new_game()
 		hud.show_message("Novo jogo.")
@@ -93,7 +104,7 @@ func _process(_delta: float) -> void:
 	if not _transitioning and not get_tree().paused:
 		var warp := current_map.get_warp(cell)
 		if warp != null:
-			change_map(warp.target_map, warp.target_entry)
+			change_map(warp.target_map, warp.target_entry, false)
 
 
 ## Dica do que Usar faria: objeto à frente ("Porta"), "Enxada: arar", ou só o nome do item.
@@ -146,16 +157,19 @@ func get_target_cell() -> Vector2i:
 
 ## Porta ou saída: escurece, troca o mapa, põe o jogador na entrada e clareia.
 ## Retorna false (sem fazer nada) se o mapa não existir ou houver troca, tela, conversa ou noite em andamento.
-func change_map(map_id: String, entry_id: String) -> bool:
+## through_door: porta abre ao sair e fecha ao entrar; pela estrada, só passos.
+func change_map(map_id: String, entry_id: String, through_door: bool = true) -> bool:
 	if _is_busy() or not GameData.MAPS.has(map_id):
 		return false
 	_transitioning = true
 	_open_modal()
-	Sfx.play("porta")
+	Sfx.play("porta" if through_door else "passo")
 	await screen_fade.fade_out()
 	_load_map(map_id)
 	_place_at_entry(entry_id, player.facing)
 	hud.show_message(current_map.display_name)
+	if through_door:
+		Sfx.play("porta_fechar")
 	await screen_fade.fade_in()
 	_close_modal()
 	_transitioning = false
@@ -177,6 +191,7 @@ func _load_map(map_id: String) -> void:
 
 
 func _on_map_loaded() -> void:
+	Music.play(GameData.MAP_MUSIC.get(String(current_map.map_id), ""))
 	player.set_camera_limits(current_map.get_world_rect())
 	target_indicator.tile_size = Vector2(current_map.ground.tile_set.tile_size)
 
@@ -243,11 +258,11 @@ func _use_interactable(interactable: Interactable) -> void:
 
 
 ## Caixa de diálogo genérica (carta do tutorial etc.). Retorna false se houver algo em andamento.
-func show_dialogue(speaker: String, lines: Array[String]) -> bool:
+func show_dialogue(speaker: String, lines: Array[String], line_sound: String = "fala") -> bool:
 	if _is_busy():
 		return false
 	_open_modal()
-	dialogue.open(speaker, lines)
+	dialogue.open(speaker, lines, line_sound)
 	return true
 
 
@@ -256,6 +271,7 @@ func talk_to(npc: Npc) -> void:
 	if _is_busy() or npc.definition == null:
 		return
 	npc.face(-player.facing)
+	Sfx.play("conversa")
 	var line := npc.definition.line_for(GameState.register_talk(npc.npc_id))
 	_open_modal()
 	dialogue.open(npc.display_name(), [line] as Array[String])
@@ -360,13 +376,11 @@ func _on_load_requested() -> void:
 	hud.show_message("Jogo carregado%s (dia %d)." % [suffix, GameState.day])
 
 
-func _on_new_game_requested() -> void:
-	GameState.new_game()
+## Pausa → Menu principal (já confirmado no menu de pausa). O save não é tocado.
+func _on_main_menu_requested() -> void:
 	pause_menu.close()
-	hud.show_message("Novo jogo.")
-	if show_intro:
-		tutorial.show_letter_if_new()
-	pause_menu.set_tips_enabled(tutorial.is_enabled())
+	get_tree().paused = false
+	get_tree().change_scene_to_file(MAIN_MENU)
 
 
 func _on_tips_toggle_requested() -> void:

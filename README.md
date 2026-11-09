@@ -5,7 +5,7 @@ Plano completo: [`docs/ECOS_DO_VALE_VERDE_GODOT_PLANO_MESTRE_v2.md`](docs/ECOS_D
 
 ## Abrir e executar
 
-- **Editor:** abra o Godot 4.7.2, *Importar* → selecione `project.godot` → **F5** roda `scenes/main.tscn`.
+- **Editor:** abra o Godot 4.7.2, *Importar* → selecione `project.godot` → **F5** abre o menu principal (`scenes/ui/main_menu.tscn`). Rodar `scenes/main.tscn` direto (F6) continua o save, como antes.
 - **Terminal** (ajuste o caminho do executável):
 
 ```bash
@@ -23,7 +23,7 @@ G="/e/Arquivos/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.e
 | Andar | WASD / setas |
 | Usar no tile à frente: ação do item equipado (enxada ara, regador rega, semente planta); planta madura sempre colhe; porta, cama, caixa e balcão; conversar com moradores; avançar conversa | Espaço / E |
 | Hotbar: próximo / anterior / slot direto | Tab ou roda do mouse / Q ou roda do mouse / 1–9 |
-| Pausa (Som, Dicas, Salvar / Carregar / Novo Jogo) | Esc, botão "II" no canto, botão voltar do Android |
+| Pausa (Som, Música, Dicas, Salvar / Carregar, Menu principal) | Esc, botão "II" no canto, botão voltar do Android |
 | Mostrar/esconder debug do grid | F3 |
 
 ## Controles (toque)
@@ -53,12 +53,14 @@ No editor, com o celular conectado, o ícone do Android no canto superior direit
 - Gravação segura: `.tmp` → promove; o save anterior vira `.bak`. Save principal ilegível é carregado do `.bak` e, ao salvar por cima, guardado como `.corrupt` (nunca apagado).
 - Novo Jogo limpa a sessão, não apaga o save.
 - O save guarda também o mapa onde o jogador está, as conversas com cada morador e o progresso do tutorial.
-- Som ligado/desligado fica em `user://settings.cfg`, fora do save.
+- Som e música ligados/desligados ficam em `user://settings.cfg`, fora do save.
+- **Menu principal:** Continuar (só com save válido; mostra dia e moedas sem carregar), Novo jogo (com save, pede confirmação; o save antigo só é substituído quando o novo jogo salvar), Som, Música, Sair (só no PC; no Android o botão voltar fecha o app). Volta-se a ele pela pausa.
 - Os testes usam `user://test_saves/`, nunca o save real.
 
 ## Estrutura
 
 ```text
+scenes/ui/main_menu.tscn    Menu principal (cena inicial): vila ao fundo, Continuar / Novo jogo / Som / Música / Sair
 scenes/main.tscn            Cena principal (World/<mapa atual>, Player, HUD, telas, fade)
 scenes/maps/farm.tscn       Fazenda (gerada por tools/build_farm.gd): camadas, casa, caixa de envio, estrada para a vila
 scenes/maps/village.tscn    Vila Vale Verde (build_farm.gd): praça, Empório, casa do Seu Tião, moradores
@@ -72,7 +74,7 @@ scenes/ui/day_end_screen    Fim do dia: confirmação, transição, resumo de ve
 scenes/ui/trade_screen      Empório (comprar) e caixa de envio (enviar/devolver)
 scenes/ui/dialogue_box      Conversa letra a letra (toque/Usar avança)
 scenes/ui/screen_fade       Escurecer/clarear da troca de mapa
-scripts/autoload/           GameState (estado da sessão), SaveManager (JSON) e Sfx (efeitos sonoros)
+scripts/autoload/           GameState (estado da sessão), SaveManager (JSON), Sfx (efeitos) e Music (trilha por lugar)
 scripts/maps/               GameMap (base), FarmMap, Interactable (porta, cama, caixa, balcão), Warp (saída)
 scripts/ui/tutorial.gd      Carta de boas-vindas e dicas contextuais
 scripts/farming/            FarmingController (regras de cultivo no grid), definições e catálogo GameData
@@ -90,6 +92,7 @@ tools/                      Montagem dos mapas, placeholders, arte e sons (não 
 - **Hotbar híbrida:** ferramentas fixas (enxada, regador) + sementes que o jogador tem; Usar faz a ação do item equipado e planta madura sempre colhe. Ferramentas não ficam no inventário.
 - **Economia (valores temporários nos `.tres` de `data/items/`):** 200 moedas e 5 sementes de nabo no Novo Jogo; nabo/batata/cenoura custam 10/20/30 e vendem por 25/50/80, com 2/3/4 dias regados. Compra no Empório (vila); venda pela caixa de envio, paga uma única vez ao dormir.
 - **Mapas:** cada mapa é um `GameMap` com entradas nomeadas; portas trocam pelo Usar e saídas (estrada) por onde se anda, com fade e jogo pausado. O catálogo de mapas fica em `GameData.MAPS`. Todo mapa novo entra no teste de consistência (portas levam a entradas que existem).
+- **Áudio:** `Sfx.play("nome")` sorteia uma variação (tabela `TABLE` em `scripts/autoload/sfx.gd`, com volume por som); `Music.play("faixa")` troca com crossfade, faixa por mapa em `GameData.MAP_MUSIC`. Fazenda: Morning-on-the-Farm; casa: Night-on-the-Farm; vila: Village; Empório: Cozy-Rainy-Day; menu: main-menu.
 - **Moradores:** `NpcDefinition` com apresentação e falas em ciclo; quantas vezes se conversou fica no save.
 - **Dormir:** na cama, dentro de casa; acorda-se ao lado dela. Ordem em `GameState.end_day()`: crescer o que foi regado, pagar a caixa, limpar rega, energia cheia, avançar o dia; depois a cena salva e só então diz se salvou.
 - **Novos dados:** cada cultura/item novo precisa entrar na lista de `scripts/farming/game_data.gd`; a tira de estágios tem um quadro de 32 px por estágio.
@@ -107,7 +110,7 @@ tools/                      Montagem dos mapas, placeholders, arte e sons (não 
 
 ```bash
 python tools/arte/gerar_arte.py                                               # art_source -> assets/tilesets e assets/fx
-python tools/audio/gerar_sons.py                                              # sons -> assets/audio/sfx
+python tools/audio/gerar_sons.py                                              # regar/dormir sintetizados -> assets/audio/sfx
 "$G" --headless --path . --script res://tools/generate_placeholders.gd        # placeholders (personagens, casas, interior, ícones)
 "$G" --headless --path . --editor --quit                                      # importar
 "$G" --headless --path . --script res://tools/build_farm.gd -- --force        # farm.tscn e village.tscn (sobrescreve!)

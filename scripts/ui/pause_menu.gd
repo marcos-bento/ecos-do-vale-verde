@@ -1,4 +1,4 @@
-## Menu de pausa mínimo: Continuar, Salvar, Carregar, Novo Jogo.
+## Menu de pausa: Continuar, Som e Música, Dicas, Salvar e Carregar, Menu principal (com confirmação).
 ## Só emite pedidos; quem executa é a cena principal.
 ## Abre pelo botão "II" (toque), Esc ou o botão "voltar" do Android.
 class_name PauseMenu
@@ -8,23 +8,24 @@ signal opened
 signal tips_toggle_requested
 signal save_requested
 signal load_requested
-signal new_game_requested
+signal main_menu_requested
 
-const NEW_GAME_TEXT := "Novo Jogo"
-const NEW_GAME_CONFIRM_TEXT := "Confirmar Novo Jogo?"
+const MENU_TEXT := "Menu principal"
+const MENU_CONFIRM_TEXT := "Confirmar: voltar ao menu"
 
 @onready var pause_button: Button = %PauseButton
 @onready var overlay: Control = %Overlay
 @onready var continue_button: Button = %ContinueButton
 @onready var sound_button: Button = %SoundButton
+@onready var music_button: Button = %MusicButton
 @onready var tips_button: Button = %TipsButton
 @onready var save_button: Button = %SaveButton
 @onready var load_button: Button = %LoadButton
-@onready var new_game_button: Button = %NewGameButton
+@onready var menu_button: Button = %MenuButton
 @onready var status_label: Label = %StatusLabel
 
-var _confirming_new_game := false
-## Travado enquanto outra tela modal controla a pausa (fim do dia): não abre nem fecha.
+var _confirming_menu := false
+## Travado enquanto outra tela modal controla a pausa (fim do dia, loja, conversa): não abre nem fecha.
 var locked := false:
 	set(value):
 		locked = value
@@ -37,13 +38,21 @@ func _ready() -> void:
 	overlay.visible = false
 	pause_button.pressed.connect(open)
 	continue_button.pressed.connect(close)
-	sound_button.pressed.connect(func() -> void: Sfx.set_muted(not Sfx.muted))
-	tips_button.pressed.connect(func() -> void: tips_toggle_requested.emit())
-	Sfx.muted_changed.connect(func(_m: bool) -> void: _refresh_sound_button())
-	_refresh_sound_button()
+	sound_button.pressed.connect(func() -> void:
+		Sfx.set_muted(not Sfx.muted)
+		Sfx.play("clique"))
+	music_button.pressed.connect(func() -> void:
+		Music.set_muted(not Music.muted)
+		Sfx.play("clique"))
+	tips_button.pressed.connect(func() -> void:
+		Sfx.play("clique")
+		tips_toggle_requested.emit())
+	Sfx.muted_changed.connect(func(_m: bool) -> void: _refresh_audio_buttons())
+	Music.muted_changed.connect(func(_m: bool) -> void: _refresh_audio_buttons())
+	_refresh_audio_buttons()
 	save_button.pressed.connect(func() -> void: save_requested.emit())
 	load_button.pressed.connect(func() -> void: load_requested.emit())
-	new_game_button.pressed.connect(_on_new_game_pressed)
+	menu_button.pressed.connect(_on_menu_pressed)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -79,10 +88,13 @@ func open() -> void:
 	_set_confirming(false)
 	get_tree().paused = true
 	continue_button.grab_focus()
+	Sfx.play("abrir")
 	opened.emit()
 
 
 func close() -> void:
+	if is_open():
+		Sfx.play("fechar")
 	overlay.visible = false
 	pause_button.visible = true
 	_set_confirming(false)
@@ -93,24 +105,26 @@ func set_tips_enabled(enabled: bool) -> void:
 	tips_button.text = "Dicas: ligadas" if enabled else "Dicas: desligadas"
 
 
-func _refresh_sound_button() -> void:
-	sound_button.text = "Som: desligado" if Sfx.muted else "Som: ligado"
+func _refresh_audio_buttons() -> void:
+	sound_button.text = "Som: não" if Sfx.muted else "Som: sim"
+	music_button.text = "Música: não" if Music.muted else "Música: sim"
 
 
 func show_status(text: String) -> void:
 	status_label.text = text
 
 
-func _on_new_game_pressed() -> void:
-	if not _confirming_new_game:
+func _on_menu_pressed() -> void:
+	Sfx.play("clique")
+	if not _confirming_menu:
 		_set_confirming(true)
 		return
 	_set_confirming(false)
-	new_game_requested.emit()
+	main_menu_requested.emit()
 
 
 func _set_confirming(value: bool) -> void:
-	_confirming_new_game = value
-	new_game_button.text = NEW_GAME_CONFIRM_TEXT if value else NEW_GAME_TEXT
+	_confirming_menu = value
+	menu_button.text = MENU_CONFIRM_TEXT if value else MENU_TEXT
 	if value:
-		status_label.text = "O progresso não salvo será perdido. O save não é apagado."
+		status_label.text = "O que não foi salvo se perde. O save não é apagado."

@@ -4,7 +4,7 @@
 # Exit code = total de falhas (ou 99 em caso de timeout).
 extends Node
 
-const SUITES := ["test_package_a", "test_touch_controls", "test_package_b", "test_package_c", "test_package_d", "test_package_e"]
+const SUITES := ["test_package_a", "test_touch_controls", "test_package_b", "test_package_c", "test_package_d", "test_package_e", "test_menu_audio"]
 const TIMEOUT_SECONDS := 120.0
 
 
@@ -15,6 +15,8 @@ func _ready() -> void:
 		get_tree().quit(99))
 	# Sem tocar som nos testes (o registro Sfx.history continua); não grava a preferência do jogador.
 	Sfx.muted = true
+	Music.muted = true
+	Music.fade_time = 0.0
 	_run_all.call_deferred()
 
 

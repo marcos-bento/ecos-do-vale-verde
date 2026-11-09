@@ -684,6 +684,8 @@ claramente o que precisa de teste visual manual.
 | 08/11/2026 | Vila "Vale Verde" ao sul da fazenda (estrada de pedra); loja é o Empório da Dona Cida (a barraca provisória saiu); moradores Seu Tião e Lina | DECIDIDO (Pacote E; nomes propostos, editáveis em `data/npcs/`) |
 | 08/11/2026 | Arte da Fase 4 como placeholder por código, com prompts para o GPT; sons sintetizados por código (sem pacotes externos) | DECIDIDO (Pacote E) |
 | 08/11/2026 | Save `schema_version` 4 (conversas e marcas de progresso); saves antigos chegam com o tutorial visto | DECIDIDO (Pacote E) |
+| 08/11/2026 | Trilha e efeitos do desenvolvedor (BGM por lugar com crossfade; efeitos .ogg com variações sorteadas; passos ao andar; porta abre/fecha); regar e dormir seguem sintetizados. Licenças a registrar em `assets/CREDITS.md` | DECIDIDO |
+| 08/11/2026 | Menu principal como cena inicial (Continuar / Novo jogo com confirmação / Som / Música / Sair); "Novo Jogo" saiu da pausa, que ganhou "Menu principal" com confirmação | DECIDIDO |
 | 29/10/2026 | Priorizar Windows, pixel art 32 px e dia avançando ao dormir | PADRÃO PROPOSTO |
 | A confirmar | Direção de arte final, protagonista, nomes da vila, preços finais | PENDENTE |
 | A confirmar | Android, estações e tempo real | PÓS-MVP |
@@ -701,6 +703,7 @@ claramente o que precisa de teste visual manual.
 | 30/10/2026 | Pacote C: F2-05..F2-09 | `test_runner.tscn` 195 checks ok (A 35, toque 24, B 53, C 83): T06–T12, T14, T20, migração v1→v2, validação de plantas; quadros renderizados de estágios, solo úmido e menu conferidos; APK reexportado com dados e sprites | Teste manual em aparelho: ciclo completo e fechar/abrir o app; arte do nabo é placeholder; sem som ainda |
 | 08/11/2026 | Pacote D: F3-01..F3-09, F3-10 automatizado | `test_runner.tscn` 371 checks ok (A 35, toque 24, B 53, C 97, D 162): itens/hotbar/dinheiro, compra, caixa de envio, T18, T19, T21, falha de gravação com nova tentativa, T22 no mesmo mapa, migração v2→v3 e três ciclos completos só com ações do jogador (200 → 485 moedas); quadros renderizados de HUD, confirmação, resumo, loja e caixa conferidos | Jogar à mão no aparelho (F3-10 e M2); arte de casa, caixa, barraca, ícones e culturas é placeholder; sem som |
 | 08/11/2026 | Pacote E: F4-01..F4-04, F4-06..F4-10 | `test_runner.tscn` 500 checks ok (A 35, toque 24, B 53, C 98, D 168, E 122): consistência de todos os mapas e portas, T15, T22 entre mapas, trava de transição, rota fazenda → vila → Empório → volta, moradores e conversa, fala da loja, save v4 e migração, gatilhos de som e botão de som, carta e sequência de dicas do tutorial; quadros renderizados de casa, vila, Empório, conversa, loja e tutorial conferidos | F4-05 (arte final); jogar à mão no aparelho; aceite F4 (pessoa que não conhece o jogo) |
+| 08/11/2026 | Áudio do desenvolvedor e menu principal | `test_runner.tscn` 544 checks ok (+ suíte test_menu_audio): faixas em loop e música certa por mapa, botão de música, passos, sons de estrada/porta, pedidos de partida (novo/continuar), menu com e sem save, confirmação do Novo jogo e do Menu principal; quadros renderizados do menu, da confirmação e da pausa nova conferidos | Ouvir no aparelho (volumes relativos, escolha das faixas); registrar licenças da trilha e dos efeitos |
 
 ### 12.3 Próximo objetivo concreto
 

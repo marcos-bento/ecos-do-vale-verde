@@ -30,6 +30,8 @@ const MAPS := {
 	"village": "res://scenes/maps/village.tscn",
 	"shop": "res://scenes/maps/shop.tscn",
 }
+## Música de cada mapa (faixas do Autoload Music).
+const MAP_MUSIC := {"farm": "fazenda", "house": "casa", "village": "vila", "shop": "emporio"}
 ## Ferramentas que o jogador sempre tem: primeiros slots da hotbar, nunca no inventário.
 const TOOLS: Array[String] = ["hoe", "watering_can"]
 ## Quantidade temporária de balanceamento; o resto se compra na barraca.

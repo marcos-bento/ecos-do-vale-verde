@@ -15,6 +15,7 @@ signal finished
 @onready var more_label: Label = %MoreLabel
 
 var _lines: Array[String] = []
+var _line_sound := "fala"
 var _index := 0
 var _shown := 0.0
 
@@ -29,9 +30,11 @@ func is_open() -> bool:
 	return catcher.visible
 
 
-func open(speaker: String, lines: Array[String]) -> void:
+## line_sound: som de cada fala nova ("fala" nas conversas, "pagina" na carta).
+func open(speaker: String, lines: Array[String], line_sound: String = "fala") -> void:
 	if lines.is_empty():
 		return
+	_line_sound = line_sound
 	_lines = lines
 	_index = 0
 	name_label.text = speaker
@@ -61,7 +64,7 @@ func is_line_complete() -> bool:
 
 
 func _show_line() -> void:
-	Sfx.play("fala")
+	Sfx.play(_line_sound)
 	text_label.text = _lines[_index]
 	_shown = 0.0
 	text_label.visible_characters = 0 if chars_per_second > 0.0 else -1

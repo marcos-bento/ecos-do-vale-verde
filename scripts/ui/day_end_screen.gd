@@ -41,6 +41,7 @@ func is_open() -> bool:
 
 
 func ask_confirm() -> void:
+	Sfx.play("abrir")
 	confirm_panel.visible = true
 	sleep_button.grab_focus()
 
@@ -54,6 +55,7 @@ func _on_sleep_pressed() -> void:
 
 func _on_cancel_pressed() -> void:
 	confirm_panel.visible = false
+	Sfx.play("voltar")
 	cancelled.emit()
 
 
@@ -89,6 +91,8 @@ func show_summary(report: Dictionary, saved: bool, save_message: String) -> void
 		sales_label.text = "\n".join(lines)
 	set_save_status(saved, save_message)
 	summary_panel.visible = true
+	if int(report["earned"]) > 0:
+		Sfx.play("comprar") # moedas da caixa de envio
 	continue_button.grab_focus()
 
 
@@ -102,4 +106,5 @@ func _on_continue_pressed() -> void:
 	if not summary_panel.visible:
 		return
 	summary_panel.visible = false
+	Sfx.play("confirmar")
 	finished.emit()

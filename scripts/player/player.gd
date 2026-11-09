@@ -4,6 +4,8 @@ class_name Player
 extends CharacterBody2D
 
 signal interact_requested
+## A cada passo dado (para o som dos passos).
+signal stepped
 
 const SHEET_ROW := {
 	Vector2i.DOWN: 0,
@@ -51,6 +53,8 @@ func _update_animation(moving: bool, delta: float) -> void:
 	if moving:
 		_step_time += delta
 		column = int(_step_time / step_interval) % 2
+		if column == 1 and sprite.frame_coords.x == 0:
+			stepped.emit()
 	else:
 		_step_time = 0.0
 	sprite.frame_coords = Vector2i(column, SHEET_ROW[facing])

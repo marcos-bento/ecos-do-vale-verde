@@ -49,9 +49,9 @@ theme_override_constants/margin_right = 14
 theme_override_constants/margin_bottom = 10
 
 [node name="VBox" type="VBoxContainer" parent="Overlay/Center/Panel/Margin"]
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 5
 
 [node name="Title" type="Label" parent="Overlay/Center/Panel/Margin/VBox"]
 layout_mode = 2
@@ -66,12 +66,25 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 13
 text = "Continuar"
 
-[node name="SoundButton" type="Button" parent="Overlay/Center/Panel/Margin/VBox"]
+[node name="AudioRow" type="HBoxContainer" parent="Overlay/Center/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="SoundButton" type="Button" parent="Overlay/Center/Panel/Margin/VBox/AudioRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
-text = "Som: ligado"
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+text = "Som: sim"
+
+[node name="MusicButton" type="Button" parent="Overlay/Center/Panel/Margin/VBox/AudioRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+text = "Música: sim"
 
 [node name="TipsButton" type="Button" parent="Overlay/Center/Panel/Margin/VBox"]
 unique_name_in_owner = true
@@ -80,30 +93,36 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 13
 text = "Dicas: ligadas"
 
-[node name="SaveButton" type="Button" parent="Overlay/Center/Panel/Margin/VBox"]
+[node name="SaveRow" type="HBoxContainer" parent="Overlay/Center/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="SaveButton" type="Button" parent="Overlay/Center/Panel/Margin/VBox/SaveRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 13
 text = "Salvar"
 
-[node name="LoadButton" type="Button" parent="Overlay/Center/Panel/Margin/VBox"]
+[node name="LoadButton" type="Button" parent="Overlay/Center/Panel/Margin/VBox/SaveRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 13
 text = "Carregar"
 
-[node name="NewGameButton" type="Button" parent="Overlay/Center/Panel/Margin/VBox"]
+[node name="MenuButton" type="Button" parent="Overlay/Center/Panel/Margin/VBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
-text = "Novo Jogo"
+text = "Menu principal"
 
 [node name="StatusLabel" type="Label" parent="Overlay/Center/Panel/Margin/VBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 11
 horizontal_alignment = 1

@@ -1,22 +1,42 @@
-## Efeitos sonoros (Autoload "Sfx"). Toca por nome; várias vozes para sons sobrepostos; funciona com o jogo
-## pausado (telas). Ligar/desligar fica em user://settings.cfg, separado do save do jogo.
-## Os sons vêm de tools/audio/gerar_sons.py (placeholders sintetizados).
+## Efeitos sonoros (Autoload "Sfx"). Toca por nome; cada nome tem uma ou mais variações (sorteia sem repetir
+## a última) e um volume. Várias vozes para sons sobrepostos; funciona com o jogo pausado (telas).
+## Ligar/desligar fica em user://settings.cfg, separado do save do jogo.
+## Arquivos em assets/audio/sfx: .ogg adicionados pelo desenvolvedor (ver assets/CREDITS.md) e dois .wav
+## sintetizados por tools/audio/gerar_sons.py (regar, dormir), que não têm equivalente no pacote.
 extends Node
 
-const SOUNDS := {
-	"arar": preload("res://assets/audio/sfx/arar.wav"),
-	"plantar": preload("res://assets/audio/sfx/plantar.wav"),
-	"regar": preload("res://assets/audio/sfx/regar.wav"),
-	"colher": preload("res://assets/audio/sfx/colher.wav"),
-	"comprar": preload("res://assets/audio/sfx/comprar.wav"),
-	"enviar": preload("res://assets/audio/sfx/enviar.wav"),
-	"dormir": preload("res://assets/audio/sfx/dormir.wav"),
-	"porta": preload("res://assets/audio/sfx/porta.wav"),
-	"fala": preload("res://assets/audio/sfx/fala.wav"),
-	"recusa": preload("res://assets/audio/sfx/recusa.wav"),
-	"toque": preload("res://assets/audio/sfx/toque.wav"),
+const DIR := "res://assets/audio/sfx/"
+## nome -> [volume em dB, arquivos...]
+const TABLE := {
+	# Lavoura
+	"arar": [-3.0, "chop.ogg"],
+	"plantar": [-4.0, "cloth1.ogg", "cloth2.ogg", "cloth3.ogg", "cloth4.ogg"],
+	"regar": [0.0, "regar.wav"],
+	"colher": [0.0, "pluck_001.ogg", "pluck_002.ogg"],
+	"recusa": [-6.0, "error_001.ogg", "error_002.ogg", "error_003.ogg", "error_004.ogg"],
+	# Economia
+	"comprar": [-3.0, "handleCoins.ogg", "handleCoins2.ogg"],
+	"enviar": [-2.0, "drop_001.ogg", "drop_002.ogg", "drop_003.ogg", "drop_004.ogg"],
+	# Mundo
+	"passo": [-14.0, "footstep00.ogg", "footstep01.ogg", "footstep02.ogg", "footstep03.ogg", "footstep04.ogg",
+		"footstep05.ogg", "footstep06.ogg", "footstep07.ogg", "footstep08.ogg", "footstep09.ogg"],
+	"porta": [-6.0, "doorOpen_1.ogg", "doorOpen_2.ogg"],
+	"porta_fechar": [-8.0, "doorClose_1.ogg", "doorClose_2.ogg", "doorClose_3.ogg", "doorClose_4.ogg"],
+	"dormir": [0.0, "dormir.wav"],
+	# Conversa e carta
+	"fala": [-8.0, "tick_001.ogg", "tick_002.ogg", "tick_004.ogg"],
+	"conversa": [-6.0, "question_001.ogg", "question_002.ogg", "question_003.ogg", "question_004.ogg"],
+	"carta": [-4.0, "bookOpen.ogg"],
+	"pagina": [-8.0, "bookFlip1.ogg", "bookFlip2.ogg", "bookFlip3.ogg"],
+	# Interface
+	"toque": [-6.0, "select_001.ogg", "select_002.ogg", "select_003.ogg", "select_004.ogg"],
+	"clique": [-6.0, "click_001.ogg", "click_002.ogg", "click_003.ogg", "click_004.ogg", "click_005.ogg"],
+	"abrir": [-6.0, "open_001.ogg", "open_002.ogg", "open_003.ogg", "open_004.ogg"],
+	"fechar": [-6.0, "close_001.ogg", "close_002.ogg", "close_003.ogg", "close_004.ogg"],
+	"confirmar": [-5.0, "confirmation_001.ogg", "confirmation_002.ogg", "confirmation_003.ogg", "confirmation_004.ogg"],
+	"voltar": [-6.0, "back_001.ogg", "back_002.ogg", "back_003.ogg", "back_004.ogg"],
 }
-const VOICES := 6
+const VOICES := 8
 ## Variação leve de altura para repetições não soarem idênticas.
 const PITCH_JITTER := 0.04
 
@@ -27,12 +47,24 @@ var muted := false
 ## Últimos sons pedidos (inclusive com o som desligado), para os testes conferirem os gatilhos.
 var history: Array[String] = []
 
+## nome -> Array[AudioStream] (carregado no _ready).
+var sounds := {}
 var _players: Array[AudioStreamPlayer] = []
 var _next := 0
+var _last_variant := {}
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	for sound: String in TABLE:
+		var streams: Array[AudioStream] = []
+		for file: String in (TABLE[sound] as Array).slice(1):
+			var stream := load(DIR + file) as AudioStream
+			if stream == null:
+				push_error("Som ausente: %s%s" % [DIR, file])
+			else:
+				streams.append(stream)
+		sounds[sound] = streams
 	for i in VOICES:
 		var player := AudioStreamPlayer.new()
 		add_child(player)
@@ -41,7 +73,7 @@ func _ready() -> void:
 
 
 func play(sound: String) -> void:
-	if not SOUNDS.has(sound):
+	if not sounds.has(sound) or (sounds[sound] as Array).is_empty():
 		push_warning("Som desconhecido: '%s'." % sound)
 		return
 	history.append(sound)
@@ -51,9 +83,26 @@ func play(sound: String) -> void:
 		return
 	var player := _players[_next]
 	_next = (_next + 1) % VOICES
-	player.stream = SOUNDS[sound]
+	player.stream = _pick(sound)
+	player.volume_db = TABLE[sound][0]
 	player.pitch_scale = randf_range(1.0 - PITCH_JITTER, 1.0 + PITCH_JITTER)
 	player.play()
+
+
+## Sorteia uma variação diferente da última tocada.
+func _pick(sound: String) -> AudioStream:
+	var streams: Array = sounds[sound]
+	var index := randi() % streams.size()
+	if streams.size() > 1 and index == _last_variant.get(sound, -1):
+		index = (index + 1) % streams.size()
+	_last_variant[sound] = index
+	return streams[index]
+
+
+## Silencia o que estiver tocando agora (sem mudar a preferência).
+func stop_all() -> void:
+	for player in _players:
+		player.stop()
 
 
 ## Ao fechar o jogo, para as vozes e solta os sons (evita recurso preso no encerramento).
@@ -68,6 +117,11 @@ func last() -> String:
 	return history[-1] if not history.is_empty() else ""
 
 
+## Algum destes sons foi pedido entre os últimos `count`?
+func played_recently(sound: String, count: int = 4) -> bool:
+	return history.slice(maxi(history.size() - count, 0)).has(sound)
+
+
 func set_muted(value: bool) -> void:
 	if value == muted:
 		return
@@ -75,14 +129,9 @@ func set_muted(value: bool) -> void:
 	if muted:
 		for player in _players:
 			player.stop()
-	var config := ConfigFile.new()
-	config.load(settings_path) # ok se ainda não existir
-	config.set_value("audio", "muted", muted)
-	config.save(settings_path)
+	Settings.save_value(settings_path, "audio", "muted", muted)
 	muted_changed.emit(muted)
 
 
 func _load_settings() -> void:
-	var config := ConfigFile.new()
-	if config.load(settings_path) == OK:
-		muted = bool(config.get_value("audio", "muted", false))
+	muted = bool(Settings.load_value(settings_path, "audio", "muted", false))

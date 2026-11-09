@@ -38,6 +38,9 @@ var player_facing: Vector2i
 var npc_talks: Dictionary
 ## Marcas de progresso (tutorial etc.): nome -> true.
 var flags: Dictionary
+## Pedido do menu principal para a cena do jogo: "continue", "new" ou "" (automático: continua se houver save).
+## Não vai para o save e não é limpo pelo Novo Jogo.
+var boot_request := ""
 
 ## map_id (String) -> { Vector2i: { "tilled": bool, "watered_today": bool,
 ##   e, com planta: "crop_id": String, "growth_days": int, "planted_on_day": int } }

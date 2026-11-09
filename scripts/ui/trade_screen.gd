@@ -51,6 +51,7 @@ func is_open() -> bool:
 func open(new_mode: Mode, note: String = "") -> void:
 	mode = new_mode
 	status_label.text = note
+	Sfx.play("abrir")
 	overlay.visible = true
 	_rebuild()
 	close_button.grab_focus()
@@ -59,6 +60,7 @@ func open(new_mode: Mode, note: String = "") -> void:
 func close() -> void:
 	if not is_open():
 		return
+	Sfx.play("fechar")
 	overlay.visible = false
 	closed.emit()
 

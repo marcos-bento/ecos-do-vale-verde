@@ -298,9 +298,12 @@ func _test_save_v4() -> void:
 
 
 func _test_sound_files() -> void:
-	for sound: String in Sfx.SOUNDS:
-		var stream: AudioStream = Sfx.SOUNDS[sound]
-		_check(stream != null and stream.get_length() > 0.0 and stream.get_length() < 2.0, "Som %s existe e é curto (%.2f s)" % [sound, stream.get_length() if stream != null else 0.0])
+	for sound: String in Sfx.TABLE:
+		var streams: Array = Sfx.sounds[sound]
+		var ok: bool = streams.size() == (Sfx.TABLE[sound] as Array).size() - 1
+		for stream: AudioStream in streams:
+			ok = ok and stream.get_length() > 0.0 and stream.get_length() < 2.0
+		_check(ok, "Som %s: %d variação(ões), todas carregam e são curtas" % [sound, streams.size()])
 
 
 func _test_sound_triggers() -> void:
@@ -327,7 +330,7 @@ func _test_sound_triggers() -> void:
 	_main._unhandled_input(_key(KEY_2))
 	expect.call("toque", "trocar item da hotbar")
 	_main.change_map("shop", "porta")
-	expect.call("porta", "porta/troca de mapa")
+	_check(Sfx.played_recently("porta") and Sfx.last() == "porta_fechar", "Porta: abre ao sair e fecha ao entrar")
 	_main.open_trade(TradeScreen.Mode.SHOP)
 	(_main.trade.get_row_buttons("turnip_seed")["Comprar"] as Button).pressed.emit()
 	expect.call("comprar", "comprar")
@@ -347,7 +350,7 @@ func _test_sound_triggers() -> void:
 	_main.dialogue.advance()
 	_main.request_sleep()
 	_main.day_end.sleep_button.pressed.emit()
-	expect.call("dormir", "dormir")
+	_check(Sfx.played_recently("dormir", 6) and Sfx.last() == "comprar", "Dormir: canção de ninar; resumo com venda toca as moedas")
 	_main.day_end.continue_button.pressed.emit()
 	_main.change_map("farm", "porta_casa")
 
@@ -359,13 +362,14 @@ func _test_sound_toggle() -> void:
 	_main.pause_menu.open()
 	_main.pause_menu.sound_button.pressed.emit()
 	var config := ConfigFile.new()
-	_check(Sfx.muted and _main.pause_menu.sound_button.text == "Som: desligado", "Botão do menu desliga o som")
+	_check(Sfx.muted and _main.pause_menu.sound_button.text == "Som: não", "Botão do menu desliga o som")
 	_check(config.load(Sfx.settings_path) == OK and config.get_value("audio", "muted") == true, "Preferência gravada em settings.cfg (fora do save)")
 	_main.pause_menu.sound_button.pressed.emit()
-	_check(not Sfx.muted and _main.pause_menu.sound_button.text == "Som: ligado", "E liga de novo")
+	_check(not Sfx.muted and _main.pause_menu.sound_button.text == "Som: sim", "E liga de novo")
 	_main.pause_menu.close()
 	DirAccess.remove_absolute(Sfx.settings_path)
 	Sfx.muted = true # o resto dos testes roda sem som
+	Sfx.stop_all()
 
 
 func _test_letter() -> void:

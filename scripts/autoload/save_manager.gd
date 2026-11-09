@@ -89,6 +89,15 @@ func save_game() -> Result:
 
 # ---------------------------------------------------------------- carregar
 
+## Lê o save (ou o .bak, se o principal estiver ruim) sem aplicar nada. {} se não houver save válido.
+func peek_save() -> Dictionary:
+	var main := _validate_file(get_save_path())
+	if main.result == Result.OK:
+		return main.data
+	var fallback := _validate_file(get_backup_path())
+	return fallback.data if fallback.result == Result.OK else {}
+
+
 ## Em caso de erro, o GameState atual fica intacto.
 func load_game() -> Result:
 	last_load_used_backup = false

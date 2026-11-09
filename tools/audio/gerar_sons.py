@@ -1,4 +1,6 @@
-"""Sintetiza os efeitos sonoros PLACEHOLDER do jogo (estilo 8-bit, arte própria) em assets/audio/sfx/*.wav.
+"""Sintetiza os efeitos sonoros que o pacote de .ogg adicionado não tem (regar, dormir) em assets/audio/sfx/*.wav.
+Os outros sons do jogo são os .ogg (ver scripts/autoload/sfx.gd e assets/CREDITS.md); as receitas antigas ficam
+aqui (ONLY = None gera todas) para o caso de faltar algum.
 
 Uso (na raiz do projeto, precisa de numpy):
     python tools/audio/gerar_sons.py
@@ -117,11 +119,16 @@ def save(name, samples):
     print(f"  {name}.wav: {samples.size / RATE:.2f} s")
 
 
+# Só estes vão para o jogo hoje.
+ONLY = ["regar", "dormir"]
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     print("Gerando sons em", OUT)
     for name, make in SOUNDS.items():
-        save(name, make())
+        if ONLY is None or name in ONLY:
+            save(name, make())
 
 
 if __name__ == "__main__":

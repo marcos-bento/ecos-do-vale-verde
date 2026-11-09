@@ -66,7 +66,8 @@ func show_letter_if_new() -> bool:
 	if GameState.has_flag(INTRO_FLAG) or GameState.has_flag(OFF_FLAG):
 		return false
 	GameState.set_flag(INTRO_FLAG)
-	_main.show_dialogue(LETTER_FROM, LETTER)
+	Sfx.play("carta")
+	_main.show_dialogue(LETTER_FROM, LETTER, "pagina")
 	return true
 
 
