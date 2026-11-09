@@ -63,6 +63,14 @@ const WIND := {
 const CANOPY_SHADOW_SHIFT := 4
 ## Elipses de contato para pedras grandes, da menor para a maior.
 const CONTACT_SHADOWS := ["sombra_p", "sombra_m", "sombra_g"]
+## Vida no cenário (scripts/fx): folhas caindo das copas, sombras de nuvem, borboletas nas flores.
+const FX_DIR := "res://assets/fx/"
+## Folha fica visível na primeira parte da vida (cai e some ao chegar no chão); o resto da vida é só
+## espaçamento, para cada árvore soltar uma folha de vez em quando sem usar timer.
+const LEAF_LIFETIME := 10.0
+const LEAF_VISIBLE := 0.3
+const LEAVES_BIG := 3
+const LEAVES_SMALL := 1
 ## Árvores: [porte, célula do tronco]. Cada vaga sorteia entre as árvores do porte (altura >= TALL_TREE = grande).
 ## Copas fora do mapa são cortadas pela câmera.
 const TALL_TREE := 80
@@ -237,7 +245,22 @@ func _make_farm(tileset: TileSet) -> bool:
 	var farming := Node.new()
 	farming.name = "FarmingController"
 	farming.set_script(load("res://scripts/farming/farming_controller.gd"))
-	for node in [base, grass, grass2, path_layer, water_layer, ground, soil, crops, shadows, props, canopies, obstacles, spawn, farming]:
+	var effects := Node2D.new()
+	effects.name = "Efeitos" # terra, respingo e colheita das ações (acima das plantas, abaixo das copas)
+	effects.set_script(load("res://scripts/fx/farm_effects.gd"))
+	var butterflies := Node2D.new()
+	butterflies.name = "Borboletas"
+	butterflies.z_index = 1
+	butterflies.set_script(load("res://scripts/fx/butterflies.gd"))
+	butterflies.set("texture", load(FX_DIR + "borboleta.png"))
+	var clouds := Node2D.new()
+	clouds.name = "Nuvens"
+	clouds.z_index = 2 # por cima de copas e jogador
+	clouds.set_script(load("res://scripts/fx/cloud_shadows.gd"))
+	clouds.set("texture", load(FX_DIR + "nuvem.png"))
+	clouds.set("area", Rect2(Vector2.ZERO, Vector2(MAP_SIZE * TILE)))
+	for node in [base, grass, grass2, path_layer, water_layer, ground, soil, crops, shadows, props, effects, canopies,
+			butterflies, clouds, obstacles, spawn, farming]:
 		farm.add_child(node)
 		node.owner = farm
 
@@ -273,6 +296,7 @@ func _make_farm(tileset: TileSet) -> bool:
 	if not _place_props(props, canopies, shadows, obstacles, clear, rng):
 		farm.free()
 		return false
+	butterflies.set("spots", _flower_spots)
 
 	var packed := PackedScene.new()
 	if packed.pack(farm) != OK:
@@ -417,6 +441,7 @@ func _place_props(props: Node2D, canopies: Node2D, shadows: Node2D, obstacles: T
 		# Tronco por baixo do jogador, copa por cima.
 		_sprite(props, texture, Rect2(r[0], r[1] + split, r[2], r[3] - split), cell, Vector2.ZERO)
 		_sprite(canopies, texture, Rect2(r[0], r[1], r[2], split), cell, Vector2(0, -(r[3] - split)), wind["copa"])
+		_leaves(canopies, cell, Vector2(r[2], split), r[3] - split, entry[0] == "grande")
 		if d.has("shadow") and by_name.has(d["shadow"]):
 			var shadow := _rect2(by_name[d["shadow"]])
 			_sprite(shadows, texture, shadow, cell, Vector2(CANOPY_SHADOW_SHIFT, round(shadow.size.y / 2.0)))
@@ -451,7 +476,10 @@ func _place_props(props: Node2D, canopies: Node2D, shadows: Node2D, obstacles: T
 					break
 			var pool: Array = by_kind[kind]
 			var offset := Vector2(rng.randi_range(-8, 8), rng.randi_range(-6, 4))
-			_sprite(props, texture, _rect2(pool[rng.randi_range(0, pool.size() - 1)]), cell, offset, wind.get(kind))
+			var region := _rect2(pool[rng.randi_range(0, pool.size() - 1)])
+			var placed := _sprite(props, texture, region, cell, offset, wind.get(kind))
+			if kind == "flor":
+				_flower_spots.append(placed.position + Vector2(round(region.size.x / 2.0), -region.size.y))
 			taken[cell] = true
 	return true
 
@@ -466,6 +494,45 @@ func _contact_shadow(by_name: Dictionary, width: float) -> Rect2:
 		if best == Rect2() or r.size.x <= width:
 			best = r
 	return best
+
+
+var _flower_spots := PackedVector2Array()
+
+
+## Folhas caindo da beirada de baixo da copa (no meio dela, verde sobre verde, não se veriam):
+## partículas com 2 quadros (verde-clara/amarelada) sorteados por folha.
+func _leaves(parent: Node2D, cell: Vector2i, canopy: Vector2, trunk_height: float, big: bool) -> void:
+	var p := CPUParticles2D.new()
+	p.name = "Folhas_%d_%d" % [cell.x, cell.y]
+	p.texture = load(FX_DIR + "folhas.png")
+	var material := CanvasItemMaterial.new()
+	material.particles_animation = true
+	material.particles_anim_h_frames = 2
+	material.particles_anim_v_frames = 1
+	p.material = material
+	p.anim_offset_max = 0.99
+	p.position = Vector2(cell.x * TILE + TILE / 2.0, (cell.y + 1) * TILE - 2 - trunk_height - canopy.y * 0.2).round()
+	p.amount = LEAVES_BIG if big else LEAVES_SMALL
+	p.lifetime = LEAF_LIFETIME
+	p.preprocess = LEAF_LIFETIME
+	p.randomness = 0.8
+	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	p.emission_rect_extents = (canopy * Vector2(0.4, 0.12)).round()
+	p.direction = Vector2(1, 0.4)
+	p.spread = 45.0
+	p.initial_velocity_min = 3.0
+	p.initial_velocity_max = 8.0
+	p.gravity = Vector2(3, 9)
+	p.angle_min = -180.0
+	p.angle_max = 180.0
+	p.angular_velocity_min = -120.0
+	p.angular_velocity_max = 120.0
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.03, LEAF_VISIBLE - 0.06, LEAF_VISIBLE, 1.0])
+	fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color.WHITE, Color.WHITE, Color(1, 1, 1, 0), Color(1, 1, 1, 0)])
+	p.color_ramp = fade
+	parent.add_child(p)
+	p.owner = parent.owner
 
 
 func _near_hole(cell: Vector2i, holes: Dictionary) -> bool:
@@ -484,7 +551,7 @@ func _rect2(d: Dictionary) -> Rect2:
 ## Sprite com a base apoiada no fundo da célula (2 px acima), centralizado na horizontal.
 ## A origem do nó fica na base (canto inferior esquerdo): o shader de vento prende os vértices de y = 0.
 func _sprite(parent: Node2D, texture: Texture2D, region: Rect2, cell: Vector2i, offset: Vector2,
-		material: Material = null) -> void:
+		material: Material = null) -> Sprite2D:
 	var s := Sprite2D.new()
 	s.texture = texture
 	s.region_enabled = true
@@ -496,6 +563,7 @@ func _sprite(parent: Node2D, texture: Texture2D, region: Rect2, cell: Vector2i, 
 	s.material = material
 	parent.add_child(s)
 	s.owner = parent.owner if parent.owner != null else parent.get_parent()
+	return s
 
 
 func _layer(layer_name: String, tileset: TileSet, collision: bool) -> TileMapLayer:

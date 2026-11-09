@@ -29,6 +29,7 @@ Sem os arquivos do GPT, gera (conversão antiga):
     props_32.json  nome, tipo, retângulo, se bloqueia e onde a copa termina (árvores)
                    + sombras (tipo "sombra"): uma por árvore (campo "shadow" da árvore) e elipses sombra_p/m/g
     ../characters/sombra_jogador.png  elipse de sombra sob o jogador
+    ../fx/folhas.png, borboleta.png, nuvem.png  efeitos de ambiente (folha caindo, borboleta, sombra de nuvem)
 
 Layout dos atlas de grama (128 px de largura, 4 tiles por linha):
     linhas 0-3   as 16 peças de cantos (dual grid), (2,1) = grama cheia
@@ -698,6 +699,62 @@ def shadow_items(items):
     return out
 
 
+# ---------------------------------------------------------------- efeitos (assets/fx)
+
+FX_DIR = os.path.join(ROOT, "assets", "fx")
+
+
+def sprite_from_rows(rows, colors):
+    """Pixel art a partir de texto: cada caractere é uma chave de colors ('.' = transparente)."""
+    out = np.zeros((len(rows), len(rows[0]), 4), np.uint8)
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch != ".":
+                out[y, x] = colors[ch] + (255,)
+    return out
+
+
+def fx_leaves():
+    """Folha caindo: 2 quadros lado a lado (verde-clara e amarelada), sorteados pela partícula.
+    Mais claras que a copa e a grama, para aparecerem caindo sobre elas."""
+    rows = [".ab.", "abbb", ".b.."]
+    green = sprite_from_rows(rows, {"a": (226, 236, 140), "b": (192, 214, 94)})
+    yellow = sprite_from_rows(rows, {"a": (240, 214, 120), "b": (214, 170, 80)})
+    return np.concatenate([green, yellow], 1)
+
+
+def fx_butterfly():
+    """Borboleta 7x5, 2 quadros (asas abertas, fechadas). Asas claras: o jogo tinge com modulate."""
+    c = {"w": (244, 240, 228), "e": (196, 190, 176), "b": (49, 40, 44)}
+    open_ = sprite_from_rows(["ww...ww", "wew.wew", ".wwbww.", ".ew.we.", "...b..."], c)
+    closed = sprite_from_rows([".......", "..w.w..", "..wbw..", "..e.e..", "...b..."], c)
+    return np.concatenate([open_, closed], 1)
+
+
+def fx_cloud(seed=7, w=160, h=80):
+    """Sombra de nuvem: união de elipses, borda em pixel, bem transparente."""
+    rng = np.random.default_rng(seed)
+    yy, xx = np.mgrid[0:h, 0:w]
+    mask = np.zeros((h, w), bool)
+    for _ in range(7):
+        rx, ry = rng.uniform(w * 0.14, w * 0.24), rng.uniform(h * 0.2, h * 0.32)
+        cx, cy = rng.uniform(rx, w - rx), rng.uniform(ry, h - ry)
+        mask |= ((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2 <= 1
+    out = np.zeros((h, w, 4), np.uint8)
+    out[mask] = SHADOW_RGB + (CLOUD_ALPHA,)
+    return out
+
+
+CLOUD_ALPHA = 34
+
+
+def build_fx():
+    os.makedirs(FX_DIR, exist_ok=True)
+    for name, img in (("folhas.png", fx_leaves()), ("borboleta.png", fx_butterfly()), ("nuvem.png", fx_cloud())):
+        Image.fromarray(img, "RGBA").save(os.path.join(FX_DIR, name))
+        print(f"  fx/{name}: {img.shape[1]}x{img.shape[0]}")
+
+
 PROP_KINDS = ("flor", "folhagem", "pedra", "arvore")
 PROP_MAX = 256
 
@@ -911,6 +968,7 @@ def main():
          build_soil(os.path.join(SRC, SOIL_SRC)), "solo_32.png")
     for name, atlas in gpt_overlays():
         save(atlas, name)
+    build_fx()
     name, w, h = PLAYER_SHADOW
     Image.fromarray(ellipse_shadow(w, h), "RGBA").save(os.path.join(ROOT, "assets", "characters", name))
     print(f"  {name}: {w}x{h}")

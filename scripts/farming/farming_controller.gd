@@ -3,6 +3,10 @@
 class_name FarmingController
 extends Node
 
+## Ação concluída (só sucessos), para efeitos visuais e sonoros. crop_id: a cultura envolvida, se houver
+## (na colheita o tile já foi limpo quando o sinal sai).
+signal action_performed(cell: Vector2i, outcome: Outcome, crop_id: String)
+
 enum Outcome {
 	TILLED, PLANTED, WATERED, HARVESTED,
 	NOT_PLANTABLE, ALREADY_TILLED, NOT_TILLED, OCCUPIED, NO_SEED,
@@ -98,6 +102,7 @@ func try_till(cell: Vector2i) -> Outcome:
 	if not GameState.spend_energy(till_energy_cost):
 		return Outcome.NO_ENERGY
 	GameState.set_tilled(_map_id(), cell)
+	action_performed.emit(cell, Outcome.TILLED, "")
 	return Outcome.TILLED
 
 
@@ -114,6 +119,7 @@ func try_plant(cell: Vector2i, crop_id: String) -> Outcome:
 		return Outcome.NO_ENERGY
 	GameState.remove_item(crop.seed_item_id, 1)
 	GameState.plant_crop(_map_id(), cell, crop_id)
+	action_performed.emit(cell, Outcome.PLANTED, crop_id)
 	return Outcome.PLANTED
 
 
@@ -128,6 +134,7 @@ func try_water(cell: Vector2i) -> Outcome:
 	if not GameState.spend_energy(water_energy_cost):
 		return Outcome.NO_ENERGY
 	GameState.set_watered(_map_id(), cell)
+	action_performed.emit(cell, Outcome.WATERED, String(tile.get("crop_id", "")))
 	return Outcome.WATERED
 
 
@@ -142,6 +149,7 @@ func try_harvest(cell: Vector2i) -> Outcome:
 		return Outcome.NO_ENERGY
 	GameState.add_item(crop.harvest_item_id, crop.harvest_quantity)
 	GameState.clear_crop(_map_id(), cell)
+	action_performed.emit(cell, Outcome.HARVESTED, crop.id)
 	return Outcome.HARVESTED
 
 
@@ -189,14 +197,19 @@ func _update_crop_sprite(cell: Vector2i, tile: Dictionary) -> void:
 			_crop_sprites.erase(cell)
 		return
 	var crop := GameData.get_crop(tile["crop_id"])
+	var previous_frame := -1
 	if sprite == null:
 		sprite = Sprite2D.new()
 		sprite.position = soil.map_to_local(cell)
 		crops_visual.add_child(sprite)
 		_crop_sprites[cell] = sprite
+	else:
+		previous_frame = sprite.frame
 	sprite.texture = crop.stages_texture
 	sprite.hframes = crop.stage_count
 	sprite.frame = crop.stage_for(tile["growth_days"])
+	if previous_frame >= 0 and sprite.frame != previous_frame:
+		FarmFx.pop(sprite) # cresceu: muda de estágio com um pulinho
 
 
 ## Primeira cultura do catálogo com semente em estoque (seleção de semente vem na hotbar).

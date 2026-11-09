@@ -35,6 +35,7 @@ func run() -> int:
 	await _test_persist_stages()
 	_test_save_validation()
 	_test_migration_v1()
+	_test_action_signal()
 
 	_clear_saves()
 	print("\n%s — %d falha(s)" % ["OK" if _failures == 0 else "FALHOU", _failures])
@@ -237,6 +238,21 @@ func _test_persist_stages() -> void:
 
 	GameState.new_game()
 	_check(_farm.farming.get_crop_sprite_count() == 0 and _farm.get_node("CropsVisual").get_child_count() == 0, "T16 Novo Jogo remove as plantas")
+
+
+## Efeitos visuais dependem do sinal: só sucessos, com a cultura (inclusive na colheita, já sem tile).
+func _test_action_signal() -> void:
+	GameState.new_game()
+	var got: Array = []
+	var record := func(cell: Vector2i, outcome: Out, crop_id: String) -> void: got.append([cell, outcome, crop_id])
+	_farm.farming.action_performed.connect(record)
+	_farm.farming.try_till(A)
+	_farm.farming.try_till(A) # recusa: não emite
+	_farm.farming.try_plant(A, "turnip")
+	_farm.farming.try_water(A)
+	_farm.farming.action_performed.disconnect(record)
+	_check(got == [[A, Out.TILLED, ""], [A, Out.PLANTED, "turnip"], [A, Out.WATERED, "turnip"]],
+			"Sinal de ação: só sucessos, na ordem e com a cultura (obtido %s)" % [got])
 
 
 func _test_save_validation() -> void:
