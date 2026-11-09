@@ -21,14 +21,16 @@ G="/e/Arquivos/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.e
 | Ação | Teclas |
 |---|---|
 | Andar | WASD / setas |
-| Usar (arar, plantar, regar ou colher, conforme o tile à frente) | Espaço / E |
-| Hotbar próximo / anterior | Tab, roda do mouse / Q, roda do mouse (ainda sem uso) |
-| Pausa (Dormir / Salvar / Carregar / Novo Jogo) | Esc, botão "II" no canto, botão voltar do Android |
+| Usar no tile à frente: ação do item equipado (enxada ara, regador rega, semente planta); planta madura sempre colhe; porta, caixa e barraca abrem suas telas | Espaço / E |
+| Hotbar: próximo / anterior / slot direto | Tab ou roda do mouse / Q ou roda do mouse / 1–9 |
+| Pausa (Salvar / Carregar / Novo Jogo) | Esc, botão "II" no canto, botão voltar do Android |
+| Mostrar/esconder debug do grid | F3 |
 
 ## Controles (toque)
 
 - **Analógico flutuante:** encoste em qualquer ponto da metade esquerda da tela e arraste (4 direções).
 - **Botão "Usar":** canto inferior direito (equivale a Espaço/E). Dá para andar e apertar ao mesmo tempo.
+- **Hotbar:** toque no slot para equipar (o toque na hotbar não aciona o analógico).
 - Aparecem sozinhos em aparelhos com tela de toque. No PC, para testar com o mouse: `"$G" --path . -- --touch`.
 
 ## Android
@@ -45,8 +47,8 @@ No editor, com o celular conectado, o ícone do Android no canto superior direit
 
 ## Save
 
-- Um slot em `user://saves/slot_01.json` (JSON, `schema_version` 2; saves v1 são migrados ao carregar). No Windows: `%APPDATA%Godotpp_userdatacos do Vale Verdesaves`.
-- Salva pelo menu de pausa e ao dormir. Ao abrir, o jogo continua o save se existir; senão começa um jogo novo.
+- Um slot em `user://saves/slot_01.json` (JSON, `schema_version` 3; saves v1 e v2 são migrados ao carregar). No Windows: `%APPDATA%Godotpp_userdatacos do Vale Verdesaves`.
+- Salva pelo menu de pausa e ao dormir (se a gravação falhar ao dormir, o resumo oferece tentar de novo; o dia não é refeito). Ao abrir, o jogo continua o save se existir; senão começa um jogo novo.
 - Gravação segura: `.tmp` → promove; o save anterior vira `.bak`. Save principal ilegível é carregado do `.bak` e, ao salvar por cima, guardado como `.corrupt` (nunca apagado).
 - Novo Jogo limpa a sessão, não apaga o save.
 - Os testes usam `user://test_saves/`, nunca o save real.
@@ -54,11 +56,13 @@ No editor, com o celular conectado, o ícone do Android no canto superior direit
 ## Estrutura
 
 ```text
-scenes/main.tscn            Cena principal (World/Farm, Player, TargetIndicator, HUD)
-scenes/maps/farm.tscn       Fazenda: Ground, SoilVisual, CropsVisual, Decor, Obstacles + PlayerSpawn
-scenes/player/player.tscn   Jogador (CharacterBody2D + Sprite2D + Camera2D)
-scenes/ui/hud.tscn          HUD mínimo (dia, energia, debug do grid, mensagens)
+scenes/main.tscn            Cena principal (World/Farm, Player, TargetIndicator, HUD, telas)
+scenes/maps/farm.tscn       Fazenda (gerada por tools/build_farm.gd): camadas, Interactables (casa, caixa, barraca), WakeSpot
+scenes/player/player.tscn   Jogador (CharacterBody2D + Sombra + Sprite2D + Camera2D)
+scenes/ui/hud.tscn          HUD (dia, moedas, energia, hotbar, dica da ação, mensagens; debug no F3)
 scenes/ui/pause_menu.tscn   Menu de pausa (Continuar, Salvar, Carregar, Novo Jogo)
+scenes/ui/day_end_screen    Fim do dia: confirmação, transição, resumo de vendas e do save
+scenes/ui/trade_screen      Barraca de sementes (comprar) e caixa de envio (enviar/devolver)
 scripts/autoload/           GameState (estado da sessão) e SaveManager (JSON)
 scripts/farming/            FarmingController (regras de cultivo no grid), definições e catálogo GameData
 data/                       Culturas e itens (.tres), com IDs estáveis
@@ -72,7 +76,9 @@ tools/                      Montagem do mapa e placeholders (não fazem parte do
 
 - **Área cultivável:** fonte única = custom data `plantable` (bool) dos tiles do `TileSet` (só a terra lisa), lida na camada `Ground`. Um tile com obstáculo na camada `Obstacles` nunca é cultivável.
 - **Estado x visual:** `GameState.farms[map_id][Vector2i]` é a fonte; `SoilVisual` (TileMapLayer) é reconstruída a partir dele ao abrir a cena, no Novo Jogo e no load.
-- **Cultivo sem hotbar (provisório):** o botão Usar age conforme o estado do tile; dormir fica no menu de pausa até existir a cama. Uma cultura (nabo), 5 sementes iniciais.
+- **Hotbar híbrida:** ferramentas fixas (enxada, regador) + sementes que o jogador tem; Usar faz a ação do item equipado e planta madura sempre colhe. Ferramentas não ficam no inventário.
+- **Economia (valores temporários nos `.tres` de `data/items/`):** 200 moedas e 5 sementes de nabo no Novo Jogo; nabo/batata/cenoura custam 10/20/30 e vendem por 25/50/80, com 2/3/4 dias regados. Compra na barraca; venda pela caixa de envio, paga uma única vez ao dormir.
+- **Dormir:** pela porta da casa (placeholder até o interior da Fase 4). Ordem em `GameState.end_day()`: crescer o que foi regado, pagar a caixa, limpar rega, energia cheia, avançar o dia; depois a cena salva e só então diz se salvou.
 - **Novos dados:** cada cultura/item novo precisa entrar na lista de `scripts/farming/game_data.gd`; a tira de estágios tem um quadro de 32 px por estágio.
 - **Colisão:** tiles de `Obstacles` (cerca, pedra, arbusto, água) têm polígono de física; `Ground` não colide.
 - **Tile-alvo:** célula sob os pés do jogador (`local_to_map(to_local(...))`) + direção cardinal.
@@ -94,4 +100,4 @@ python tools/arte/gerar_arte.py                                            # art
 ```
 
 - Camadas da fazenda: `Base` (solo) → `Grama` e `Grama2` (meia tile deslocadas) → `Caminho` e `Agua` (também deslocadas, por cima da grama; a água bloqueia pelo `Obstacles`) → `SoilVisual` → `CropsVisual` → `Props` → `Copas` (z 1, acima do jogador). `Ground` e `Obstacles` são lógicas e invisíveis; árvores e pedras grandes bloqueiam a célula pelo `Obstacles`. A terra arada e a regada são o solo escurecido, provisoriamente (fonte 0 do TileSet, alternativa 1 = regada).
-- O jogador e o nabo ainda são placeholders: `"$G" --headless --path . --script res://tools/generate_placeholders.gd`.
+- Ainda são placeholders (gerados por código): jogador, estágios das culturas, ícones dos itens e casa/caixa/barraca: `"$G" --headless --path . --script res://tools/generate_placeholders.gd`, depois rodar o `build_farm.gd` de novo.

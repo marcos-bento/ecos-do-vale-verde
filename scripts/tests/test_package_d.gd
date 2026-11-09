@@ -39,6 +39,7 @@ func run() -> int:
 	_test_buy_rules()
 	await _test_shop_screen()
 	await _test_shipping_screen()
+	await _test_three_cycles()
 
 	_clear_saves()
 	print("\n%s — %d falha(s)" % ["OK" if _failures == 0 else "FALHOU", _failures])
@@ -369,6 +370,92 @@ func _test_shipping_screen() -> void:
 	_check(GameState.shipping_value() == 50, "Valor da caixa atualizado")
 	trade.close()
 	_check(not get_tree().paused, "Fechar a caixa despausa")
+
+
+# F3-10 / M2: três ciclos comprar → plantar → regar → dormir → colher → vender → comprar,
+# só com as ações do jogador (Usar com item da hotbar, telas da barraca e da caixa, porta da casa).
+func _test_three_cycles() -> void:
+	GameState.new_game()
+	GameState.inventory = {} # começa sem as sementes de brinde: tudo vem da barraca
+	var cells: Array[Vector2i] = [Vector2i(3, 5), Vector2i(4, 5), Vector2i(5, 5)]
+	var expected_wallet := GameState.wallet
+	for crop_id: String in ["turnip", "potato", "carrot"]:
+		var crop := GameData.get_crop(crop_id)
+		var seed_price := GameData.get_item(crop.seed_item_id).buy_price
+		var sell_price := GameData.get_item(crop.harvest_item_id).sell_price
+		var start_day := GameState.day
+
+		# Comprar 3 sementes na barraca.
+		_face(_farm.get_interactable_of_kind(Interactable.Kind.SHOP).cells[0])
+		_player.interact_requested.emit()
+		for i in 3:
+			(_main.trade.get_row_buttons(crop.seed_item_id)["Comprar"] as Button).pressed.emit()
+			await get_tree().process_frame
+		_main.trade.close_button.pressed.emit()
+		expected_wallet -= 3 * seed_price
+		_check(GameState.wallet == expected_wallet and GameState.item_count(crop.seed_item_id) == 3, "%s: comprou 3 sementes" % crop_id)
+
+		# Arar (só na primeira vez; depois o solo continua arado), plantar e regar.
+		for cell in cells:
+			if not GameState.is_tilled("farm", cell):
+				_use_at(cell, "hoe")
+			_use_at(cell, crop.seed_item_id)
+		_check(cells.all(func(c: Vector2i) -> bool: return GameState.get_tile("farm", c).get("crop_id") == crop_id), "%s: plantou nas 3 células" % crop_id)
+		_check(not GameState.hotbar_items().has(crop.seed_item_id) or GameState.equipped == crop.seed_item_id, "%s: sementes acabaram" % crop_id)
+
+		# Regar e dormir até amadurecer.
+		for day in crop.growth_days_required:
+			for cell in cells:
+				_use_at(cell, "watering_can")
+			_sleep()
+		_check(GameState.day == start_day + crop.growth_days_required, "%s: %d noites" % [crop_id, crop.growth_days_required])
+
+		# Colher (com qualquer item) e mandar tudo pela caixa.
+		for cell in cells:
+			_use_at(cell, "hoe")
+		_check(GameState.item_count(crop.harvest_item_id) == 3, "%s: colheu 3" % crop_id)
+		_face(_farm.get_interactable_of_kind(Interactable.Kind.SHIPPING_BIN).cells[0])
+		_player.interact_requested.emit()
+		(_main.trade.get_row_buttons(crop.harvest_item_id)["Tudo"] as Button).pressed.emit()
+		await get_tree().process_frame
+		_main.trade.close_button.pressed.emit()
+		_sleep()
+		expected_wallet += 3 * sell_price
+		_check(GameState.wallet == expected_wallet and GameState.item_count(crop.harvest_item_id) == 0, "%s: venda creditada uma vez (%d moedas)" % [crop_id, GameState.wallet])
+		_check(GameState.energy == GameState.max_energy and not get_tree().paused, "%s: acorda com energia cheia, jogo rodando" % crop_id)
+
+		if crop_id == "potato":
+			# T22: salvar pelo menu, bagunçar a sessão e carregar: tudo coerente.
+			var snapshot := {"wallet": GameState.wallet, "inventory": GameState.inventory.duplicate(),
+				"day": GameState.day, "cell": _farm.world_to_cell(_player.global_position), "tilled": cells.all(func(c: Vector2i) -> bool: return GameState.is_tilled("farm", c))}
+			_main.pause_menu.open()
+			_main.pause_menu.save_button.pressed.emit()
+			_main.pause_menu.close()
+			GameState.new_game()
+			_main.pause_menu.open()
+			_main.pause_menu.load_button.pressed.emit()
+			var now := {"wallet": GameState.wallet, "inventory": GameState.inventory.duplicate(),
+				"day": GameState.day, "cell": _farm.world_to_cell(_player.global_position), "tilled": cells.all(func(c: Vector2i) -> bool: return GameState.is_tilled("farm", c))}
+			_check(now == snapshot and not get_tree().paused, "T22: salvar e carregar mantém dinheiro, inventário, dia, posição e solo")
+	_check(GameState.wallet > 200, "Três ciclos dão lucro com os preços temporários (%d moedas)" % GameState.wallet)
+
+
+func _face(target: Vector2i) -> void:
+	_player.global_position = _farm.cell_to_world(target + Vector2i.DOWN)
+	_player.facing = Vector2i.UP
+
+
+func _use_at(cell: Vector2i, item_id: String) -> void:
+	_face(cell)
+	GameState.equip(item_id)
+	_player.interact_requested.emit()
+
+
+func _sleep() -> void:
+	_face(_farm.get_interactable_of_kind(Interactable.Kind.HOUSE_DOOR).cells[0])
+	_player.interact_requested.emit()
+	_main.day_end.sleep_button.pressed.emit()
+	_main.day_end.continue_button.pressed.emit()
 
 
 # ---------------------------------------------------------------- utilidades

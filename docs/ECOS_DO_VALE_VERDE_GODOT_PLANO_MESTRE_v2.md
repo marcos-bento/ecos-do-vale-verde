@@ -434,16 +434,16 @@ Se a gravação falhar, apresentar erro sem alegar sucesso; permitir tentar nova
 
 ### Fase 3 — Rotina diária, economia e loop completo | P0 — primeiro jogável
 
-- [ ] `F3-01` Criar inventário simples (quantidades, empilhamento, add/remove com validação).
-- [ ] `F3-02` Criar seleção de ferramentas e sementes via hotbar mínima.
-- [ ] `F3-03` Criar três culturas configuráveis com sementes/itens/preços.
-- [ ] `F3-04` Criar cama interativa, confirmação e transição de encerramento do dia.
-- [ ] `F3-05` Integrar energia e recuperação ao dormir, sem gasto em ações recusadas.
-- [ ] `F3-06` Criar sistema de compra de sementes (loja pode ser interface provisória).
-- [ ] `F3-07` Criar caixa de envio, validação de produtos e crédito único após dormir.
-- [ ] `F3-08` Criar HUD de dia, energia, dinheiro, equipamento e feedback de interação.
-- [ ] `F3-09` Salvar após transição noturna e testar falha/repetição do procedimento.
-- [ ] `F3-10` Jogar três ciclos de plantar → colher → vender → comprar → replantar.
+- [x] `F3-01` Criar inventário simples (quantidades, empilhamento, add/remove com validação).
+- [x] `F3-02` Criar seleção de ferramentas e sementes via hotbar mínima.
+- [x] `F3-03` Criar três culturas configuráveis com sementes/itens/preços.
+- [x] `F3-04` Criar cama interativa, confirmação e transição de encerramento do dia. *(porta da casa placeholder; cama no interior, Fase 4)*
+- [x] `F3-05` Integrar energia e recuperação ao dormir, sem gasto em ações recusadas.
+- [x] `F3-06` Criar sistema de compra de sementes (loja pode ser interface provisória). *(barraca na fazenda)*
+- [x] `F3-07` Criar caixa de envio, validação de produtos e crédito único após dormir.
+- [x] `F3-08` Criar HUD de dia, energia, dinheiro, equipamento e feedback de interação.
+- [x] `F3-09` Salvar após transição noturna e testar falha/repetição do procedimento.
+- [ ] `F3-10` Jogar três ciclos de plantar → colher → vender → comprar → replantar. *(automatizado OK em `test_package_d`; falta jogar à mão no aparelho)*
 
 **Marco M2:** um usuário consegue repetir o loop sem comandos de debug nem edição do inspetor.  
 **Aceite F3:** economia, inventário e passagem do dia funcionais e persistentes.
@@ -519,7 +519,7 @@ Preencher `NÃO TESTADO`, `OK` ou `FALHOU` + build/commit em registro de sessão
 | T06 | Plantar em solo arado | Consome 1 semente e exibe broto | OK headless (test_package_c); quadro renderizado conferido |
 | T07 | Plantar sem semente / em tile ocupado | Recusa sem alterar inventário | OK headless |
 | T08 | Regar solo/cultura | Feedback de solo úmido e gasto correto | OK headless; quadro renderizado conferido |
-| T09 | Dormir após regar | Planta avança conforme regra; dia incrementa; energia recupera | OK headless (dormir provisório pelo menu; cama no Pacote D) |
+| T09 | Dormir após regar | Planta avança conforme regra; dia incrementa; energia recupera | OK headless (pela porta da casa, Pacote D) |
 | T10 | Dormir sem regar | Planta pausa crescimento; não morre no MVP | OK headless |
 | T11 | Colher cultura madura | Produto entra no inventário; plantio é removido | OK headless |
 | T12 | Tentar colher duas vezes | Não duplica produtos | OK headless |
@@ -528,11 +528,11 @@ Preencher `NÃO TESTADO`, `OK` ou `FALHOU` + build/commit em registro de sessão
 | T15 | Sair do mapa e voltar | Visuais são reconstruídos; sem sprites fantasmas | PARCIAL: recriar a cena reconstrói o solo sem fantasmas; troca de mapa ainda não existe |
 | T16 | Novo Jogo após carregar slot existente | Estado começa limpo sem apagar save sem confirmação | OK headless |
 | T17 | Carregar arquivo inexistente/corrompido | Mensagem de erro, sem crash nem sobrescrever save válido | OK headless (inexistente, corrompido, versão, tipos inválidos, fallback .bak) |
-| T18 | Depositar itens na caixa e dormir | Produtos retirados; moedas creditadas uma só vez | NÃO TESTADO |
-| T19 | Salvar/recarregar após venda | Não recebe crédito novamente | NÃO TESTADO |
+| T18 | Depositar itens na caixa e dormir | Produtos retirados; moedas creditadas uma só vez | OK headless (test_package_d) |
+| T19 | Salvar/recarregar após venda | Não recebe crédito novamente | OK headless |
 | T20 | Energia insuficiente | Bloqueio correto sem consumir item | OK headless (arar, plantar, regar, colher) |
-| T21 | Dormir várias vezes / acionar cama rapidamente | Não executa transição duplicada | NÃO TESTADO |
-| T22 | Alterar cena antes/depois do save | Posição, mapa, dinheiro e inventário coerentes | NÃO TESTADO |
+| T21 | Dormir várias vezes / acionar cama rapidamente | Não executa transição duplicada | OK headless (pedidos e confirmações repetidos; falha de gravação com nova tentativa) |
+| T22 | Alterar cena antes/depois do save | Posição, mapa, dinheiro e inventário coerentes | PARCIAL: OK headless no mesmo mapa (salvar → Novo Jogo → carregar); troca de mapa ainda não existe |
 | T23 | Jogar 10 dias de três culturas | Sem regressões, crescimento válido e economia coerente | NÃO TESTADO |
 | T24 | Build Windows exportada | Abre fora do editor, carrega e grava save | NÃO TESTADO |
 
@@ -673,6 +673,12 @@ claramente o que precisa de teste visual manual.
 | 30/10/2026 | "Dormir" provisório no menu de pausa até a cama do Pacote D; avança o dia e salva | DECIDIDO (Pacote C, provisório) |
 | 30/10/2026 | Pacote C com uma cultura (nabo) e 5 sementes iniciais; Batata e Cenoura ficam para F3-03 | DECIDIDO (Pacote C) |
 | 30/10/2026 | Save `schema_version` 2 com migração de v1 (adiciona rega e sementes iniciais); catálogo explícito em `GameData` | DECIDIDO (Pacote C) |
+| 08/11/2026 | Hotbar híbrida: ferramentas fixas + sementes do inventário; Usar faz a ação do item equipado e planta madura sempre colhe (substitui o Usar contextual do Pacote C) | DECIDIDO (Pacote D) |
+| 08/11/2026 | Dormir pela porta de uma casa placeholder na fazenda, com confirmação, transição e resumo; "Dormir" saiu do menu de pausa. Na Fase 4 a porta leva ao interior com a cama | DECIDIDO (Pacote D) |
+| 08/11/2026 | Loja provisória: barraca de sementes na fazenda (mesma tela irá para a loja da vila na Fase 4) | DECIDIDO (Pacote D) |
+| 08/11/2026 | Caixa de envio permite devolver itens antes de dormir (evita perda por toque errado no celular) | DECIDIDO (Pacote D) |
+| 08/11/2026 | Save `schema_version` 3 (item equipado; remessas validadas) com migração em cadeia v1 → v2 → v3 | DECIDIDO (Pacote D) |
+| 08/11/2026 | Preços temporários: sementes 10/20/30, venda 25/50/80 (nabo/batata/cenoura); ajustar no F5-03 | PADRÃO PROPOSTO |
 | 29/10/2026 | Priorizar Windows, pixel art 32 px e dia avançando ao dormir | PADRÃO PROPOSTO |
 | A confirmar | Direção de arte final, protagonista, nomes da vila, preços finais | PENDENTE |
 | A confirmar | Android, estações e tempo real | PÓS-MVP |
@@ -688,10 +694,11 @@ claramente o que precisa de teste visual manual.
 | 29/10/2026 | Pacote B: F2-01..F2-04, F2-10, F2-11 | `test_runner.tscn` 112 checks ok (A 35, toque 24, B 53): arar/recusas/energia, save JSON v1 com .tmp/.bak/.corrupt, load substitui estado, Novo Jogo não apaga save, boot com save corrompido, marco M1 (arar → salvar → recriar cena → carregar → mesmo solo); quadros renderizados de solo arado e menu de pausa conferidos; APK reexportado | M1 manual (fechar e abrir o app de verdade, PC e celular); autosave ao minimizar no Android ainda não existe |
 | 30/10/2026 | Antecipado de F4-05: tileset próprio no lugar dos placeholders de terreno/objetos | Testes 112/112 ok após troca; quadros renderizados conferidos (campo, sulcos, caminho com junção e ponta, decoração, cerca) | Personagem ainda placeholder; faltam água, transições grama↔terra do campo e poço 2×2 |
 | 30/10/2026 | Pacote C: F2-05..F2-09 | `test_runner.tscn` 195 checks ok (A 35, toque 24, B 53, C 83): T06–T12, T14, T20, migração v1→v2, validação de plantas; quadros renderizados de estágios, solo úmido e menu conferidos; APK reexportado com dados e sprites | Teste manual em aparelho: ciclo completo e fechar/abrir o app; arte do nabo é placeholder; sem som ainda |
+| 08/11/2026 | Pacote D: F3-01..F3-09, F3-10 automatizado | `test_runner.tscn` 371 checks ok (A 35, toque 24, B 53, C 97, D 162): itens/hotbar/dinheiro, compra, caixa de envio, T18, T19, T21, falha de gravação com nova tentativa, T22 no mesmo mapa, migração v2→v3 e três ciclos completos só com ações do jogador (200 → 485 moedas); quadros renderizados de HUD, confirmação, resumo, loja e caixa conferidos | Jogar à mão no aparelho (F3-10 e M2); arte de casa, caixa, barraca, ícones e culturas é placeholder; sem som |
 
 ### 12.3 Próximo objetivo concreto
 
-**Validar o ciclo do Pacote C no aparelho (arar, plantar, regar, dormir, colher, fechar e abrir); em seguida, Pacote D: inventário, hotbar, cama, três culturas, loja e caixa de envio.**
+**Jogar o loop do Pacote D no aparelho (comprar → plantar → regar → dormir → colher → vender, três vezes, fechando e abrindo o app no meio) para fechar F3-10/M2; em seguida, Pacote E (Fase 4): interior da casa, vila e loja.**
 
 ---
 
