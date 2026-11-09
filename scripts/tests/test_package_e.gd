@@ -34,6 +34,9 @@ func run() -> int:
 	_test_typewriter()
 	_test_shop_clerk()
 	_test_save_v4()
+	_test_sound_files()
+	await _test_sound_triggers()
+	_test_sound_toggle()
 
 	_clear_saves()
 	print("\n%s — %d falha(s)" % ["OK" if _failures == 0 else "FALHOU", _failures])
@@ -287,6 +290,84 @@ func _test_save_v4() -> void:
 	file.store_string(JSON.stringify(v3))
 	file.close()
 	_check(SaveManager.load_game() == SaveManager.Result.OK and GameState.npc_talks.is_empty() and GameState.flags.is_empty(), "Migração v3 → v4: sem conversas nem marcas")
+
+
+func _test_sound_files() -> void:
+	for sound: String in Sfx.SOUNDS:
+		var stream: AudioStream = Sfx.SOUNDS[sound]
+		_check(stream != null and stream.get_length() > 0.0 and stream.get_length() < 2.0, "Som %s existe e é curto (%.2f s)" % [sound, stream.get_length() if stream != null else 0.0])
+
+
+func _test_sound_triggers() -> void:
+	GameState.new_game()
+	var farm: FarmMap = _main.current_map
+	var expect := func(sound: String, label: String) -> void:
+		_check(Sfx.last() == sound, "Som de %s: %s (tocou '%s')" % [label, sound, Sfx.last()])
+	farm.farming.try_till(FIELD_CELL)
+	expect.call("arar", "arar")
+	farm.farming.try_plant(FIELD_CELL, "turnip")
+	expect.call("plantar", "plantar")
+	farm.farming.try_water(FIELD_CELL)
+	expect.call("regar", "regar")
+	GameState.end_day()
+	farm.farming.try_water(FIELD_CELL)
+	GameState.end_day()
+	farm.farming.try_harvest(FIELD_CELL)
+	expect.call("colher", "colher")
+	_player.global_position = farm.cell_to_world(Vector2i(1, 5))
+	_player.facing = Vector2i.UP
+	GameState.equip("hoe")
+	_player.interact_requested.emit()
+	expect.call("recusa", "ação recusada")
+	_main._unhandled_input(_key(KEY_2))
+	expect.call("toque", "trocar item da hotbar")
+	_main.change_map("shop", "porta")
+	expect.call("porta", "porta/troca de mapa")
+	_main.open_trade(TradeScreen.Mode.SHOP)
+	(_main.trade.get_row_buttons("turnip_seed")["Comprar"] as Button).pressed.emit()
+	expect.call("comprar", "comprar")
+	GameState.wallet = 0
+	await get_tree().process_frame
+	(_main.trade.get_row_buttons("turnip_seed")["Comprar"] as Button).pressed.emit()
+	expect.call("recusa", "comprar sem dinheiro")
+	_main.trade.close()
+	GameState.add_item("turnip", 1)
+	_main.open_trade(TradeScreen.Mode.SHIPPING)
+	(_main.trade.get_row_buttons("turnip")["Enviar 1"] as Button).pressed.emit()
+	expect.call("enviar", "enviar")
+	_main.trade.close()
+	_main.change_map("village", "porta_loja")
+	_main.talk_to(_main.current_map.find_npc("lina"))
+	expect.call("fala", "conversa")
+	_main.dialogue.advance()
+	_main.request_sleep()
+	_main.day_end.sleep_button.pressed.emit()
+	expect.call("dormir", "dormir")
+	_main.day_end.continue_button.pressed.emit()
+	_main.change_map("farm", "porta_casa")
+
+
+func _test_sound_toggle() -> void:
+	Sfx.settings_path = TEST_DIR + "settings.cfg"
+	DirAccess.remove_absolute(Sfx.settings_path)
+	Sfx.muted = false
+	_main.pause_menu.open()
+	_main.pause_menu.sound_button.pressed.emit()
+	var config := ConfigFile.new()
+	_check(Sfx.muted and _main.pause_menu.sound_button.text == "Som: desligado", "Botão do menu desliga o som")
+	_check(config.load(Sfx.settings_path) == OK and config.get_value("audio", "muted") == true, "Preferência gravada em settings.cfg (fora do save)")
+	_main.pause_menu.sound_button.pressed.emit()
+	_check(not Sfx.muted and _main.pause_menu.sound_button.text == "Som: ligado", "E liga de novo")
+	_main.pause_menu.close()
+	DirAccess.remove_absolute(Sfx.settings_path)
+	Sfx.muted = true # o resto dos testes roda sem som
+
+
+func _key(keycode: Key) -> InputEventKey:
+	var event := InputEventKey.new()
+	event.keycode = keycode
+	event.pressed = true
+	return event
 
 
 # ---------------------------------------------------------------- utilidades

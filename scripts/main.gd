@@ -108,6 +108,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			GameState.equip(slots[index])
 	else:
 		return
+	Sfx.play("toque")
 	get_viewport().set_input_as_handled()
 
 
@@ -136,6 +137,7 @@ func change_map(map_id: String, entry_id: String) -> bool:
 		return false
 	_transitioning = true
 	_open_modal()
+	Sfx.play("porta")
 	await screen_fade.fade_out()
 	_load_map(map_id)
 	_place_at_entry(entry_id, player.facing)
@@ -203,7 +205,10 @@ func _on_player_interact_requested() -> void:
 	if farming == null:
 		return # fora da fazenda, ferramentas não fazem nada
 	# Usar age com o item equipado na hotbar; planta madura sempre colhe.
-	hud.show_message(FarmingController.message_for(farming.try_use(target)))
+	var outcome := farming.try_use(target)
+	hud.show_message(FarmingController.message_for(outcome))
+	if not FarmingController.is_success(outcome):
+		Sfx.play("recusa") # os sons dos acertos saem dos efeitos da fazenda
 
 
 func _use_interactable(interactable: Interactable) -> void:
@@ -211,6 +216,7 @@ func _use_interactable(interactable: Interactable) -> void:
 		Interactable.Kind.DOOR:
 			if interactable.target_map == "":
 				hud.show_message(interactable.locked_message)
+				Sfx.play("recusa")
 			else:
 				change_map(interactable.target_map, interactable.target_entry)
 		Interactable.Kind.BED:
@@ -278,6 +284,7 @@ func _on_sleep_confirmed() -> void:
 	if _sleeping:
 		return
 	_sleeping = true
+	Sfx.play("dormir")
 	await day_end.fade_out()
 	var report := GameState.end_day()
 	_place_player_at_wake()

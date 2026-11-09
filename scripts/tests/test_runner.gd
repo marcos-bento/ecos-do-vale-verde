@@ -13,6 +13,8 @@ func _ready() -> void:
 	get_tree().create_timer(TIMEOUT_SECONDS, true, false, true).timeout.connect(func() -> void:
 		printerr("TIMEOUT: testes passaram de %d s" % TIMEOUT_SECONDS)
 		get_tree().quit(99))
+	# Sem tocar som nos testes (o registro Sfx.history continua); não grava a preferência do jogador.
+	Sfx.muted = true
 	_run_all.call_deferred()
 
 

@@ -174,6 +174,10 @@ func try_harvest(cell: Vector2i) -> Outcome:
 	return Outcome.HARVESTED
 
 
+static func is_success(outcome: Outcome) -> bool:
+	return outcome in [Outcome.TILLED, Outcome.PLANTED, Outcome.WATERED, Outcome.HARVESTED]
+
+
 static func message_for(outcome: Outcome) -> String:
 	return OUTCOME_MESSAGES.get(outcome, "")
 

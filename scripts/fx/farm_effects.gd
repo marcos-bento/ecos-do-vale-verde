@@ -20,15 +20,19 @@ func _on_action(cell: Vector2i, outcome: FarmingController.Outcome, crop_id: Str
 	match outcome:
 		FarmingController.Outcome.TILLED:
 			FarmFx.burst(self, at + Vector2(0, 4), DIRT, 10, 55.0, 220.0)
+			Sfx.play("arar")
 		FarmingController.Outcome.PLANTED:
 			FarmFx.burst(self, at + Vector2(0, 4), DIRT, 5, 30.0, 160.0)
 			FarmFx.pop(sprite)
+			Sfx.play("plantar")
 		FarmingController.Outcome.WATERED:
 			FarmFx.burst(self, at + Vector2(0, 2), WATER, 12, 45.0, 200.0)
 			FarmFx.wiggle(sprite)
+			Sfx.play("regar")
 		FarmingController.Outcome.HARVESTED:
 			FarmFx.burst(self, at, LEAF, 6, 40.0, 180.0)
 			_harvest_jump(at, crop_id)
+			Sfx.play("colher")
 
 
 ## A planta colhida (último estágio) salta e some: o sprite real já foi removido junto com o tile.

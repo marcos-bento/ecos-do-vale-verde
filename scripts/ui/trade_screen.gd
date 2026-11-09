@@ -140,19 +140,23 @@ func _build_shipping() -> void:
 func _buy(item_id: String, quantity: int) -> void:
 	if GameState.buy_item(item_id, quantity):
 		status_label.text = "Comprou %d× %s." % [quantity, GameData.item_name(item_id)]
+		Sfx.play("comprar")
 	else:
 		status_label.text = "Moedas insuficientes."
+		Sfx.play("recusa")
 
 
 func _ship(item_id: String, quantity: int) -> void:
 	if GameState.ship_item(item_id, quantity):
 		status_label.text = "%d× %s na caixa." % [quantity, GameData.item_name(item_id)]
+		Sfx.play("enviar")
 
 
 func _unship(item_id: String) -> void:
 	var quantity := GameState.unship_item(item_id)
 	if quantity > 0:
 		status_label.text = "%d× %s de volta ao inventário." % [quantity, GameData.item_name(item_id)]
+		Sfx.play("toque")
 
 
 func _row(item_id: String, title: String, sub: String) -> HBoxContainer:

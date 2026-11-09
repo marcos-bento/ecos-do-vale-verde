@@ -111,7 +111,9 @@ func _make_slot(item_id: String) -> Button:
 	var style := _slot_selected_style if item_id == GameState.equipped else _slot_style
 	for state in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
 		slot.add_theme_stylebox_override(state, style)
-	slot.pressed.connect(func() -> void: GameState.equip(item_id))
+	slot.pressed.connect(func() -> void:
+		Sfx.play("toque")
+		GameState.equip(item_id))
 	if not GameData.is_tool_item(item_id):
 		var count := Label.new()
 		count.text = str(GameState.item_count(item_id))

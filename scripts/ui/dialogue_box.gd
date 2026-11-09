@@ -61,6 +61,7 @@ func is_line_complete() -> bool:
 
 
 func _show_line() -> void:
+	Sfx.play("fala")
 	text_label.text = _lines[_index]
 	_shown = 0.0
 	text_label.visible_characters = 0 if chars_per_second > 0.0 else -1
