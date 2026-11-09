@@ -8,77 +8,77 @@
 [ext_resource type="Script" path="res://scripts/maps/interactable.gd" id="6_bvsqy"]
 [ext_resource type="Texture2D" path="res://assets/interior/cama.png" id="7_qj1ul"]
 
-[node name="House" type="Node2D" unique_id=2016839999]
+[node name="House" type="Node2D" unique_id=2025149743]
 script = ExtResource("1_pkxii")
 map_id = &"house"
 display_name = "Casa"
 
-[node name="Ground" type="TileMapLayer" parent="." unique_id=1541206735]
+[node name="Ground" type="TileMapLayer" parent="." unique_id=715316662]
 tile_map_data = PackedByteArray("AAAAAAAAAAACAAEAAAABAAAAAAACAAEAAAACAAAAAAACAAEAAAADAAAAAAACAAEAAAAEAAAAAAACAAEAAAAFAAAAAAACAAEAAAAGAAAAAAACAAEAAAAHAAAAAAACAAEAAAAIAAAAAAACAAEAAAAJAAAAAAACAAEAAAAAAAEAAAACAAEAAAABAAEAAAAAAAEAAAACAAEAAAABAAEAAAADAAEAAAAAAAEAAAAEAAEAAAAAAAEAAAAFAAEAAAAAAAEAAAAGAAEAAAAAAAEAAAAHAAEAAAABAAEAAAAIAAEAAAAAAAEAAAAJAAEAAAACAAEAAAAAAAIAAAACAAEAAAABAAIAAAADAAAAAAACAAIAAAACAAAAAAADAAIAAAAAAAAAAAAEAAIAAAADAAAAAAAFAAIAAAACAAAAAAAGAAIAAAAAAAAAAAAHAAIAAAABAAAAAAAIAAIAAAACAAAAAAAJAAIAAAACAAEAAAAAAAMAAAACAAEAAAABAAMAAAADAAAAAAACAAMAAAAAAAAAAAADAAMAAAABAAAAAAAEAAMAAAAAAAAAAAAFAAMAAAACAAAAAAAGAAMAAAABAAAAAAAHAAMAAAAAAAAAAAAIAAMAAAABAAAAAAAJAAMAAAACAAEAAAAAAAQAAAACAAEAAAABAAQAAAAAAAAAAAACAAQAAAACAAAAAAADAAQAAAADAAAAAAAEAAQAAAAAAAAAAAAFAAQAAAADAAAAAAAGAAQAAAABAAAAAAAHAAQAAAACAAAAAAAIAAQAAAADAAAAAAAJAAQAAAACAAEAAAAAAAUAAAACAAEAAAABAAUAAAACAAAAAAACAAUAAAABAAAAAAADAAUAAAADAAAAAAAEAAUAAAABAAAAAAAFAAUAAAACAAAAAAAGAAUAAAADAAAAAAAHAAUAAAABAAAAAAAIAAUAAAACAAAAAAAJAAUAAAACAAEAAAAAAAYAAAACAAEAAAABAAYAAAABAAAAAAACAAYAAAACAAAAAAADAAYAAAAAAAAAAAAEAAYAAAABAAAAAAAFAAYAAAADAAAAAAAGAAYAAAAAAAAAAAAHAAYAAAADAAAAAAAIAAYAAAABAAAAAAAJAAYAAAACAAEAAAAAAAcAAAACAAEAAAABAAcAAAACAAEAAAACAAcAAAACAAEAAAADAAcAAAACAAEAAAAEAAcAAAADAAEAAAAFAAcAAAACAAEAAAAGAAcAAAACAAEAAAAHAAcAAAACAAEAAAAIAAcAAAACAAEAAAAJAAcAAAACAAEAAAA=")
 tile_set = ExtResource("2_v00u0")
 collision_enabled = false
 
-[node name="Tapete" type="TileMapLayer" parent="." unique_id=1964076948]
+[node name="Tapete" type="TileMapLayer" parent="." unique_id=2006568723]
 tile_map_data = PackedByteArray("AAADAAQAAAAAAAIAAAAEAAQAAAABAAIAAAAFAAQAAAABAAIAAAAGAAQAAAAAAAIAABADAAUAAAAAAAIAACAEAAUAAAABAAIAACAFAAUAAAABAAIAACAGAAUAAAAAAAIAADA=")
 tile_set = ExtResource("2_v00u0")
 collision_enabled = false
 
-[node name="Props" type="Node2D" parent="." unique_id=2144822301]
+[node name="Props" type="Node2D" parent="." unique_id=404907811]
 
-[node name="Mesa" type="Sprite2D" parent="Props" unique_id=1793172087]
+[node name="Mesa" type="Sprite2D" parent="Props" unique_id=1212009495]
 position = Vector2(224, 94)
 texture = ExtResource("3_b7pu3")
 centered = false
 offset = Vector2(-24, -30)
 
-[node name="Bau" type="Sprite2D" parent="Props" unique_id=433978417]
+[node name="Bau" type="Sprite2D" parent="Props" unique_id=78943488]
 position = Vector2(272, 94)
 texture = ExtResource("4_swr8c")
 centered = false
 offset = Vector2(-15, -26)
 
-[node name="Vaso" type="Sprite2D" parent="Props" unique_id=1604494106]
+[node name="Vaso" type="Sprite2D" parent="Props" unique_id=429353654]
 position = Vector2(48, 222)
 texture = ExtResource("5_qj76s")
 centered = false
 offset = Vector2(-10, -30)
 
-[node name="@Sprite2D@2" type="Sprite2D" parent="Props" unique_id=1583192942]
+[node name="@Sprite2D@2" type="Sprite2D" parent="Props" unique_id=1962946436]
 position = Vector2(272, 222)
 texture = ExtResource("5_qj76s")
 centered = false
 offset = Vector2(-10, -30)
 
-[node name="Interactables" type="Node2D" parent="." unique_id=1516030736]
+[node name="Interactables" type="Node2D" parent="." unique_id=1829264289]
 
-[node name="Cama" type="Node2D" parent="Interactables" unique_id=621173670]
+[node name="Cama" type="Node2D" parent="Interactables" unique_id=1374698339]
 script = ExtResource("6_bvsqy")
 kind = 1
 display_name = "Cama"
 cells = Array[Vector2i]([Vector2i(1, 2), Vector2i(1, 3)])
 
-[node name="Cama" type="Sprite2D" parent="Interactables/Cama" unique_id=740618295]
+[node name="Cama" type="Sprite2D" parent="Interactables/Cama" unique_id=2075590824]
 position = Vector2(48, 126)
 texture = ExtResource("7_qj1ul")
 centered = false
 offset = Vector2(-16, -56)
 
-[node name="Porta" type="Node2D" parent="Interactables" unique_id=1021339256]
+[node name="Porta" type="Node2D" parent="Interactables" unique_id=1534975886]
 script = ExtResource("6_bvsqy")
 display_name = "Porta"
 cells = Array[Vector2i]([Vector2i(4, 7)])
 target_map = "farm"
 target_entry = "porta_casa"
 
-[node name="Obstacles" type="TileMapLayer" parent="." unique_id=2141579453]
+[node name="Obstacles" type="TileMapLayer" parent="." unique_id=846099416]
 visible = false
 tile_map_data = PackedByteArray("AAAAAAAAAAADAAIAAAABAAAAAAADAAIAAAACAAAAAAADAAIAAAADAAAAAAADAAIAAAAEAAAAAAADAAIAAAAFAAAAAAADAAIAAAAGAAAAAAADAAIAAAAHAAAAAAADAAIAAAAIAAAAAAADAAIAAAAJAAAAAAADAAIAAAAAAAEAAAADAAIAAAABAAEAAAADAAIAAAACAAEAAAADAAIAAAADAAEAAAADAAIAAAAEAAEAAAADAAIAAAAFAAEAAAADAAIAAAAGAAEAAAADAAIAAAAHAAEAAAADAAIAAAAIAAEAAAADAAIAAAAJAAEAAAADAAIAAAAAAAIAAAADAAIAAAAJAAIAAAADAAIAAAAAAAMAAAADAAIAAAAJAAMAAAADAAIAAAAAAAQAAAADAAIAAAAJAAQAAAADAAIAAAAAAAUAAAADAAIAAAAJAAUAAAADAAIAAAAAAAYAAAADAAIAAAAJAAYAAAADAAIAAAAAAAcAAAADAAIAAAABAAcAAAADAAIAAAACAAcAAAADAAIAAAADAAcAAAADAAIAAAAEAAcAAAADAAIAAAAFAAcAAAADAAIAAAAGAAcAAAADAAIAAAAHAAcAAAADAAIAAAAIAAcAAAADAAIAAAAJAAcAAAADAAIAAAAGAAIAAAADAAIAAAAHAAIAAAADAAIAAAAIAAIAAAADAAIAAAABAAYAAAADAAIAAAAIAAYAAAADAAIAAAABAAIAAAADAAIAAAABAAMAAAADAAIAAAA=")
 tile_set = ExtResource("2_v00u0")
 
-[node name="Entries" type="Node2D" parent="." unique_id=904155719]
+[node name="Entries" type="Node2D" parent="." unique_id=190887761]
 
-[node name="porta" type="Marker2D" parent="Entries" unique_id=1599725993]
+[node name="porta" type="Marker2D" parent="Entries" unique_id=233622415]
 position = Vector2(144, 208)
 
-[node name="cama" type="Marker2D" parent="Entries" unique_id=1169035689]
+[node name="cama" type="Marker2D" parent="Entries" unique_id=1142431599]
 position = Vector2(80, 112)

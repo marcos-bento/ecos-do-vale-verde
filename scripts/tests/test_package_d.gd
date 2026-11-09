@@ -210,9 +210,9 @@ func _test_migration_v2() -> void:
 func _test_buildings() -> void:
 	var door := _farm.get_interactable_of_kind(Interactable.Kind.DOOR)
 	var bin := _farm.get_interactable_of_kind(Interactable.Kind.SHIPPING_BIN)
-	var shop := _farm.get_interactable_of_kind(Interactable.Kind.SHOP)
-	_check(door != null and bin != null and shop != null, "Mapa tem porta, caixa de envio e barraca")
-	for it: Interactable in [door, bin, shop]:
+	_check(door != null and bin != null, "Fazenda tem a porta de casa e a caixa de envio")
+	_check(_farm.get_interactable_of_kind(Interactable.Kind.SHOP) == null, "A barraca provisória saiu (a loja é o Empório da vila)")
+	for it: Interactable in [door, bin]:
 		for cell: Vector2i in it.cells:
 			_check(_farm.is_blocked(cell) and _farm.get_interactable(cell) == it, "%s: célula %s bloqueia e responde ao Usar" % [it.display_name, cell])
 	_check(door.target_map == "house" and _farm.get_entry("porta_casa") != null and not _farm.is_blocked(_farm.world_to_cell(_farm.get_entry("porta_casa").global_position)), "Porta leva para casa; entrada em frente a ela é livre")
@@ -338,12 +338,14 @@ func _test_buy_rules() -> void:
 
 func _test_shop_screen() -> void:
 	GameState.new_game()
-	var shop := _farm.get_interactable_of_kind(Interactable.Kind.SHOP)
-	_player.global_position = _farm.cell_to_world(shop.cells[0] + Vector2i.DOWN)
+	_main.change_map("shop", "porta")
+	var store: GameMap = _main.current_map
+	var counter := store.get_interactable_of_kind(Interactable.Kind.SHOP)
+	_player.global_position = store.cell_to_world(counter.cells[1] + Vector2i.DOWN)
 	_player.facing = Vector2i.UP
 	_player.interact_requested.emit()
 	var trade: TradeScreen = _main.trade
-	_check(trade.is_open() and trade.mode == TradeScreen.Mode.SHOP and get_tree().paused, "Usar na barraca abre a loja e pausa")
+	_check(trade.is_open() and trade.mode == TradeScreen.Mode.SHOP and get_tree().paused, "Usar no balcão do Empório abre a loja e pausa")
 	_check(not _main.request_sleep(), "Com a loja aberta não dá para dormir")
 	for seed_id: String in ["turnip_seed", "potato_seed", "carrot_seed"]:
 		_check(trade.get_row_buttons(seed_id).has("Comprar"), "Loja vende %s" % seed_id)
@@ -360,6 +362,7 @@ func _test_shop_screen() -> void:
 	_check(_main.hud.get_hotbar_slots().size() == 5, "Sementes compradas aparecem na hotbar")
 	trade.close_button.pressed.emit()
 	_check(not trade.is_open() and not get_tree().paused and not _main.pause_menu.locked, "Fechar a loja despausa")
+	_back_to_farm()
 
 
 func _test_shipping_screen() -> void:
@@ -385,7 +388,7 @@ func _test_shipping_screen() -> void:
 
 
 # F3-10 / M2: três ciclos comprar → plantar → regar → dormir → colher → vender → comprar,
-# só com as ações do jogador (Usar com item da hotbar, telas da barraca e da caixa, porta da casa).
+# só com as ações do jogador (Usar com item da hotbar, estrada até a vila, Empório, caixa, cama).
 func _test_three_cycles() -> void:
 	GameState.new_game()
 	GameState.inventory = {} # começa sem as sementes de brinde: tudo vem da barraca
@@ -397,13 +400,8 @@ func _test_three_cycles() -> void:
 		var sell_price := GameData.get_item(crop.harvest_item_id).sell_price
 		var start_day := GameState.day
 
-		# Comprar 3 sementes na barraca.
-		_face(_farm.get_interactable_of_kind(Interactable.Kind.SHOP).cells[0])
-		_player.interact_requested.emit()
-		for i in 3:
-			(_main.trade.get_row_buttons(crop.seed_item_id)["Comprar"] as Button).pressed.emit()
-			await get_tree().process_frame
-		_main.trade.close_button.pressed.emit()
+		# Comprar 3 sementes no Empório: estrada até a vila, porta da loja, balcão, e o caminho de volta.
+		await _go_shopping(crop.seed_item_id, 3)
 		expected_wallet -= 3 * seed_price
 		_check(GameState.wallet == expected_wallet and GameState.item_count(crop.seed_item_id) == 3, "%s: comprou 3 sementes" % crop_id)
 
@@ -479,6 +477,40 @@ func _sleep() -> void:
 	_player.facing = Vector2i.DOWN
 	_player.interact_requested.emit()
 	_farm = _main.current_map
+
+
+## Fazenda → (estrada) → vila → (porta) → Empório → balcão → compra → e todo o caminho de volta.
+func _go_shopping(item_id: String, quantity: int) -> void:
+	_walk_onto_warp(_farm)
+	var village: GameMap = _main.current_map
+	_check(village.map_id == &"village", "Estrada da fazenda leva à vila")
+	var store_door: Interactable = village.get_node("Interactables/Emporio")
+	_player.global_position = village.cell_to_world(store_door.cells[0] + Vector2i.DOWN)
+	_player.facing = Vector2i.UP
+	_player.interact_requested.emit()
+	var store: GameMap = _main.current_map
+	var counter := store.get_interactable_of_kind(Interactable.Kind.SHOP)
+	_player.global_position = store.cell_to_world(counter.cells[1] + Vector2i.DOWN)
+	_player.facing = Vector2i.UP
+	_player.interact_requested.emit()
+	for i in quantity:
+		(_main.trade.get_row_buttons(item_id)["Comprar"] as Button).pressed.emit()
+		await get_tree().process_frame
+	_main.trade.close_button.pressed.emit()
+	var exit := store.get_interactable_of_kind(Interactable.Kind.DOOR)
+	_player.global_position = store.cell_to_world(exit.cells[0] + Vector2i.UP)
+	_player.facing = Vector2i.DOWN
+	_player.interact_requested.emit()
+	_walk_onto_warp(_main.current_map)
+	_farm = _main.current_map
+	_check(_farm.map_id == &"farm", "Estrada da vila volta à fazenda")
+
+
+## Pisa na primeira célula de saída do mapa e deixa o main perceber.
+func _walk_onto_warp(map: GameMap) -> void:
+	var warp: Warp = map.get_node("Warps").get_child(0)
+	_player.global_position = map.cell_to_world(warp.cells[0])
+	_main._process(0.0)
 
 
 func _back_to_farm() -> void:

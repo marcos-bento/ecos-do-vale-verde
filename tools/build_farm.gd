@@ -1,4 +1,5 @@
-# Monta farm_tileset.tres e farm.tscn a partir dos atlas gerados por tools/arte/gerar_arte.py.
+# Monta farm_tileset.tres e os mapas ao ar livre (farm.tscn e village.tscn) a partir dos atlas gerados por
+# tools/arte/gerar_arte.py. Os interiores (casa, loja) são do tools/build_interiors.gd.
 #
 # Pré-requisito: projeto importado ('godot --headless --path . --editor --quit').
 # godot --headless --path . --script res://tools/build_farm.gd -- --force
@@ -12,6 +13,7 @@ const TILE := 32
 const DIR := "res://assets/tilesets/"
 const TILESET_TRES := "res://assets/tilesets/farm_tileset.tres"
 const FARM_TSCN := "res://scenes/maps/farm.tscn"
+const VILLAGE_TSCN := "res://scenes/maps/village.tscn"
 
 ## A fonte 0 é a que o FarmingController usa para a terra arada.
 const TILLED_SOURCE := 0
@@ -71,18 +73,39 @@ const LEAF_LIFETIME := 10.0
 const LEAF_VISIBLE := 0.3
 const LEAVES_BIG := 3
 const LEAVES_SMALL := 1
-## Construções (placeholders de tools/generate_placeholders.gd) na clareira de terra do alto à direita:
-## [nome, Interactable.Kind, textura, canto superior esquerdo da área ocupada, tamanho em células,
-##  células que respondem ao Usar, mapa e entrada de destino (portas)]. A sprite apoia a base no fundo da área.
+## Construções (placeholders de tools/generate_placeholders.gd): [nó, nome na tela, Interactable.Kind,
+## textura, canto superior esquerdo da área ocupada, tamanho em células, células que respondem ao Usar,
+## mapa e entrada de destino (portas; vazio = trancada), mensagem de porta trancada].
+## A sprite apoia a base no fundo da área.
 const BUILDINGS_DIR := "res://assets/buildings/"
 const BUILDINGS := [
-	["Casa", Interactable.Kind.DOOR, "casa.png", Vector2i(20, 1), Vector2i(3, 3), [Vector2i(21, 3)], "house", "porta"],
-	["CaixaDeEnvio", Interactable.Kind.SHIPPING_BIN, "caixa_envio.png", Vector2i(22, 4), Vector2i(1, 1), [Vector2i(22, 4)], "", ""],
-	["Barraca", Interactable.Kind.SHOP, "barraca.png", Vector2i(25, 3), Vector2i(2, 1), [Vector2i(25, 3), Vector2i(26, 3)], "", ""],
+	["Casa", "Casa", Interactable.Kind.DOOR, "casa.png", Vector2i(20, 1), Vector2i(3, 3), [Vector2i(21, 3)], "house", "porta", ""],
+	["CaixaDeEnvio", "Caixa de envio", Interactable.Kind.SHIPPING_BIN, "caixa_envio.png", Vector2i(22, 4), Vector2i(1, 1), [Vector2i(22, 4)], "", "", ""],
 ]
-const BUILDING_NAMES := {"Casa": "Casa", "CaixaDeEnvio": "Caixa de envio", "Barraca": "Barraca de sementes"}
 ## Entradas nomeadas (Marker2D em Entries): onde o jogador aparece ao chegar de outro mapa.
-const ENTRIES := {"inicio": SPAWN, "porta_casa": Vector2i(21, 4)}
+const ENTRIES := {"inicio": SPAWN, "porta_casa": Vector2i(21, 4), "saida_vila": Vector2i(15, 18)}
+## Saídas por onde se anda: [nó, células, mapa, entrada]. A estrada de pedra desce até a borda de baixo.
+const WARPS := [["ParaVila", [Vector2i(15, 19), Vector2i(16, 19)], "village", "saida_fazenda"]]
+
+## Vila (mapa ao ar livre com o mesmo terreno): estrada vinda da fazenda pelo norte, praça de pedra,
+## Empório (loja) e a casa do vizinho.
+const VILLAGE_SIZE := Vector2i(26, 16)
+const VILLAGE_SEED := 77
+const VILLAGE_PATH: Array[Rect2i] = [Rect2i(12, 0, 2, 7), Rect2i(4, 7, 17, 3)]
+const VILLAGE_MEADOWS := [[Vector2(4.0, 12.5), Vector2(3.5, 2.0)], [Vector2(21.5, 12.0), Vector2(3.0, 2.2)], [Vector2(20.5, 2.0), Vector2(3.0, 1.4)]]
+const VILLAGE_BUILDINGS := [
+	["Emporio", "Empório", Interactable.Kind.DOOR, "emporio.png", Vector2i(3, 4), Vector2i(4, 3), [Vector2i(4, 6)], "shop", "porta", ""],
+	["CasaTiao", "Casa do Seu Tião", Interactable.Kind.DOOR, "casa.png", Vector2i(17, 4), Vector2i(3, 3), [Vector2i(18, 6)], "", "", "Ninguém atende. Seu Tião deve estar na praça."],
+]
+const VILLAGE_ENTRIES := {"saida_fazenda": Vector2i(12, 1), "porta_loja": Vector2i(4, 7)}
+const VILLAGE_WARPS := [["ParaFazenda", [Vector2i(12, 0), Vector2i(13, 0)], "farm", "saida_vila"]]
+const VILLAGE_TREES := [
+	["grande", Vector2i(2, 13)], ["grande", Vector2i(23, 12)],
+	["pequena", Vector2i(0, 3)], ["pequena", Vector2i(0, 9)], ["pequena", Vector2i(25, 4)],
+	["pequena", Vector2i(25, 9)], ["pequena", Vector2i(8, 15)], ["pequena", Vector2i(16, 15)],
+	["pequena", Vector2i(22, 1)], ["pequena", Vector2i(7, 1)],
+]
+const VILLAGE_ROCKS := [Vector2i(10, 12), Vector2i(19, 13)]
 ## Árvores: [porte, célula do tronco]. Cada vaga sorteia entre as árvores do porte (altura >= TALL_TREE = grande).
 ## Copas fora do mapa são cortadas pela câmera.
 const TALL_TREE := 80
@@ -95,7 +118,7 @@ const TREES := [
 	["pequena", Vector2i(29, 7)], ["pequena", Vector2i(29, 16)],
 ]
 ## Pedras grandes (bloqueiam a célula). (7,7) é a pedra dentro do campo que os testes esperam.
-const BIG_ROCKS := [BLOCK, Vector2i(18, 4), Vector2i(11, 16), Vector2i(24, 17), Vector2i(4, 2)]
+const BIG_ROCKS := [BLOCK, Vector2i(19, 14), Vector2i(11, 16), Vector2i(24, 17), Vector2i(4, 2)]
 const DECOR_CHANCE := 0.16
 
 
@@ -136,7 +159,8 @@ func _build() -> bool:
 
 	if ResourceSaver.save(tileset, TILESET_TRES) != OK:
 		return false
-	return _make_farm(load(TILESET_TRES))
+	tileset = load(TILESET_TRES)
+	return _make_farm(tileset) and _make_village(tileset)
 
 
 ## Atlas de grama: todas as células do layout; atlas de solo: grade 4x4 inteira.
@@ -172,10 +196,12 @@ func _holes() -> Dictionary:
 	return holes
 
 
-## Caminho de pedra sobre a grama: vertical com braço em T até o spawn.
+## Caminho de pedra sobre a grama: estrada vertical até a borda de baixo (saída para a vila),
+## braço em T até o spawn e ligação até a clareira da casa.
 func _path_cells() -> Dictionary:
-	var cells := _rect(Rect2i(15, 2, 2, 16))
+	var cells := _rect(Rect2i(15, 2, 2, 18))
 	cells.merge(_rect(Rect2i(15, 9, 3, 2)))
+	cells.merge(_rect(Rect2i(17, 4, 3, 2)))
 	return cells
 
 
@@ -189,14 +215,13 @@ func _pond_cells() -> Dictionary:
 
 
 ## Manchas da grama 2 sobre a grama 1, longe dos buracos para a borda não invadir o solo.
-func _grass2_cells(holes: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+func _grass2_cells(holes: Dictionary, rng: RandomNumberGenerator, blobs: Array = FARM_MEADOWS) -> Dictionary:
 	var cells := {}
-	for blob: Array in [[Vector2(5.5, 15.5), Vector2(4.2, 2.6)], [Vector2(21.5, 17.0), Vector2(3.6, 1.8)],
-			[Vector2(9.0, 1.8), Vector2(3.5, 1.4)], [Vector2(26.5, 9.5), Vector2(2.0, 2.2)]]:
+	for blob: Array in blobs:
 		var c: Vector2 = blob[0]
 		var r: Vector2 = blob[1]
-		for y in MAP_SIZE.y:
-			for x in MAP_SIZE.x:
+		for y in _size.y:
+			for x in _size.x:
 				var d := Vector2((x - c.x) / r.x, (y - c.y) / r.y).length()
 				if d < 1.0 - rng.randf() * 0.35:
 					cells[Vector2i(x, y)] = true
@@ -216,7 +241,15 @@ func _rect(rect: Rect2i) -> Dictionary:
 	return cells
 
 
+const FARM_MEADOWS := [[Vector2(5.5, 15.5), Vector2(4.2, 2.6)], [Vector2(21.5, 17.0), Vector2(3.6, 1.8)],
+		[Vector2(9.0, 1.8), Vector2(3.5, 1.4)], [Vector2(26.5, 9.5), Vector2(2.0, 2.2)]]
+## Tamanho do mapa sendo montado (fazenda ou vila): usado pela pintura e pela decoração.
+var _size := MAP_SIZE
+
+
 func _make_farm(tileset: TileSet) -> bool:
+	_size = MAP_SIZE
+	_flower_spots = PackedVector2Array()
 	var farm := Node2D.new()
 	farm.name = "Farm"
 	farm.set_script(load("res://scripts/maps/farm_map.gd"))
@@ -253,6 +286,8 @@ func _make_farm(tileset: TileSet) -> bool:
 	buildings.name = "Interactables"
 	var entries := Node2D.new()
 	entries.name = "Entries"
+	var warps := Node2D.new()
+	warps.name = "Warps"
 	var canopies := Node2D.new()
 	canopies.name = "Copas"
 	canopies.z_index = 1 # acima do jogador, que fica fora desta cena
@@ -278,7 +313,7 @@ func _make_farm(tileset: TileSet) -> bool:
 	clouds.set("texture", load(FX_DIR + "nuvem.png"))
 	clouds.set("area", Rect2(Vector2.ZERO, Vector2(MAP_SIZE * TILE)))
 	for node in [base, grass, grass2, path_layer, water_layer, ground, soil, crops, shadows, props, buildings, effects,
-			canopies, butterflies, clouds, obstacles, spawn, entries, farming]:
+			canopies, butterflies, clouds, obstacles, spawn, entries, warps, farming]:
 		farm.add_child(node)
 		node.owner = farm
 
@@ -288,13 +323,14 @@ func _make_farm(tileset: TileSet) -> bool:
 	holes[BLOCK] = true # a pedra do campo fica sobre a terra
 	var field := _rect(FIELD)
 	field.erase(BLOCK)
+	var exits := _warp_cells(WARPS)
 	for y in MAP_SIZE.y:
 		for x in MAP_SIZE.x:
 			var cell := Vector2i(x, y)
 			# O solo é uma imagem contínua de 4x4 tiles: sortear quebraria a continuidade.
 			base.set_cell(cell, SOIL, Vector2i(x % 4, y % 4))
 			ground.set_cell(cell, SOIL if field.has(cell) else GRASS, CENTER)
-			if x == 0 or y == 0 or x == MAP_SIZE.x - 1 or y == MAP_SIZE.y - 1:
+			if (x == 0 or y == 0 or x == MAP_SIZE.x - 1 or y == MAP_SIZE.y - 1) and not exits.has(cell):
 				obstacles.set_cell(cell, GRASS, CENTER)
 	_paint(grass, GRASS, func(c: Vector2i) -> bool: return not holes.has(c), rng)
 	var meadow := _grass2_cells(holes, rng)
@@ -306,13 +342,9 @@ func _make_farm(tileset: TileSet) -> bool:
 	for cell: Vector2i in pond:
 		obstacles.set_cell(cell, GRASS, CENTER)
 	spawn.position = ground.map_to_local(SPAWN)
-	for entry_id: String in ENTRIES:
-		var marker := Marker2D.new()
-		marker.name = entry_id
-		marker.position = ground.map_to_local(ENTRIES[entry_id])
-		entries.add_child(marker)
-		marker.owner = farm
-	var building_cells := _place_buildings(buildings, obstacles)
+	_add_entries(entries, ground, ENTRIES)
+	_add_warps(warps, WARPS)
+	var building_cells := _place_buildings(buildings, obstacles, BUILDINGS)
 	if building_cells.is_empty():
 		farm.free()
 		return false
@@ -322,7 +354,7 @@ func _make_farm(tileset: TileSet) -> bool:
 	clear.merge(path_cells)
 	clear.merge(pond)
 	clear.merge(building_cells)
-	if not _place_props(props, canopies, shadows, obstacles, clear, rng):
+	if not _place_props(props, canopies, shadows, obstacles, clear, rng, TREES, BIG_ROCKS, {SPAWN: true}):
 		farm.free()
 		return false
 	butterflies.set("spots", _flower_spots)
@@ -336,6 +368,122 @@ func _make_farm(tileset: TileSet) -> bool:
 	return err == OK
 
 
+## Vila: grama inteira, estrada e praça de pedra, construções, árvores e flores; sem lavoura.
+func _make_village(tileset: TileSet) -> bool:
+	_size = VILLAGE_SIZE
+	_flower_spots = PackedVector2Array()
+	var village := Node2D.new()
+	village.name = "Village"
+	village.set_script(load("res://scripts/maps/game_map.gd"))
+	village.set("map_id", &"village")
+	village.set("display_name", "Vale Verde")
+	var base := _layer("Base", tileset, false)
+	var grass := _layer("Grama", tileset, false)
+	grass.position = Vector2(-TILE / 2.0, -TILE / 2.0)
+	var grass2 := _layer("Grama2", tileset, false)
+	grass2.position = grass.position
+	var path_layer := _layer("Caminho", tileset, false)
+	path_layer.position = grass.position
+	var ground := _layer("Ground", tileset, false)
+	ground.visible = false
+	var shadows := Node2D.new()
+	shadows.name = "Sombras"
+	var props := Node2D.new()
+	props.name = "Props"
+	var buildings := Node2D.new()
+	buildings.name = "Interactables"
+	var canopies := Node2D.new()
+	canopies.name = "Copas"
+	canopies.z_index = 1
+	var butterflies := Node2D.new()
+	butterflies.name = "Borboletas"
+	butterflies.z_index = 1
+	butterflies.set_script(load("res://scripts/fx/butterflies.gd"))
+	butterflies.set("texture", load(FX_DIR + "borboleta.png"))
+	var clouds := Node2D.new()
+	clouds.name = "Nuvens"
+	clouds.z_index = 2
+	clouds.set_script(load("res://scripts/fx/cloud_shadows.gd"))
+	clouds.set("texture", load(FX_DIR + "nuvem.png"))
+	clouds.set("area", Rect2(Vector2.ZERO, Vector2(VILLAGE_SIZE * TILE)))
+	var obstacles := _layer("Obstacles", tileset, true)
+	obstacles.visible = false
+	var entries := Node2D.new()
+	entries.name = "Entries"
+	var warps := Node2D.new()
+	warps.name = "Warps"
+	for node in [base, grass, grass2, path_layer, ground, shadows, props, buildings, canopies, butterflies, clouds,
+			obstacles, entries, warps]:
+		village.add_child(node)
+		node.owner = village
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = VILLAGE_SEED
+	var exits := _warp_cells(VILLAGE_WARPS)
+	for y in VILLAGE_SIZE.y:
+		for x in VILLAGE_SIZE.x:
+			var cell := Vector2i(x, y)
+			base.set_cell(cell, SOIL, Vector2i(x % 4, y % 4))
+			ground.set_cell(cell, GRASS, CENTER)
+			if (x == 0 or y == 0 or x == VILLAGE_SIZE.x - 1 or y == VILLAGE_SIZE.y - 1) and not exits.has(cell):
+				obstacles.set_cell(cell, GRASS, CENTER)
+	_paint(grass, GRASS, func(_c: Vector2i) -> bool: return true, rng)
+	var path_cells := {}
+	for rect in VILLAGE_PATH:
+		path_cells.merge(_rect(rect))
+	var meadow := _grass2_cells(path_cells, rng, VILLAGE_MEADOWS)
+	_paint(grass2, GRASS2, func(c: Vector2i) -> bool: return meadow.has(c), rng)
+	_paint(path_layer, PATH, func(c: Vector2i) -> bool: return path_cells.has(c), rng)
+	_add_entries(entries, ground, VILLAGE_ENTRIES)
+	_add_warps(warps, VILLAGE_WARPS)
+	var building_cells := _place_buildings(buildings, obstacles, VILLAGE_BUILDINGS)
+	if building_cells.is_empty():
+		village.free()
+		return false
+	var clear := path_cells.duplicate()
+	clear.merge(building_cells)
+	var reserved := {}
+	for entry_id: String in VILLAGE_ENTRIES:
+		reserved[VILLAGE_ENTRIES[entry_id]] = true
+	if not _place_props(props, canopies, shadows, obstacles, clear, rng, VILLAGE_TREES, VILLAGE_ROCKS, reserved):
+		village.free()
+		return false
+	butterflies.set("spots", _flower_spots)
+
+	var packed := PackedScene.new()
+	var ok := packed.pack(village) == OK and ResourceSaver.save(packed, VILLAGE_TSCN) == OK
+	village.free()
+	return ok
+
+
+func _warp_cells(specs: Array) -> Dictionary:
+	var cells := {}
+	for spec: Array in specs:
+		for cell: Vector2i in spec[1]:
+			cells[cell] = true
+	return cells
+
+
+func _add_entries(holder: Node2D, ground: TileMapLayer, specs: Dictionary) -> void:
+	for entry_id: String in specs:
+		var marker := Marker2D.new()
+		marker.name = entry_id
+		marker.position = ground.map_to_local(specs[entry_id])
+		holder.add_child(marker)
+		marker.owner = holder.owner
+
+
+func _add_warps(holder: Node2D, specs: Array) -> void:
+	for spec: Array in specs:
+		var warp := Warp.new()
+		warp.name = spec[0]
+		warp.cells.assign(spec[1])
+		warp.target_map = spec[2]
+		warp.target_entry = spec[3]
+		holder.add_child(warp)
+		warp.owner = holder.owner
+
+
 ## A peça (x,y) tem nos cantos as células lógicas (x-1,y-1), (x,y-1), (x-1,y) e (x,y). Fora do mapa repete a borda.
 func _paint(layer: TileMapLayer, source: int, has: Callable, rng: RandomNumberGenerator) -> void:
 	var texture := (layer.tile_set.get_source(source) as TileSetAtlasSource).texture
@@ -344,8 +492,8 @@ func _paint(layer: TileMapLayer, source: int, has: Callable, rng: RandomNumberGe
 	var calm := _calm_variants()
 	calm.append(CENTER)
 	var rare := _rare_variants()
-	for y in MAP_SIZE.y + 1:
-		for x in MAP_SIZE.x + 1:
+	for y in _size.y + 1:
+		for x in _size.x + 1:
 			var mask := 0
 			if has.call(_clamp(Vector2i(x - 1, y - 1))): mask |= 1
 			if has.call(_clamp(Vector2i(x, y - 1))): mask |= 2
@@ -369,7 +517,7 @@ func _is_positional(texture: Texture2D) -> bool:
 
 
 func _clamp(cell: Vector2i) -> Vector2i:
-	return Vector2i(clampi(cell.x, 0, MAP_SIZE.x - 1), clampi(cell.y, 0, MAP_SIZE.y - 1))
+	return Vector2i(clampi(cell.x, 0, _size.x - 1), clampi(cell.y, 0, _size.y - 1))
 
 
 ## Sorteia sem repetir a peça da esquerda nem a de cima. Só usa células desenhadas do atlas,
@@ -429,7 +577,7 @@ func _border_variants(mask: int) -> Array[Vector2i]:
 
 
 func _place_props(props: Node2D, canopies: Node2D, shadows: Node2D, obstacles: TileMapLayer, holes: Dictionary,
-		rng: RandomNumberGenerator) -> bool:
+		rng: RandomNumberGenerator, trees: Array, rocks_at: Array, reserved: Dictionary) -> bool:
 	var defs: Array = JSON.parse_string(FileAccess.get_file_as_string(PROPS_JSON))
 	var texture := load(PROPS_PNG) as Texture2D
 	if defs == null or texture == null:
@@ -460,11 +608,11 @@ func _place_props(props: Node2D, canopies: Node2D, shadows: Node2D, obstacles: T
 			material.set_shader_parameter(param, WIND[kind][param])
 		wind[kind] = material
 
-	var taken := {SPAWN: true}
-	for entry: Array in TREES:
+	var taken := reserved.duplicate()
+	for entry: Array in trees:
 		var cell: Vector2i = entry[1]
-		var trees: Array = by_kind["arvore_" + entry[0]]
-		var d: Dictionary = trees[rng.randi_range(0, trees.size() - 1)]
+		var pool_trees: Array = by_kind["arvore_" + entry[0]]
+		var d: Dictionary = pool_trees[rng.randi_range(0, pool_trees.size() - 1)]
 		var r: Array = d["rect"]
 		var split: int = d["canopy_bottom"]
 		# Tronco por baixo do jogador, copa por cima.
@@ -477,7 +625,7 @@ func _place_props(props: Node2D, canopies: Node2D, shadows: Node2D, obstacles: T
 		obstacles.set_cell(cell, GRASS, CENTER)
 		taken[cell] = true
 	var rocks: Array = by_kind["pedra_solida"]
-	for cell: Vector2i in BIG_ROCKS:
+	for cell: Vector2i in rocks_at:
 		if cell != BLOCK and holes.has(cell):
 			push_error("Pedra grande em %s cairia no solo." % cell)
 			return false
@@ -491,8 +639,8 @@ func _place_props(props: Node2D, canopies: Node2D, shadows: Node2D, obstacles: T
 
 	# Detalhes sem colisão: só na grama, sem encostar no solo.
 	var kinds := [["flor", 0.4], ["folhagem", 0.45], ["pedra", 0.15]]
-	for y in range(1, MAP_SIZE.y - 1):
-		for x in range(1, MAP_SIZE.x - 1):
+	for y in range(1, _size.y - 1):
+		for x in range(1, _size.x - 1):
 			var cell := Vector2i(x, y)
 			if taken.has(cell) or rng.randf() >= DECOR_CHANCE or _near_hole(cell, holes):
 				continue
@@ -566,22 +714,24 @@ func _leaves(parent: Node2D, cell: Vector2i, canopy: Vector2, trunk_height: floa
 
 ## Casa, caixa de envio e barraca: Interactable com a sprite (origem na base) e as células bloqueadas.
 ## Retorna as células ocupadas (vazio se faltar textura).
-func _place_buildings(parent: Node2D, obstacles: TileMapLayer) -> Dictionary:
+func _place_buildings(parent: Node2D, obstacles: TileMapLayer, specs: Array) -> Dictionary:
 	var used := {}
-	for b: Array in BUILDINGS:
-		var texture := load(BUILDINGS_DIR + b[2]) as Texture2D
+	for b: Array in specs:
+		var texture := load(BUILDINGS_DIR + b[3]) as Texture2D
 		if texture == null:
-			push_error("Placeholder ausente: %s. Rode tools/generate_placeholders.gd e importe o projeto." % b[2])
+			push_error("Placeholder ausente: %s. Rode tools/generate_placeholders.gd e importe o projeto." % b[3])
 			return {}
-		var top_left: Vector2i = b[3]
-		var size: Vector2i = b[4]
+		var top_left: Vector2i = b[4]
+		var size: Vector2i = b[5]
 		var it := Interactable.new()
 		it.name = b[0]
-		it.kind = b[1]
-		it.display_name = BUILDING_NAMES[b[0]]
-		it.cells.assign(b[5])
-		it.target_map = b[6]
-		it.target_entry = b[7]
+		it.display_name = b[1]
+		it.kind = b[2]
+		it.cells.assign(b[6])
+		it.target_map = b[7]
+		it.target_entry = b[8]
+		if b[9] != "":
+			it.locked_message = b[9]
 		# Base: fundo da área ocupada, centro na horizontal.
 		it.position = Vector2((top_left.x + size.x / 2.0) * TILE, (top_left.y + size.y) * TILE).round()
 		parent.add_child(it)

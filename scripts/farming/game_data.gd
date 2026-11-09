@@ -22,6 +22,8 @@ const ITEMS := {
 const MAPS := {
 	"farm": "res://scenes/maps/farm.tscn",
 	"house": "res://scenes/maps/house.tscn",
+	"village": "res://scenes/maps/village.tscn",
+	"shop": "res://scenes/maps/shop.tscn",
 }
 ## Ferramentas que o jogador sempre tem: primeiros slots da hotbar, nunca no inventário.
 const TOOLS: Array[String] = ["hoe", "watering_can"]

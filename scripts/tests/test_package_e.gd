@@ -27,6 +27,7 @@ func run() -> int:
 	_test_new_game_from_house()
 	_test_bad_map_in_save()
 	await _test_transition_guard()
+	_test_village_route()
 
 	_clear_saves()
 	print("\n%s — %d falha(s)" % ["OK" if _failures == 0 else "FALHOU", _failures])
@@ -150,6 +151,40 @@ func _test_transition_guard() -> void:
 	_main.map_changed.disconnect(count)
 	_main.screen_fade.fade_time = 0.0
 	_main.change_map("farm", "porta_casa")
+
+
+func _test_village_route() -> void:
+	GameState.new_game()
+	var farm: GameMap = _main.current_map
+	var road: Warp = farm.get_node("Warps").get_child(0)
+	_check(not farm.is_blocked(road.cells[0]), "Saída da fazenda não é bloqueada pela borda")
+	_player.global_position = farm.cell_to_world(road.cells[0])
+	_main._process(0.0)
+	var village: GameMap = _main.current_map
+	_check(village.map_id == &"village" and _main.get_player_cell() == village.world_to_cell(village.get_entry("saida_fazenda").global_position), "Pisar na estrada leva à vila, na entrada certa")
+	_main._process(0.0)
+	_check(_main.current_map == village, "Chegar não dispara a saída de volta")
+	var locked: Interactable = village.get_node("Interactables/CasaTiao")
+	_player.global_position = village.cell_to_world(locked.cells[0] + Vector2i.DOWN)
+	_player.facing = Vector2i.UP
+	_player.interact_requested.emit()
+	_check(_main.current_map == village and _main.hud.message_label.text == locked.locked_message, "Porta trancada só mostra a mensagem")
+	var store_door: Interactable = village.get_node("Interactables/Emporio")
+	_player.global_position = village.cell_to_world(store_door.cells[0] + Vector2i.DOWN)
+	_player.interact_requested.emit()
+	var store: GameMap = _main.current_map
+	_check(store.map_id == &"shop", "Porta do Empório leva para dentro")
+	var exit := store.get_interactable_of_kind(Interactable.Kind.DOOR)
+	_player.global_position = store.cell_to_world(exit.cells[0] + Vector2i.UP)
+	_player.facing = Vector2i.DOWN
+	_player.interact_requested.emit()
+	village = _main.current_map
+	_check(village.map_id == &"village" and _main.get_player_cell() == store_door.cells[0] + Vector2i.DOWN, "Sai do Empório em frente à porta dele")
+	var back: Warp = village.get_node("Warps").get_child(0)
+	_player.global_position = village.cell_to_world(back.cells[0])
+	_main._process(0.0)
+	farm = _main.current_map
+	_check(farm.map_id == &"farm" and _main.get_player_cell() == farm.world_to_cell(farm.get_entry("saida_vila").global_position), "Estrada da vila volta à fazenda, na entrada da estrada")
 
 
 # ---------------------------------------------------------------- utilidades

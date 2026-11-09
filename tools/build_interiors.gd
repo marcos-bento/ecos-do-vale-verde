@@ -46,6 +46,20 @@ const ROOMS := {
 		],
 		"entries": {"porta": Vector2i(4, 6), "cama": Vector2i(2, 3)},
 	},
+	"shop": {
+		"scene": "res://scenes/maps/shop.tscn",
+		"name": "Empório",
+		"size": Vector2i(10, 8),
+		"windows": [Vector2i(4, 1), Vector2i(5, 1)],
+		"rug": Rect2i(3, 5, 4, 2),
+		"furniture": [["estante", Vector2i(1, 2), 2, 1], ["estante", Vector2i(7, 2), 2, 1],
+			["vaso", Vector2i(1, 6), 1, 1], ["vaso", Vector2i(8, 6), 1, 1]],
+		"interactables": [
+			["Balcão", Interactable.Kind.SHOP, "balcao", [Vector2i(3, 3), Vector2i(4, 3), Vector2i(5, 3)], "", ""],
+			["Porta", Interactable.Kind.DOOR, "", [Vector2i(4, 7)], "village", "porta_loja"],
+		],
+		"entries": {"porta": Vector2i(4, 6)},
+	},
 }
 const SEED := 2026
 

@@ -30,7 +30,7 @@ func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(BUILDINGS_DIR)
 	images[BUILDINGS_DIR + "casa.png"] = _draw_house()
 	images[BUILDINGS_DIR + "caixa_envio.png"] = _draw_shipping_bin()
-	images[BUILDINGS_DIR + "barraca.png"] = _draw_stall()
+	images[BUILDINGS_DIR + "emporio.png"] = _draw_store()
 	DirAccess.make_dir_recursive_absolute(INTERIOR_DIR)
 	images[INTERIOR_DIR + "interior_32.png"] = _draw_interior_atlas()
 	var furniture := _draw_furniture()
@@ -134,6 +134,41 @@ func _draw_house() -> Image:
 	return img
 
 
+## Empório 128x96 (4x3 tiles): telhado verde, toldo listrado, vitrine e porta (2ª coluna) com placa.
+func _draw_store() -> Image:
+	var img := Image.create(128, 96, false, Image.FORMAT_RGBA8)
+	var roof := Color("4f8a4a")
+	var roof_dark := Color("356235")
+	var wall := Color("f0e2c0")
+	var wood := Color("7a4a2a")
+	img.fill_rect(Rect2i(6, 46, 116, 48), wall)
+	img.fill_rect(Rect2i(4, 44, 2, 50), OUTLINE)
+	img.fill_rect(Rect2i(122, 44, 2, 50), OUTLINE)
+	img.fill_rect(Rect2i(4, 94, 120, 2), OUTLINE)
+	for row in 18:
+		var inset := 20 - row
+		img.fill_rect(Rect2i(inset, 8 + row * 2, 128 - inset * 2, 2), roof if row % 4 != 3 else roof_dark)
+	img.fill_rect(Rect2i(0, 44, 128, 4), roof_dark)
+	# Placa sobre a porta.
+	img.fill_rect(Rect2i(30, 18, 68, 14), OUTLINE)
+	img.fill_rect(Rect2i(32, 20, 64, 10), Color("e2c05a"))
+	for i in 6:
+		img.fill_rect(Rect2i(38 + i * 9, 23, 5, 4), wood)
+	# Toldo listrado sobre a vitrine.
+	for i in 6:
+		img.fill_rect(Rect2i(66 + i * 8, 50, 8, 8), Color("d9534a") if i % 2 == 0 else Color("f4ead6"))
+	img.fill_rect(Rect2i(66, 58, 48, 2), OUTLINE)
+	img.fill_rect(Rect2i(68, 62, 44, 22), OUTLINE)
+	img.fill_rect(Rect2i(70, 64, 40, 18), Color("8fc4dd"))
+	for x: int in [76, 90, 102]:
+		img.fill_rect(Rect2i(x, 72, 6, 8), [Color("a84f9c"), Color("c7955b"), Color("ee8a2c")][[76, 90, 102].find(x)])
+	# Porta (coluna 1 de 4: x 32..64).
+	img.fill_rect(Rect2i(38, 58, 20, 36), OUTLINE)
+	img.fill_rect(Rect2i(40, 60, 16, 34), wood)
+	img.fill_rect(Rect2i(52, 76, 2, 3), Color("e2c05a"))
+	return img
+
+
 ## Caixa de envio 32x32 (1 tile): caixote de madeira com tampa.
 func _draw_shipping_bin() -> Image:
 	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
@@ -146,29 +181,6 @@ func _draw_shipping_bin() -> Image:
 	img.fill_rect(Rect2i(2, 8, 28, 6), OUTLINE)
 	img.fill_rect(Rect2i(4, 9, 24, 4), Color("b9814b"))
 	img.fill_rect(Rect2i(14, 15, 4, 3), Color("e2c05a"))
-	return img
-
-
-## Barraca de sementes 64x48 (2 tiles de largura): balcão com toldo listrado.
-func _draw_stall() -> Image:
-	var img := Image.create(64, 48, false, Image.FORMAT_RGBA8)
-	var wood := Color("9a6438")
-	# Postes.
-	for x: int in [4, 57]:
-		img.fill_rect(Rect2i(x, 10, 3, 36), OUTLINE)
-	# Toldo listrado.
-	img.fill_rect(Rect2i(0, 4, 64, 12), OUTLINE)
-	for i in 8:
-		img.fill_rect(Rect2i(1 + i * 8, 5, 8, 10), Color("d9534a") if i % 2 == 0 else Color("f4ead6"))
-	# Balcão com sacos de semente.
-	img.fill_rect(Rect2i(2, 28, 60, 18), OUTLINE)
-	img.fill_rect(Rect2i(4, 30, 56, 14), wood)
-	var seed_colors := [Color("a84f9c"), Color("c7955b"), Color("ee8a2c")]
-	for i in 3:
-		var x := 10 + i * 17
-		img.fill_rect(Rect2i(x, 20, 12, 10), OUTLINE)
-		img.fill_rect(Rect2i(x + 1, 21, 10, 8), Color("c9a26e"))
-		img.fill_rect(Rect2i(x + 3, 23, 6, 4), seed_colors[i])
 	return img
 
 
