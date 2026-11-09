@@ -18,6 +18,11 @@ const ITEMS := {
 	"potato": preload("res://data/items/potato.tres"),
 	"carrot": preload("res://data/items/carrot.tres"),
 }
+## Mapas por ID estável (o save guarda o ID do mapa onde o jogador está).
+const MAPS := {
+	"farm": "res://scenes/maps/farm.tscn",
+	"house": "res://scenes/maps/house.tscn",
+}
 ## Ferramentas que o jogador sempre tem: primeiros slots da hotbar, nunca no inventário.
 const TOOLS: Array[String] = ["hoe", "watering_can"]
 ## Quantidade temporária de balanceamento; o resto se compra na barraca.

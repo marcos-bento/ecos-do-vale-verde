@@ -30,6 +30,7 @@ func run() -> int:
 	_test_save_v3()
 	_test_migration_v2()
 	_main.day_end.fade_time = 0.0
+	_main.screen_fade.fade_time = 0.0
 	_test_buildings()
 	_test_shipping_rules()
 	_test_sleep_pays_once()
@@ -207,14 +208,14 @@ func _test_migration_v2() -> void:
 
 
 func _test_buildings() -> void:
-	var door := _farm.get_interactable_of_kind(Interactable.Kind.HOUSE_DOOR)
+	var door := _farm.get_interactable_of_kind(Interactable.Kind.DOOR)
 	var bin := _farm.get_interactable_of_kind(Interactable.Kind.SHIPPING_BIN)
 	var shop := _farm.get_interactable_of_kind(Interactable.Kind.SHOP)
 	_check(door != null and bin != null and shop != null, "Mapa tem porta, caixa de envio e barraca")
 	for it: Interactable in [door, bin, shop]:
 		for cell: Vector2i in it.cells:
 			_check(_farm.is_blocked(cell) and _farm.get_interactable(cell) == it, "%s: célula %s bloqueia e responde ao Usar" % [it.display_name, cell])
-	_check(_farm.wake_spot != null and not _farm.is_blocked(_farm.world_to_cell(_farm.wake_spot.global_position)), "Ponto de acordar existe e é livre")
+	_check(door.target_map == "house" and _farm.get_entry("porta_casa") != null and not _farm.is_blocked(_farm.world_to_cell(_farm.get_entry("porta_casa").global_position)), "Porta leva para casa; entrada em frente a ela é livre")
 	_check(not _farm.is_plantable(door.cells[0]), "Porta não é cultivável")
 
 
@@ -245,13 +246,15 @@ func _test_sleep_pays_once() -> void:
 	_check(GameState.wallet == wallet + 160 and GameState.shipping_bin.is_empty(), "T18: dormir paga a caixa e a esvazia")
 	_check(_main.day_end.sales_label.text.contains("160"), "Resumo mostra o valor recebido")
 	_check(_main.day_end.save_label.text == "Jogo salvo." and not _main.day_end.retry_button.visible, "Resumo confirma o save")
-	_check(_farm.world_to_cell(_player.global_position) == _farm.world_to_cell(_farm.wake_spot.global_position) and _player.facing == Vector2i.DOWN, "Acorda em frente à porta")
+	var house: GameMap = _main.current_map
+	_check(house.map_id == &"house" and house.world_to_cell(_player.global_position) == house.world_to_cell(house.get_entry("cama").global_position) and _player.facing == Vector2i.DOWN, "Acorda em casa, ao lado da cama")
 	_main.day_end.continue_button.pressed.emit()
 	_check(not get_tree().paused and not _main.pause_menu.locked, "Continuar despausa e destrava o menu")
 	var after := GameState.wallet
 	_check(SaveManager.load_game() == SaveManager.Result.OK and GameState.wallet == after and GameState.shipping_bin.is_empty(), "T19: recarregar após a venda não paga de novo")
 	GameState.end_day()
 	_check(GameState.wallet == after, "T19: dormir de novo não paga de novo")
+	_back_to_farm()
 
 
 # T21
@@ -272,6 +275,7 @@ func _test_sleep_guard() -> void:
 	_check(_main.request_sleep(), "Depois de acordar, pode dormir de novo")
 	_main.day_end.cancel_button.pressed.emit()
 	_check(GameState.day == day + 1 and not get_tree().paused and not _main.day_end.is_open(), "Agora não: fecha sem passar o dia")
+	_back_to_farm()
 
 
 func _test_sleep_save_failure() -> void:
@@ -296,16 +300,24 @@ func _test_sleep_save_failure() -> void:
 	_check(int(json["day"]) == day + 1 and int(json["wallet"]) == wallet + 50, "Save gravado é o do novo dia")
 	_main.day_end.continue_button.pressed.emit()
 	DirAccess.remove_absolute(TEST_DIR + "bloqueio")
+	_back_to_farm()
 
 
 func _test_door_by_player() -> void:
 	GameState.new_game()
-	var door := _farm.get_interactable_of_kind(Interactable.Kind.HOUSE_DOOR)
+	var door := _farm.get_interactable_of_kind(Interactable.Kind.DOOR)
 	_player.global_position = _farm.cell_to_world(door.cells[0] + Vector2i.DOWN)
 	_player.facing = Vector2i.UP
 	_player.interact_requested.emit()
-	_check(_main.day_end.confirm_panel.visible, "Usar de frente para a porta pergunta se quer dormir")
+	var house: GameMap = _main.current_map
+	_check(house.map_id == &"house" and not _main.day_end.is_open(), "Usar de frente para a porta entra em casa (não dorme)")
+	var bed := house.get_interactable_of_kind(Interactable.Kind.BED)
+	_player.global_position = house.cell_to_world(bed.cells[-1] + Vector2i.RIGHT)
+	_player.facing = Vector2i.LEFT
+	_player.interact_requested.emit()
+	_check(_main.day_end.confirm_panel.visible, "Usar na cama pergunta se quer dormir")
 	_main.day_end.cancel_button.pressed.emit()
+	_back_to_farm()
 	var bin := _farm.get_interactable_of_kind(Interactable.Kind.SHIPPING_BIN)
 	_player.global_position = _farm.cell_to_world(bin.cells[0] + Vector2i.LEFT)
 	_player.facing = Vector2i.RIGHT
@@ -451,11 +463,27 @@ func _use_at(cell: Vector2i, item_id: String) -> void:
 	_player.interact_requested.emit()
 
 
+## Pela porta para dentro de casa, dorme na cama e volta para a fazenda pela porta de casa.
 func _sleep() -> void:
-	_face(_farm.get_interactable_of_kind(Interactable.Kind.HOUSE_DOOR).cells[0])
+	_face(_farm.get_interactable_of_kind(Interactable.Kind.DOOR).cells[0])
+	_player.interact_requested.emit()
+	var house: GameMap = _main.current_map
+	var bed := house.get_interactable_of_kind(Interactable.Kind.BED)
+	_player.global_position = house.cell_to_world(bed.cells[-1] + Vector2i.RIGHT)
+	_player.facing = Vector2i.LEFT
 	_player.interact_requested.emit()
 	_main.day_end.sleep_button.pressed.emit()
 	_main.day_end.continue_button.pressed.emit()
+	var door := house.get_interactable_of_kind(Interactable.Kind.DOOR)
+	_player.global_position = house.cell_to_world(door.cells[0] + Vector2i.UP)
+	_player.facing = Vector2i.DOWN
+	_player.interact_requested.emit()
+	_farm = _main.current_map
+
+
+func _back_to_farm() -> void:
+	_main.change_map("farm", "porta_casa")
+	_farm = _main.current_map
 
 
 # ---------------------------------------------------------------- utilidades

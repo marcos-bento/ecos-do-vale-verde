@@ -73,16 +73,16 @@ const LEAVES_BIG := 3
 const LEAVES_SMALL := 1
 ## Construções (placeholders de tools/generate_placeholders.gd) na clareira de terra do alto à direita:
 ## [nome, Interactable.Kind, textura, canto superior esquerdo da área ocupada, tamanho em células,
-##  células que respondem ao Usar]. A sprite apoia a base no fundo da área.
+##  células que respondem ao Usar, mapa e entrada de destino (portas)]. A sprite apoia a base no fundo da área.
 const BUILDINGS_DIR := "res://assets/buildings/"
 const BUILDINGS := [
-	["Casa", Interactable.Kind.HOUSE_DOOR, "casa.png", Vector2i(20, 1), Vector2i(3, 3), [Vector2i(21, 3)]],
-	["CaixaDeEnvio", Interactable.Kind.SHIPPING_BIN, "caixa_envio.png", Vector2i(22, 4), Vector2i(1, 1), [Vector2i(22, 4)]],
-	["Barraca", Interactable.Kind.SHOP, "barraca.png", Vector2i(25, 3), Vector2i(2, 1), [Vector2i(25, 3), Vector2i(26, 3)]],
+	["Casa", Interactable.Kind.DOOR, "casa.png", Vector2i(20, 1), Vector2i(3, 3), [Vector2i(21, 3)], "house", "porta"],
+	["CaixaDeEnvio", Interactable.Kind.SHIPPING_BIN, "caixa_envio.png", Vector2i(22, 4), Vector2i(1, 1), [Vector2i(22, 4)], "", ""],
+	["Barraca", Interactable.Kind.SHOP, "barraca.png", Vector2i(25, 3), Vector2i(2, 1), [Vector2i(25, 3), Vector2i(26, 3)], "", ""],
 ]
 const BUILDING_NAMES := {"Casa": "Casa", "CaixaDeEnvio": "Caixa de envio", "Barraca": "Barraca de sementes"}
-## Em frente à porta: onde o jogador acorda.
-const WAKE_CELL := Vector2i(21, 4)
+## Entradas nomeadas (Marker2D em Entries): onde o jogador aparece ao chegar de outro mapa.
+const ENTRIES := {"inicio": SPAWN, "porta_casa": Vector2i(21, 4)}
 ## Árvores: [porte, célula do tronco]. Cada vaga sorteia entre as árvores do porte (altura >= TALL_TREE = grande).
 ## Copas fora do mapa são cortadas pela câmera.
 const TALL_TREE := 80
@@ -220,6 +220,8 @@ func _make_farm(tileset: TileSet) -> bool:
 	var farm := Node2D.new()
 	farm.name = "Farm"
 	farm.set_script(load("res://scripts/maps/farm_map.gd"))
+	farm.set("map_id", &"farm")
+	farm.set("display_name", "Fazenda")
 	var base := _layer("Base", tileset, false)
 	var grass := _layer("Grama", tileset, false)
 	grass.position = Vector2(-TILE / 2.0, -TILE / 2.0)
@@ -249,8 +251,8 @@ func _make_farm(tileset: TileSet) -> bool:
 	props.name = "Props"
 	var buildings := Node2D.new()
 	buildings.name = "Interactables"
-	var wake := Marker2D.new()
-	wake.name = "WakeSpot"
+	var entries := Node2D.new()
+	entries.name = "Entries"
 	var canopies := Node2D.new()
 	canopies.name = "Copas"
 	canopies.z_index = 1 # acima do jogador, que fica fora desta cena
@@ -276,7 +278,7 @@ func _make_farm(tileset: TileSet) -> bool:
 	clouds.set("texture", load(FX_DIR + "nuvem.png"))
 	clouds.set("area", Rect2(Vector2.ZERO, Vector2(MAP_SIZE * TILE)))
 	for node in [base, grass, grass2, path_layer, water_layer, ground, soil, crops, shadows, props, buildings, effects,
-			canopies, butterflies, clouds, obstacles, spawn, wake, farming]:
+			canopies, butterflies, clouds, obstacles, spawn, entries, farming]:
 		farm.add_child(node)
 		node.owner = farm
 
@@ -304,7 +306,12 @@ func _make_farm(tileset: TileSet) -> bool:
 	for cell: Vector2i in pond:
 		obstacles.set_cell(cell, GRASS, CENTER)
 	spawn.position = ground.map_to_local(SPAWN)
-	wake.position = ground.map_to_local(WAKE_CELL)
+	for entry_id: String in ENTRIES:
+		var marker := Marker2D.new()
+		marker.name = entry_id
+		marker.position = ground.map_to_local(ENTRIES[entry_id])
+		entries.add_child(marker)
+		marker.owner = farm
 	var building_cells := _place_buildings(buildings, obstacles)
 	if building_cells.is_empty():
 		farm.free()
@@ -573,6 +580,8 @@ func _place_buildings(parent: Node2D, obstacles: TileMapLayer) -> Dictionary:
 		it.kind = b[1]
 		it.display_name = BUILDING_NAMES[b[0]]
 		it.cells.assign(b[5])
+		it.target_map = b[6]
+		it.target_entry = b[7]
 		# Base: fundo da área ocupada, centro na horizontal.
 		it.position = Vector2((top_left.x + size.x / 2.0) * TILE, (top_left.y + size.y) * TILE).round()
 		parent.add_child(it)

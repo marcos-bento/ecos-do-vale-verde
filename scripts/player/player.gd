@@ -56,7 +56,13 @@ func _update_animation(moving: bool, delta: float) -> void:
 	sprite.frame_coords = Vector2i(column, SHEET_ROW[facing])
 
 
+## Limites da câmera no mapa. Mapa menor que a tela (interiores) fica centralizado em vez de colado num canto.
 func set_camera_limits(rect: Rect2) -> void:
+	var view := get_viewport_rect().size / camera.zoom
+	if rect.size.x < view.x:
+		rect = Rect2(rect.get_center().x - view.x / 2.0, rect.position.y, view.x, rect.size.y)
+	if rect.size.y < view.y:
+		rect = Rect2(rect.position.x, rect.get_center().y - view.y / 2.0, rect.size.x, view.y)
 	camera.limit_left = int(rect.position.x)
 	camera.limit_top = int(rect.position.y)
 	camera.limit_right = int(rect.end.x)

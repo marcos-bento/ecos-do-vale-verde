@@ -125,6 +125,7 @@ func _test_sleep_button() -> void:
 	var day := GameState.day
 	_farm.farming.try_water(A)
 	_main.day_end.fade_time = 0.0
+	_main.screen_fade.fade_time = 0.0
 	_check(_main.request_sleep(), "Porta da casa pergunta se quer dormir")
 	_main.day_end.sleep_button.pressed.emit()
 	_check(GameState.day == day + 1 and GameState.get_tile("farm", A)["growth_days"] == 2, "Dormir avança o dia uma única vez")
@@ -132,6 +133,9 @@ func _test_sleep_button() -> void:
 	_check(not _main.day_end.is_open() and not get_tree().paused, "Ao continuar, fecha o resumo e despausa")
 	var json: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SaveManager.get_save_path()))
 	_check(int(json["day"]) == GameState.day, "Dormir grava snapshot do novo dia")
+	_check(_main.current_map.map_id == &"house" and json["player"]["map_id"] == "house", "Acorda em casa e o save guarda o mapa")
+	_main.change_map("farm", "porta_casa")
+	_farm = _main.current_map
 
 
 # T11 + T12

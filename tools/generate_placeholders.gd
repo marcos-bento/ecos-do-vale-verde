@@ -10,6 +10,7 @@ const PLAYER_PNG := "res://assets/characters/player_placeholder.png"
 const CROPS_DIR := "res://assets/crops/"
 const ICONS_DIR := "res://assets/items/"
 const BUILDINGS_DIR := "res://assets/buildings/"
+const INTERIOR_DIR := "res://assets/interior/"
 
 const LEAF := Color("7ed64a")
 const LEAF_DARK := Color("3f9a34")
@@ -30,6 +31,11 @@ func _initialize() -> void:
 	images[BUILDINGS_DIR + "casa.png"] = _draw_house()
 	images[BUILDINGS_DIR + "caixa_envio.png"] = _draw_shipping_bin()
 	images[BUILDINGS_DIR + "barraca.png"] = _draw_stall()
+	DirAccess.make_dir_recursive_absolute(INTERIOR_DIR)
+	images[INTERIOR_DIR + "interior_32.png"] = _draw_interior_atlas()
+	var furniture := _draw_furniture()
+	for furniture_name: String in furniture:
+		images[INTERIOR_DIR + furniture_name + ".png"] = furniture[furniture_name]
 	var icons := _draw_icons()
 	for item_id: String in icons:
 		images[ICONS_DIR + item_id + ".png"] = icons[item_id]
@@ -164,6 +170,123 @@ func _draw_stall() -> Image:
 		img.fill_rect(Rect2i(x + 1, 21, 10, 8), Color("c9a26e"))
 		img.fill_rect(Rect2i(x + 3, 23, 6, 4), seed_colors[i])
 	return img
+
+
+## Atlas de interior 128x128 (4x4 tiles), layout usado por tools/build_interiors.gd:
+##   linha 0: 4 variações de piso de tábuas
+##   linha 1: parede de frente, parede com janela, topo de parede, soleira da porta
+##   linha 2: tapete (canto, borda, miolo), (3,2) = célula de colisão (transparente)
+func _draw_interior_atlas() -> Image:
+	var img := Image.create(TILE * 4, TILE * 4, false, Image.FORMAT_RGBA8)
+	var plank := Color("b98a5a")
+	var plank_dark := Color("8f6640")
+	var plank_light := Color("c99b6a")
+	# Piso: tábuas horizontais de 8 px; cada variação desloca emendas e põe nós diferentes.
+	for v in 4:
+		var o := Vector2i(v * TILE, 0)
+		img.fill_rect(Rect2i(o, Vector2i(TILE, TILE)), plank)
+		for row in 4:
+			var y := row * 8
+			img.fill_rect(Rect2i(o + Vector2i(0, y + 7), Vector2i(TILE, 1)), plank_dark)
+			var seam := (row * 11 + v * 7) % TILE
+			img.fill_rect(Rect2i(o + Vector2i(seam, y), Vector2i(1, 7)), plank_dark)
+			img.fill_rect(Rect2i(o + Vector2i((seam + 13) % TILE, y + 2), Vector2i(5, 1)), plank_light)
+		img.fill_rect(Rect2i(o + Vector2i((v * 9 + 5) % 28, (v * 13 + 10) % 28), Vector2i(2, 2)), plank_dark)
+	var wall := Color("e8d3a8")
+	var wall_dark := Color("c4a97c")
+	var cap := Color("5e4030")
+	# Parede de frente: reboco com rodapé.
+	for v in 2:
+		var o := Vector2i(v * TILE, TILE)
+		img.fill_rect(Rect2i(o, Vector2i(TILE, TILE)), wall)
+		img.fill_rect(Rect2i(o + Vector2i(0, 26), Vector2i(TILE, 6)), wall_dark)
+		img.fill_rect(Rect2i(o + Vector2i(0, 25), Vector2i(TILE, 1)), OUTLINE)
+		if v == 1: # janela
+			img.fill_rect(Rect2i(o + Vector2i(7, 5), Vector2i(18, 16)), OUTLINE)
+			img.fill_rect(Rect2i(o + Vector2i(9, 7), Vector2i(14, 12)), Color("8fc4dd"))
+			img.fill_rect(Rect2i(o + Vector2i(15, 7), Vector2i(2, 12)), OUTLINE)
+			img.fill_rect(Rect2i(o + Vector2i(9, 12), Vector2i(14, 2)), OUTLINE)
+	# Topo de parede (visto de cima).
+	img.fill_rect(Rect2i(Vector2i(TILE * 2, TILE), Vector2i(TILE, TILE)), cap)
+	img.fill_rect(Rect2i(Vector2i(TILE * 2, TILE + 30), Vector2i(TILE, 2)), OUTLINE)
+	# Soleira: piso com capacho.
+	var o := Vector2i(TILE * 3, TILE)
+	img.fill_rect(Rect2i(o, Vector2i(TILE, TILE)), plank)
+	img.fill_rect(Rect2i(o + Vector2i(4, 8), Vector2i(24, 16)), Color("7a8a3a"))
+	img.fill_rect(Rect2i(o + Vector2i(6, 10), Vector2i(20, 12)), Color("93a548"))
+	# Tapete: canto, borda e miolo (o gerador espelha para os outros lados).
+	var rug := Color("a8443c")
+	var rug_border := Color("e2c05a")
+	for v in 3:
+		o = Vector2i(v * TILE, TILE * 2)
+		img.fill_rect(Rect2i(o, Vector2i(TILE, TILE)), rug)
+		for i in 4:
+			img.fill_rect(Rect2i(o + Vector2i(i * 8 + 3, 13), Vector2i(2, 2)), Color("c45a50"))
+	img.fill_rect(Rect2i(Vector2i(0, TILE * 2) + Vector2i(4, 4), Vector2i(28, 2)), rug_border)
+	img.fill_rect(Rect2i(Vector2i(0, TILE * 2) + Vector2i(4, 4), Vector2i(2, 28)), rug_border)
+	img.fill_rect(Rect2i(Vector2i(TILE, TILE * 2) + Vector2i(0, 4), Vector2i(TILE, 2)), rug_border)
+	return img
+
+
+## Móveis (origem: base da sprite apoiada no fundo da célula).
+func _draw_furniture() -> Dictionary:
+	var out := {}
+	var wood := Color("9a6438")
+	var wood_dark := Color("6e4526")
+	# Cama 32x56: cabeceira, travesseiro, coberta.
+	var bed := Image.create(32, 56, false, Image.FORMAT_RGBA8)
+	bed.fill_rect(Rect2i(2, 0, 28, 56), OUTLINE)
+	bed.fill_rect(Rect2i(4, 2, 24, 10), wood)
+	bed.fill_rect(Rect2i(4, 12, 24, 42), Color("f4ead6"))
+	bed.fill_rect(Rect2i(7, 14, 18, 9), Color("ffffff"))
+	bed.fill_rect(Rect2i(4, 26, 24, 28), Color("4f7fb0"))
+	bed.fill_rect(Rect2i(4, 26, 24, 3), Color("6a9ac8"))
+	out["cama"] = bed
+	# Mesa 48x30 com tampo e pés.
+	var table := Image.create(48, 30, false, Image.FORMAT_RGBA8)
+	table.fill_rect(Rect2i(0, 0, 48, 18), OUTLINE)
+	table.fill_rect(Rect2i(2, 2, 44, 14), wood)
+	table.fill_rect(Rect2i(2, 13, 44, 3), wood_dark)
+	for x: int in [3, 41]:
+		table.fill_rect(Rect2i(x, 18, 4, 12), OUTLINE)
+		table.fill_rect(Rect2i(x + 1, 18, 2, 11), wood_dark)
+	table.fill_rect(Rect2i(18, 5, 10, 6), Color("e8e8e8"))
+	out["mesa"] = table
+	# Baú 30x26.
+	var chest := Image.create(30, 26, false, Image.FORMAT_RGBA8)
+	chest.fill_rect(Rect2i(0, 0, 30, 26), OUTLINE)
+	chest.fill_rect(Rect2i(2, 2, 26, 8), Color("b9814b"))
+	chest.fill_rect(Rect2i(2, 11, 26, 13), wood)
+	chest.fill_rect(Rect2i(13, 8, 4, 6), Color("e2c05a"))
+	out["bau"] = chest
+	# Vaso com planta 20x30.
+	var plant := Image.create(20, 30, false, Image.FORMAT_RGBA8)
+	plant.fill_rect(Rect2i(4, 18, 12, 12), OUTLINE)
+	plant.fill_rect(Rect2i(6, 19, 8, 10), Color("b0503a"))
+	plant.fill_rect(Rect2i(2, 4, 16, 14), LEAF_DARK)
+	plant.fill_rect(Rect2i(5, 1, 10, 10), LEAF)
+	out["vaso"] = plant
+	# Balcão da loja 96x40.
+	var counter := Image.create(96, 40, false, Image.FORMAT_RGBA8)
+	counter.fill_rect(Rect2i(0, 0, 96, 40), OUTLINE)
+	counter.fill_rect(Rect2i(2, 2, 92, 10), Color("c99b6a"))
+	counter.fill_rect(Rect2i(2, 12, 92, 26), wood)
+	for x: int in [24, 48, 72]:
+		counter.fill_rect(Rect2i(x, 14, 1, 22), wood_dark)
+	counter.fill_rect(Rect2i(70, 3, 12, 7), Color("e2c05a"))
+	out["balcao"] = counter
+	# Estante com sacos de semente e potes 64x56.
+	var shelf := Image.create(64, 56, false, Image.FORMAT_RGBA8)
+	shelf.fill_rect(Rect2i(0, 0, 64, 56), OUTLINE)
+	shelf.fill_rect(Rect2i(2, 2, 60, 52), wood_dark)
+	var goods := [Color("a84f9c"), Color("c7955b"), Color("ee8a2c"), Color("6aa2c8")]
+	for shelf_row in 3:
+		var y := 4 + shelf_row * 17
+		shelf.fill_rect(Rect2i(2, y + 13, 60, 3), wood)
+		for i in 5:
+			shelf.fill_rect(Rect2i(5 + i * 11, y + 3, 8, 10), goods[(i + shelf_row) % goods.size()])
+	out["estante"] = shelf
+	return out
 
 
 ## Ícones 16x16 da hotbar e das telas de loja/envio.

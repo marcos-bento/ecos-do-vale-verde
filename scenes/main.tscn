@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/maps/farm.tscn" id="2_farm"]
@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="7_pause"]
 [ext_resource type="PackedScene" path="res://scenes/ui/day_end_screen.tscn" id="8_day_end"]
 [ext_resource type="PackedScene" path="res://scenes/ui/trade_screen.tscn" id="9_trade"]
+[ext_resource type="PackedScene" path="res://scenes/ui/screen_fade.tscn" id="10_fade"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
@@ -32,3 +33,5 @@ script = ExtResource("4_target")
 [node name="DayEndScreen" parent="." instance=ExtResource("8_day_end")]
 
 [node name="TradeScreen" parent="." instance=ExtResource("9_trade")]
+
+[node name="ScreenFade" parent="." instance=ExtResource("10_fade")]

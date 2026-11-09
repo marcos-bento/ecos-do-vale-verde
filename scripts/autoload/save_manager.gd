@@ -174,6 +174,8 @@ static func validate_data(data: Dictionary) -> bool:
 		return false
 	if not (player.get("map_id") is String) or not (player.get("facing") is String):
 		return false
+	if not GameData.MAPS.has(player["map_id"]):
+		return false
 	if not GameState.FACING_NAMES.has(player["facing"]):
 		return false
 	if not _is_int_at_least(player.get("max_energy"), 1) or not _is_int_at_least(player.get("energy"), 0):
