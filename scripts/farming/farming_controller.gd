@@ -10,7 +10,7 @@ signal action_performed(cell: Vector2i, outcome: Outcome, crop_id: String)
 enum Outcome {
 	TILLED, PLANTED, WATERED, HARVESTED,
 	NOT_PLANTABLE, ALREADY_TILLED, NOT_TILLED, OCCUPIED, NO_SEED,
-	ALREADY_WATERED, ALREADY_MATURE, NOT_MATURE, NO_CROP, NO_ENERGY,
+	ALREADY_WATERED, ALREADY_MATURE, NOT_MATURE, NO_CROP, NO_ENERGY, NOTHING_EQUIPPED,
 }
 enum Action { NONE, TILL, PLANT, WATER, HARVEST }
 
@@ -29,6 +29,7 @@ const OUTCOME_MESSAGES := {
 	Outcome.NOT_MATURE: "Ainda não está madura.",
 	Outcome.NO_CROP: "Não há nada para colher aqui.",
 	Outcome.NO_ENERGY: "Sem energia.",
+	Outcome.NOTHING_EQUIPPED: "Escolha uma ferramenta ou semente.",
 }
 const ACTION_NAMES := {
 	Action.NONE: "-",
@@ -63,34 +64,54 @@ func _ready() -> void:
 	rebuild_visuals()
 
 
-## O que o botão Usar faria nesta célula (sem hotbar ainda: a ação vem do estado do tile).
-func get_action(cell: Vector2i) -> Action:
+## O que o botão Usar faria nesta célula com o item (padrão: o equipado). Planta madura sempre colhe;
+## fora isso, só a ação do item, e NONE se ela seria recusada (energia não conta: é checada ao usar).
+func get_action(cell: Vector2i, item_id: String = "") -> Action:
+	if item_id == "":
+		item_id = GameState.equipped
 	var tile := GameState.get_tile(_map_id(), cell)
-	if not tile.get("tilled", false):
-		return Action.TILL if farm.is_plantable(cell) else Action.NONE
-	if not tile.has("crop_id"):
-		if _find_seed_crop() != "":
-			return Action.PLANT
-		return Action.NONE if tile["watered_today"] else Action.WATER
-	if GameData.get_crop(tile["crop_id"]).is_mature(tile["growth_days"]):
+	if _is_mature(tile):
 		return Action.HARVEST
-	return Action.NONE if tile["watered_today"] else Action.WATER
+	var tilled: bool = tile.get("tilled", false)
+	match action_for_item(item_id):
+		Action.TILL:
+			return Action.TILL if not tilled and farm.is_plantable(cell) else Action.NONE
+		Action.WATER:
+			return Action.WATER if tilled and not tile["watered_today"] else Action.NONE
+		Action.PLANT:
+			var can_plant := tilled and not tile.has("crop_id") and GameState.item_count(item_id) > 0
+			return Action.PLANT if can_plant else Action.NONE
+	return Action.NONE
 
 
-## Executa a ação contextual da célula; sem ação, retorna o motivo da recusa.
-func try_use(cell: Vector2i) -> Outcome:
-	match get_action(cell):
+## Executa Usar com o item (padrão: o equipado); recusado, retorna o motivo.
+func try_use(cell: Vector2i, item_id: String = "") -> Outcome:
+	if item_id == "":
+		item_id = GameState.equipped
+	if _is_mature(GameState.get_tile(_map_id(), cell)):
+		return try_harvest(cell)
+	match action_for_item(item_id):
 		Action.TILL:
 			return try_till(cell)
-		Action.PLANT:
-			return try_plant(cell, _find_seed_crop())
 		Action.WATER:
 			return try_water(cell)
-		Action.HARVEST:
-			return try_harvest(cell)
-	if not GameState.is_tilled(_map_id(), cell):
-		return Outcome.NOT_PLANTABLE
-	return Outcome.ALREADY_WATERED if GameState.get_tile(_map_id(), cell)["watered_today"] else Outcome.NO_SEED
+		Action.PLANT:
+			return try_plant(cell, GameData.crop_for_seed(item_id))
+	return Outcome.NOTHING_EQUIPPED
+
+
+## Ação que o item faz: enxada ara, regador rega, semente planta.
+static func action_for_item(item_id: String) -> Action:
+	match item_id:
+		"hoe":
+			return Action.TILL
+		"watering_can":
+			return Action.WATER
+	return Action.PLANT if GameData.crop_for_seed(item_id) != "" else Action.NONE
+
+
+static func _is_mature(tile: Dictionary) -> bool:
+	return tile.has("crop_id") and GameData.get_crop(tile["crop_id"]).is_mature(tile["growth_days"])
 
 
 ## Enxada: valida tudo antes de gastar energia.
@@ -210,14 +231,6 @@ func _update_crop_sprite(cell: Vector2i, tile: Dictionary) -> void:
 	sprite.frame = crop.stage_for(tile["growth_days"])
 	if previous_frame >= 0 and sprite.frame != previous_frame:
 		FarmFx.pop(sprite) # cresceu: muda de estágio com um pulinho
-
-
-## Primeira cultura do catálogo com semente em estoque (seleção de semente vem na hotbar).
-func _find_seed_crop() -> String:
-	for crop_id: String in GameData.CROPS:
-		if GameState.item_count(GameData.get_crop(crop_id).seed_item_id) > 0:
-			return crop_id
-	return ""
 
 
 func _map_id() -> String:

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="CropDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/farming/crop_definition.gd" id="1_crop"]
+[ext_resource type="Texture2D" path="res://assets/crops/potato_stages.png" id="2_stages"]
+
+[resource]
+script = ExtResource("1_crop")
+id = "potato"
+display_name = "Batata"
+growth_days_required = 3
+seed_item_id = "potato_seed"
+harvest_item_id = "potato"
+harvest_quantity = 1
+stages_texture = ExtResource("2_stages")
+stage_count = 3

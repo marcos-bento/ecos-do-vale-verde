@@ -15,6 +15,7 @@ func _ready() -> void:
 	target_indicator.tile_size = Vector2(current_map.ground.tile_set.tile_size)
 	target_indicator.visible = OS.is_debug_build()
 	player.interact_requested.connect(_on_player_interact_requested)
+	touch_controls.blockers = [hud.hotbar]
 	GameState.state_replaced.connect(_place_player)
 	pause_menu.opened.connect(touch_controls.reset)
 	pause_menu.sleep_requested.connect(_on_sleep_requested)
@@ -45,10 +46,38 @@ func _process(_delta: float) -> void:
 	var plantable := current_map.is_plantable(target)
 	var blocked := current_map.is_blocked(target) or not current_map.is_inside(target)
 	target_indicator.show_cell(current_map.cell_to_world(target), plantable, blocked)
-	hud.set_debug_text("Dia %d  ·  Energia %d/%d  ·  Usar: %s\n%s\nCélula %s → alvo %s  |  cultivável: %s" % [
-		GameState.day, GameState.energy, GameState.max_energy,
-		FarmingController.ACTION_NAMES[current_map.farming.get_action(target)], _inventory_text(),
-		cell, target, "sim" if plantable else "não"])
+	var action := current_map.farming.get_action(target)
+	hud.set_hint(_hint_for(action))
+	hud.set_debug_text("Dia %d  ·  Energia %d/%d  ·  %s: %s\n%s\nCélula %s → alvo %s  |  cultivável: %s" % [
+		GameState.day, GameState.energy, GameState.max_energy, GameState.equipped,
+		FarmingController.ACTION_NAMES[action], _inventory_text(), cell, target, "sim" if plantable else "não"])
+
+
+## "Enxada: arar" quando o item faria algo no tile à frente; só o nome do item quando não faria.
+func _hint_for(action: FarmingController.Action) -> String:
+	if action == FarmingController.Action.HARVEST:
+		return "Colher"
+	var item_name := GameData.item_name(GameState.equipped)
+	if action == FarmingController.Action.NONE:
+		return item_name
+	return "%s: %s" % [item_name, FarmingController.ACTION_NAMES[action]]
+
+
+## Teclado/mouse da hotbar: Tab/Q e roda (ações do Input Map) e as teclas 1-9.
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("hotbar_next"):
+		GameState.cycle_equipped(1)
+	elif event.is_action_pressed("hotbar_previous"):
+		GameState.cycle_equipped(-1)
+	elif event is InputEventKey and event.pressed and not event.echo \
+			and event.keycode >= KEY_1 and event.keycode <= KEY_9:
+		var slots := GameState.hotbar_items()
+		var index: int = event.keycode - KEY_1
+		if index < slots.size():
+			GameState.equip(slots[index])
+	else:
+		return
+	get_viewport().set_input_as_handled()
 
 
 func _inventory_text() -> String:
@@ -80,7 +109,7 @@ func _place_player() -> void:
 
 
 func _on_player_interact_requested() -> void:
-	# Sem hotbar ainda (Pacote D): o estado do tile decide entre arar, plantar, regar e colher.
+	# Usar age com o item equipado na hotbar; planta madura sempre colhe.
 	var outcome := current_map.farming.try_use(get_target_cell())
 	hud.show_message(FarmingController.message_for(outcome))
 

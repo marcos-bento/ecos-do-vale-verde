@@ -2,8 +2,13 @@
 class_name ItemDefinition
 extends Resource
 
+## Ferramentas não ficam no inventário (o jogador sempre as tem); sementes e colheitas sim.
+enum Kind { TOOL, SEED, CROP }
+
 @export var id: String
 @export var display_name: String
-## Preços temporários; só entram em uso na economia (Pacote D).
+@export var kind: Kind = Kind.CROP
+@export var icon: Texture2D
+## Preços temporários de balanceamento (plano §3.1). 0 = não se compra / não se vende.
 @export var buy_price: int = 0
 @export var sell_price: int = 0

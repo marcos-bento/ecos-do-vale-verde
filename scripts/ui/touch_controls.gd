@@ -21,6 +21,9 @@ const AXIS_HYSTERESIS := 1.25
 ## Posição de repouso do analógico, medida a partir do canto inferior esquerdo.
 @export var stick_rest_margin: Vector2 = Vector2(72, 72)
 
+## Controles de outra camada (ex.: hotbar) que recebem o toque em vez do analógico/botão.
+var blockers: Array[Control] = []
+
 var _stick_index := -1
 var _stick_origin := Vector2.ZERO
 var _stick_knob := Vector2.ZERO
@@ -88,6 +91,8 @@ func get_stick_rest_center() -> Vector2:
 
 func _on_touch(event: InputEventScreenTouch) -> bool:
 	if event.pressed:
+		if _is_blocked(event.position):
+			return false
 		# Área de toque do botão um pouco maior que o desenho, para dedos.
 		if _button_index == -1 and event.position.distance_to(get_action_button_center()) <= action_button_radius * 1.4:
 			_button_index = event.index
@@ -110,6 +115,13 @@ func _on_touch(event: InputEventScreenTouch) -> bool:
 		_send_interact(false)
 		queue_redraw()
 		return true
+	return false
+
+
+func _is_blocked(pos: Vector2) -> bool:
+	for control in blockers:
+		if is_instance_valid(control) and control.is_visible_in_tree() and control.get_global_rect().has_point(pos):
+			return true
 	return false
 
 

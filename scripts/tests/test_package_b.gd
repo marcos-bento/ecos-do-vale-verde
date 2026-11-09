@@ -101,7 +101,7 @@ func _test_m1_save_close_load() -> void:
 	_check(FileAccess.file_exists(path) and not FileAccess.file_exists(SaveManager.get_temp_path()), "Salvar cria o arquivo e não deixa .tmp")
 
 	var json: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-	_check(json.get("schema_version") == 2.0, "JSON tem schema_version 2")
+	_check(json.get("schema_version") == float(SaveManager.SCHEMA_VERSION), "JSON tem a schema_version atual")
 	_check(json["farms"]["farm"].has("2,4") and json["farms"]["farm"].has("3,4"), "JSON tem tiles por chave \"x,y\"")
 	_check(json["player"]["cell"] == {"x": 10.0, "y": 10.0} and json["player"]["facing"] == "left", "JSON tem célula e direção do jogador")
 

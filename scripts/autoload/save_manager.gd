@@ -5,7 +5,7 @@ extends Node
 
 enum Result { OK, NO_SAVE, READ_ERROR, PARSE_ERROR, INVALID, INCOMPATIBLE_VERSION, WRITE_ERROR }
 
-const SCHEMA_VERSION := 2
+const SCHEMA_VERSION := 3
 const DEFAULT_DIR := "user://saves/"
 const SLOT_FILE := "slot_01.json"
 
@@ -129,10 +129,13 @@ func _validate_file(path: String) -> Dictionary:
 	var data: Dictionary = json.data
 	if not _is_number(data.get("schema_version")):
 		return {"result": Result.INVALID, "data": {}}
-	if int(data["schema_version"]) == 1:
-		_migrate_v1_to_v2(data)
-	elif int(data["schema_version"]) != SCHEMA_VERSION:
+	var version := int(data["schema_version"])
+	if version < 1 or version > SCHEMA_VERSION:
 		return {"result": Result.INCOMPATIBLE_VERSION, "data": {}}
+	if version == 1:
+		_migrate_v1_to_v2(data)
+	if version <= 2:
+		_migrate_v2_to_v3(data)
 	if not validate_data(data):
 		return {"result": Result.INVALID, "data": {}}
 	return {"result": Result.OK, "data": data}
@@ -152,6 +155,11 @@ static func _migrate_v1_to_v2(data: Dictionary) -> void:
 			for key in farms[map_id]:
 				if farms[map_id][key] is Dictionary:
 					farms[map_id][key]["watered_today"] = false
+
+
+## v3: hotbar com item equipado (a enxada, como no Novo Jogo).
+static func _migrate_v2_to_v3(data: Dictionary) -> void:
+	data["equipped"] = GameData.STARTER_EQUIPPED
 
 
 ## Checa tipos e faixas de todos os campos usados por GameState.apply_dict().
@@ -181,10 +189,17 @@ static func validate_data(data: Dictionary) -> bool:
 	if not (inventory is Dictionary):
 		return false
 	for item_id in inventory:
-		if not (item_id is String) or not GameData.ITEMS.has(item_id) or not _is_int_at_least(inventory[item_id], 0):
+		if not (item_id is String) or not GameData.is_storable(item_id) or not _is_int_at_least(inventory[item_id], 0):
 			return false
-	if not (data.get("shipping_bin") is Array):
+	var equipped = data.get("equipped")
+	if not (equipped is String) or not (GameData.is_tool_item(equipped) or GameData.crop_for_seed(equipped) != ""):
 		return false
+	var shipping_bin = data.get("shipping_bin")
+	if not (shipping_bin is Array):
+		return false
+	for entry in shipping_bin:
+		if not (entry is Dictionary) or not (entry.get("item_id") is String) 				or not GameData.is_storable(entry["item_id"]) or not _is_int_at_least(entry.get("quantity"), 1):
+			return false
 
 	var farms = data.get("farms")
 	if not (farms is Dictionary):

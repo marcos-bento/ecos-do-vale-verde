@@ -169,33 +169,37 @@ func _test_no_energy() -> void:
 	_farm.farming.try_harvest(B)
 
 
-# O botão Usar é o único comando do jogador nesta fase: percorre o ciclo sem hotbar.
+# Botão Usar com a hotbar: faz a ação do item equipado; planta madura sempre colhe.
 func _test_use_button_flow() -> void:
 	GameState.new_game()
 	var cell := Vector2i(5, 5)
 	_player.global_position = _farm.cell_to_world(Vector2i(5, 6))
 	_player.facing = Vector2i.UP
-	_check(_farm.farming.get_action(cell) == Act.TILL, "Usar: terra lisa → arar")
+	_check(GameState.equipped == "hoe" and _farm.farming.get_action(cell) == Act.TILL, "Usar com enxada: terra lisa → arar")
 	_player.interact_requested.emit()
 	_check(GameState.is_tilled("farm", cell), "Usar arou")
-	_check(_farm.farming.get_action(cell) == Act.PLANT, "Usar: solo arado → plantar")
+	_check(_farm.farming.get_action(cell) == Act.NONE and _farm.farming.try_use(cell) == Out.ALREADY_TILLED, "Enxada em solo arado: recusa com motivo")
+	GameState.equip("turnip_seed")
+	_check(_farm.farming.get_action(cell) == Act.PLANT, "Usar com semente: solo arado → plantar")
 	_player.interact_requested.emit()
-	_check(GameState.get_tile("farm", cell).has("crop_id"), "Usar plantou")
-	_check(_farm.farming.get_action(cell) == Act.WATER, "Usar: planta seca → regar")
+	_check(GameState.get_tile("farm", cell).get("crop_id") == "turnip", "Usar plantou a semente equipada")
+	GameState.equip("watering_can")
+	_check(_farm.farming.get_action(cell) == Act.WATER, "Usar com regador: planta seca → regar")
 	_player.interact_requested.emit()
 	_check(GameState.get_tile("farm", cell)["watered_today"], "Usar regou")
-	_check(_farm.farming.get_action(cell) == Act.NONE, "Usar: planta regada → nada")
-	_check(_farm.farming.try_use(cell) == Out.ALREADY_WATERED, "Usar sem ação explica o motivo")
+	_check(_farm.farming.get_action(cell) == Act.NONE and _farm.farming.try_use(cell) == Out.ALREADY_WATERED, "Regador em planta regada: recusa com motivo")
 	GameState.end_day()
 	_player.interact_requested.emit()
 	GameState.end_day()
-	_check(_farm.farming.get_action(cell) == Act.HARVEST, "Usar: planta madura → colher")
+	GameState.equip("hoe")
+	_check(_farm.farming.get_action(cell) == Act.HARVEST, "Planta madura: colhe com qualquer item")
 	_player.interact_requested.emit()
 	_check(GameState.item_count("turnip") == 1 and not GameState.get_tile("farm", cell).has("crop_id"), "Usar colheu")
 
-	GameState.inventory = {}
-	_check(_farm.farming.get_action(cell) == Act.WATER, "Usar: sem semente, solo vazio → regar")
-	_check(_farm.farming.get_action(Vector2i(1, 4)) == Act.NONE and _farm.farming.try_use(Vector2i(1, 4)) == Out.NOT_PLANTABLE, "Usar: grama → recusa")
+	GameState.equip("watering_can")
+	_check(_farm.farming.get_action(Vector2i(1, 4)) == Act.NONE and _farm.farming.try_use(Vector2i(1, 4)) == Out.NOT_TILLED, "Regador na grama: recusa")
+	GameState.equip("hoe")
+	_check(_farm.farming.try_use(Vector2i(1, 4)) == Out.NOT_PLANTABLE, "Enxada na grama: recusa")
 
 
 # T14

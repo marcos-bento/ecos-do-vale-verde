@@ -4,7 +4,7 @@
 # Exit code = total de falhas (ou 99 em caso de timeout).
 extends Node
 
-const SUITES := ["test_package_a", "test_touch_controls", "test_package_b", "test_package_c"]
+const SUITES := ["test_package_a", "test_touch_controls", "test_package_b", "test_package_c", "test_package_d"]
 const TIMEOUT_SECONDS := 120.0
 
 

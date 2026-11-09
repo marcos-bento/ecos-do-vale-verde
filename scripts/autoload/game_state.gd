@@ -6,6 +6,9 @@ extends Node
 signal state_replaced
 signal energy_changed(energy: int, max_energy: int)
 signal farm_tile_changed(map_id: String, cell: Vector2i)
+signal inventory_changed
+signal wallet_changed(wallet: int)
+signal equipped_changed(item_id: String)
 
 # Valores temporários de balanceamento (plano §3.1).
 const START_DAY := 1
@@ -17,8 +20,10 @@ var day: int
 var energy: int
 var max_energy: int
 var wallet: int
-## item_id -> quantidade.
+## item_id -> quantidade. Só itens guardáveis (ferramentas não entram).
 var inventory: Dictionary
+## Item da hotbar em uso: ferramenta ou semente.
+var equipped: String
 ## [{item_id, quantity}]. Sem regras ainda (Pacote D).
 var shipping_bin: Array
 
@@ -40,8 +45,15 @@ func _init() -> void:
 ## Começa uma sessão limpa. Não apaga o save em disco.
 func new_game() -> void:
 	_reset()
+	_emit_all()
+
+
+func _emit_all() -> void:
 	state_replaced.emit()
 	energy_changed.emit(energy, max_energy)
+	inventory_changed.emit()
+	wallet_changed.emit(wallet)
+	equipped_changed.emit(equipped)
 
 
 func _reset() -> void:
@@ -50,6 +62,7 @@ func _reset() -> void:
 	energy = max_energy
 	wallet = START_WALLET
 	inventory = GameData.STARTER_INVENTORY.duplicate()
+	equipped = GameData.STARTER_EQUIPPED
 	shipping_bin = []
 	player_map_id = START_MAP_ID
 	has_player_cell = false
@@ -79,18 +92,75 @@ func item_count(item_id: String) -> int:
 	return int(inventory.get(item_id, 0))
 
 
-func add_item(item_id: String, quantity: int) -> void:
+## Recusa item desconhecido, ferramenta ou quantidade negativa (retorna false sem alterar nada).
+func add_item(item_id: String, quantity: int) -> bool:
+	if quantity < 0 or not GameData.is_storable(item_id):
+		return false
+	if quantity == 0:
+		return true
 	inventory[item_id] = item_count(item_id) + quantity
+	inventory_changed.emit()
+	return true
 
 
 ## Remove só se houver o suficiente. Retorna false sem alterar nada caso contrário.
 func remove_item(item_id: String, quantity: int) -> bool:
 	if quantity < 0 or item_count(item_id) < quantity:
 		return false
+	if quantity == 0:
+		return true
 	inventory[item_id] = item_count(item_id) - quantity
 	if inventory[item_id] == 0:
 		inventory.erase(item_id)
+	inventory_changed.emit()
 	return true
+
+
+# ---------------------------------------------------------------- dinheiro
+
+## Gasta só se houver o suficiente. Retorna false sem alterar nada caso contrário.
+func spend_money(amount: int) -> bool:
+	if amount < 0 or wallet < amount:
+		return false
+	wallet -= amount
+	wallet_changed.emit(wallet)
+	return true
+
+
+func earn_money(amount: int) -> void:
+	if amount <= 0:
+		return
+	wallet += amount
+	wallet_changed.emit(wallet)
+
+
+# ---------------------------------------------------------------- hotbar
+
+## Slots da hotbar, na ordem do catálogo: ferramentas, depois as sementes que o jogador tem.
+## A semente equipada continua no slot mesmo zerada (mostra 0), para não trocar o item sozinha.
+func hotbar_items() -> Array[String]:
+	var out: Array[String] = GameData.TOOLS.duplicate()
+	for item_id: String in GameData.ITEMS:
+		if GameData.crop_for_seed(item_id) != "" and (item_count(item_id) > 0 or item_id == equipped):
+			out.append(item_id)
+	return out
+
+
+## Equipa um item que esteja na hotbar. Retorna false (sem mudar nada) se não estiver.
+func equip(item_id: String) -> bool:
+	if not hotbar_items().has(item_id):
+		return false
+	if item_id != equipped:
+		equipped = item_id
+		equipped_changed.emit(equipped)
+	return true
+
+
+## Próximo (+1) ou anterior (-1) slot da hotbar, dando a volta.
+func cycle_equipped(step: int) -> void:
+	var slots := hotbar_items()
+	var index := maxi(slots.find(equipped), 0)
+	equip(slots[posmod(index + step, slots.size())])
 
 
 # ---------------------------------------------------------------- fazendas
@@ -191,6 +261,7 @@ func to_dict() -> Dictionary:
 		"player": player,
 		"wallet": wallet,
 		"inventory": inventory.duplicate(),
+		"equipped": equipped,
 		"farms": farms_out,
 		"shipping_bin": shipping_bin.duplicate(true),
 	}
@@ -211,8 +282,12 @@ func apply_dict(data: Dictionary) -> void:
 	wallet = int(data["wallet"])
 	inventory = {}
 	for item_id: String in data["inventory"]:
-		inventory[item_id] = int(data["inventory"][item_id])
-	shipping_bin = (data["shipping_bin"] as Array).duplicate(true)
+		if int(data["inventory"][item_id]) > 0:
+			inventory[item_id] = int(data["inventory"][item_id])
+	equipped = String(data["equipped"])
+	shipping_bin = []
+	for entry: Dictionary in data["shipping_bin"]:
+		shipping_bin.append({"item_id": String(entry["item_id"]), "quantity": int(entry["quantity"])})
 	for map_id: String in data["farms"]:
 		var tiles := {}
 		var tiles_in: Dictionary = data["farms"][map_id]
@@ -225,8 +300,7 @@ func apply_dict(data: Dictionary) -> void:
 				tile["planted_on_day"] = int(tile_in["planted_on_day"])
 			tiles[key_to_cell(key)] = tile
 		farms[map_id] = tiles
-	state_replaced.emit()
-	energy_changed.emit(energy, max_energy)
+	_emit_all()
 
 
 static func cell_to_key(cell: Vector2i) -> String:

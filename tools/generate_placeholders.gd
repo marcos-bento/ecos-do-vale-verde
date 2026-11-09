@@ -1,19 +1,218 @@
-# Gera os sprites PLACEHOLDER do jogador e das plantas (arte própria, temporária).
-# O terreno e os objetos agora vêm da arte do projeto (ver tools/import_tileset.gd).
+# Gera os sprites PLACEHOLDER (arte própria, temporária): jogador, estágios das culturas e ícones dos itens.
+# O terreno e os objetos vêm da arte do projeto (ver tools/arte/gerar_arte.py).
 #
 # godot --headless --path . --script res://tools/generate_placeholders.gd
 extends SceneTree
 
 const TILE := 32
+const ICON := 16
 const PLAYER_PNG := "res://assets/characters/player_placeholder.png"
-const TURNIP_PNG := "res://assets/crops/turnip_stages.png"
+const CROPS_DIR := "res://assets/crops/"
+const ICONS_DIR := "res://assets/items/"
+
+const LEAF := Color("7ed64a")
+const LEAF_DARK := Color("3f9a34")
+const OUTLINE := Color("3a2a22")
 
 
 func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute("res://assets/characters")
-	DirAccess.make_dir_recursive_absolute("res://assets/crops")
-	var ok := _draw_player_sheet().save_png(PLAYER_PNG) == OK and _draw_turnip_stages().save_png(TURNIP_PNG) == OK
+	DirAccess.make_dir_recursive_absolute(CROPS_DIR)
+	DirAccess.make_dir_recursive_absolute(ICONS_DIR)
+	var images := {
+		PLAYER_PNG: _draw_player_sheet(),
+		CROPS_DIR + "turnip_stages.png": _draw_turnip_stages(),
+		CROPS_DIR + "potato_stages.png": _draw_potato_stages(),
+		CROPS_DIR + "carrot_stages.png": _draw_carrot_stages(),
+	}
+	var icons := _draw_icons()
+	for item_id: String in icons:
+		images[ICONS_DIR + item_id + ".png"] = icons[item_id]
+	var ok := true
+	for path: String in images:
+		ok = ok and (images[path] as Image).save_png(path) == OK
 	quit(0 if ok else 1)
+
+
+## Desenha pixel art a partir de linhas de texto: cada caractere é uma chave de palette ('.' = vazio).
+func _rows(img: Image, origin: Vector2i, rows: Array, palette: Dictionary) -> void:
+	for y in rows.size():
+		var row: String = rows[y]
+		for x in row.length():
+			var key := row[x]
+			if key != ".":
+				img.set_pixelv(origin + Vector2i(x, y), palette[key])
+
+
+## Folhagem comum aos estágios: broto (0) e planta média (1), centradas na base do tile.
+func _sprout(img: Image, o: Vector2i) -> void:
+	img.fill_rect(Rect2i(o + Vector2i(15, 18), Vector2i(2, 6)), LEAF_DARK)
+	img.fill_rect(Rect2i(o + Vector2i(11, 16), Vector2i(5, 3)), LEAF)
+	img.fill_rect(Rect2i(o + Vector2i(16, 14), Vector2i(5, 3)), LEAF)
+
+
+func _bush(img: Image, o: Vector2i) -> void:
+	img.fill_rect(Rect2i(o + Vector2i(15, 14), Vector2i(2, 11)), LEAF_DARK)
+	img.fill_rect(Rect2i(o + Vector2i(8, 13), Vector2i(7, 5)), LEAF)
+	img.fill_rect(Rect2i(o + Vector2i(17, 10), Vector2i(7, 5)), LEAF)
+	img.fill_rect(Rect2i(o + Vector2i(13, 7), Vector2i(6, 5)), LEAF_DARK)
+
+
+func _draw_potato_stages() -> Image:
+	# 3 quadros: broto, moita, batata madura (moita com flores e batatas à mostra).
+	var img := Image.create(TILE * 3, TILE, false, Image.FORMAT_RGBA8)
+	_sprout(img, Vector2i.ZERO)
+	_bush(img, Vector2i(TILE, 0))
+	var o := Vector2i(TILE * 2, 0)
+	_bush(img, o)
+	img.fill_rect(Rect2i(o + Vector2i(6, 15), Vector2i(20, 4)), LEAF)
+	for flower: Vector2i in [Vector2i(9, 11), Vector2i(20, 9), Vector2i(14, 5)]:
+		img.fill_rect(Rect2i(o + flower, Vector2i(2, 2)), Color("f4f0ff"))
+	var skin := Color("c7955b")
+	var shade := Color("9a6c3c")
+	for spot: Vector2i in [Vector2i(7, 21), Vector2i(17, 22)]:
+		img.fill_rect(Rect2i(o + spot, Vector2i(8, 6)), skin)
+		img.fill_rect(Rect2i(o + spot + Vector2i(0, 4), Vector2i(8, 2)), shade)
+	return img
+
+
+func _draw_carrot_stages() -> Image:
+	# 4 quadros: broto, folhas finas, folhagem cheia, cenoura madura (ombro laranja aparecendo).
+	var img := Image.create(TILE * 4, TILE, false, Image.FORMAT_RGBA8)
+	_sprout(img, Vector2i.ZERO)
+	var o := Vector2i(TILE, 0)
+	for x: int in [12, 15, 18]:
+		img.fill_rect(Rect2i(o + Vector2i(x, 13), Vector2i(2, 12)), LEAF)
+	_bush(img, Vector2i(TILE * 2, 0))
+	o = Vector2i(TILE * 3, 0)
+	_bush(img, o)
+	img.fill_rect(Rect2i(o + Vector2i(11, 22), Vector2i(10, 5)), Color("ee8a2c"))
+	img.fill_rect(Rect2i(o + Vector2i(13, 27), Vector2i(6, 2)), Color("d06f1c"))
+	img.fill_rect(Rect2i(o + Vector2i(15, 29), Vector2i(2, 2)), Color("d06f1c"))
+	return img
+
+
+## Ícones 16x16 da hotbar e das telas de loja/envio.
+func _draw_icons() -> Dictionary:
+	var icons := {}
+	var wood := {"o": OUTLINE, "w": Color("9a6438"), "m": Color("b9c3c9"), "d": Color("7d8a92")}
+	icons["hoe"] = _icon([
+		"................",
+		"..........oooo..",
+		".........ommmmo.",
+		".........omddmo.",
+		"..........oowo..",
+		"..........owo...",
+		".........owo....",
+		"........owo.....",
+		".......owo......",
+		"......owo.......",
+		".....owo........",
+		"....owo.........",
+		"...owo..........",
+		"..owo...........",
+		"..oo............",
+		"................",
+	], wood)
+	icons["watering_can"] = _icon([
+		"................",
+		"................",
+		"......oooo......",
+		".....o....o.....",
+		"....oooooooo....",
+		"...obbbbbbbbo..o",
+		"oo.obbbbbbbbo.ob",
+		"obo.obbbbbbbbo.ob",
+		".oboobbbbbbbbbob.",
+		"..obbbbbbbbbbbo.",
+		"...obbbbbbbbbo..",
+		"....obbbbbbbbo..",
+		"....oddddddddo..",
+		".....oooooooo...",
+		"................",
+		"................",
+	].map(func(r: String) -> String: return r.substr(0, ICON)), {"o": OUTLINE, "b": Color("6aa2c8"), "d": Color("4a7aa0")})
+	var seed_colors := {"turnip_seed": Color("a84f9c"), "potato_seed": Color("c7955b"), "carrot_seed": Color("ee8a2c")}
+	for seed_id: String in seed_colors:
+		icons[seed_id] = _icon([
+			"................",
+			"......oooo......",
+			".....ollllo.....",
+			"......oooo......",
+			".....obbbbo.....",
+			"....obbbbbbo....",
+			"...obbbbbbbbo...",
+			"...obbccccbbo...",
+			"...obcccccbbo...",
+			"...obbccccbbo...",
+			"...obbbbbbbbo...",
+			"...obbbbbbbbo...",
+			"....obbbbbbo....",
+			".....oooooo.....",
+			"................",
+			"................",
+		], {"o": OUTLINE, "l": Color("d9b98a"), "b": Color("c9a26e"), "c": seed_colors[seed_id]})
+	icons["turnip"] = _icon([
+		"................",
+		".....g...g......",
+		"......g.gg......",
+		".....ggggg......",
+		"......ogo.......",
+		".....oppppo.....",
+		"....oppppppo....",
+		"...opppppppp o..",
+		"...owwwwwwwwo...",
+		"...owwwwwwwwo...",
+		"....owwwwwwo....",
+		".....owwwwo.....",
+		"......owwo......",
+		".......oo.......",
+		"................",
+		"................",
+	].map(func(r: String) -> String: return r.replace(" ", ".")), {"o": OUTLINE, "g": LEAF_DARK, "p": Color("a84f9c"), "w": Color("f2ead8")})
+	icons["potato"] = _icon([
+		"................",
+		"................",
+		"................",
+		"......oooo......",
+		"....oossssoo....",
+		"...osssssssso...",
+		"..ossdssssssso..",
+		"..osssssssdsso..",
+		"..osssssssssso..",
+		"..ohssdsssssho..",
+		"...ohhssssshho..",
+		"....oohhhhhoo...",
+		"......ooooo.....",
+		"................",
+		"................",
+		"................",
+	], {"o": OUTLINE, "s": Color("c7955b"), "d": Color("9a6c3c"), "h": Color("9a6c3c")})
+	icons["carrot"] = _icon([
+		"..........g.g...",
+		".........gggg...",
+		"..........ggg...",
+		".........oooo...",
+		"........okkkko..",
+		".......okkkkko..",
+		"......okkkkko...",
+		".....okkkkko....",
+		"....okkkkko.....",
+		"...okkkkko......",
+		"...okkkko.......",
+		"..okkko.........",
+		"..okko..........",
+		".ooo............",
+		"................",
+		"................",
+	], {"o": OUTLINE, "g": LEAF_DARK, "k": Color("ee8a2c")})
+	return icons
+
+
+func _icon(rows: Array, palette: Dictionary) -> Image:
+	var img := Image.create(ICON, ICON, false, Image.FORMAT_RGBA8)
+	_rows(img, Vector2i.ZERO, rows, palette)
+	return img
 
 
 func _draw_turnip_stages() -> Image:
