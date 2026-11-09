@@ -73,6 +73,13 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 13
 text = "Som: ligado"
 
+[node name="TipsButton" type="Button" parent="Overlay/Center/Panel/Margin/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Dicas: ligadas"
+
 [node name="SaveButton" type="Button" parent="Overlay/Center/Panel/Margin/VBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 34)

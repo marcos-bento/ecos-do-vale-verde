@@ -79,11 +79,16 @@ func _bush(img: Image, o: Vector2i) -> void:
 
 
 func _draw_potato_stages() -> Image:
-	# 3 quadros: broto, moita, batata madura (moita com flores e batatas à mostra).
-	var img := Image.create(TILE * 3, TILE, false, Image.FORMAT_RGBA8)
+	# 4 quadros (3 dias): broto, ramos, moita, batata madura (moita com flores e batatas à mostra).
+	var img := Image.create(TILE * 4, TILE, false, Image.FORMAT_RGBA8)
 	_sprout(img, Vector2i.ZERO)
-	_bush(img, Vector2i(TILE, 0))
-	var o := Vector2i(TILE * 2, 0)
+	var o := Vector2i(TILE, 0)
+	img.fill_rect(Rect2i(o + Vector2i(15, 15), Vector2i(2, 9)), LEAF_DARK)
+	img.fill_rect(Rect2i(o + Vector2i(10, 15), Vector2i(5, 3)), LEAF)
+	img.fill_rect(Rect2i(o + Vector2i(17, 13), Vector2i(5, 3)), LEAF)
+	img.fill_rect(Rect2i(o + Vector2i(12, 10), Vector2i(8, 4)), LEAF_DARK)
+	_bush(img, Vector2i(TILE * 2, 0))
+	o = Vector2i(TILE * 3, 0)
 	_bush(img, o)
 	img.fill_rect(Rect2i(o + Vector2i(6, 15), Vector2i(20, 4)), LEAF)
 	for flower: Vector2i in [Vector2i(9, 11), Vector2i(20, 9), Vector2i(14, 5)]:

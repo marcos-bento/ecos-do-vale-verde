@@ -450,16 +450,16 @@ Se a gravação falhar, apresentar erro sem alegar sucesso; permitir tentar nova
 
 ### Fase 4 — Mundo, conteúdo e apresentação | P1
 
-- [ ] `F4-01` Melhorar o layout da fazenda; áreas de passagem, decoração e canteiros.
-- [ ] `F4-02` Criar interior da casa e transições `Farm ↔ House`.
-- [ ] `F4-03` Criar vila pequena e loja com transições de cena estáveis.
-- [ ] `F4-04` Criar 2–3 NPCs, interações e diálogos básicos em pt-BR.
-- [ ] `F4-05` Substituir placeholders prioritários por tiles e sprites de direção visual consistente.
-- [ ] `F4-06` Criar 3–4 estágios visuais por cultura, quando adequados à duração de crescimento.
-- [ ] `F4-07` Adicionar SFX de arar, plantar, regar, colher, comprar e dormir.
-- [ ] `F4-08` Melhorar HUD/hotbar, feedback e legibilidade; evitar UI feita só para mouse.
-- [ ] `F4-09` Criar introdução breve e tutorial contextual (não interromper com muitas telas).
-- [ ] `F4-10` Verificar licenças e atribuições de todos os recursos incluídos.
+- [x] `F4-01` Melhorar o layout da fazenda; áreas de passagem, decoração e canteiros. *(estrada até a vila, caminho até a casa, casa e caixa na clareira)*
+- [x] `F4-02` Criar interior da casa e transições `Farm ↔ House`.
+- [x] `F4-03` Criar vila pequena e loja com transições de cena estáveis. *(vila Vale Verde e Empório)*
+- [x] `F4-04` Criar 2–3 NPCs, interações e diálogos básicos em pt-BR. *(Seu Tião, Lina, Dona Cida)*
+- [ ] `F4-05` Substituir placeholders prioritários por tiles e sprites de direção visual consistente. *(chão, caminho, água, props e árvores já são arte própria; casa, Empório, interior, moradores, culturas e ícones esperam a arte — prompts nas seções 7–10 de `docs/PROMPTS_ARTE_GPT.md`)*
+- [x] `F4-06` Criar 3–4 estágios visuais por cultura, quando adequados à duração de crescimento. *(nabo 3, batata 4, cenoura 4; placeholders)*
+- [x] `F4-07` Adicionar SFX de arar, plantar, regar, colher, comprar e dormir. *(sintetizados por código; também porta, fala, recusa, envio e toque)*
+- [x] `F4-08` Melhorar HUD/hotbar, feedback e legibilidade; evitar UI feita só para mouse. *(energia numérica, nome do lugar ao chegar, dica da ação, telas com botões de toque)*
+- [x] `F4-09` Criar introdução breve e tutorial contextual (não interromper com muitas telas). *(carta de 4 falas + uma dica por vez; desligável no menu)*
+- [x] `F4-10` Verificar licenças e atribuições de todos os recursos incluídos. *(`assets/CREDITS.md`; falta confirmar os termos de uso comercial da IA antes de publicar)*
 
 **Aceite F4:** alguém que não conhece o jogo entende e completa uma safra na fazenda e visita a loja.
 
@@ -525,14 +525,14 @@ Preencher `NÃO TESTADO`, `OK` ou `FALHOU` + build/commit em registro de sessão
 | T12 | Tentar colher duas vezes | Não duplica produtos | OK headless |
 | T13 | Arar → salvar → fechar → abrir | Solo arado persiste (marco M1) | OK headless (cena destruída e recriada + load); fechar/abrir o app real: manual pendente |
 | T14 | Salvar plantas em vários estágios | Todas restauram aparência/estado corretos | OK headless (cena recriada + load); fechar/abrir o app real: manual pendente |
-| T15 | Sair do mapa e voltar | Visuais são reconstruídos; sem sprites fantasmas | PARCIAL: recriar a cena reconstrói o solo sem fantasmas; troca de mapa ainda não existe |
+| T15 | Sair do mapa e voltar | Visuais são reconstruídos; sem sprites fantasmas | OK headless (fazenda → casa → fazenda: solo e uma sprite por planta; test_package_e) |
 | T16 | Novo Jogo após carregar slot existente | Estado começa limpo sem apagar save sem confirmação | OK headless |
 | T17 | Carregar arquivo inexistente/corrompido | Mensagem de erro, sem crash nem sobrescrever save válido | OK headless (inexistente, corrompido, versão, tipos inválidos, fallback .bak) |
 | T18 | Depositar itens na caixa e dormir | Produtos retirados; moedas creditadas uma só vez | OK headless (test_package_d) |
 | T19 | Salvar/recarregar após venda | Não recebe crédito novamente | OK headless |
 | T20 | Energia insuficiente | Bloqueio correto sem consumir item | OK headless (arar, plantar, regar, colher) |
 | T21 | Dormir várias vezes / acionar cama rapidamente | Não executa transição duplicada | OK headless (pedidos e confirmações repetidos; falha de gravação com nova tentativa) |
-| T22 | Alterar cena antes/depois do save | Posição, mapa, dinheiro e inventário coerentes | PARCIAL: OK headless no mesmo mapa (salvar → Novo Jogo → carregar); troca de mapa ainda não existe |
+| T22 | Alterar cena antes/depois do save | Posição, mapa, dinheiro e inventário coerentes | OK headless (salvar em casa, ir à fazenda, carregar: volta para a casa na mesma célula; e no mesmo mapa) |
 | T23 | Jogar 10 dias de três culturas | Sem regressões, crescimento válido e economia coerente | NÃO TESTADO |
 | T24 | Build Windows exportada | Abre fora do editor, carrega e grava save | NÃO TESTADO |
 
@@ -679,6 +679,11 @@ claramente o que precisa de teste visual manual.
 | 08/11/2026 | Caixa de envio permite devolver itens antes de dormir (evita perda por toque errado no celular) | DECIDIDO (Pacote D) |
 | 08/11/2026 | Save `schema_version` 3 (item equipado; remessas validadas) com migração em cadeia v1 → v2 → v3 | DECIDIDO (Pacote D) |
 | 08/11/2026 | Preços temporários: sementes 10/20/30, venda 25/50/80 (nabo/batata/cenoura); ajustar no F5-03 | PADRÃO PROPOSTO |
+| 08/11/2026 | Mapas: base `GameMap` (Ground, Obstacles, Entries, Interactables, Warps); portas pelo Usar, saídas por onde se anda; troca com fade e jogo pausado; o save guarda o mapa | DECIDIDO (Pacote E) |
+| 08/11/2026 | Dormir é na cama (dentro de casa) e acorda-se ao lado dela; a porta da fazenda leva para dentro | DECIDIDO (Pacote E) |
+| 08/11/2026 | Vila "Vale Verde" ao sul da fazenda (estrada de pedra); loja é o Empório da Dona Cida (a barraca provisória saiu); moradores Seu Tião e Lina | DECIDIDO (Pacote E; nomes propostos, editáveis em `data/npcs/`) |
+| 08/11/2026 | Arte da Fase 4 como placeholder por código, com prompts para o GPT; sons sintetizados por código (sem pacotes externos) | DECIDIDO (Pacote E) |
+| 08/11/2026 | Save `schema_version` 4 (conversas e marcas de progresso); saves antigos chegam com o tutorial visto | DECIDIDO (Pacote E) |
 | 29/10/2026 | Priorizar Windows, pixel art 32 px e dia avançando ao dormir | PADRÃO PROPOSTO |
 | A confirmar | Direção de arte final, protagonista, nomes da vila, preços finais | PENDENTE |
 | A confirmar | Android, estações e tempo real | PÓS-MVP |
@@ -695,10 +700,11 @@ claramente o que precisa de teste visual manual.
 | 30/10/2026 | Antecipado de F4-05: tileset próprio no lugar dos placeholders de terreno/objetos | Testes 112/112 ok após troca; quadros renderizados conferidos (campo, sulcos, caminho com junção e ponta, decoração, cerca) | Personagem ainda placeholder; faltam água, transições grama↔terra do campo e poço 2×2 |
 | 30/10/2026 | Pacote C: F2-05..F2-09 | `test_runner.tscn` 195 checks ok (A 35, toque 24, B 53, C 83): T06–T12, T14, T20, migração v1→v2, validação de plantas; quadros renderizados de estágios, solo úmido e menu conferidos; APK reexportado com dados e sprites | Teste manual em aparelho: ciclo completo e fechar/abrir o app; arte do nabo é placeholder; sem som ainda |
 | 08/11/2026 | Pacote D: F3-01..F3-09, F3-10 automatizado | `test_runner.tscn` 371 checks ok (A 35, toque 24, B 53, C 97, D 162): itens/hotbar/dinheiro, compra, caixa de envio, T18, T19, T21, falha de gravação com nova tentativa, T22 no mesmo mapa, migração v2→v3 e três ciclos completos só com ações do jogador (200 → 485 moedas); quadros renderizados de HUD, confirmação, resumo, loja e caixa conferidos | Jogar à mão no aparelho (F3-10 e M2); arte de casa, caixa, barraca, ícones e culturas é placeholder; sem som |
+| 08/11/2026 | Pacote E: F4-01..F4-04, F4-06..F4-10 | `test_runner.tscn` 500 checks ok (A 35, toque 24, B 53, C 98, D 168, E 122): consistência de todos os mapas e portas, T15, T22 entre mapas, trava de transição, rota fazenda → vila → Empório → volta, moradores e conversa, fala da loja, save v4 e migração, gatilhos de som e botão de som, carta e sequência de dicas do tutorial; quadros renderizados de casa, vila, Empório, conversa, loja e tutorial conferidos | F4-05 (arte final); jogar à mão no aparelho; aceite F4 (pessoa que não conhece o jogo) |
 
 ### 12.3 Próximo objetivo concreto
 
-**Jogar o loop do Pacote D no aparelho (comprar → plantar → regar → dormir → colher → vender, três vezes, fechando e abrindo o app no meio) para fechar F3-10/M2; em seguida, Pacote E (Fase 4): interior da casa, vila e loja.**
+**Jogar no aparelho (loop completo indo à vila comprar, fechando e abrindo o app) e pedir a alguém que não conhece o jogo para completar uma safra (aceite F4); gerar a arte das seções 7–10 de `docs/PROMPTS_ARTE_GPT.md` (F4-05); em seguida, Fase 5: qualidade, balanceamento e build Windows.**
 
 ---
 

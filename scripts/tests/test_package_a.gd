@@ -21,6 +21,7 @@ func run() -> int:
 	if packed == null:
 		return 1
 	_main = packed.instantiate()
+	_main.show_intro = false
 	add_child(_main)
 	await get_tree().process_frame
 	_farm = _main.get_node("World/Farm")

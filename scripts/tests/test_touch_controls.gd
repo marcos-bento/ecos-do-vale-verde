@@ -16,6 +16,7 @@ func run() -> int:
 	for file_name in ["slot_01.json", "slot_01.json.bak"]:
 		DirAccess.remove_absolute(SaveManager.save_dir.path_join(file_name))
 	_main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	_main.show_intro = false
 	add_child(_main)
 	await get_tree().process_frame
 	_farm = _main.get_node("World/Farm")

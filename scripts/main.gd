@@ -4,11 +4,16 @@
 extends Node
 
 signal map_changed(map_id: String)
+## Depois do GameState.end_day() (crescimento, pagamento e dia novo).
+signal day_ended
 
 ## Dormir sempre termina na cama de casa.
 const WAKE_MAP := "house"
 const WAKE_ENTRY := "cama"
 const START_ENTRY := "inicio"
+
+## Carta do tutorial num jogo novo (os testes desligam antes de montar a cena).
+@export var show_intro := true
 
 @onready var world: Node2D = $World
 @onready var player: Player = $Player
@@ -22,6 +27,7 @@ const START_ENTRY := "inicio"
 @onready var dialogue: DialogueBox = $DialogueBox
 
 var current_map: GameMap
+var tutorial: Tutorial
 ## Da confirmação até clarear a tela: impede dormir duas vezes (T21).
 var _sleeping := false
 ## Durante o escurecer/clarear de uma troca de mapa.
@@ -45,7 +51,13 @@ func _ready() -> void:
 	pause_menu.save_requested.connect(_on_save_requested)
 	pause_menu.load_requested.connect(_on_load_requested)
 	pause_menu.new_game_requested.connect(_on_new_game_requested)
+	pause_menu.tips_toggle_requested.connect(_on_tips_toggle_requested)
+	tutorial = Tutorial.new()
+	tutorial.name = "Tutorial"
+	add_child(tutorial)
+	tutorial.setup(self)
 	_boot()
+	pause_menu.set_tips_enabled(tutorial.is_enabled())
 
 
 ## Sem tela de título ainda: continua o save se existir, senão começa um jogo novo.
@@ -53,6 +65,8 @@ func _boot() -> void:
 	if not SaveManager.has_save():
 		GameState.new_game()
 		hud.show_message("Novo jogo.")
+		if show_intro:
+			tutorial.show_letter_if_new()
 		return
 	var result := SaveManager.load_game()
 	if result == SaveManager.Result.OK:
@@ -141,6 +155,7 @@ func change_map(map_id: String, entry_id: String) -> bool:
 	await screen_fade.fade_out()
 	_load_map(map_id)
 	_place_at_entry(entry_id, player.facing)
+	hud.show_message(current_map.display_name)
 	await screen_fade.fade_in()
 	_close_modal()
 	_transitioning = false
@@ -227,6 +242,15 @@ func _use_interactable(interactable: Interactable) -> void:
 			open_trade(TradeScreen.Mode.SHOP)
 
 
+## Caixa de diálogo genérica (carta do tutorial etc.). Retorna false se houver algo em andamento.
+func show_dialogue(speaker: String, lines: Array[String]) -> bool:
+	if _is_busy():
+		return false
+	_open_modal()
+	dialogue.open(speaker, lines)
+	return true
+
+
 ## Conversa: o morador vira para o jogador e diz a fala da vez. Pausa o jogo enquanto a caixa está aberta.
 func talk_to(npc: Npc) -> void:
 	if _is_busy() or npc.definition == null:
@@ -287,6 +311,7 @@ func _on_sleep_confirmed() -> void:
 	Sfx.play("dormir")
 	await day_end.fade_out()
 	var report := GameState.end_day()
+	day_ended.emit()
 	_place_player_at_wake()
 	var result := _save_game()
 	day_end.show_summary(report, result == SaveManager.Result.OK, _save_message(result))
@@ -330,6 +355,7 @@ func _on_load_requested() -> void:
 		pause_menu.show_status(SaveManager.message_for(result))
 		return
 	pause_menu.close()
+	pause_menu.set_tips_enabled(tutorial.is_enabled())
 	var suffix := " (backup)" if SaveManager.last_load_used_backup else ""
 	hud.show_message("Jogo carregado%s (dia %d)." % [suffix, GameState.day])
 
@@ -338,3 +364,11 @@ func _on_new_game_requested() -> void:
 	GameState.new_game()
 	pause_menu.close()
 	hud.show_message("Novo jogo.")
+	if show_intro:
+		tutorial.show_letter_if_new()
+	pause_menu.set_tips_enabled(tutorial.is_enabled())
+
+
+func _on_tips_toggle_requested() -> void:
+	tutorial.set_enabled(not tutorial.is_enabled())
+	pause_menu.set_tips_enabled(tutorial.is_enabled())

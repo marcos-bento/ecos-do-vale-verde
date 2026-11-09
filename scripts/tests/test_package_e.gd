@@ -37,6 +37,10 @@ func run() -> int:
 	_test_sound_files()
 	await _test_sound_triggers()
 	_test_sound_toggle()
+	_test_letter()
+	await _test_tip_sequence()
+	_test_tips_toggle()
+	_test_hud_extras()
 
 	_clear_saves()
 	print("\n%s — %d falha(s)" % ["OK" if _failures == 0 else "FALHOU", _failures])
@@ -289,7 +293,8 @@ func _test_save_v4() -> void:
 	var file := FileAccess.open(SaveManager.get_save_path(), FileAccess.WRITE)
 	file.store_string(JSON.stringify(v3))
 	file.close()
-	_check(SaveManager.load_game() == SaveManager.Result.OK and GameState.npc_talks.is_empty() and GameState.flags.is_empty(), "Migração v3 → v4: sem conversas nem marcas")
+	_check(SaveManager.load_game() == SaveManager.Result.OK and GameState.npc_talks.is_empty(), "Migração v3 → v4: sem conversas")
+	_check(_main.tutorial.current_tip() == "" and GameState.has_flag(Tutorial.INTRO_FLAG) and _main.tutorial.is_enabled(), "Migração v3 → v4: quem já jogava não recebe carta nem dicas (mas pode religar)")
 
 
 func _test_sound_files() -> void:
@@ -363,6 +368,76 @@ func _test_sound_toggle() -> void:
 	Sfx.muted = true # o resto dos testes roda sem som
 
 
+func _test_letter() -> void:
+	GameState.new_game()
+	var tutorial: Tutorial = _main.tutorial
+	_check(tutorial.show_letter_if_new() and _main.dialogue.is_open() and _main.dialogue.name_label.text == Tutorial.LETTER_FROM, "Jogo novo: carta do Seu Tião")
+	for line in Tutorial.LETTER:
+		_main.dialogue.advance()
+	_check(not _main.dialogue.is_open() and not get_tree().paused, "Carta fecha depois da última linha")
+	_check(not tutorial.show_letter_if_new(), "Carta só aparece uma vez")
+
+
+## Uma dica por vez; cada uma some quando o jogador faz o que ela pede.
+func _test_tip_sequence() -> void:
+	GameState.new_game()
+	var tutorial: Tutorial = _main.tutorial
+	var hud: Hud = _main.hud
+	var tip_is := func(index: int, label: String) -> void:
+		var expected: String = Tutorial.STEPS[index][1] if index < Tutorial.STEPS.size() else ""
+		_check(tutorial.current_tip() == expected and hud.tip_label.text == expected and hud.tip_panel.visible == (expected != ""), "Dica depois de %s: %s" % [label, expected if expected != "" else "(nenhuma)"])
+	tip_is.call(0, "começar")
+	var farm: FarmMap = _main.current_map
+	farm.farming.try_till(FIELD_CELL)
+	tip_is.call(1, "arar")
+	farm.farming.try_plant(FIELD_CELL, "turnip")
+	tip_is.call(2, "plantar")
+	farm.farming.try_water(FIELD_CELL)
+	tip_is.call(3, "regar")
+	_main.request_sleep()
+	_main.day_end.sleep_button.pressed.emit()
+	_main.day_end.continue_button.pressed.emit()
+	tip_is.call(4, "dormir")
+	_main.change_map("farm", "porta_casa")
+	farm = _main.current_map
+	farm.farming.try_water(FIELD_CELL)
+	GameState.end_day()
+	farm.farming.try_harvest(FIELD_CELL)
+	tip_is.call(5, "colher (a fazenda foi recarregada no meio: a dica continua acompanhando)")
+	GameState.ship_item("turnip", 1)
+	tip_is.call(6, "enviar")
+	_main.open_trade(TradeScreen.Mode.SHOP)
+	(_main.trade.get_row_buttons("turnip_seed")["Comprar"] as Button).pressed.emit()
+	await get_tree().process_frame
+	_main.trade.close()
+	tip_is.call(Tutorial.STEPS.size(), "comprar: tutorial concluído")
+	SaveManager.save_game()
+	GameState.new_game()
+	tip_is.call(0, "Novo Jogo")
+	SaveManager.load_game()
+	tip_is.call(Tutorial.STEPS.size(), "carregar o save: progresso do tutorial volta")
+
+
+func _test_tips_toggle() -> void:
+	GameState.new_game()
+	_main.pause_menu.open()
+	_check(_main.pause_menu.tips_button.text == "Dicas: ligadas", "Menu mostra dicas ligadas")
+	_main.pause_menu.tips_button.pressed.emit()
+	_check(not _main.hud.tip_panel.visible and GameState.has_flag(Tutorial.OFF_FLAG) and _main.pause_menu.tips_button.text == "Dicas: desligadas", "Desligar esconde a dica e fica salvo no jogo")
+	_main.pause_menu.tips_button.pressed.emit()
+	_check(_main.hud.tip_panel.visible and _main.hud.tip_label.text == Tutorial.STEPS[0][1], "Religar volta para a dica da vez")
+	_main.pause_menu.close()
+
+
+func _test_hud_extras() -> void:
+	GameState.new_game()
+	GameState.spend_energy(13)
+	_check(_main.hud.energy_label.text == "87/100", "Número de energia ao lado da barra")
+	_main.change_map("village", "saida_fazenda")
+	_check(_main.hud.message_label.text == "Vale Verde", "Ao chegar, mostra o nome do lugar")
+	_main.change_map("farm", "saida_vila")
+
+
 func _key(keycode: Key) -> InputEventKey:
 	var event := InputEventKey.new()
 	event.keycode = keycode
@@ -374,6 +449,7 @@ func _key(keycode: Key) -> InputEventKey:
 
 func _spawn_main() -> void:
 	_main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	_main.show_intro = false
 	add_child(_main)
 	await get_tree().process_frame
 	_player = _main.get_node("Player")

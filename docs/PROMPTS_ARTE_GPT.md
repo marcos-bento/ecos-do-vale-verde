@@ -126,9 +126,47 @@ Pixels do mesmo tamanho da imagem de grama anexada.
 - Metade de baixo, 4 células iguais lado a lado, um objeto por célula, apoiado embaixo, sem encostar no vizinho: pilha de lenha, barril com flores, caixote de madeira, banco de madeira (o banco é o mais largo, ocupa a célula inteira de largura).
 ```
 
+## 7. Empório (fachada da loja da vila)
+
+**Status (08/11/2026): placeholder por código** (`assets/buildings/emporio.png`, 128x96 = 4x3 tiles, porta na 2ª coluna).
+
+```
+[BLOCO DE ESTILO]
+Uma única construção sobre fundo magenta, pixels do mesmo tamanho da imagem de grama anexada.
+EMPÓRIO de vila do interior, vista 3/4 como a casa da referência: telhado verde, paredes de reboco creme,
+toldo listrado vermelho e branco sobre uma vitrine com sacos de sementes, placa de madeira em branco acima
+da porta (sem letras), porta de madeira no segundo quarto da largura, vasos de flores na calçada.
+A construção ocupa 3/4 da largura da imagem; a porta tem 1/10 da largura de largo e 1/7 de alto, encostada na base.
+```
+
+## 8. Interior (piso, paredes e móveis)
+
+**Status (08/11/2026): placeholder por código** (`assets/interior/interior_32.png` e móveis). Layout do atlas no cabeçalho de `tools/build_interiors.gd`.
+
+- **8A. Piso:** como o 1A, com "PISO DE TÁBUAS de madeira clara, tábuas horizontais, emendas e nós variados".
+- **8B. Parede:** faixa de parede vista de frente sobre magenta: reboco creme com rodapé de madeira, e ao lado a mesma parede com janela de 4 vidros. Altura = 1/6,5 da imagem (1 tile).
+- **8C. Móveis:** como o prompt 2, numa grade 3x3: cama de solteiro vista de cima com colcha azul (2 tiles de altura), mesa de madeira, baú, vaso com planta, balcão comprido de loja (3 tiles de largura), estante com potes e sacos de semente (2 tiles), tapete vermelho com borda dourada, cadeira, lareira de pedra.
+
+## 9. Moradores e jogador (folhas de animação)
+
+**Status (08/11/2026): placeholders por código** (folhas 64x128: 2 colunas parado/passo x 4 linhas baixo/esquerda/direita/cima).
+O GPT costuma mudar o personagem entre quadros: peça **uma pose de frente** de cada um, aprovada, e depois os outros quadros
+anexando a pose aprovada ("mesmo personagem, mesmas cores, mesmo tamanho de pixel"). Ver pacote D do `docs/PLANO_ANIMACAO.md`.
+
+- **Seu Tião:** senhor idoso, cabelo e barba brancos, camisa bege, calça marrom, chapéu de palha opcional.
+- **Lina:** menina de ~9 anos, pele morena, cabelo escuro com marias-chiquinhas, blusa rosa-salmão, saia amarela.
+- **Dona Cida:** senhora simpática, cabelo castanho grisalho preso, blusa azul, avental branco.
+
+## 10. Culturas e ícones
+
+**Status (08/11/2026): placeholders por código** (`assets/crops/*_stages.png`, quadros de 32x32 lado a lado; `assets/items/*.png`, 16x16).
+
+- Nabo 3 estágios, batata 4, cenoura 4 (broto → planta madura com a raiz/fruto aparecendo).
+- Ícones 16x16: enxada, regador, saquinho de semente (um por cultura, com a cor dela), nabo, batata, cenoura.
+
 ---
 
 ## Depois de gerar
 
 - Salve em `art_source/` (não em `assets/`: o Godot importa e o arquivo entra no APK), sem espaço nem acento: `gpt_grama.png`, `gpt_terra.png`, `gpt_grama_borda.png`, `gpt_props.png`, `gpt_arvores.png`, `gpt_caminho.png`, `gpt_caminho_borda.png`, `gpt_agua.png`, `gpt_agua_borda.png`, `gpt_agua_plantas.png`, `gpt_casa.png`.
-- Caminho de pedra, água e casa ainda **não existem no jogo**: além da arte, precisam de camada nova no mapa, colisão (água e casa) e o script de montagem.
+- Chão, caminho, água, props e árvores já entram pelo `tools/arte/gerar_arte.py`. Casa, Empório, interior, moradores, culturas e ícones hoje são placeholders do `tools/generate_placeholders.gd`: a arte do GPT para eles precisa de um passo de recorte novo no `gerar_arte.py` (como os props) e depois rodar `build_farm.gd`/`build_interiors.gd` de novo.

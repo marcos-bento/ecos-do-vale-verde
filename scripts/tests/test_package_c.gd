@@ -308,6 +308,7 @@ func _test_migration_v1() -> void:
 
 func _spawn_main() -> void:
 	_main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	_main.show_intro = false
 	add_child(_main)
 	await get_tree().process_frame
 	_farm = _main.get_node("World/Farm")

@@ -5,6 +5,7 @@ class_name TradeScreen
 extends CanvasLayer
 
 signal closed
+signal bought(item_id: String)
 
 enum Mode { SHOP, SHIPPING }
 
@@ -141,6 +142,7 @@ func _buy(item_id: String, quantity: int) -> void:
 	if GameState.buy_item(item_id, quantity):
 		status_label.text = "Comprou %d× %s." % [quantity, GameData.item_name(item_id)]
 		Sfx.play("comprar")
+		bought.emit(item_id)
 	else:
 		status_label.text = "Moedas insuficientes."
 		Sfx.play("recusa")

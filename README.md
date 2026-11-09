@@ -21,9 +21,9 @@ G="/e/Arquivos/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.e
 | Ação | Teclas |
 |---|---|
 | Andar | WASD / setas |
-| Usar no tile à frente: ação do item equipado (enxada ara, regador rega, semente planta); planta madura sempre colhe; porta, caixa e barraca abrem suas telas | Espaço / E |
+| Usar no tile à frente: ação do item equipado (enxada ara, regador rega, semente planta); planta madura sempre colhe; porta, cama, caixa e balcão; conversar com moradores; avançar conversa | Espaço / E |
 | Hotbar: próximo / anterior / slot direto | Tab ou roda do mouse / Q ou roda do mouse / 1–9 |
-| Pausa (Salvar / Carregar / Novo Jogo) | Esc, botão "II" no canto, botão voltar do Android |
+| Pausa (Som, Dicas, Salvar / Carregar / Novo Jogo) | Esc, botão "II" no canto, botão voltar do Android |
 | Mostrar/esconder debug do grid | F3 |
 
 ## Controles (toque)
@@ -31,6 +31,7 @@ G="/e/Arquivos/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.e
 - **Analógico flutuante:** encoste em qualquer ponto da metade esquerda da tela e arraste (4 direções).
 - **Botão "Usar":** canto inferior direito (equivale a Espaço/E). Dá para andar e apertar ao mesmo tempo.
 - **Hotbar:** toque no slot para equipar (o toque na hotbar não aciona o analógico).
+- **Conversas e carta:** toque em qualquer lugar da tela para avançar.
 - Aparecem sozinhos em aparelhos com tela de toque. No PC, para testar com o mouse: `"$G" --path . -- --touch`.
 
 ## Android
@@ -47,29 +48,39 @@ No editor, com o celular conectado, o ícone do Android no canto superior direit
 
 ## Save
 
-- Um slot em `user://saves/slot_01.json` (JSON, `schema_version` 3; saves v1 e v2 são migrados ao carregar). No Windows: `%APPDATA%Godotpp_userdatacos do Vale Verdesaves`.
+- Um slot em `user://saves/slot_01.json` (JSON, `schema_version` 4; saves v1, v2 e v3 são migrados ao carregar). No Windows: `%APPDATA%Godotpp_userdatacos do Vale Verdesaves`.
 - Salva pelo menu de pausa e ao dormir (se a gravação falhar ao dormir, o resumo oferece tentar de novo; o dia não é refeito). Ao abrir, o jogo continua o save se existir; senão começa um jogo novo.
 - Gravação segura: `.tmp` → promove; o save anterior vira `.bak`. Save principal ilegível é carregado do `.bak` e, ao salvar por cima, guardado como `.corrupt` (nunca apagado).
 - Novo Jogo limpa a sessão, não apaga o save.
+- O save guarda também o mapa onde o jogador está, as conversas com cada morador e o progresso do tutorial.
+- Som ligado/desligado fica em `user://settings.cfg`, fora do save.
 - Os testes usam `user://test_saves/`, nunca o save real.
 
 ## Estrutura
 
 ```text
-scenes/main.tscn            Cena principal (World/Farm, Player, TargetIndicator, HUD, telas)
-scenes/maps/farm.tscn       Fazenda (gerada por tools/build_farm.gd): camadas, Interactables (casa, caixa, barraca), WakeSpot
+scenes/main.tscn            Cena principal (World/<mapa atual>, Player, HUD, telas, fade)
+scenes/maps/farm.tscn       Fazenda (gerada por tools/build_farm.gd): camadas, casa, caixa de envio, estrada para a vila
+scenes/maps/village.tscn    Vila Vale Verde (build_farm.gd): praça, Empório, casa do Seu Tião, moradores
+scenes/maps/house.tscn      Casa por dentro (tools/build_interiors.gd): cama, móveis, porta
+scenes/maps/shop.tscn       Empório por dentro (build_interiors.gd): balcão (loja), estantes, Dona Cida
+scenes/npc/npc.tscn         Morador (sprite, sombra, corpo de colisão); falas em data/npcs/
 scenes/player/player.tscn   Jogador (CharacterBody2D + Sombra + Sprite2D + Camera2D)
 scenes/ui/hud.tscn          HUD (dia, moedas, energia, hotbar, dica da ação, mensagens; debug no F3)
 scenes/ui/pause_menu.tscn   Menu de pausa (Continuar, Salvar, Carregar, Novo Jogo)
 scenes/ui/day_end_screen    Fim do dia: confirmação, transição, resumo de vendas e do save
-scenes/ui/trade_screen      Barraca de sementes (comprar) e caixa de envio (enviar/devolver)
-scripts/autoload/           GameState (estado da sessão) e SaveManager (JSON)
+scenes/ui/trade_screen      Empório (comprar) e caixa de envio (enviar/devolver)
+scenes/ui/dialogue_box      Conversa letra a letra (toque/Usar avança)
+scenes/ui/screen_fade       Escurecer/clarear da troca de mapa
+scripts/autoload/           GameState (estado da sessão), SaveManager (JSON) e Sfx (efeitos sonoros)
+scripts/maps/               GameMap (base), FarmMap, Interactable (porta, cama, caixa, balcão), Warp (saída)
+scripts/ui/tutorial.gd      Carta de boas-vindas e dicas contextuais
 scripts/farming/            FarmingController (regras de cultivo no grid), definições e catálogo GameData
-data/                       Culturas e itens (.tres), com IDs estáveis
+data/                       Culturas, itens e moradores (.tres), com IDs estáveis
 scripts/                    GDScript (maps, player, ui, debug, tests)
-assets/                     Atlas de 32 px (gerados de art_source/) e placeholders do jogador e do nabo
+assets/                     Atlas de 32 px (gerados de art_source/), placeholders e sons (assets/audio/sfx)
 art_source/                 Arte-fonte original (não importada)
-tools/                      Montagem do mapa e placeholders (não fazem parte do jogo)
+tools/                      Montagem dos mapas, placeholders, arte e sons (não fazem parte do jogo)
 ```
 
 ## Decisões técnicas
@@ -77,8 +88,10 @@ tools/                      Montagem do mapa e placeholders (não fazem parte do
 - **Área cultivável:** fonte única = custom data `plantable` (bool) dos tiles do `TileSet` (só a terra lisa), lida na camada `Ground`. Um tile com obstáculo na camada `Obstacles` nunca é cultivável.
 - **Estado x visual:** `GameState.farms[map_id][Vector2i]` é a fonte; `SoilVisual` (TileMapLayer) é reconstruída a partir dele ao abrir a cena, no Novo Jogo e no load.
 - **Hotbar híbrida:** ferramentas fixas (enxada, regador) + sementes que o jogador tem; Usar faz a ação do item equipado e planta madura sempre colhe. Ferramentas não ficam no inventário.
-- **Economia (valores temporários nos `.tres` de `data/items/`):** 200 moedas e 5 sementes de nabo no Novo Jogo; nabo/batata/cenoura custam 10/20/30 e vendem por 25/50/80, com 2/3/4 dias regados. Compra na barraca; venda pela caixa de envio, paga uma única vez ao dormir.
-- **Dormir:** pela porta da casa (placeholder até o interior da Fase 4). Ordem em `GameState.end_day()`: crescer o que foi regado, pagar a caixa, limpar rega, energia cheia, avançar o dia; depois a cena salva e só então diz se salvou.
+- **Economia (valores temporários nos `.tres` de `data/items/`):** 200 moedas e 5 sementes de nabo no Novo Jogo; nabo/batata/cenoura custam 10/20/30 e vendem por 25/50/80, com 2/3/4 dias regados. Compra no Empório (vila); venda pela caixa de envio, paga uma única vez ao dormir.
+- **Mapas:** cada mapa é um `GameMap` com entradas nomeadas; portas trocam pelo Usar e saídas (estrada) por onde se anda, com fade e jogo pausado. O catálogo de mapas fica em `GameData.MAPS`. Todo mapa novo entra no teste de consistência (portas levam a entradas que existem).
+- **Moradores:** `NpcDefinition` com apresentação e falas em ciclo; quantas vezes se conversou fica no save.
+- **Dormir:** na cama, dentro de casa; acorda-se ao lado dela. Ordem em `GameState.end_day()`: crescer o que foi regado, pagar a caixa, limpar rega, energia cheia, avançar o dia; depois a cena salva e só então diz se salvou.
 - **Novos dados:** cada cultura/item novo precisa entrar na lista de `scripts/farming/game_data.gd`; a tira de estágios tem um quadro de 32 px por estágio.
 - **Colisão:** tiles de `Obstacles` (cerca, pedra, arbusto, água) têm polígono de física; `Ground` não colide.
 - **Tile-alvo:** célula sob os pés do jogador (`local_to_map(to_local(...))`) + direção cardinal.
@@ -93,11 +106,14 @@ tools/                      Montagem do mapa e placeholders (não fazem parte do
 - Pipeline (rodar de novo quando a arte-fonte mudar):
 
 ```bash
-python tools/arte/gerar_arte.py                                            # art_source -> assets/tilesets
-"$G" --headless --path . --editor --quit                                   # importar
-"$G" --headless --path . --script res://tools/build_farm.gd -- --force    # TileSet + farm.tscn (sobrescreve o mapa!)
+python tools/arte/gerar_arte.py                                               # art_source -> assets/tilesets e assets/fx
+python tools/audio/gerar_sons.py                                              # sons -> assets/audio/sfx
+"$G" --headless --path . --script res://tools/generate_placeholders.gd        # placeholders (personagens, casas, interior, ícones)
+"$G" --headless --path . --editor --quit                                      # importar
+"$G" --headless --path . --script res://tools/build_farm.gd -- --force        # farm.tscn e village.tscn (sobrescreve!)
+"$G" --headless --path . --script res://tools/build_interiors.gd -- --force   # house.tscn e shop.tscn (sobrescreve!)
 "$G" --headless --path . --editor --quit
 ```
 
 - Camadas da fazenda: `Base` (solo) → `Grama` e `Grama2` (meia tile deslocadas) → `Caminho` e `Agua` (também deslocadas, por cima da grama; a água bloqueia pelo `Obstacles`) → `SoilVisual` → `CropsVisual` → `Props` → `Copas` (z 1, acima do jogador). `Ground` e `Obstacles` são lógicas e invisíveis; árvores e pedras grandes bloqueiam a célula pelo `Obstacles`. A terra arada e a regada são o solo escurecido, provisoriamente (fonte 0 do TileSet, alternativa 1 = regada).
-- Ainda são placeholders (gerados por código): jogador, estágios das culturas, ícones dos itens e casa/caixa/barraca: `"$G" --headless --path . --script res://tools/generate_placeholders.gd`, depois rodar o `build_farm.gd` de novo.
+- Ainda são placeholders (gerados por código): jogador, moradores, estágios das culturas, ícones dos itens, casa, caixa de envio, Empório e interiores. Prompts para gerar a arte no GPT: seções 7–10 de `docs/PROMPTS_ARTE_GPT.md`.

@@ -16,6 +16,9 @@ const ENERGY_LOW := 0.25
 @onready var day_label: Label = %DayLabel
 @onready var money_label: Label = %MoneyLabel
 @onready var energy_bar: ProgressBar = %EnergyBar
+@onready var energy_label: Label = %EnergyLabel
+@onready var tip_panel: Control = %TipPanel
+@onready var tip_label: Label = %TipLabel
 @onready var hotbar: HBoxContainer = %Hotbar
 @onready var hint_label: Label = %HintLabel
 @onready var debug_label: Label = %DebugLabel
@@ -30,6 +33,7 @@ func _ready() -> void:
 	_message_timer.timeout.connect(func() -> void: message_label.text = "")
 	message_label.text = ""
 	hint_label.text = ""
+	tip_panel.visible = false
 	GameState.energy_changed.connect(_on_energy_changed)
 	GameState.wallet_changed.connect(func(_w: int) -> void: _refresh_status())
 	GameState.inventory_changed.connect(rebuild_hotbar)
@@ -47,6 +51,12 @@ func _unhandled_input(event: InputEvent) -> void:
 func set_debug_text(text: String) -> void:
 	if debug_label.visible:
 		debug_label.text = text
+
+
+## Dica do tutorial (fixa no topo); vazio esconde.
+func set_tip(text: String) -> void:
+	tip_label.text = text
+	tip_panel.visible = text != ""
 
 
 ## Dica do que Usar faria agora (ex.: "Enxada: arar"); vazio esconde.
@@ -84,6 +94,7 @@ func _on_energy_changed(energy: int, max_energy: int) -> void:
 	energy_bar.max_value = max_energy
 	energy_bar.value = energy
 	energy_bar.tooltip_text = "Energia %d/%d" % [energy, max_energy]
+	energy_label.text = "%d/%d" % [energy, max_energy]
 	var fill := energy_bar.get_theme_stylebox("fill") as StyleBoxFlat
 	if fill != null:
 		fill.bg_color = Color(0.86, 0.45, 0.3) if energy <= max_energy * ENERGY_LOW else Color(0.45, 0.78, 0.3)

@@ -12,4 +12,4 @@ seed_item_id = "potato_seed"
 harvest_item_id = "potato"
 harvest_quantity = 1
 stages_texture = ExtResource("2_stages")
-stage_count = 3
+stage_count = 4

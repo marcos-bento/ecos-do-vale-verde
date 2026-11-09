@@ -5,6 +5,7 @@ class_name PauseMenu
 extends CanvasLayer
 
 signal opened
+signal tips_toggle_requested
 signal save_requested
 signal load_requested
 signal new_game_requested
@@ -16,6 +17,7 @@ const NEW_GAME_CONFIRM_TEXT := "Confirmar Novo Jogo?"
 @onready var overlay: Control = %Overlay
 @onready var continue_button: Button = %ContinueButton
 @onready var sound_button: Button = %SoundButton
+@onready var tips_button: Button = %TipsButton
 @onready var save_button: Button = %SaveButton
 @onready var load_button: Button = %LoadButton
 @onready var new_game_button: Button = %NewGameButton
@@ -36,6 +38,7 @@ func _ready() -> void:
 	pause_button.pressed.connect(open)
 	continue_button.pressed.connect(close)
 	sound_button.pressed.connect(func() -> void: Sfx.set_muted(not Sfx.muted))
+	tips_button.pressed.connect(func() -> void: tips_toggle_requested.emit())
 	Sfx.muted_changed.connect(func(_m: bool) -> void: _refresh_sound_button())
 	_refresh_sound_button()
 	save_button.pressed.connect(func() -> void: save_requested.emit())
@@ -84,6 +87,10 @@ func close() -> void:
 	pause_button.visible = true
 	_set_confirming(false)
 	get_tree().paused = false
+
+
+func set_tips_enabled(enabled: bool) -> void:
+	tips_button.text = "Dicas: ligadas" if enabled else "Dicas: desligadas"
 
 
 func _refresh_sound_button() -> void:

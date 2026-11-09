@@ -164,10 +164,14 @@ static func _migrate_v2_to_v3(data: Dictionary) -> void:
 	data["equipped"] = GameData.STARTER_EQUIPPED
 
 
-## v4: conversas com moradores e marcas de progresso (tutorial), vazias.
+## v4: conversas com moradores e marcas de progresso. Quem já jogava antes do tutorial existir
+## recebe a carta e as dicas como vistas (dá para religar as dicas no menu).
 static func _migrate_v3_to_v4(data: Dictionary) -> void:
 	data["npc_talks"] = {}
-	data["flags"] = {}
+	var flags := {Tutorial.INTRO_FLAG: true}
+	for step: Array in Tutorial.STEPS:
+		flags[step[0]] = true
+	data["flags"] = flags
 
 
 ## Checa tipos e faixas de todos os campos usados por GameState.apply_dict().
