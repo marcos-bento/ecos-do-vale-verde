@@ -136,6 +136,17 @@ func earn_money(amount: int) -> void:
 	wallet_changed.emit(wallet)
 
 
+## Compra na barraca: só item à venda, com dinheiro suficiente. Retorna false sem alterar nada caso contrário.
+func buy_item(item_id: String, quantity: int) -> bool:
+	var item := GameData.get_item(item_id)
+	if quantity <= 0 or item == null or item.buy_price <= 0 or not GameData.is_storable(item_id):
+		return false
+	if not spend_money(item.buy_price * quantity):
+		return false
+	add_item(item_id, quantity)
+	return true
+
+
 # ---------------------------------------------------------------- caixa de envio
 
 ## Só vai para a caixa item vendável que o jogador tem. Retorna false sem alterar nada caso contrário.

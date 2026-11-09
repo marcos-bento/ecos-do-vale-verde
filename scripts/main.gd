@@ -9,6 +9,7 @@ extends Node
 @onready var touch_controls: TouchControls = $TouchLayer/TouchControls
 @onready var pause_menu: PauseMenu = $PauseMenu
 @onready var day_end: DayEndScreen = $DayEndScreen
+@onready var trade: TradeScreen = $TradeScreen
 
 ## Da confirmação até clarear a tela: impede dormir duas vezes (T21).
 var _sleeping := false
@@ -23,9 +24,10 @@ func _ready() -> void:
 	GameState.state_replaced.connect(_place_player)
 	pause_menu.opened.connect(touch_controls.reset)
 	day_end.confirmed.connect(_on_sleep_confirmed)
-	day_end.cancelled.connect(_close_day_end)
+	day_end.cancelled.connect(_close_modal)
 	day_end.retry_save_requested.connect(_on_retry_save)
 	day_end.finished.connect(_on_day_end_finished)
+	trade.closed.connect(_close_modal)
 	pause_menu.save_requested.connect(_on_save_requested)
 	pause_menu.load_requested.connect(_on_load_requested)
 	pause_menu.new_game_requested.connect(_on_new_game_requested)
@@ -131,20 +133,37 @@ func _use_interactable(interactable: Interactable) -> void:
 		Interactable.Kind.HOUSE_DOOR:
 			request_sleep()
 		Interactable.Kind.SHIPPING_BIN:
-			hud.show_message("Caixa de envio: %d moedas para receber ao dormir." % GameState.shipping_value())
+			open_trade(TradeScreen.Mode.SHIPPING)
 		Interactable.Kind.SHOP:
-			hud.show_message("Barraca de sementes: em breve.")
+			open_trade(TradeScreen.Mode.SHOP)
+
+
+## Barraca ou caixa de envio: pausa o jogo enquanto a tela está aberta.
+func open_trade(mode: TradeScreen.Mode) -> void:
+	if trade.is_open() or day_end.is_open():
+		return
+	_open_modal()
+	trade.open(mode)
+
+
+func _open_modal() -> void:
+	touch_controls.reset()
+	pause_menu.locked = true
+	get_tree().paused = true
+
+
+func _close_modal() -> void:
+	pause_menu.locked = false
+	get_tree().paused = false
 
 
 # ---------------------------------------------------------------- fim do dia (plano §4.7)
 
 ## Porta da casa: pergunta se quer dormir. Retorna false se já houver uma noite em andamento.
 func request_sleep() -> bool:
-	if _sleeping or day_end.is_open():
+	if _sleeping or day_end.is_open() or trade.is_open():
 		return false
-	touch_controls.reset()
-	pause_menu.locked = true
-	get_tree().paused = true
+	_open_modal()
 	day_end.ask_confirm()
 	return true
 
@@ -171,13 +190,8 @@ func _on_retry_save() -> void:
 func _on_day_end_finished() -> void:
 	await day_end.fade_in()
 	_sleeping = false
-	_close_day_end()
+	_close_modal()
 	hud.show_message("Dia %d." % GameState.day)
-
-
-func _close_day_end() -> void:
-	pause_menu.locked = false
-	get_tree().paused = false
 
 
 func _save_message(result: SaveManager.Result) -> String:

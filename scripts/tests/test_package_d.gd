@@ -36,6 +36,9 @@ func run() -> int:
 	_test_sleep_guard()
 	_test_sleep_save_failure()
 	_test_door_by_player()
+	_test_buy_rules()
+	await _test_shop_screen()
+	await _test_shipping_screen()
 
 	_clear_saves()
 	print("\n%s — %d falha(s)" % ["OK" if _failures == 0 else "FALHOU", _failures])
@@ -308,6 +311,64 @@ func _test_door_by_player() -> void:
 	var energy := GameState.energy
 	_player.interact_requested.emit()
 	_check(GameState.energy == energy and not _main.day_end.is_open(), "Usar na caixa não gasta energia nem dorme")
+	_check(_main.trade.is_open() and _main.trade.mode == TradeScreen.Mode.SHIPPING, "Usar na caixa abre a tela de envio")
+	_main.trade.close()
+
+
+func _test_buy_rules() -> void:
+	GameState.new_game()
+	_check(not GameState.buy_item("turnip", 1) and not GameState.buy_item("hoe", 1), "Só se compra o que está à venda (não colheita nem ferramenta)")
+	_check(not GameState.buy_item("carrot_seed", 0) and not GameState.buy_item("carrot_seed", -1), "Quantidade inválida recusada")
+	_check(not GameState.buy_item("carrot_seed", 7) and GameState.wallet == 200 and GameState.item_count("carrot_seed") == 0, "Sem dinheiro: não compra nem gasta")
+	_check(GameState.buy_item("carrot_seed", 6) and GameState.wallet == 20 and GameState.item_count("carrot_seed") == 6, "Compra gasta preço × quantidade e entrega o item")
+
+
+func _test_shop_screen() -> void:
+	GameState.new_game()
+	var shop := _farm.get_interactable_of_kind(Interactable.Kind.SHOP)
+	_player.global_position = _farm.cell_to_world(shop.cells[0] + Vector2i.DOWN)
+	_player.facing = Vector2i.UP
+	_player.interact_requested.emit()
+	var trade: TradeScreen = _main.trade
+	_check(trade.is_open() and trade.mode == TradeScreen.Mode.SHOP and get_tree().paused, "Usar na barraca abre a loja e pausa")
+	_check(not _main.request_sleep(), "Com a loja aberta não dá para dormir")
+	for seed_id: String in ["turnip_seed", "potato_seed", "carrot_seed"]:
+		_check(trade.get_row_buttons(seed_id).has("Comprar"), "Loja vende %s" % seed_id)
+	_check(trade.get_row_buttons("turnip").is_empty(), "Loja não vende colheita")
+	(trade.get_row_buttons("potato_seed")["Comprar"] as Button).pressed.emit()
+	await get_tree().process_frame
+	_check(GameState.wallet == 180 and GameState.item_count("potato_seed") == 1, "Comprar 1 batata: -20 moedas, +1 semente")
+	_check(trade.wallet_label.text == "180 moedas", "Loja acompanha as moedas")
+	(trade.get_row_buttons("carrot_seed")["×5"] as Button).pressed.emit()
+	await get_tree().process_frame
+	_check(GameState.wallet == 30 and GameState.item_count("carrot_seed") == 5, "Comprar 5 cenouras: -150 moedas")
+	var carrot := trade.get_row_buttons("carrot_seed")
+	_check((carrot["×5"] as Button).disabled and not (carrot["Comprar"] as Button).disabled, "Com 30 moedas: 1 cenoura (30) pode, 5 (150) fica desabilitado")
+	_check(_main.hud.get_hotbar_slots().size() == 5, "Sementes compradas aparecem na hotbar")
+	trade.close_button.pressed.emit()
+	_check(not trade.is_open() and not get_tree().paused and not _main.pause_menu.locked, "Fechar a loja despausa")
+
+
+func _test_shipping_screen() -> void:
+	GameState.new_game()
+	GameState.add_item("turnip", 4)
+	GameState.add_item("potato", 1)
+	_main.open_trade(TradeScreen.Mode.SHIPPING)
+	var trade: TradeScreen = _main.trade
+	_check(trade.is_open() and trade.mode == TradeScreen.Mode.SHIPPING, "Caixa de envio abre")
+	_check(trade.get_row_buttons("turnip").has("Enviar 1") and trade.get_row_buttons("turnip_seed").is_empty(), "Lista só itens vendáveis do inventário")
+	(trade.get_row_buttons("turnip")["Enviar 1"] as Button).pressed.emit()
+	await get_tree().process_frame
+	(trade.get_row_buttons("potato")["Tudo"] as Button).pressed.emit()
+	await get_tree().process_frame
+	_check(GameState.item_count("turnip") == 3 and GameState.shipped_count("turnip") == 1 and GameState.shipped_count("potato") == 1, "Enviar 1 e Tudo movem para a caixa")
+	_check(trade.get_row_buttons("potato").is_empty() and trade.get_row_buttons("caixa:potato").has("Devolver"), "Item enviado aparece na caixa, não no inventário")
+	(trade.get_row_buttons("caixa:turnip")["Devolver"] as Button).pressed.emit()
+	await get_tree().process_frame
+	_check(GameState.item_count("turnip") == 4 and GameState.shipped_count("turnip") == 0, "Devolver traz de volta ao inventário")
+	_check(GameState.shipping_value() == 50, "Valor da caixa atualizado")
+	trade.close()
+	_check(not get_tree().paused, "Fechar a caixa despausa")
 
 
 # ---------------------------------------------------------------- utilidades
