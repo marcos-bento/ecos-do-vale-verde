@@ -58,3 +58,11 @@ Histórico detalhado das versões anteriores: [`docs/NOTAS_DE_VERSAO.md`](docs/N
 - O prédio aparece na hora no canto sudeste da fazenda (`data/places/estufa.tres`). A porta leva a um **interior próprio** (`scenes/maps/greenhouse.tscn`, `GreenhouseMap`), com a mesma transição das outras portas.
 - Dentro há 8×4 canteiros: **qualquer semente em qualquer estação**, nada morre na virada da estação, **a chuva de fora não rega** e a rega é sempre manual (`GameData.INDOOR_FIELDS`).
 - Save versão **30** (melhoria `greenhouse`). Debug: "Estufa" (erguer, sementes de verão) e "Ir para → Estufa". Teste: `test_estufa`.
+
+### C3. Mais animais e um pet
+- **Porco** (1.200, come 2 rações): todo dia que come, acha **trufa** (250), ou **trufa negra** (450) com carinho no máximo. **No inverno não acha nada.**
+- **Ovelha** (900, come 1): **lã** (150) a cada 3 dias comendo, ou **lã fina** (280) com carinho no máximo.
+- Mesmo sistema dos animais atuais: carinho diário, cocho, fome tira coração, balão do produto. O `AnimalDefinition` ganhou `product_every` e `rests_in_winter`.
+- **Tear** (livro de 450 no Empório; 30 madeiras, 20 fibras, 2 ferros): lã vira **tecido** (420) em 8 horas; lã fina vira tecido de ouro.
+- **Pet**: ao chegar na fazenda sem pet (no jogo novo, depois da carta; em save antigo, na primeira visita), aparece a escolha entre **cão ou gato**, com nome (Bolinha/Mingau por padrão). "Depois" adia para o dia seguinte. O pet passeia pelo terreiro da casa, ganha **carinho** uma vez por dia e tem uma **tigela de água** ao lado da casa. Com carinho e água fica mais apegado (até 5); esquecido o dia todo, perde um ponto. Ainda não tem efeito no jogo; ver os riscos.
+- Save versão **31** (`pet`; `days` nos animais). Debug: "Animais" (+ porco, + ovelha) e "Pet" (escolher de novo, tear e lã). Teste: `test_animais`.

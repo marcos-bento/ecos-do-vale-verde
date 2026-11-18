@@ -31,7 +31,9 @@ static func groups() -> Array:
 		["Lenha e mato", "fazenda (vale ao abrir o mapa)", [["Nascer mais", grow_debris], ["Limpar", clear_debris]]],
 		["Mina", "andares e máquinas", [["+5 andares", deeper_mine], ["Kit de máquinas", machine_kit], ["Ligar tudo", fuel_generators]]],
 		["Golens", "fazenda (Pacote V)", [["Kit de golens", golem_kit], ["Carregar todos", charge_golems]]],
-		["Animais", "no pasto (cabe o que o pasto deixar)", [["+ galinha", add_animal.bind("chicken")], ["+ vaca", add_animal.bind("cow")]]],
+		["Animais", "no pasto (cabe o que o pasto deixar)", [["+ galinha", add_animal.bind("chicken")], ["+ vaca", add_animal.bind("cow")],
+			["+ porco", add_animal.bind("pig")], ["+ ovelha", add_animal.bind("sheep")]]],
+		["Pet", "C3: cão ou gato", [["Escolher de novo", reset_pet], ["Tear e lã", loom_kit]]],
 		["Moradores novos", "B1: Zeca, Joana, Juca", [["Forja pronta amanhã", forge_tomorrow], ["Aniversário do Zeca", birthday_of.bind("zeca")],
 			["Aniversário do Juca", birthday_of.bind("juca")], ["Minérios", ore_kit]]],
 		["Feira", "B2: sábado, raridades da semana", [["Restaurar a feira", restore_fair], ["Próximo sábado", next_fair_day]]],
@@ -89,6 +91,19 @@ static func next_fair_day() -> String:
 	GameState.restore_changed.emit()
 	GameState.weather_changed.emit()
 	return "Sábado de feira: %s (saia e volte à vila para ver as barracas)." % GameState.calendar_text()
+
+
+static func reset_pet() -> String:
+	GameState.pet = GameState.empty_pet()
+	GameState.pet_changed.emit()
+	return "Sem pet: a escolha aparece ao chegar na fazenda."
+
+
+static func loom_kit() -> String:
+	GameState.add_item("loom", 1)
+	GameState.add_item("la", 3)
+	GameState.add_item("la_fina", 1)
+	return "+1 tear, 3 lãs e 1 lã fina."
 
 
 static func build_greenhouse() -> String:

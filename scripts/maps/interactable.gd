@@ -8,7 +8,7 @@ extends Node2D
 ## NOTICE: coisa da paisagem que só mostra um texto ao Usar (poço, coreto...). BULLETIN: o quadro de
 ## avisos da vila (pedidos da semana e aniversários).
 ## NPC_SHOP (B1): loja de um morador definida em dados (ShopDefinition, shop_id).
-enum Kind { DOOR, BED, SHIPPING_BIN, SHOP, FEEDER, STOVE, CHEST, DEBUG_PANEL, DEBUG_ITEMS, TV, WORKBENCH, LADDER_UP, LADDER_DOWN, ELEVATOR, NOTICE, BULLETIN, RESTORE, FAIR, NPC_SHOP, MAILBOX }
+enum Kind { DOOR, BED, SHIPPING_BIN, SHOP, FEEDER, STOVE, CHEST, DEBUG_PANEL, DEBUG_ITEMS, TV, WORKBENCH, LADDER_UP, LADDER_DOWN, ELEVATOR, NOTICE, BULLETIN, RESTORE, FAIR, NPC_SHOP, MAILBOX, PET_BOWL }
 
 @export var kind: Kind
 @export var display_name: String

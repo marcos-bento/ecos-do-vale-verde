@@ -5,7 +5,7 @@ extends Node
 
 enum Result { OK, NO_SAVE, READ_ERROR, PARSE_ERROR, INVALID, INCOMPATIBLE_VERSION, WRITE_ERROR }
 
-const SCHEMA_VERSION := 30
+const SCHEMA_VERSION := 31
 const DEFAULT_DIR := "user://saves/"
 ## Arquivo do slot 1. O save único de antes (A1) já se chamava assim: vira o slot 1 sem cópia.
 const SLOT_FILE := "slot_01.json"
@@ -302,6 +302,9 @@ func _validate_file(path: String) -> Dictionary:
 		# v30 (C2): estufa como melhoria (nível 1 = só o terreno).
 		if data.get("upgrades") is Dictionary:
 			data["upgrades"]["greenhouse"] = 1
+	if version <= 30:
+		# v31 (C3): sem pet; a escolha aparece na fazenda (evento para saves antigos).
+		data["pet"] = GameState.empty_pet()
 	if not validate_data(data):
 		return {"result": Result.INVALID, "data": {}}
 	return {"result": Result.OK, "data": data}
@@ -618,6 +621,14 @@ static func validate_data(data: Dictionary) -> bool:
 	if not (forge is Dictionary) or not (forge.get("upgrade") is String) or not _is_int_at_least(forge.get("ready_day"), 0):
 		return false
 	if forge["upgrade"] != "" and not GameData.UPGRADES.has(forge["upgrade"]):
+		return false
+	var pet = data.get("pet")
+	if not (pet is Dictionary) or not (pet.get("kind") in ["", "dog", "cat"]) or not (pet.get("name") is String):
+		return false
+	for key in ["affection", "petted_day", "bowl_day", "asked_day"]:
+		if not _is_int_at_least(pet.get(key), 0):
+			return false
+	if int(pet["affection"]) > GameData.MAX_AFFECTION:
 		return false
 	var mail = data.get("mail")
 	if not (mail is Dictionary) or not (mail.get("inbox") is Array) or not (mail.get("seen") is Dictionary):
@@ -1018,6 +1029,8 @@ static func _is_valid_animal(animal: Dictionary) -> bool:
 	if not _is_int_at_least(animal.get("affection"), 0) or int(animal["affection"]) > GameData.MAX_AFFECTION:
 		return false
 	if not (animal.get("fed_today") is bool) or not (animal.get("petted_today") is bool) or not (animal.get("product") is String):
+		return false
+	if animal.has("days") and not _is_int_at_least(animal["days"], 0):
 		return false
 	var definition := GameData.get_animal(animal["kind"])
 	return animal["product"] in ["", definition.product_item_id, definition.special_product_item_id]

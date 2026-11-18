@@ -231,3 +231,18 @@ Organização final por categoria: ver a seção "Roadmap A–F por categoria" (
 |---|---|---|---|---|
 | `assets/buildings/estufa.png` | 96x80 | 1 | Fazenda, canto sudeste (base nas células 26–28, 15; porta na 27) | Estufa de estrutura branca e vidros esverdeados, telhado de duas águas, porta central, vasos floridos na frente |
 | (interior) | sala de 12x9 células | — | `scripts/maps/greenhouse_map.gd` monta com o tileset dos interiores | Hoje: piso de madeira, parede de janelas e canteiros em marrom translúcido. Arte final sugerida: `assets/interior/estufa_fundo.png` (384x288) com piso de pedra, bancadas e vidro; ao chegar, trocar os ColorRect "Vidro" e "Canteiros" por um Sprite2D com esse fundo |
+
+### C3 — porco, ovelha, tear e pet
+
+| Arquivo | Tamanho | Frames | Onde | Descrição |
+|---|---|---|---|---|
+| `assets/animals/porco.png` | 64x32 | 2 (parado, passo), olhando para a direita (o jogo espelha) | Pasto | Porco rosado, focinho achatado, rabinho enrolado (hoje recolor da vaca) |
+| `assets/animals/ovelha.png` | 64x32 | 2 | Pasto | Ovelha de lã branca fofa, cara e patas escuras (hoje recolor da vaca) |
+| `assets/animals/cao.png` | 64x32 | 2 | Terreiro da casa | Vira-lata caramelo, orelha caída, rabo abanando |
+| `assets/animals/gato.png` | 64x32 | 2 | Terreiro da casa | Gato laranja rajado, rabo alto |
+| `assets/farm/tigela.png` | 64x32 | 2 (vazia, com água) | Fazenda, ao lado da casa (célula 26, 3) | Tigela de barro no chão |
+| `assets/items/trufa.png`, `trufa_negra.png` | 32x32 | 1 | Inventário, balão do porco | Trufa marrom irregular; a negra quase preta com brilho |
+| `assets/items/la.png`, `la_fina.png` | 32x32 | 1 | Inventário, balão da ovelha | Novelo de lã; a fina mais branca e macia |
+| `assets/items/tecido.png` | 32x32 | 1 | Inventário | Rolo de tecido de algodão cru |
+| `assets/craft/loom.png` | 32x48 | 1 | Posto na fazenda ou em casa | Tear de madeira com fios esticados |
+| `assets/items/loom.png` | 32x32 | 1 | Inventário, bancada | Ícone do tear |

@@ -17,3 +17,7 @@ extends Resource
 @export var names: PackedStringArray = []
 ## Som ao receber carinho (nome da tabela do Sfx).
 @export var sound: String = "toque"
+## C3: dias comendo até deixar o produto (ovelha: lã a cada 3 dias).
+@export_range(1, 7) var product_every: int = 1
+## C3: não produz no inverno (o porco só acha trufa quando sai para o pasto, fora do inverno).
+@export var rests_in_winter := false

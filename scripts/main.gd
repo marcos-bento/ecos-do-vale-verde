@@ -57,6 +57,9 @@ var golem_screen: GolemScreen
 var tv_screen: TvScreen
 ## B3: correio.
 var mail_screen: MailScreen
+## C3: pet da fazenda e a escolha dele.
+var pet_layer: PetLayer
+var pet_choice: PetChoiceScreen
 ## Modo construção (fantasma até confirmar): móveis, cerca, baú, máquinas e Golem.
 var build: BuildMode
 ## Mapa (M): o lugar ao vivo, com marcas, e a região.
@@ -116,6 +119,11 @@ func _ready() -> void:
 	mail_screen.name = "MailScreen"
 	add_child(mail_screen)
 	mail_screen.closed.connect(_close_modal)
+	pet_choice = PetChoiceScreen.new()
+	pet_choice.name = "PetChoice"
+	add_child(pet_choice)
+	pet_choice.closed.connect(_close_modal)
+	dialogue.finished.connect(func() -> void: offer_pet.call_deferred())
 	map_screen = MapScreen.new()
 	map_screen.name = "MapScreen"
 	map_screen.main = self
@@ -374,6 +382,10 @@ func _on_map_loaded() -> void:
 	ValleyRestoration.attach(current_map)
 	HouseExtras.attach(current_map)
 	DebugRoom.attach(current_map)
+	pet_layer = PetLayer.attach(current_map)
+	if pet_layer != null:
+		pet_layer.player_cell_provider = get_player_cell
+		offer_pet.call_deferred()
 	npc_director = NpcDirector.attach(current_map)
 	npc_director.player_cell_provider = get_player_cell
 	_update_lantern()
@@ -443,6 +455,16 @@ func _on_player_interact_requested() -> void:
 	var animal := _animal_at(target)
 	if animal != null:
 		hud.show_message(current_map.get_animals().use_animal(animal))
+		return
+	# C3: carinho no pet (uma vez por dia).
+	if pet_layer != null and is_instance_valid(pet_layer) and pet_layer.is_pet_at(target):
+		if GameState.pet_the_pet():
+			pet_layer.react()
+			Sfx.play("toque")
+			hud.show_message("Você fez carinho em %s. Abanou o rabo de alegria!" % GameState.pet["name"] if GameState.pet["kind"] == "dog" \
+				else "Você fez carinho em %s. Ronronou!" % GameState.pet["name"])
+		else:
+			hud.show_message("%s já ganhou carinho hoje." % GameState.pet["name"])
 		return
 	var interactable := current_map.get_interactable(target)
 	if interactable != null:
@@ -550,6 +572,12 @@ func _use_interactable(interactable: Interactable) -> void:
 			open_npc_shop(interactable.shop_id)
 		Interactable.Kind.MAILBOX:
 			open_mail()
+		Interactable.Kind.PET_BOWL:
+			if GameState.fill_pet_bowl():
+				hud.show_message("Tigela cheia de água fresquinha. %s agradece!" % GameState.pet["name"])
+				Sfx.play("regar")
+			else:
+				hud.show_message("A tigela já está cheia hoje.")
 		Interactable.Kind.BED:
 			request_sleep()
 		Interactable.Kind.SHIPPING_BIN:
@@ -798,6 +826,20 @@ func open_trade(mode: TradeScreen.Mode) -> void:
 	trade.open(mode, note)
 
 
+## C3: escolha do pet na fazenda, quando ainda não tem (começo do jogo ou save antigo).
+func offer_pet() -> void:
+	if current_map == null or String(current_map.map_id) != "farm" or not GameState.pet_choice_pending() \
+			or _is_busy() or _sleeping or not show_intro_allowed():
+		return
+	_open_modal()
+	pet_choice.open()
+
+
+## Nas suítes antigas (show_intro desligado) a escolha do pet não interrompe.
+func show_intro_allowed() -> bool:
+	return show_intro
+
+
 ## B3: correio da fazenda (cartas e histórico).
 func open_mail() -> void:
 	if _is_busy():
@@ -830,7 +872,7 @@ func open_npc_shop(shop_id: String) -> void:
 func _is_busy() -> bool:
 	return _sleeping or _transitioning or day_end.is_open() or trade.is_open() or dialogue.is_open() \
 		or (inventory_screen != null and inventory_screen.is_open()) or (golem_screen != null and golem_screen.is_open()) \
-		or (map_screen != null and map_screen.is_open()) or (tv_screen != null and tv_screen.is_open()) 		or (mail_screen != null and mail_screen.is_open())
+		or (map_screen != null and map_screen.is_open()) or (tv_screen != null and tv_screen.is_open()) 		or (mail_screen != null and mail_screen.is_open()) or (pet_choice != null and pet_choice.is_open())
 
 
 ## Mochila (I / Y, ou pela pausa): pausa o jogo enquanto está aberta.

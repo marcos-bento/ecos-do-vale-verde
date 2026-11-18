@@ -41,6 +41,19 @@ func _initialize() -> void:
 	_save("res://assets/items/beehive.png", _hive(32))
 	# C2: estufa de vidro na fazenda.
 	_save("res://assets/buildings/estufa.png", _greenhouse())
+	# C3: porco, ovelha, cão, gato, tigela, produtos e o tear.
+	_save("res://assets/animals/porco.png", _tint_sheet(_load("res://assets/animals/vaca.png"), Color("f2a8a8")))
+	_save("res://assets/animals/ovelha.png", _tint_sheet(_load("res://assets/animals/vaca.png"), Color("f4f0e8")))
+	_save("res://assets/animals/cao.png", _quadruped(Color("b07a48"), false))
+	_save("res://assets/animals/gato.png", _quadruped(Color("e8a050"), true))
+	_save("res://assets/farm/tigela.png", _bowl())
+	_save("res://assets/items/trufa.png", _lump(Color("6a4a32")))
+	_save("res://assets/items/trufa_negra.png", _lump(Color("2e2620")))
+	_save("res://assets/items/la.png", _lump(Color("f0ece0")))
+	_save("res://assets/items/la_fina.png", _lump(Color("fff8e8")))
+	_save("res://assets/items/tecido.png", _cloth())
+	_save("res://assets/craft/loom.png", _loom(48))
+	_save("res://assets/items/loom.png", _loom(32))
 	print("Placeholders gravados: %d" % _written.size())
 	for path in _written:
 		print("  ", path)
@@ -262,4 +275,82 @@ func _greenhouse() -> Image:
 	for p: Vector2i in [Vector2i(14, 62), Vector2i(24, 66), Vector2i(70, 62), Vector2i(80, 66)]:
 		im.fill_rect(Rect2i(p.x, p.y, 4, 8), Color("4f9a3a"))
 		im.fill_rect(Rect2i(p.x - 1, p.y - 2, 6, 3), Color("e05a6a"))
+	return im
+
+
+## Folha de animal recolorida: mantém luz e sombra (valor) e troca a cor pela dada.
+func _tint_sheet(image: Image, tint: Color) -> Image:
+	for y in image.get_height():
+		for x in image.get_width():
+			var c := image.get_pixel(x, y)
+			if c.a > 0.05 and c.v > 0.25:
+				image.set_pixel(x, y, Color(tint.r * c.v * 1.1, tint.g * c.v * 1.1, tint.b * c.v * 1.1, c.a))
+	return image
+
+
+## Tigela (64x32): vazia e cheia de água.
+func _bowl() -> Image:
+	var im := Image.create(64, 32, false, Image.FORMAT_RGBA8)
+	for frame in 2:
+		var x := frame * 32
+		_box(im, Rect2i(x + 7, 18, 18, 8), Color("c0603a"))
+		im.fill_rect(Rect2i(x + 9, 19, 14, 3), Color("5aa8e0") if frame == 1 else Color("7a3a22"))
+	return im
+
+
+## Bolinho irregular (trufa, lã) em 32x32.
+func _lump(color: Color) -> Image:
+	var im := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	for c: Vector2i in [Vector2i(16, 16), Vector2i(11, 18), Vector2i(21, 18), Vector2i(14, 12), Vector2i(19, 13)]:
+		for y in range(-5, 6):
+			for x in range(-5, 6):
+				if x * x + y * y <= 25:
+					im.set_pixel(c.x + x, c.y + y, color.darkened(0.25) if x * x + y * y > 16 else color)
+	return im
+
+
+func _cloth() -> Image:
+	var im := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	_box(im, Rect2i(5, 9, 22, 16), Color("c8a070"))
+	for y in range(11, 24, 3):
+		im.fill_rect(Rect2i(6, y, 20, 1), Color("a87e50"))
+	_box(im, Rect2i(3, 9, 4, 16), Color("8a5a34"))
+	return im
+
+
+## Tear de madeira (32 de largura; 48 posto no chão, 32 no ícone).
+func _loom(height: int) -> Image:
+	var im := Image.create(32, height, false, Image.FORMAT_RGBA8)
+	var top := height - 30
+	_box(im, Rect2i(3, top, 4, 30), Color("8a5a34"))
+	_box(im, Rect2i(25, top, 4, 30), Color("8a5a34"))
+	_box(im, Rect2i(3, top + 2, 26, 4), Color("a87040"))
+	_box(im, Rect2i(7, top + 8, 18, 14), Color("e8e0cc"))
+	for x in range(9, 24, 3):
+		im.fill_rect(Rect2i(x, top + 8, 1, 14), Color("c0b090"))
+	_box(im, Rect2i(3, top + 22, 26, 4), Color("a87040"))
+	return im
+
+
+## Cão ou gato de lado, olhando para a direita (64x32: parado e passo). Gato: orelha em ponta e
+## rabo alto; cão: orelha caída e rabo curto.
+func _quadruped(fur: Color, cat: bool) -> Image:
+	var im := Image.create(64, 32, false, Image.FORMAT_RGBA8)
+	var dark := fur.darkened(0.35)
+	for frame in 2:
+		var o := frame * 32
+		_box(im, Rect2i(o + 7, 16, 16, 8), fur, dark) # corpo
+		_box(im, Rect2i(o + 20, 10, 9, 8), fur, dark) # cabeça
+		im.fill_rect(Rect2i(o + 26, 13, 1, 1), OUTLINE) # olho
+		im.fill_rect(Rect2i(o + 28, 15, 1, 1), OUTLINE) # focinho
+		if cat:
+			im.fill_rect(Rect2i(o + 21, 7, 2, 3), dark)
+			im.fill_rect(Rect2i(o + 26, 7, 2, 3), dark)
+			im.fill_rect(Rect2i(o + 5, 9, 2, 9), dark) # rabo alto
+		else:
+			im.fill_rect(Rect2i(o + 20, 11, 2, 6), dark) # orelha caída
+			im.fill_rect(Rect2i(o + 4, 15, 4, 2), dark) # rabo
+		var step := 1 if frame == 1 else 0
+		for leg_x in [9 + step, 13 - step, 17 + step, 20 - step]:
+			im.fill_rect(Rect2i(o + leg_x, 24, 2, 5), dark)
 	return im

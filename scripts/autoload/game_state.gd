@@ -55,6 +55,8 @@ signal places_changed
 signal forge_changed
 ## B3: chegou, foi lida ou teve o anexo retirado uma carta.
 signal mail_changed
+## C3: pet adotado, com carinho ou com a tigela cheia.
+signal pet_changed
 signal golem_acted(golem_id: int, event: Dictionary)
 
 # Valores temporários de balanceamento (plano §3.1).
@@ -181,6 +183,9 @@ var forge: Dictionary = {"upgrade": "", "ready_day": 0}
 ## B3: correio. "inbox": cartas recebidas, da mais antiga à mais nova ({key, letter, day, arg, read,
 ## taken}); "seen": chaves já entregues (carta única "id"; repetidas "id:semana", "id:morador:ano"...).
 var mail: Dictionary = {"inbox": [], "seen": {}}
+## C3: pet da fazenda. kind "" = ainda não escolheu (o evento de escolha aparece na fazenda);
+## "petted_day"/"bowl_day": dia do último carinho e da última água; "asked_day": "Depois" nesse dia.
+var pet: Dictionary = {}
 var _luck_count := 0
 
 ## Relógio (Pacote K): minutos desde a meia-noite do dia atual (6h = 360; passa de 1440 depois
@@ -301,6 +306,7 @@ func _reset() -> void:
 	fish_records = {}
 	forge = {"upgrade": "", "ready_day": 0}
 	mail = {"inbox": [], "seen": {}}
+	pet = empty_pet()
 
 
 # ---------------------------------------------------------------- relógio (Pacote K)
@@ -862,6 +868,62 @@ func buy_upgrade(upgrade_id: String) -> bool:
 	return true
 
 
+# ---------------------------------------------------------------- pet (C3)
+
+static func empty_pet() -> Dictionary:
+	return {"kind": "", "name": "", "affection": 0, "petted_day": 0, "bowl_day": 0, "asked_day": 0}
+
+
+## Mostrar a escolha do pet agora? (sem pet e sem ter dito "Depois" hoje)
+func pet_choice_pending() -> bool:
+	return String(pet["kind"]) == "" and int(pet["asked_day"]) != day
+
+
+func adopt_pet(kind: String, pet_name: String) -> bool:
+	if not ["dog", "cat"].has(kind) or String(pet["kind"]) != "":
+		return false
+	pet["kind"] = kind
+	pet["name"] = clean_name(pet_name, "Bolinha" if kind == "dog" else "Mingau")
+	pet_changed.emit()
+	return true
+
+
+func pet_petted_today() -> bool:
+	return int(pet["petted_day"]) == day
+
+
+func pet_bowl_full() -> bool:
+	return int(pet["bowl_day"]) == day
+
+
+## Carinho uma vez por dia. Retorna false se já ganhou hoje (ou não há pet).
+func pet_the_pet() -> bool:
+	if String(pet["kind"]) == "" or pet_petted_today():
+		return false
+	pet["petted_day"] = day
+	pet_changed.emit()
+	return true
+
+
+## Enche a tigela (uma vez por dia).
+func fill_pet_bowl() -> bool:
+	if String(pet["kind"]) == "" or pet_bowl_full():
+		return false
+	pet["bowl_day"] = day
+	pet_changed.emit()
+	return true
+
+
+## Noite: com carinho e água no dia, o pet fica mais apegado (até 5); esquecido, perde um.
+func _pet_end_day() -> void:
+	if String(pet["kind"]) == "":
+		return
+	if pet_petted_today() and pet_bowl_full():
+		pet["affection"] = mini(int(pet["affection"]) + 1, GameData.MAX_AFFECTION)
+	elif not pet_petted_today() and not pet_bowl_full():
+		pet["affection"] = maxi(int(pet["affection"]) - 1, 0)
+
+
 # ---------------------------------------------------------------- correio (B3)
 
 ## Cartas ainda não lidas.
@@ -1033,7 +1095,7 @@ func buy_animal(kind: String) -> Dictionary:
 	if definition == null or not pasture_has_room() or not spend_money(price(definition.buy_price)):
 		return {}
 	var animal := {"id": next_animal_id, "kind": kind, "name": _free_name(definition),
-		"affection": 0, "fed_today": false, "petted_today": false, "product": ""}
+		"affection": 0, "fed_today": false, "petted_today": false, "product": "", "days": 0}
 	next_animal_id += 1
 	animals.append(animal)
 	animals_changed.emit()
@@ -1126,8 +1188,12 @@ func _end_day_animals() -> Dictionary:
 	for animal: Dictionary in animals:
 		var definition := GameData.get_animal(animal["kind"])
 		if animal["fed_today"]:
-			if animal["product"] == "":
+			# C3: a ovelha leva alguns dias para a lã; o porco não acha trufa no inverno.
+			animal["days"] = int(animal.get("days", 0)) + 1
+			var resting := definition.rests_in_winter and GameData.season_of(day) == "winter"
+			if animal["product"] == "" and int(animal["days"]) >= definition.product_every and not resting:
 				animal["product"] = definition.special_product_item_id if int(animal["affection"]) >= GameData.MAX_AFFECTION else definition.product_item_id
+				animal["days"] = 0
 				produced += 1
 		else:
 			animal["affection"] = maxi(int(animal["affection"]) - 1, 0)
@@ -1239,6 +1305,7 @@ func end_day(fainted: bool = false, faint_reason: String = "clock") -> Dictionar
 		journal["earned"] = int(journal["earned"]) + earned
 	shipping_changed.emit()
 	var pasture := _end_day_animals()
+	_pet_end_day()
 	# Pacote U: a noite inteira das máquinas (de agora até as 6h), e o que fizeram desde ontem.
 	factory_tick(GameData.DAY_START_MINUTES + 24 * 60 - minutes)
 	var made := factory_made.duplicate()
@@ -3233,6 +3300,7 @@ func to_dict() -> Dictionary:
 		"profile": {"farm_name": farm_name, "player_name": player_name, "play_seconds": play_seconds},
 		"forge": forge.duplicate(),
 		"mail": mail.duplicate(true),
+		"pet": pet.duplicate(),
 		"golems": golems.duplicate(true),
 		"next_golem_id": next_golem_id,
 		"fish_records": fish_records.duplicate(),
@@ -3285,6 +3353,9 @@ func apply_dict(data: Dictionary) -> void:
 	player_name = String(data["profile"]["player_name"])
 	play_seconds = float(data["profile"]["play_seconds"])
 	forge = {"upgrade": String(data["forge"]["upgrade"]), "ready_day": int(data["forge"]["ready_day"])}
+	pet = empty_pet()
+	for key: String in pet:
+		pet[key] = String(data["pet"][key]) if key in ["kind", "name"] else int(data["pet"][key])
 	mail = {"inbox": [], "seen": {}}
 	for entry: Dictionary in data["mail"]["inbox"]:
 		mail["inbox"].append({"key": String(entry["key"]), "letter": String(entry["letter"]), "day": int(entry["day"]),
@@ -3315,7 +3386,7 @@ func apply_dict(data: Dictionary) -> void:
 	for animal_in: Dictionary in data["animals"]:
 		animals.append({"id": int(animal_in["id"]), "kind": String(animal_in["kind"]), "name": String(animal_in["name"]),
 			"affection": int(animal_in["affection"]), "fed_today": bool(animal_in["fed_today"]),
-			"petted_today": bool(animal_in["petted_today"]), "product": String(animal_in["product"])})
+			"petted_today": bool(animal_in["petted_today"]), "product": String(animal_in["product"]), "days": int(animal_in.get("days", 0))})
 	next_animal_id = int(data["next_animal_id"])
 	for target: String in data["upgrades"]:
 		upgrades[target] = int(data["upgrades"][target])

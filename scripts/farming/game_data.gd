@@ -116,6 +116,13 @@ const ITEMS := {
 	"mel_girassol": preload("res://data/items/mel_girassol.tres"),
 	"mel_cravo": preload("res://data/items/mel_cravo.tres"),
 	"hidromel": preload("res://data/items/hidromel.tres"),
+	# C3: produtos do porco e da ovelha e o tear.
+	"trufa": preload("res://data/items/trufa.tres"),
+	"trufa_negra": preload("res://data/items/trufa_negra.tres"),
+	"la": preload("res://data/items/la.tres"),
+	"la_fina": preload("res://data/items/la_fina.tres"),
+	"tecido": preload("res://data/items/tecido.tres"),
+	"loom": preload("res://data/items/loom.tres"),
 	"scarecrow": preload("res://data/items/scarecrow.tres"),
 	"fence": preload("res://data/items/fence.tres"),
 	"bait": preload("res://data/items/bait.tres"),
@@ -172,6 +179,9 @@ const WEATHER_ODDS := {
 const ANIMALS := {
 	"chicken": preload("res://data/animals/chicken.tres"),
 	"cow": preload("res://data/animals/cow.tres"),
+	# C3: porco (trufa, fora do inverno) e ovelha (lã a cada 3 dias).
+	"pig": preload("res://data/animals/pig.tres"),
+	"sheep": preload("res://data/animals/sheep.tres"),
 }
 ## Quantos animais cabem no pasto (sem a melhoria), e o carinho máximo (corações).
 const PASTURE_CAPACITY := 6
@@ -277,6 +287,8 @@ const CRAFT_RECIPES := {
 	"jelly_pot": {"materials": {"wood": 10, "stone": 15}, "amount": 1},
 	# C1: colmeia (livro no Empório; também vendida pronta).
 	"beehive": {"materials": {"wood": 20, "fiber": 10, "copper_ore": 2}, "amount": 1},
+	# C3: tear (livro no Empório): lã vira tecido.
+	"loom": {"materials": {"wood": 30, "fiber": 20, "iron_ore": 2}, "amount": 1},
 	"pickle_barrel": {"materials": {"wood": 25, "fiber": 10}, "amount": 1},
 	"mayo_machine": {"materials": {"wood": 10, "stone": 10, "copper_ore": 3}, "amount": 1},
 	"cheese_press": {"materials": {"wood": 20, "stone": 20, "copper_ore": 5}, "amount": 1},
@@ -292,6 +304,7 @@ const CRAFT_RECIPES := {
 }
 ## Para que serve cada coisa da bancada (inventário e bancada).
 const CRAFT_INFO := {
+	"loom": "Ponha na fazenda ou em casa: lã vira tecido em 8 horas (lã fina: tecido de ouro).",
 	"beehive": "Ponha na fazenda: dá mel a cada 3 dias (menos no inverno). Flores maduras a até 3 células mudam o mel.",
 	"fence": "Cerca de madeira para enfeitar ou fechar um canto da fazenda.",
 	"fertilizer": "Use na terra arada: a planta cresce mais rápido até a colheita.",
@@ -323,7 +336,7 @@ const PLACEABLES := {
 	"chair": ["house", "farm"], "small_table": ["house", "farm"], "flower_pot": ["house", "farm"],
 	"wooden_chest": ["house", "farm", "mine"],
 	"cheese_press": ["farm", "house"], "mayo_machine": ["farm", "house"], "jelly_pot": ["farm", "house"], "pickle_barrel": ["farm", "house"],
-	"beehive": ["farm"],
+	"beehive": ["farm"], "loom": ["farm", "house"],
 }
 const PLACED_TEXTURES := {
 	"fence": preload("res://assets/craft/fence.png"), "scarecrow": preload("res://assets/craft/scarecrow.png"),
@@ -332,7 +345,7 @@ const PLACED_TEXTURES := {
 	"wooden_chest": preload("res://assets/interior/bau.png"),
 	"cheese_press": preload("res://assets/craft/cheese_press.png"), "mayo_machine": preload("res://assets/craft/mayo_machine.png"),
 	"jelly_pot": preload("res://assets/craft/jelly_pot.png"), "pickle_barrel": preload("res://assets/craft/pickle_barrel.png"),
-	"beehive": preload("res://assets/craft/beehive.png"),
+	"beehive": preload("res://assets/craft/beehive.png"), "loom": preload("res://assets/craft/loom.png"),
 }
 
 ## Máquinas de produtos (passo 2 do plano): postas no chão, recebem o insumo e, depois de "minutes"
@@ -353,9 +366,11 @@ const ARTISAN := {
 	# C1: colmeia. Sem insumo ("auto"): trabalha sozinha e recomeça ao pegar o mel; para no inverno.
 	# O mel sai da flor madura mais próxima (HONEY_FLOWERS, até HIVE_RADIUS células), conferida toda manhã.
 	"beehive": {"output": "mel_silvestre", "minutes": 3 * 1440, "inputs": {}, "auto": true},
+	# C3: tear. Lã fina sai como tecido de ouro.
+	"loom": {"output": "tecido", "minutes": 480, "inputs": {"la": [1, ""], "la_fina": [1, "ouro"]}},
 }
 ## Produtos das máquinas (têm qualidade).
-const ARTISAN_PRODUCTS := ["queijo", "maionese", "geleia", "conserva", "hidromel", "mel_silvestre", "mel_margarida", "mel_girassol", "mel_cravo"]
+const ARTISAN_PRODUCTS := ["queijo", "maionese", "geleia", "conserva", "hidromel", "tecido", "mel_silvestre", "mel_margarida", "mel_girassol", "mel_cravo"]
 ## C1: flor (cultura madura) -> mel. Sem flor por perto: mel silvestre.
 const HONEY_FLOWERS := {"daisy": "mel_margarida", "sunflower": "mel_girassol", "carnation": "mel_cravo"}
 const HIVE_RADIUS := 3
@@ -468,7 +483,7 @@ const RECIPE_SOURCES := {
 	"flower_pot": {"type": "book", "price": 120}, "wooden_chest": {"type": "book", "price": 400},
 	"moqueca": {"type": "book", "price": 600},
 	# Máquinas de produtos.
-	"jelly_pot": {"type": "book", "price": 300}, "pickle_barrel": {"type": "book", "price": 350}, "beehive": {"type": "book", "price": 400},
+	"jelly_pot": {"type": "book", "price": 300}, "pickle_barrel": {"type": "book", "price": 350}, "beehive": {"type": "book", "price": 400}, "loom": {"type": "book", "price": 450},
 	"mayo_machine": {"type": "book", "price": 400}, "cheese_press": {"type": "book", "price": 600},
 	# Pacote U: as máquinas se aprendem descendo a mina.
 	"generator": {"type": "milestone", "category": "mined", "item": "glow_stone", "target": 1},
