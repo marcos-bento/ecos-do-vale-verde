@@ -123,6 +123,9 @@ const ITEMS := {
 	"la_fina": preload("res://data/items/la_fina.tres"),
 	"tecido": preload("res://data/items/tecido.tres"),
 	"loom": preload("res://data/items/loom.tres"),
+	# C4: iscas novas (rancho do Zeca).
+	"isca_rara": preload("res://data/items/isca_rara.tres"),
+	"isca_riacho": preload("res://data/items/isca_riacho.tres"),
 	"scarecrow": preload("res://data/items/scarecrow.tres"),
 	"fence": preload("res://data/items/fence.tres"),
 	"bait": preload("res://data/items/bait.tres"),
@@ -217,6 +220,14 @@ const UPGRADES := {
 		"materials": {"iron_ingot": 5}},
 	"pickaxe_3": {"target": "pickaxe", "level": 3, "price": 3000, "name": "Picareta de ouro", "info": "dois golpes a menos em cada rocha",
 		"materials": {"gold_ingot": 5, "iron_ingot": 5}},
+	# C4: varas do Seu Zeca (rancho). Cada nível alarga a zona verde e segura melhor o peixe; do
+	# nível 2 em diante a isca funciona (ROD_LEVELS).
+	"fishing_rod_2": {"target": "fishing_rod", "level": 2, "price": 600, "name": "Vara de bambu", "info": "zona verde maior e usa isca",
+		"materials": {"copper_ore": 3}},
+	"fishing_rod_3": {"target": "fishing_rod", "level": 3, "price": 1500, "name": "Vara de fibra", "info": "zona bem maior; o peixe escapa devagar",
+		"materials": {"iron_ore": 5}},
+	"fishing_rod_4": {"target": "fishing_rod", "level": 4, "price": 4000, "name": "Vara do mestre", "info": "a vara mais mansa do vale",
+		"materials": {"iron_ore": 5, "quartz": 2}},
 	# C2: estufa (o Tião ergue na hora, no canto sudeste da fazenda). Nível 1 = só o terreno.
 	"greenhouse_2": {"target": "greenhouse", "level": 2, "price": 7000, "name": "Estufa", "info": "planta qualquer semente o ano todo",
 		"materials": {"stone": 60, "iron_ore": 10, "quartz": 4}},
@@ -547,9 +558,9 @@ const DEBRIS_FIRST_DAY := 8
 const DEBRIS_PER_DAY := 3
 const DEBRIS_MAX := 14
 ## Nível máximo de cada alvo de melhoria.
-const UPGRADE_MAX := {"hoe": 3, "watering_can": 3, "pasture": 2, "field": 2, "house": 3, "backpack": 4, "pickaxe": 3, "greenhouse": 2}
+const UPGRADE_MAX := {"hoe": 3, "watering_can": 3, "pasture": 2, "field": 2, "house": 3, "backpack": 4, "pickaxe": 3, "greenhouse": 2, "fishing_rod": 4}
 ## Melhorias que só aparecem com a ferramenta comprada (flag).
-const UPGRADE_NEEDS_FLAG := {"pickaxe": "pickaxe"}
+const UPGRADE_NEEDS_FLAG := {"pickaxe": "pickaxe", "fishing_rod": "fishing_rod"}
 ## Lavoura ampliada (Pacote H-06): campo novo a sudeste, no gramado abaixo do pasto (o lado direito
 ## do campo original é a estrada). Viram campo as células sem obstáculo, caminho ou água.
 const FIELD_EXPANSION := Rect2i(18, 13, 8, 4)
@@ -903,6 +914,14 @@ static func tool_shop_for(tool_id: String) -> ShopDefinition:
 	return null
 
 
+## Loja de morador que vende a melhoria deste alvo na hora (C4: varas), ou null.
+static func upgrade_shop_for(target: String) -> ShopDefinition:
+	for shop: ShopDefinition in SHOPS.values():
+		if shop.upgrade_targets.has(target):
+			return shop
+	return null
+
+
 ## Loja que faz a melhoria deste alvo (ferramenta), ou null (então é no Empório).
 static func forge_shop_for(target: String) -> ShopDefinition:
 	for shop: ShopDefinition in SHOPS.values():
@@ -1143,6 +1162,22 @@ const ROCKS := {
 }
 const MINING_MAPS := ["quarry"]
 const FISHING_ENERGY := 3
+## C4: efeito de cada nível de vara: "zone" soma ao tamanho da zona verde, "drain" multiplica o quanto o
+## medidor esvazia com o peixe fora da zona, "bait" = a isca funciona.
+const ROD_LEVELS := {
+	1: {"zone": 0.0, "drain": 1.0, "bait": false},
+	2: {"zone": 0.05, "drain": 0.9, "bait": true},
+	3: {"zone": 0.09, "drain": 0.75, "bait": true},
+	4: {"zone": 0.14, "drain": 0.6, "bait": true},
+}
+## C4: iscas (gasta 1 por peixe pescado). "wait": multiplica a espera da mordida; "rare": quantas vezes
+## dobra o peso dos peixes raros; "maps": só funciona nesses mapas ([] = qualquer água). A escolhida é
+## a primeira desta lista que vale ali e que você tem na mochila.
+const BAITS := {
+	"isca_riacho": {"wait": 0.35, "rare": 1, "maps": ["road"]},
+	"isca_rara": {"wait": 0.8, "rare": 2, "maps": []},
+	"bait": {"wait": 0.5, "rare": 1, "maps": []},
+}
 const FISH_WAIT_MIN := 1.5
 const FISH_WAIT_MAX := 4.5
 const FISH_BITE_WINDOW := 0.9

@@ -162,9 +162,9 @@ func _test_achievement_types() -> void:
 	for dish_id in GameData.journal_items("cooked"):
 		GameState.record("cooked", dish_id)
 	_check(GameState.has_achievement("cozinheiro"), "Cozinha de vó com todas as receitas")
-	GameState.upgrades = {"hoe": 3, "watering_can": 3, "pasture": 2, "field": 1, "house": 3, "backpack": 4, "pickaxe": 3, "greenhouse": 2}
+	GameState.upgrades = {"hoe": 3, "watering_can": 3, "pasture": 2, "field": 1, "house": 3, "backpack": 4, "pickaxe": 3, "greenhouse": 2, "fishing_rod": 4}
 	GameState.add_item("stone", 20)
-	_check(GameState.achievement_progress("tudo_de_ouro") == [7, 8] and not GameState.has_achievement("tudo_de_ouro"), "Tudo de ouro: 7 de 8")
+	_check(GameState.achievement_progress("tudo_de_ouro") == [8, 9] and not GameState.has_achievement("tudo_de_ouro"), "Tudo de ouro: 8 de 9")
 	_check(GameState.buy_upgrade("field_2") and GameState.has_achievement("tudo_de_ouro"), "Tudo de ouro na última melhoria")
 	GameState.board["done_total"] = 9
 	GameState.check_achievements()

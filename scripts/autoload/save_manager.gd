@@ -5,7 +5,7 @@ extends Node
 
 enum Result { OK, NO_SAVE, READ_ERROR, PARSE_ERROR, INVALID, INCOMPATIBLE_VERSION, WRITE_ERROR }
 
-const SCHEMA_VERSION := 31
+const SCHEMA_VERSION := 32
 const DEFAULT_DIR := "user://saves/"
 ## Arquivo do slot 1. O save único de antes (A1) já se chamava assim: vira o slot 1 sem cópia.
 const SLOT_FILE := "slot_01.json"
@@ -305,6 +305,10 @@ func _validate_file(path: String) -> Dictionary:
 	if version <= 30:
 		# v31 (C3): sem pet; a escolha aparece na fazenda (evento para saves antigos).
 		data["pet"] = GameState.empty_pet()
+	if version <= 31:
+		# v32 (C4): varas com nível (quem tinha vara está no nível 1).
+		if data.get("upgrades") is Dictionary:
+			data["upgrades"]["fishing_rod"] = 1
 	if not validate_data(data):
 		return {"result": Result.INVALID, "data": {}}
 	return {"result": Result.OK, "data": data}

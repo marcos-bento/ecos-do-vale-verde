@@ -1639,9 +1639,9 @@ func start_fishing(target: Vector2i) -> bool:
 	player.motions.stop()
 	player.velocity = Vector2.ZERO
 	player.set_physics_process(false)
-	fishing.cast(current_map.cell_to_world(target))
+	fishing.cast(current_map.cell_to_world(target), String(current_map.map_id))
 	Sfx.play("passo")
-	hud.show_message("Boia na água... Puxe quando ela afundar.")
+	hud.show_message("Boia na água%s... Puxe quando ela afundar." % (" (com %s)" % GameData.item_name(fishing.bait_id).to_lower() if fishing.bait_id != "" else ""))
 	return true
 
 

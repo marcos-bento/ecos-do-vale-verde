@@ -215,8 +215,8 @@ func _build_shop() -> void:
 		var upgrade_id := GameData.next_upgrade(target, GameState.upgrade_level(target))
 		if upgrade_id == "" or (GameData.UPGRADE_NEEDS_FLAG.has(target) and not GameState.has_flag(GameData.UPGRADE_NEEDS_FLAG[target])):
 			continue
-		if GameData.forge_shop_for(target) != null:
-			continue # B1: ferramentas na ferraria da Joana
+		if GameData.forge_shop_for(target) != null or GameData.upgrade_shop_for(target) != null:
+			continue # B1/C4: ferramentas na ferraria da Joana, varas no rancho do Zeca
 		var u: Dictionary = GameData.UPGRADES[upgrade_id]
 		var materials := GameData.upgrade_materials(upgrade_id)
 		var upgrade_cost := GameState.price(int(u["price"]))
@@ -276,6 +276,19 @@ func _build_npc_shop() -> void:
 		var tool_cost := GameState.price(int(t["price"]))
 		var row := _row(tool_id, GameData.item_name(tool_id), "%d moedas  ·  %s" % [tool_cost, t["info"]])
 		_button(row, "Comprar", GameState.wallet >= tool_cost).pressed.connect(_buy_tool.bind(tool_id))
+	# C4: melhorias compradas na hora (varas).
+	for target: String in shop.upgrade_targets:
+		var next_id := GameData.next_upgrade(target, GameState.upgrade_level(target))
+		if next_id == "" or (GameData.UPGRADE_NEEDS_FLAG.has(target) and not GameState.has_flag(GameData.UPGRADE_NEEDS_FLAG[target])):
+			continue
+		var offer: Dictionary = GameData.UPGRADES[next_id]
+		var offer_materials := GameData.upgrade_materials(next_id)
+		var offer_cost := GameState.price(int(offer["price"]))
+		var offer_text := "%d moedas" % offer_cost
+		if not offer_materials.is_empty():
+			offer_text += " + " + _materials_with_stock(offer_materials)
+		var offer_row := _row("upgrade:" + next_id, offer["name"], "%s  ·  %s" % [offer_text, offer["info"]])
+		_button(offer_row, "Comprar", GameState.wallet >= offer_cost and GameState.has_materials(next_id)).pressed.connect(_buy_upgrade.bind(next_id))
 	if not shop.forge_targets.is_empty():
 		var pending := String(GameState.forge.get("upgrade", ""))
 		if pending != "":

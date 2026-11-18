@@ -246,3 +246,11 @@ Organização final por categoria: ver a seção "Roadmap A–F por categoria" (
 | `assets/items/tecido.png` | 32x32 | 1 | Inventário | Rolo de tecido de algodão cru |
 | `assets/craft/loom.png` | 32x48 | 1 | Posto na fazenda ou em casa | Tear de madeira com fios esticados |
 | `assets/items/loom.png` | 32x32 | 1 | Inventário, bancada | Ícone do tear |
+
+### C4 — iscas
+
+| Arquivo | Tamanho | Frames | Onde | Descrição |
+|---|---|---|---|---|
+| `assets/items/isca_rara.png` | 32x32 | 1 | Inventário, rancho | Pote de isca especial (camarão/minhocão), tampa azul (hoje recolor da isca comum) |
+| `assets/items/isca_riacho.png` | 32x32 | 1 | Inventário, rancho | Lata de isca de riacho (larvas e folhas), tampa verde (hoje recolor) |
+| (varas) | — | — | Hotbar e loja | As varas de nível 2 a 4 usam hoje o mesmo ícone `fishing_rod.png`. Se vier arte, seguir o esquema de `TOOL_ICONS` (`fishing_rod_2.png`...) |

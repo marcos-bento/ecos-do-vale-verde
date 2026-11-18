@@ -1824,10 +1824,21 @@ func break_rock(map_id: String, cell: Vector2i) -> String:
 
 
 ## Sorteia o peixe que mordeu, pela estação, hora e clima de agora.
-func roll_fish(rng: RandomNumberGenerator) -> String:
+## C4: isca que vale agora neste mapa ("" = nenhuma: sem isca, ou vara de nível 1).
+func active_bait(map_id: String) -> String:
+	if not bool(GameData.ROD_LEVELS[upgrade_level("fishing_rod")]["bait"]):
+		return ""
+	for bait_id: String in GameData.BAITS:
+		var maps: Array = GameData.BAITS[bait_id]["maps"]
+		if item_count(bait_id) > 0 and (maps.is_empty() or maps.has(map_id)):
+			return bait_id
+	return ""
+
+
+func roll_fish(rng: RandomNumberGenerator, bait_id: String = "") -> String:
 	var weights := GameData.fish_weights(season(), minutes, is_wet_today())
-	# Sorte e isca (Pacote T): os peixes raros (peso baixo) pesam o dobro (cada um).
-	var boosts := (1 if has_luck() else 0) + (1 if item_count(GameData.BAIT) > 0 else 0)
+	# Sorte e isca (Pacote T; C4: cada isca dobra os raros quantas vezes diz GameData.BAITS).
+	var boosts := (1 if has_luck() else 0) + (int(GameData.BAITS[bait_id]["rare"]) if GameData.BAITS.has(bait_id) else 0)
 	for fish_id: String in weights:
 		if GameData.FISH.has(fish_id) and int(GameData.FISH[fish_id]["weight"]) <= GameData.RARE_FISH_WEIGHT:
 			weights[fish_id] = int(weights[fish_id]) * (1 << boosts)

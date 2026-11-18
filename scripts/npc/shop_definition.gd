@@ -18,6 +18,8 @@ extends Resource
 ## Ferraria: alvos de melhoria (GameData.UPGRADES[*]["target"]) feitos aqui, e dias de espera por nível.
 @export var forge_targets: PackedStringArray = []
 @export var forge_days: Dictionary = {2: 1, 3: 2}
+## Melhorias compradas na hora aqui (C4: varas do Zeca), em vez do Empório.
+@export var upgrade_targets: PackedStringArray = []
 @export var closed_message := "Não tem ninguém no balcão."
 @export var note := ""
 

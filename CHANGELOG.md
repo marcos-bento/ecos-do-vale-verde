@@ -66,3 +66,9 @@ Histórico detalhado das versões anteriores: [`docs/NOTAS_DE_VERSAO.md`](docs/N
 - **Tear** (livro de 450 no Empório; 30 madeiras, 20 fibras, 2 ferros): lã vira **tecido** (420) em 8 horas; lã fina vira tecido de ouro.
 - **Pet**: ao chegar na fazenda sem pet (no jogo novo, depois da carta; em save antigo, na primeira visita), aparece a escolha entre **cão ou gato**, com nome (Bolinha/Mingau por padrão). "Depois" adia para o dia seguinte. O pet passeia pelo terreiro da casa, ganha **carinho** uma vez por dia e tem uma **tigela de água** ao lado da casa. Com carinho e água fica mais apegado (até 5); esquecido o dia todo, perde um ponto. Ainda não tem efeito no jogo; ver os riscos.
 - Save versão **31** (`pet`; `days` nos animais). Debug: "Animais" (+ porco, + ovelha) e "Pet" (escolher de novo, tear e lã). Teste: `test_animais`.
+
+### C4. Varas e iscas
+- **Varas novas** no rancho do Zeca, compradas na hora (depois da vara básica): **Vara de bambu** (600 + 3 cobres), **Vara de fibra** (1.500 + 5 ferros) e **Vara do mestre** (4.000 + 5 ferros + 2 quartzos). Cada nível **alarga a zona verde** e faz o medidor **esvaziar mais devagar** (`GameData.ROD_LEVELS`). Numa briga simulada com o tucunaré, um jogador comum pesca 4 de 20 com a vara básica e 20 de 20 com a do mestre.
+- Seguindo o pedido, a **isca só funciona do nível 2 em diante**. Com a vara básica a isca fica na mochila e não é gasta (antes ela funcionava com qualquer vara).
+- **Iscas** (gasta 1 por peixe; `GameData.BAITS`): **comum** (15; morde 2× mais rápido), **para peixe raro** (60; peixes raros 4× mais comuns) e **de riacho** (25; só no riacho da Estrada, morde quase 3× mais rápido). A isca é escolhida sozinha: a de riacho na Estrada, depois a rara, depois a comum. A boia avisa qual está em uso.
+- Save versão **32** (melhoria `fishing_rod`). Debug: "Pesca" (vara +1 nível, kit de iscas). Teste: `test_varas`.

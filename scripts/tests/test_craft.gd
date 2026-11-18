@@ -389,6 +389,7 @@ func _test_bait() -> void:
 	GameState.new_game()
 	var fishing: Fishing = _main.fishing
 	GameState.add_item("bait", 2)
+	GameState.upgrades["fishing_rod"] = 2 # C4: a isca só funciona com vara de nível 2 ou mais
 	fishing.rng.seed = 3
 	fishing.cast(Vector2.ZERO)
 	_check(fishing.timer <= GameData.FISH_WAIT_MAX * GameData.BAIT_WAIT, "Com isca o peixe morde mais rápido")

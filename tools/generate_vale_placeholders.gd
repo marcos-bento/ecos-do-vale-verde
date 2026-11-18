@@ -54,6 +54,9 @@ func _initialize() -> void:
 	_save("res://assets/items/tecido.png", _cloth())
 	_save("res://assets/craft/loom.png", _loom(48))
 	_save("res://assets/items/loom.png", _loom(32))
+	# C4: iscas novas (recolor da isca comum).
+	_save("res://assets/items/isca_rara.png", _recolor(_load("res://assets/items/bait.png"), 0.7))
+	_save("res://assets/items/isca_riacho.png", _recolor(_load("res://assets/items/bait.png"), 0.45))
 	print("Placeholders gravados: %d" % _written.size())
 	for path in _written:
 		print("  ", path)

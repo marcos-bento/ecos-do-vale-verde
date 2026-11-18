@@ -33,6 +33,7 @@ static func groups() -> Array:
 		["Golens", "fazenda (Pacote V)", [["Kit de golens", golem_kit], ["Carregar todos", charge_golems]]],
 		["Animais", "no pasto (cabe o que o pasto deixar)", [["+ galinha", add_animal.bind("chicken")], ["+ vaca", add_animal.bind("cow")],
 			["+ porco", add_animal.bind("pig")], ["+ ovelha", add_animal.bind("sheep")]]],
+		["Pesca", "C4: varas e iscas", [["Vara +1 nível", rod_up], ["Kit de iscas", bait_kit]]],
 		["Pet", "C3: cão ou gato", [["Escolher de novo", reset_pet], ["Tear e lã", loom_kit]]],
 		["Moradores novos", "B1: Zeca, Joana, Juca", [["Forja pronta amanhã", forge_tomorrow], ["Aniversário do Zeca", birthday_of.bind("zeca")],
 			["Aniversário do Juca", birthday_of.bind("juca")], ["Minérios", ore_kit]]],
@@ -91,6 +92,20 @@ static func next_fair_day() -> String:
 	GameState.restore_changed.emit()
 	GameState.weather_changed.emit()
 	return "Sábado de feira: %s (saia e volte à vila para ver as barracas)." % GameState.calendar_text()
+
+
+static func rod_up() -> String:
+	GameState.set_flag("fishing_rod")
+	GameState.upgrades["fishing_rod"] = mini(GameState.upgrade_level("fishing_rod") + 1, int(GameData.UPGRADE_MAX["fishing_rod"]))
+	GameState.upgrades_changed.emit()
+	GameState.inventory_changed.emit()
+	return "Vara no nível %d." % GameState.upgrade_level("fishing_rod")
+
+
+static func bait_kit() -> String:
+	for bait_id: String in GameData.BAITS:
+		GameState.add_item(bait_id, 10)
+	return "+10 de cada isca (comum, rara, de riacho)."
 
 
 static func reset_pet() -> String:

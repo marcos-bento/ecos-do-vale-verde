@@ -32,6 +32,9 @@ var zone_size := GameData.FISH_ZONE_EASY
 var fish_pos := 0.3
 var fish_target := 0.3
 var progress := GameData.FISH_BAR_START
+## C4: isca desta pescaria ("" = nenhuma) e o nível da vara.
+var bait_id := ""
+var rod_level := 1
 ## Testes: força segurar/soltar (null = lê o botão Usar).
 var hold_override: Variant = null
 
@@ -54,14 +57,16 @@ func is_fighting() -> bool:
 	return state == State.FIGHT
 
 
-## Lança a boia no centro da célula de água (posição global).
-func cast(at: Vector2) -> void:
+## Lança a boia no centro da célula de água (posição global). map_id: onde (isca de riacho, C4).
+func cast(at: Vector2, map_id: String = "") -> void:
 	global_position = at
 	state = State.WAITING
 	timer = rng.randf_range(GameData.FISH_WAIT_MIN, GameData.FISH_WAIT_MAX)
-	# Isca na mochila (Pacote T): o peixe morde mais rápido.
-	if GameState.item_count(GameData.BAIT) > 0:
-		timer *= GameData.BAIT_WAIT
+	rod_level = GameState.upgrade_level("fishing_rod")
+	# Isca (Pacote T; C4: só com vara de nível 2+, e cada isca do seu jeito): o peixe morde mais rápido.
+	bait_id = GameState.active_bait(map_id)
+	if bait_id != "":
+		timer *= float(GameData.BAITS[bait_id]["wait"])
 	visible = true
 	queue_redraw()
 
@@ -71,7 +76,7 @@ func cast(at: Vector2) -> void:
 func reel() -> Dictionary:
 	match state:
 		State.BITE:
-			_hook(GameState.roll_fish(rng))
+			_hook(GameState.roll_fish(rng, bait_id))
 			return {"ok": false, "hooked": true, "item_id": fish_id, "message": ""}
 		State.WAITING:
 			return _finish({"ok": false, "item_id": "", "message": "Puxou cedo demais e o peixe se assustou."})
@@ -94,7 +99,7 @@ func land() -> Dictionary:
 	var name := GameData.item_name(fish_id)
 	if not GameState.add_item(fish_id, 1):
 		return _finish({"ok": false, "item_id": "", "message": "Fisgou um %s, mas a mochila está cheia: ele voltou para a água." % name.to_lower()})
-	var used_bait := GameState.remove_item(GameData.BAIT, 1) if GameState.item_count(GameData.BAIT) > 0 else false
+	var used_bait := bait_id != "" and GameState.remove_item(bait_id, 1)
 	GameState.record("caught", fish_id)
 	var previous := GameState.fish_record(fish_id)
 	var new_record := GameState.record_fish_size(fish_id, fish_size)
@@ -102,7 +107,7 @@ func land() -> Dictionary:
 	if new_record and previous > 0:
 		note = " Novo recorde!"
 	return _finish({"ok": true, "item_id": fish_id, "size": fish_size, "record": new_record, "previous": previous,
-		"message": "Pescou: %s (%d cm)!%s%s" % [name, fish_size, note, " (gastou 1 isca)" if used_bait else ""]})
+		"message": "Pescou: %s (%d cm)!%s%s" % [name, fish_size, note, " (gastou 1 %s)" % GameData.item_name(bait_id).to_lower() if used_bait else ""]})
 
 
 ## Desiste sem resultado (troca de mapa, noite).
@@ -139,7 +144,7 @@ func _hook(id: String) -> void:
 	fish_size = GameState.roll_fish_size(id, rng)
 	var difficulty := float(GameData.FISH[id]["difficulty"])
 	state = State.FIGHT
-	zone_size = lerpf(GameData.FISH_ZONE_EASY, GameData.FISH_ZONE_HARD, difficulty)
+	zone_size = lerpf(GameData.FISH_ZONE_EASY, GameData.FISH_ZONE_HARD, difficulty) + float(GameData.ROD_LEVELS[rod_level]["zone"])
 	zone_pos = zone_size / 2.0 + 0.05
 	zone_velocity = 0.0
 	fish_pos = 0.3
@@ -175,7 +180,7 @@ func _fight(delta: float) -> void:
 	if absf(fish_pos - zone_pos) <= half:
 		progress += GameData.FISH_BAR_FILL * delta * (1.0 - difficulty * 0.2)
 	else:
-		progress -= GameData.FISH_BAR_DRAIN * delta * (0.75 + difficulty * 0.3)
+		progress -= GameData.FISH_BAR_DRAIN * delta * (0.75 + difficulty * 0.3) * float(GameData.ROD_LEVELS[rod_level]["drain"])
 	if progress >= 1.0:
 		progress = 1.0
 		land()
