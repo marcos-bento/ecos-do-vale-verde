@@ -17,9 +17,15 @@ const POSTE_NEW := preload("res://assets/village/poste.png")
 const BARRACAS := ["BarracaFrutas", "BarracaVerduras"]
 ## Luz dos postes e do coreto (cor de lampião).
 const LAMP_COLOR := Color(1.0, 0.82, 0.5)
+## E2: tremor leve da chama (fração da energia) e quantas luzes de poste ficam ligadas de uma vez:
+## só as que estão na tela (com uma folga), as mais perto do centro. O resto apaga sem ninguém ver.
+const LAMP_FLICKER := 0.07
+const MAX_ACTIVE_LIGHTS := 10
+const LIGHT_CULL_MARGIN := 96.0
 
 var map: GameMap
 var lamp_lights: Array[PointLight2D] = []
+var _flicker_time := 0.0
 var _light_texture: GradientTexture2D
 var _drops: Array = []
 
@@ -134,11 +140,34 @@ func _build_lights() -> void:
 	_apply_night()
 
 
-func _apply_night() -> void:
+func _apply_night(delta: float = 0.0) -> void:
+	_flicker_time += delta
 	var night := DayNight.night_amount(DayNight.minutes_now())
+	var active := active_lights()
+	for i in lamp_lights.size():
+		var light := lamp_lights[i]
+		# Duas ondas fora de fase em cada poste: a chama treme sem piscar junto com os outros.
+		var flicker := 1.0 + LAMP_FLICKER * (sin(_flicker_time * 7.0 + i * 1.7) * 0.6 + sin(_flicker_time * 13.0 + i * 0.9) * 0.4)
+		light.energy = 0.9 * night * flicker
+		light.visible = night > 0.01 and active.has(light)
+
+
+## Luzes que valem a pena ligar agora: dentro da tela (+ folga), no máximo MAX_ACTIVE_LIGHTS, as mais
+## perto do centro da tela. Sem câmera (testes), as primeiras.
+func active_lights() -> Array[PointLight2D]:
+	var viewport := get_viewport()
+	if viewport == null or lamp_lights.size() <= MAX_ACTIVE_LIGHTS and viewport.get_camera_2d() == null:
+		return lamp_lights.slice(0, MAX_ACTIVE_LIGHTS)
+	var view := viewport.get_canvas_transform().affine_inverse() * viewport.get_visible_rect()
+	var center := view.get_center()
+	view = view.grow(LIGHT_CULL_MARGIN)
+	var seen: Array[PointLight2D] = []
 	for light in lamp_lights:
-		light.energy = 0.9 * night
-		light.visible = night > 0.01
+		if is_instance_valid(light) and view.has_point(light.global_position):
+			seen.append(light)
+	seen.sort_custom(func(a: PointLight2D, b: PointLight2D) -> bool:
+		return a.global_position.distance_squared_to(center) < b.global_position.distance_squared_to(center))
+	return seen.slice(0, MAX_ACTIVE_LIGHTS)
 
 
 ## Raridades da semana em cima das barracas, só com a feira aberta.
@@ -169,7 +198,7 @@ func _fair_icons() -> Array[Node]:
 
 ## Respingos do chafariz restaurado e as luzes acompanhando a noite.
 func _process(delta: float) -> void:
-	_apply_night()
+	_apply_night(delta)
 	if not GameState.is_restored("chafariz"):
 		if not _drops.is_empty():
 			_drops.clear()

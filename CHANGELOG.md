@@ -97,3 +97,17 @@ Histórico detalhado das versões anteriores: [`docs/NOTAS_DE_VERSAO.md`](docs/N
 - As agendas passaram a incluir a casa: almoço, dias de chuva e o começo da noite. Dá para **conversar e dar presentes lá dentro**. De madrugada continuam dormindo, fora dos mapas.
 - **Horário**: as casas abrem das 8h às 20h. Fora disso ficam **trancadas**, a não ser com **6 corações** com quem mora lá. Isso fica em `GameData.HOME_OPEN/HOME_CLOSE/HOME_FRIEND_HEARTS`.
 - Debug: "Ir para → Casa do Tião / Casa da Cida". Teste: `test_casas`.
+
+### E2. Postes acesos à noite
+- Os postes da vila e da Estrada já acendiam à noite como prêmio do projeto **"Postes acesos"** do coreto (`valley_restoration.gd`, `PointLight2D`). Mantive isso como recompensa do "Restaurar o vale".
+- **Ligados ao relógio**: acendem no entardecer, perto das 19h, e apagam no amanhecer, perto das 7h, seguindo `DayNight.night_amount`.
+- **Tremor leve** da chama: duas ondas fora de fase em cada poste, ±7% (`LAMP_FLICKER`).
+- **Desempenho**: só as luzes na tela, com uma folga de 96 px, ficam ligadas, no máximo 10 (`MAX_ACTIVE_LIGHTS`); as outras apagam sem ninguém ver. Medido com `tools/qa/perf.tscn` numa RTX 3060 com renderização:
+
+  | Mapa | Dia | Noite |
+  |---|---|---|
+  | Vila | 1,60 ms | 2,32 ms (~430 FPS) |
+  | Estrada | 1,85 ms | 2,34 ms (~426 FPS) |
+
+  Sem queda perceptível. Em celulares fracos a conta é a mesma: no máximo 10 luzes por quadro.
+- Teste: `test_postes`.

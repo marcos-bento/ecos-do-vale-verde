@@ -36,6 +36,22 @@ func _run() -> void:
 	for map_id: String in ["farm", "house", "village", "shop"]:
 		await _go(map_id)
 		await _measure("mapa " + map_id)
+	# E2: noite com os postes acesos (vila e Estrada), comparando com o dia.
+	GameState.clock_enabled = true
+	GameState.restore["restored"]["luz"] = 1
+	GameState.restore["restored"]["coreto"] = 1
+	GameState.restore_changed.emit()
+	for map_id: String in ["village", "road"]:
+		await _go("farm")
+		await _go(map_id)
+		GameState.set_minutes(720)
+		await _measure("%s dia" % map_id)
+		GameState.set_minutes(1320)
+		await _measure("%s noite" % map_id)
+		var lights: ValleyRestoration = _main.current_map.get_node_or_null("ValleyRestoration")
+		if lights != null:
+			_line("  postes: %d luzes, %d ligadas na tela" % [lights.lamp_lights.size(), lights.lamp_lights.filter(func(l: PointLight2D) -> bool: return l.visible).size()])
+	GameState.clock_enabled = false
 
 	# Fazenda inteira: arar, plantar e regar todas as células cultiváveis (pior caso de sprites).
 	await _go("farm")
