@@ -89,3 +89,11 @@ Histórico detalhado das versões anteriores: [`docs/NOTAS_DE_VERSAO.md`](docs/N
 - Montado, anda **1,8×** mais rápido, e **2,6× na Estrada**. Atravessa as bordas dos mapas ao ar livre montado.
 - Montado **não usa ferramentas**. **Porta ou lugar fechado desmonta sozinho**, e o cavalo espera do lado de fora, na célula de onde você entrou. **À noite o cavalo volta ao estábulo** e você acorda a pé. Salvar montado guarda o cavalo onde você está.
 - Save versão **34** (melhoria `stable` e `horse`). Debug: "Cavalo" (estábulo e cavalo, cavalo na fazenda). Teste: `test_cavalo`.
+
+## Fase E — Conforto e polimento
+
+### E1. Casas da vila por dentro
+- **Casa do Seu Tião** (onde ele mora com a neta Lina) e **Casa da Dona Cida** (com a sobrinha Helena) agora têm interior (`casa_tiao`, `casa_cida`, `HomeMap` + `GameData.HOMES`). A porta funciona nos dois sentidos, e ao sair você aparece em frente à porta.
+- As agendas passaram a incluir a casa: almoço, dias de chuva e o começo da noite. Dá para **conversar e dar presentes lá dentro**. De madrugada continuam dormindo, fora dos mapas.
+- **Horário**: as casas abrem das 8h às 20h. Fora disso ficam **trancadas**, a não ser com **6 corações** com quem mora lá. Isso fica em `GameData.HOME_OPEN/HOME_CLOSE/HOME_FRIEND_HEARTS`.
+- Debug: "Ir para → Casa do Tião / Casa da Cida". Teste: `test_casas`.

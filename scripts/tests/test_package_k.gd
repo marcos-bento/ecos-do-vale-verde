@@ -129,7 +129,7 @@ func _test_schedule_data() -> void:
 	_check(GameData.npc_slot("tiao", 420, false)["map"] == "", "Tião às 7h: em casa")
 	_check(GameData.npc_slot("tiao", 650, true)["map"] == "shop", "Com chuva, Tião vai ao Empório às 10h50")
 	_check(GameData.npc_slot("cida", 539, false)["map"] == "" and GameData.npc_slot("cida", 540, false)["map"] == "shop", "Cida abre o Empório às 9h")
-	_check(GameData.npc_slot("lina", 900, false)["map"] == "farm" and GameData.npc_slot("lina", 900, true)["map"] == "", "Lina visita a fazenda às 15h (com chuva fica em casa)")
+	_check(GameData.npc_slot("lina", 900, false)["map"] == "farm" and GameData.npc_slot("lina", 900, true)["map"] == "casa_tiao", "Lina visita a fazenda às 15h (com chuva fica em casa, E1: dentro da casa do Tião)")
 	_check(GameData.npc_previous_slot("tiao", 480, false)["map"] == "", "Antes da praça, Tião estava em casa")
 	_check(GameData.npc_door("lina", "village", "farm") == Vector2i(20, 1) and GameData.npc_door("lina", "village", "") == Vector2i(26, 13), "Lina: porta de casa e estrada da fazenda")
 	_check(GameData.npc_door("cida", "farm", "") == Vector2i(-1, -1), "Cida não tem porta na fazenda")

@@ -8,7 +8,7 @@
 extends Node
 
 const QA_DIR := "user://qa_saves/"
-const SHOTS := ["menu", "slots", "moradores", "mascate", "correio", "colmeia", "estufa", "pet", "ano2", "cavalo", "farm", "pause", "shop", "shipping", "shipping_full", "pasture", "rain", "village", "mapas", "quadro", "house", "dialogue", "gift", "fishing", "times", "controls", "quarry", "day_end", "festival", "journal", "kitchen", "inventory", "chest", "marriage", "debug", "depth", "tv", "craft", "qualidade", "restauro", "mine", "golem", "golpe"]
+const SHOTS := ["menu", "slots", "moradores", "mascate", "correio", "colmeia", "estufa", "pet", "ano2", "cavalo", "casas", "farm", "pause", "shop", "shipping", "shipping_full", "pasture", "rain", "village", "mapas", "quadro", "house", "dialogue", "gift", "fishing", "times", "controls", "quarry", "day_end", "festival", "journal", "kitchen", "inventory", "chest", "marriage", "debug", "depth", "tv", "craft", "qualidade", "restauro", "mine", "golem", "golpe"]
 
 var _out := "user://qa_captures"
 var _size := Vector2i(1280, 720)
@@ -387,6 +387,18 @@ func _run() -> void:
 		await _main.change_map("road", "saida_fazenda", false)
 		await _frames(30)
 		await _shot("cavalgando", tag)
+	if _wants("casas"):
+		# E1: casas do Tião (almoço com a Lina) e da Dona Cida (Helena) por dentro.
+		GameState.new_game()
+		GameState.clock_enabled = true
+		GameState.set_minutes(750)
+		await _main.change_map("casa_tiao", "porta")
+		await _frames(30)
+		await _shot("casa_tiao", tag)
+		GameState.set_minutes(800)
+		await _main.change_map("casa_cida", "porta")
+		await _frames(30)
+		await _shot("casa_cida", tag)
 	if _wants("quadro"):
 		# Quadro de avisos da vila: pedidos da semana (um já com os itens na mochila) e aniversários.
 		GameState.new_game()

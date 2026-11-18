@@ -270,3 +270,12 @@ Organização final por categoria: ver a seção "Roadmap A–F por categoria" (
 |---|---|---|---|---|
 | `assets/animals/cavalo.png` | 64x32 | 2 (parado, passo), olhando para a direita | Parado no mapa e embaixo do jogador montado | Cavalo baio de crina escura e sela de couro (hoje recolor da vaca). Ideal: uma folha própria de montaria 2x4 (`assets/characters/cavalo_montado.png`, 160x320) para o jogador montado nas 4 direções |
 | `assets/buildings/estabulo.png` | 96x80 | 1 | Fazenda, a leste do pasto (células 26–28, 8) | Estábulo de madeira vermelha com porta dupla em X e fardo de feno |
+
+### E1 — casas da vila por dentro
+
+As duas casas usam os móveis que já existem (`assets/interior/`: estante, cama, mesa, vaso, cômoda, fogão, baú) e o tileset dos interiores, montadas por `scripts/maps/home_map.gd` a partir de `GameData.HOMES`. Pendência de arte: um fundo próprio por casa, no estilo do `fundo_quarto.png`, para dar cara a cada uma.
+
+| Arquivo (sugerido) | Tamanho | Frames | Onde | Descrição |
+|---|---|---|---|---|
+| `assets/interior/fundo_casa_tiao.png` | 320x256 | 1 | Casa do Seu Tião (10x8 células) | Casa de vô: parede de madeira, retrato antigo, rádio, cadeira de balanço; canto da Lina com desenhos |
+| `assets/interior/fundo_casa_cida.png` | 320x256 | 1 | Casa da Dona Cida (10x8 células) | Cozinha caipira: azulejo, panelas penduradas, potes de doce; canto da Helena com ervas secando |

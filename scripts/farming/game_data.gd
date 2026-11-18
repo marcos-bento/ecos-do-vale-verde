@@ -679,31 +679,41 @@ const CLOCK_SECONDS_PER_STEP := 7.0
 ## "doors": onde o morador aparece/some em cada mapa, pela origem/destino ("*" = qualquer, "" = casa).
 ## O Empório abre quando a Dona Cida está no balcão (9h–18h).
 const NPC_SCHEDULES := {
+	# E1: almoço, dias de chuva e o começo da noite dentro de casa (casa_tiao, casa_cida); de
+	# madrugada continuam fora dos mapas (""), dormindo.
 	"tiao": {
-		"dry": [[360, ""], [480, "village", Vector2i(18, 14), Vector2i.DOWN], [720, ""],
-			[840, "village", Vector2i(29, 15), Vector2i.LEFT], [1080, "village", Vector2i(18, 14), Vector2i.DOWN], [1200, ""]],
-		"wet": [[360, ""], [600, "shop", Vector2i(7, 5), Vector2i.LEFT], [720, ""]],
-		"doors": {"village": {"": Vector2i(26, 13), "shop": Vector2i(12, 13)}, "shop": {"*": Vector2i(4, 6)}},
+		"dry": [[360, ""], [480, "village", Vector2i(18, 14), Vector2i.DOWN], [720, "casa_tiao", Vector2i(6, 4), Vector2i.DOWN],
+			[840, "village", Vector2i(29, 15), Vector2i.LEFT], [1080, "village", Vector2i(18, 14), Vector2i.DOWN],
+			[1200, "casa_tiao", Vector2i(6, 4), Vector2i.DOWN], [1320, ""]],
+		"wet": [[360, ""], [480, "casa_tiao", Vector2i(6, 4), Vector2i.DOWN], [600, "shop", Vector2i(7, 5), Vector2i.LEFT],
+			[720, "casa_tiao", Vector2i(6, 4), Vector2i.DOWN], [1320, ""]],
+		"doors": {"village": {"": Vector2i(26, 13), "shop": Vector2i(12, 13), "casa_tiao": Vector2i(26, 13)}, "shop": {"*": Vector2i(4, 6)},
+			"casa_tiao": {"*": Vector2i(5, 6)}},
 	},
 	"lina": {
-		"dry": [[360, ""], [540, "village", Vector2i(16, 17), Vector2i.RIGHT], [720, ""],
-			[900, "farm", Vector2i(14, 12), Vector2i.UP], [1020, ""]],
-		"wet": [[360, ""]],
-		"doors": {"village": {"": Vector2i(26, 13), "farm": Vector2i(20, 1)}, "farm": {"*": Vector2i(15, 18)}},
+		"dry": [[360, ""], [540, "village", Vector2i(16, 17), Vector2i.RIGHT], [720, "casa_tiao", Vector2i(4, 3), Vector2i.DOWN],
+			[900, "farm", Vector2i(14, 12), Vector2i.UP], [1020, "casa_tiao", Vector2i(4, 3), Vector2i.DOWN], [1200, ""]],
+		"wet": [[360, ""], [480, "casa_tiao", Vector2i(4, 3), Vector2i.DOWN], [1200, ""]],
+		"doors": {"village": {"": Vector2i(26, 13), "farm": Vector2i(20, 1), "casa_tiao": Vector2i(26, 13)}, "farm": {"*": Vector2i(15, 18)},
+			"casa_tiao": {"*": Vector2i(5, 6)}},
 	},
 	"cida": {
-		"dry": [[360, ""], [540, "shop", Vector2i(4, 2), Vector2i.DOWN], [1080, "village", Vector2i(20, 15), Vector2i.DOWN], [1200, ""]],
-		"wet": [[360, ""], [540, "shop", Vector2i(4, 2), Vector2i.DOWN], [1080, ""]],
+		"dry": [[360, ""], [540, "shop", Vector2i(4, 2), Vector2i.DOWN], [1080, "village", Vector2i(20, 15), Vector2i.DOWN],
+			[1200, "casa_cida", Vector2i(5, 4), Vector2i.DOWN], [1320, ""]],
+		"wet": [[360, ""], [540, "shop", Vector2i(4, 2), Vector2i.DOWN], [1080, "casa_cida", Vector2i(5, 4), Vector2i.DOWN], [1320, ""]],
 		# Mora com a Helena na casa a oeste do Empório e atravessa a rua para abrir a loja.
-		"doors": {"village": {"": Vector2i(5, 13), "shop": Vector2i(12, 13)}, "shop": {"*": Vector2i(4, 6)}},
+		"doors": {"village": {"": Vector2i(5, 13), "shop": Vector2i(12, 13), "casa_cida": Vector2i(5, 13)}, "shop": {"*": Vector2i(4, 6)},
+			"casa_cida": {"*": Vector2i(5, 6)}},
 	},
 	# Pacote S: Helena mora com a Dona Cida (casa a oeste do Empório); de manhã cuida das flores da
 	# praça, à tarde fica na beira da lagoa da fazenda, à noitinha volta à praça. Com chuva, em casa.
 	"helena": {
-		"dry": [[360, ""], [540, "village", Vector2i(23, 17), Vector2i.UP], [780, ""],
-			[900, "farm", Vector2i(10, 14), Vector2i.LEFT], [1080, "village", Vector2i(22, 15), Vector2i.DOWN], [1200, ""]],
-		"wet": [[360, ""]],
-		"doors": {"village": {"": Vector2i(5, 13), "farm": Vector2i(20, 1)}, "farm": {"*": Vector2i(15, 18)}},
+		"dry": [[360, ""], [540, "village", Vector2i(23, 17), Vector2i.UP], [780, "casa_cida", Vector2i(6, 5), Vector2i.LEFT],
+			[900, "farm", Vector2i(10, 14), Vector2i.LEFT], [1080, "village", Vector2i(22, 15), Vector2i.DOWN],
+			[1200, "casa_cida", Vector2i(6, 5), Vector2i.LEFT], [1320, ""]],
+		"wet": [[360, ""], [480, "casa_cida", Vector2i(6, 5), Vector2i.LEFT], [1200, ""]],
+		"doors": {"village": {"": Vector2i(5, 13), "farm": Vector2i(20, 1), "casa_cida": Vector2i(5, 13)}, "farm": {"*": Vector2i(15, 18)},
+			"casa_cida": {"*": Vector2i(5, 6)}},
 	},
 }
 ## Depois do casamento (Pacote S), quem casou mora na casa do jogador: de manhã em casa, à tarde
@@ -1359,6 +1369,9 @@ const MAPS := {
 	"road": "res://scenes/maps/road.tscn",
 	"shop": "res://scenes/maps/shop.tscn",
 	"quarry": "res://scenes/maps/quarry.tscn",
+	# E1: casas da vila por dentro (montadas em código, HomeMap + GameData.HOMES).
+	"casa_tiao": "res://scenes/maps/casa_tiao.tscn",
+	"casa_cida": "res://scenes/maps/casa_cida.tscn",
 	# C2: a estufa por dentro (montada em código, GreenhouseMap).
 	"greenhouse": "res://scenes/maps/greenhouse.tscn",
 	# Pacote U: a mina (um mapa só; o andar vem de GameState.mine_floor e é gerado por código).
@@ -1367,9 +1380,29 @@ const MAPS := {
 	"debug_room": "res://scenes/maps/debug_room.tscn",
 }
 ## Música de cada mapa (faixas do Autoload Music).
+## E1: casas da vila por dentro. "furniture": [png, célula de base esquerda, largura, células
+## bloqueadas]. "residents": quem mora lá (com corações suficientes, a porta abre fora de hora).
+## Abertas das 8h às 20h.
+const HOMES := {
+	"casa_tiao": {"name": "Casa do Seu Tião", "size": Vector2i(10, 8), "door": Vector2i(5, 7), "entry": Vector2i(5, 6),
+		"village_entry": "porta_tiao", "residents": ["tiao", "lina"],
+		"furniture": [["estante", Vector2i(1, 2), 4, [Vector2i(1, 1), Vector2i(2, 1), Vector2i(3, 1), Vector2i(4, 1), Vector2i(1, 2), Vector2i(2, 2), Vector2i(3, 2), Vector2i(4, 2)]],
+			["cama", Vector2i(7, 3), 2, [Vector2i(7, 1), Vector2i(8, 1), Vector2i(7, 2), Vector2i(8, 2), Vector2i(7, 3), Vector2i(8, 3)]],
+			["mesa", Vector2i(2, 5), 3, [Vector2i(2, 5), Vector2i(3, 5), Vector2i(4, 5)]],
+			["vaso", Vector2i(8, 6), 1, [Vector2i(8, 6)]]]},
+	"casa_cida": {"name": "Casa da Dona Cida", "size": Vector2i(10, 8), "door": Vector2i(5, 7), "entry": Vector2i(5, 6),
+		"village_entry": "porta_cida", "residents": ["cida", "helena"],
+		"furniture": [["comoda", Vector2i(1, 2), 4, [Vector2i(1, 2), Vector2i(2, 2), Vector2i(3, 2), Vector2i(4, 2)]],
+			["cama", Vector2i(7, 3), 2, [Vector2i(7, 1), Vector2i(8, 1), Vector2i(7, 2), Vector2i(8, 2), Vector2i(7, 3), Vector2i(8, 3)]],
+			["fogao", Vector2i(1, 5), 2, [Vector2i(1, 4), Vector2i(2, 4), Vector2i(1, 5), Vector2i(2, 5)]],
+			["bau", Vector2i(7, 6), 2, [Vector2i(7, 6), Vector2i(8, 6)]]]},
+}
+const HOME_OPEN := 480
+const HOME_CLOSE := 1200
+const HOME_FRIEND_HEARTS := 6
 ## C2: lavouras de dentro (estufa): planta em qualquer estação, nada morre na virada, a chuva não rega.
 const INDOOR_FIELDS := ["greenhouse"]
-const MAP_MUSIC := {"greenhouse": "fazenda", "farm": "fazenda", "house": "casa", "village": "vila", "shop": "emporio", "quarry": "vila", "road": "fazenda", "debug_room": "casa", "mine": "casa"}
+const MAP_MUSIC := {"casa_tiao": "casa", "casa_cida": "casa", "greenhouse": "fazenda", "farm": "fazenda", "house": "casa", "village": "vila", "shop": "emporio", "quarry": "vila", "road": "fazenda", "debug_room": "casa", "mine": "casa"}
 ## Pacote M: ao ar livre a música muda à noite (a partir das 19h) e nos dias de chuva.
 const OUTDOOR_MUSIC := ["farm", "village", "quarry", "road"]
 const NIGHT_MUSIC_FROM := 1140

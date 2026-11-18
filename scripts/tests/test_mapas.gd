@@ -151,7 +151,7 @@ func _test_village() -> void:
 	_main._process(0.0)
 	_check(_main.hud.hint_label.text == "Poço", "Dica: Poço")
 	var cida_house: Interactable = village.get_node("Interactables/CasaCida")
-	_check(cida_house.kind == Interactable.Kind.DOOR and cida_house.target_map == "" and cida_house.locked_message.contains("Dona Cida"), "Casa da Dona Cida (trancada)")
+	_check(cida_house.kind == Interactable.Kind.DOOR and cida_house.target_map == "casa_cida", "Casa da Dona Cida (E1: abre para dentro)")
 
 
 ## Cada lugar da agenda dos moradores na vila (e as portas) é alcançável a partir da entrada.

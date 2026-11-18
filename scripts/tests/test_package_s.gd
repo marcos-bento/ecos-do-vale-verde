@@ -56,7 +56,7 @@ func _test_data() -> void:
 func _test_schedule() -> void:
 	GameState.new_game()
 	_check(GameData.npc_slot("helena", 600, false)["map"] == "village" and GameData.npc_slot("helena", 960, false)["map"] == "farm", "Solteira: praça de manhã, lagoa da fazenda à tarde")
-	_check(GameData.npc_slot("helena", 600, true)["map"] == "", "Chuva: fica em casa")
+	_check(GameData.npc_slot("helena", 600, true)["map"] == "casa_cida", "Chuva: fica em casa (E1: dentro da casa da Cida)")
 	_check(GameData.npc_door("helena", "village", "") == Vector2i(5, 13) and GameData.npc_door("cida", "village", "") == Vector2i(5, 13), "Mora com a Dona Cida (mesma porta)")
 	_check(GameData.npc_slot("helena", 720, false, true)["cell"] == GameData.FESTIVAL_SPOTS["helena"][0], "Vai às festas")
 	GameState.spouse = "helena"

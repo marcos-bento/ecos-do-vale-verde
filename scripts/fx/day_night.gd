@@ -5,7 +5,7 @@
 class_name DayNight
 extends CanvasModulate
 
-const INDOOR := ["house", "shop", "debug_room", "greenhouse"]
+const INDOOR := ["house", "shop", "debug_room", "greenhouse", "casa_tiao", "casa_cida"]
 ## [minuto, cor] — a cor é interpolada entre os pontos.
 const KEYS := [
 	[360, Color(0.80, 0.76, 0.88)],

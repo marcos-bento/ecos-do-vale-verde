@@ -185,11 +185,20 @@ func _test_village_route() -> void:
 	_check(village.map_id == &"village" and _main.get_player_cell() == village.world_to_cell(village.get_entry("saida_estrada").global_position), "Da Estrada, o braço sul leva à vila, na entrada certa")
 	_main._process(0.0)
 	_check(_main.current_map == village, "Chegar à vila não dispara a saída de volta")
-	var locked: Interactable = village.get_node("Interactables/CasaTiao")
-	_player.global_position = village.cell_to_world(locked.cells[0] + Vector2i.DOWN)
+	# E1: a casa do Seu Tião agora abre (de dia) e leva para dentro; a porta de dentro traz de volta.
+	var home_door: Interactable = village.get_node("Interactables/CasaTiao")
+	_player.global_position = village.cell_to_world(home_door.cells[0] + Vector2i.DOWN)
 	_player.facing = Vector2i.UP
 	_player.interact_requested.emit()
-	_check(_main.current_map == village and _main.hud.message_label.text == locked.locked_message, "Porta trancada só mostra a mensagem")
+	var tiao_home: GameMap = _main.current_map
+	_check(tiao_home.map_id == &"casa_tiao", "Porta da casa do Tião leva para dentro")
+	var home_exit := tiao_home.get_interactable_of_kind(Interactable.Kind.DOOR)
+	_player.global_position = tiao_home.cell_to_world(home_exit.cells[0] + Vector2i.UP)
+	_player.facing = Vector2i.DOWN
+	_player.interact_requested.emit()
+	village = _main.current_map
+	_check(village.map_id == &"village" and _main.get_player_cell() == home_door.cells[0] + Vector2i.DOWN, "Sai da casa em frente à porta dela")
+	_player.facing = Vector2i.UP
 	var store_door: Interactable = village.get_node("Interactables/Emporio")
 	_player.global_position = village.cell_to_world(store_door.cells[0] + Vector2i.DOWN)
 	_player.interact_requested.emit()

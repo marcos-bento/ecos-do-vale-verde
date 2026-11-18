@@ -351,6 +351,19 @@ func clock_text() -> String:
 	return GameData.clock_text(minutes)
 
 
+## E1: a casa do morador abre agora? Das 8h às 20h; fora disso, só com HOME_FRIEND_HEARTS corações
+## com quem mora lá. Sem relógio, sempre.
+func home_open(home_id: String) -> bool:
+	if not clock_enabled or not GameData.HOMES.has(home_id):
+		return true
+	if minutes >= GameData.HOME_OPEN and minutes < GameData.HOME_CLOSE:
+		return true
+	for npc_id: String in GameData.HOMES[home_id]["residents"]:
+		if hearts(npc_id) >= GameData.HOME_FRIEND_HEARTS:
+			return true
+	return false
+
+
 ## Empório aberto: a Dona Cida está no balcão (agenda do Pacote K). Sem relógio, sempre aberto.
 func shop_open() -> bool:
 	if not clock_enabled:

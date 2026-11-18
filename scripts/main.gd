@@ -593,6 +593,10 @@ func _use_interactable(interactable: Interactable) -> void:
 			elif interactable.target_map == "shop" and not GameState.shop_open():
 				hud.show_message(_shop_closed_text("Fechado. "))
 				Sfx.play("recusa")
+			elif GameData.HOMES.has(interactable.target_map) and not GameState.home_open(interactable.target_map):
+				# E1: casa trancada à noite (amigo de verdade é de casa).
+				hud.show_message("Já é tarde: %s está trancada. Volte depois das 8h." % String(GameData.HOMES[interactable.target_map]["name"]).to_lower())
+				Sfx.play("recusa")
 			else:
 				change_map(interactable.target_map, interactable.target_entry)
 		Interactable.Kind.NOTICE:

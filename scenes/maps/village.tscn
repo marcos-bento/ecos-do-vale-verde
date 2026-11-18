@@ -3737,6 +3737,8 @@ position = Vector2(848, 416)
 script = ExtResource("10_shb2s")
 display_name = "Casa do Seu Tião"
 cells = Array[Vector2i]([Vector2i(26, 12)])
+target_map = "casa_tiao"
+target_entry = "porta"
 locked_message = "Ninguém atende. Seu Tião deve estar na praça."
 
 [node name="@Sprite2D@335" type="Sprite2D" parent="Interactables/CasaTiao" unique_id=984054403]
@@ -3749,6 +3751,8 @@ position = Vector2(176, 416)
 script = ExtResource("10_shb2s")
 display_name = "Casa da Dona Cida"
 cells = Array[Vector2i]([Vector2i(5, 12)])
+target_map = "casa_cida"
+target_entry = "porta"
 locked_message = "Ninguém atende. A Dona Cida deve estar no Empório."
 
 [node name="@Sprite2D@336" type="Sprite2D" parent="Interactables/CasaCida" unique_id=575622950]
@@ -4598,6 +4602,12 @@ position = Vector2(656, 48)
 
 [node name="porta_loja" type="Marker2D" parent="Entries" unique_id=1953051918]
 position = Vector2(400, 432)
+
+[node name="porta_tiao" type="Marker2D" parent="Entries"]
+position = Vector2(848, 432)
+
+[node name="porta_cida" type="Marker2D" parent="Entries"]
+position = Vector2(176, 432)
 
 [node name="Warps" type="Node2D" parent="." unique_id=976841804]
 
