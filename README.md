@@ -24,6 +24,7 @@ G="/e/Arquivos/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.e
 | Usar no tile à frente: ação do item equipado (enxada ara, regador rega, semente planta); planta madura sempre colhe; porta, cama, caixa e balcão; conversar com moradores; avançar conversa | Espaço / E |
 | Hotbar: próximo / anterior / slot direto | Tab ou roda do mouse / Q ou roda do mouse / 1–9 |
 | Correr | Shift |
+| Montar / descer do cavalo (depois de ter o estábulo) | R |
 | Presentear (na conversa) | F |
 | Pausa (Som, Música, Dicas, Controles, Texto, Salvar / Carregar, Menu principal) | Esc, botão "II" no canto, botão voltar do Android |
 | Mostrar/esconder debug do grid | F3 |
@@ -37,6 +38,7 @@ As teclas de Andar, Usar, Correr, Presentear, Hotbar e Pausa podem ser trocadas 
 | Andar | Analógico esquerdo ou direcional |
 | Usar / conversar / avançar | A (✕) |
 | Correr; voltar/fechar telas | B (○) |
+| Montar / descer do cavalo | L3 (aperta o analógico esquerdo) |
 | Presentear (na conversa) | X (□) |
 | Item anterior / próximo | LB / RB (L1 / R1) |
 | Pausa | Start (Options) |
@@ -45,10 +47,19 @@ As teclas de Andar, Usar, Correr, Presentear, Hotbar e Pausa podem ser trocadas 
 
 - **Analógico flutuante:** encoste em qualquer ponto da metade esquerda da tela e arraste (4 direções).
 - **Botão "Usar":** canto inferior direito (equivale a Espaço/E). Dá para andar e apertar ao mesmo tempo.
+- **Botão "Montar/Descer":** aparece acima do Usar quando o cavalo está perto (ou você está montado).
 - **Hotbar:** toque no slot para equipar (o toque na hotbar não aciona o analógico).
 - **Conversas e carta:** toque em qualquer lugar da tela para avançar.
 - Aparecem sozinhos em aparelhos com tela de toque. No PC, para testar com o mouse: `"$G" --path . -- --touch`.
 - Respeitam a área segura do aparelho (recorte da câmera, cantos, barra de gestos). No PC, para simular: `"$G" --path . -- --touch --safe-area=34,0,34,20` (esquerda, cima, direita, baixo, em unidades do jogo).
+
+## Roadmap A–F (18/11/2026)
+
+Jogos salvos (3 slots), volume por barramento, moradores novos (Zeca, Joana, Juca; Rosa e Tonho no
+ano 2), feira com raridades, correio, colmeia, estufa, porco, ovelha, pet, varas e iscas, festas do
+ano 2, cavalo, casas da vila por dentro, postes acesos e créditos. O resumo de cada item, com o jeito
+de testar, está em [`CHANGELOG.md`](CHANGELOG.md); a arquitetura, em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md).
+Os atalhos de teste ficam no painel da **sala de debug** (alçapão da casa, só em build de depuração).
 
 ## Windows (build de distribuição)
 

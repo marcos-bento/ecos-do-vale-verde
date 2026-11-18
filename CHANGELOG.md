@@ -2,6 +2,13 @@
 
 Histórico detalhado das versões anteriores: [`docs/NOTAS_DE_VERSAO.md`](docs/NOTAS_DE_VERSAO.md).
 
+Resumo: 16 itens, um commit `feat(vale)` cada, sobre um commit base com os passos 1–3. O save foi
+da versão 26 à **34**, com uma migração por versão, e saves antigos abrem no Jogo 1. São 14 suítes de
+teste novas (`test_saves`, `test_volume`, `test_moradores`, `test_feira`, `test_correio`,
+`test_colmeia`, `test_estufa`, `test_animais`, `test_varas`, `test_ano2`, `test_cavalo`,
+`test_casas`, `test_postes`, `test_creditos`), todas rodando no `test_runner` junto com as antigas
+(`OK — 0 falha(s) no total`). Arte nova no caminho final: [`docs/ARTE_PENDENTE_CODEX.md`](docs/ARTE_PENDENTE_CODEX.md).
+
 ## Fase A — Base técnica
 
 ### A1. Vários jogos salvos
@@ -124,3 +131,30 @@ Histórico detalhado das versões anteriores: [`docs/NOTAS_DE_VERSAO.md`](docs/N
 - **Tela de Créditos** no menu principal (entre Jogos salvos e Sair), lida de `data/credits/creditos.tres`. Termina com o **aviso completo da licença MIT do Godot** e a **lista de componentes de terceiros** que o próprio motor informa (`Engine.get_license_text()` e `Engine.get_copyright_info()`).
 - **`docs/LICENCAS_IA.md`**: o que foi feito com IA (ChatGPT, "Codex", Claude Code), um aviso para conferir os termos de cada ferramenta (uso comercial, atribuição, plataforma de venda) e uma lista de passos antes de publicar. Nada aparece como liberado: o que o projeto não documenta está marcado **A VERIFICAR**. Isso inclui a trilha sonora, a origem dos efeitos `.ogg`, a arte "pronta" de 09/11 e a ferramenta exata do Codex.
 - Teste: `test_creditos`.
+
+## Decisões tomadas sem consulta (e onde mudar)
+
+| Decisão | Onde mudar |
+|---|---|
+| Tela de 640×360 e celular primeiro, como já era (o pedido falava em PC 1920×1080) | `project.godot` |
+| Tabelas novas em `.tres` (Resource) em vez de JSON, porque `.json` puro não entra no export do Android sem filtro extra | `data/**` |
+| Estufa e estábulo comprados no Empório (não pelo livro do coreto) | `GameData.UPGRADES` |
+| Feira e postes continuam sendo prêmios do "Restaurar o vale" | `GameState.fair_day`, `valley_restoration.gd` |
+| Ferreiro virou ferreira (Joana), mãe do Juca. A ferramenta encomendada continua usável até ficar pronta | `data/npcs/joana.tres`, `GameState.forge_order` |
+| Vara e isca saíram do Empório e foram para o rancho do Zeca; isca só a partir da vara 2 | `data/shops/rancho.tres`, `GameData.ROD_LEVELS` |
+| A isca é escolhida sozinha (riacho na Estrada, depois rara, depois comum) | `GameData.BAITS` (ordem) |
+| Mel sem qualidade (prata/ouro) | `GameState.honey_at` |
+| Pet sem efeito no jogo (só carinho e apego) | `GameState._pet_end_day` |
+| Cavalo: 1,8× (2,6× na Estrada); tecla R e L3 | `GameData.HORSE_*`, `Controls.MOUNT_KEY` |
+| Casas abertas das 8h às 20h; com 6 corações abre fora de hora | `GameData.HOME_*` |
+| Moradores do ano 2: Rosa (professora) e Tonho (violeiro) | `data/npcs/rosa.tres`, `tonho.tres` |
+| Uma brincadeira de mira por festa, com prendas por acertos | `data/festivals/festas.tres` |
+
+## Riscos e bugs conhecidos
+
+- **Placeholders feios em alguns casos.** Porco, ovelha e cavalo são recolor da vaca; cão e gato são silhuetas simples; o cavalo montado é desenhado de lado embaixo do jogador, sem folha de 4 direções.
+- **Pet** ainda sem função além do carinho. **Mel** e **hidromel** só valem venda e presente.
+- **Agenda das casas (E1)**: Tião, Lina, Cida e Helena passam a almoçar em casa. Quem os procurava na rua nesse horário agora os acha em casa. As suítes antigas foram ajustadas.
+- **Conquistas** "Tudo de ouro" e "Querido por todos" ficaram mais longos: mais melhorias e mais moradores.
+- **Licenças**: trilha sonora, origem dos `.ogg` e ferramenta da arte "do Codex" seguem **A VERIFICAR** (`docs/LICENCAS_IA.md`).
+- **Testado em headless + capturas no PC** (RTX 3060). Não rodei em celular de verdade nesta sessão: vale conferir o teclado virtual nas telas de nome e o botão Montar perto do Usar.
