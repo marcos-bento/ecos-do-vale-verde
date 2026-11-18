@@ -5,7 +5,7 @@ extends Node
 
 enum Result { OK, NO_SAVE, READ_ERROR, PARSE_ERROR, INVALID, INCOMPATIBLE_VERSION, WRITE_ERROR }
 
-const SCHEMA_VERSION := 28
+const SCHEMA_VERSION := 29
 const DEFAULT_DIR := "user://saves/"
 ## Arquivo do slot 1. O save único de antes (A1) já se chamava assim: vira o slot 1 sem cópia.
 const SLOT_FILE := "slot_01.json"
@@ -295,6 +295,9 @@ func _validate_file(path: String) -> Dictionary:
 	if version <= 27:
 		# v28 (B1): moradores novos e a ferraria (nenhuma encomenda).
 		data["forge"] = {"upgrade": "", "ready_day": 0}
+	if version <= 28:
+		# v29 (B3): correio vazio; as cartas de boas-vindas chegam na próxima manhã.
+		data["mail"] = {"inbox": [], "seen": {}}
 	if not validate_data(data):
 		return {"result": Result.INVALID, "data": {}}
 	return {"result": Result.OK, "data": data}
@@ -612,6 +615,17 @@ static func validate_data(data: Dictionary) -> bool:
 		return false
 	if forge["upgrade"] != "" and not GameData.UPGRADES.has(forge["upgrade"]):
 		return false
+	var mail = data.get("mail")
+	if not (mail is Dictionary) or not (mail.get("inbox") is Array) or not (mail.get("seen") is Dictionary):
+		return false
+	for entry in mail["inbox"]:
+		if not (entry is Dictionary) or not (entry.get("key") is String) or not (entry.get("arg") is String) \
+				or not (entry.get("letter") is String) or GameData.letter(entry["letter"]).is_empty() \
+				or not _is_int_at_least(entry.get("day"), 1) or not (entry.get("read") is bool) or not (entry.get("taken") is bool):
+			return false
+	for key in mail["seen"]:
+		if not (key is String) or not _is_int_at_least(mail["seen"][key], 1):
+			return false
 	if not _is_int_at_least(data.get("wallet"), 0):
 		return false
 

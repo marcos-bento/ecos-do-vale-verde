@@ -35,6 +35,7 @@ static func groups() -> Array:
 		["Moradores novos", "B1: Zeca, Joana, Juca", [["Forja pronta amanhã", forge_tomorrow], ["Aniversário do Zeca", birthday_of.bind("zeca")],
 			["Aniversário do Juca", birthday_of.bind("juca")], ["Minérios", ore_kit]]],
 		["Feira", "B2: sábado, raridades da semana", [["Restaurar a feira", restore_fair], ["Próximo sábado", next_fair_day]]],
+		["Correio", "B3: cartas da fazenda", [["Conferir gatilhos", check_mail], ["Uma de cada", all_letters]]],
 		["Jogo salvo", "slot em uso (A1)", [["Salvar agora", save_now], ["+1 h de jogo", add_play_time]]],
 		["Conquistas", "diário", [["Liberar todas", unlock_achievements], ["Zerar", reset_achievements]]],
 	]
@@ -86,6 +87,24 @@ static func next_fair_day() -> String:
 	GameState.restore_changed.emit()
 	GameState.weather_changed.emit()
 	return "Sábado de feira: %s (saia e volte à vila para ver as barracas)." % GameState.calendar_text()
+
+
+static func check_mail() -> String:
+	var arrived := GameState.mail_new_day()
+	return "Chegaram %d cartas." % arrived
+
+
+## Põe no correio uma carta de cada (as que ainda não chegaram), para ver textos e anexos.
+static func all_letters() -> String:
+	var count := 0
+	for letter: Dictionary in GameData.LETTERS.letters:
+		var key := "debug:" + String(letter["id"])
+		if GameState.mail_entry(key).is_empty():
+			GameState.mail["inbox"].append({"key": key, "letter": String(letter["id"]), "day": GameState.day, "arg": "lina" if String(letter["trigger"]["type"]) == "birthday_eve" else "rio",
+				"read": false, "taken": false})
+			count += 1
+	GameState.mail_changed.emit()
+	return "+%d cartas no correio da fazenda." % count
 
 
 static func save_now() -> String:

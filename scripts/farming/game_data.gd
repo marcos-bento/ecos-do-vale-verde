@@ -778,7 +778,43 @@ const PLACES := {
 	"rancho": preload("res://data/places/rancho.tres"),
 	"ferraria": preload("res://data/places/ferraria.tres"),
 	"mascate": preload("res://data/places/mascate.tres"),
+	"correio": preload("res://data/places/correio.tres"),
 }
+## B3: cartas do correio (data/letters/cartas.tres).
+const LETTERS: LetterBook = preload("res://data/letters/cartas.tres")
+
+
+static func letter(letter_id: String) -> Dictionary:
+	for entry: Dictionary in LETTERS.letters:
+		if String(entry["id"]) == letter_id:
+			return entry
+	return {}
+
+
+## "5× Isca" ou "100 moedas".
+static func attach_text(attach: Dictionary) -> String:
+	if attach.has("coins"):
+		return "%d moedas" % int(attach["coins"])
+	return "%d× %s" % [int(attach.get("qty", 1)), item_name(String(attach["item"]))]
+
+
+## Remetente, título e texto da carta recebida, com {npc}, {love}, {collection}, {farm}, {player}.
+static func letter_view(entry: Dictionary) -> Dictionary:
+	var spec := letter(String(entry["letter"]))
+	var from := String(spec.get("from", ""))
+	var arg := String(entry.get("arg", ""))
+	var values := {"npc": "", "love": "", "collection": "", "farm": GameState.farm_name,
+		"player": GameState.player_name if GameState.player_name != "" else "vizinho(a)"}
+	var npc := get_npc(arg)
+	if npc != null:
+		values["npc"] = npc.display_name
+		values["love"] = item_name(npc.loves[0]).to_lower() if not npc.loves.is_empty() else "presentes"
+	var collection := restore_collection(arg)
+	if not collection.is_empty():
+		values["collection"] = String(collection["name"])
+	var sender := get_npc(from)
+	return {"from": sender.display_name if sender != null else from, "title": String(spec.get("title", "")).format(values),
+		"body": String(spec.get("body", "")).format(values), "attach": spec.get("attach", {})}
 
 
 ## Preço de um item numa loja de morador (o da loja ou o buy_price do item). Fica aqui, e não no

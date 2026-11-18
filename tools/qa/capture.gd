@@ -8,7 +8,7 @@
 extends Node
 
 const QA_DIR := "user://qa_saves/"
-const SHOTS := ["menu", "slots", "moradores", "mascate", "farm", "pause", "shop", "shipping", "shipping_full", "pasture", "rain", "village", "mapas", "quadro", "house", "dialogue", "gift", "fishing", "times", "controls", "quarry", "day_end", "festival", "journal", "kitchen", "inventory", "chest", "marriage", "debug", "depth", "tv", "craft", "qualidade", "restauro", "mine", "golem", "golpe"]
+const SHOTS := ["menu", "slots", "moradores", "mascate", "correio", "farm", "pause", "shop", "shipping", "shipping_full", "pasture", "rain", "village", "mapas", "quadro", "house", "dialogue", "gift", "fishing", "times", "controls", "quarry", "day_end", "festival", "journal", "kitchen", "inventory", "chest", "marriage", "debug", "depth", "tv", "craft", "qualidade", "restauro", "mine", "golem", "golpe"]
 
 var _out := "user://qa_captures"
 var _size := Vector2i(1280, 720)
@@ -293,6 +293,18 @@ func _run() -> void:
 		await _shot("mascate_loja", tag)
 		_main.trade.close()
 		_main._close_modal()
+	if _wants("correio"):
+		# B3: caixa de correio com carta nova e a tela das cartas.
+		GameState.new_game()
+		GameState.day = 4
+		GameState.mail_new_day()
+		await _main.change_map("farm", "porta_casa")
+		await _frames(30)
+		await _shot("correio", tag)
+		_main.open_mail()
+		await _frames(5)
+		await _shot("correio_tela", tag)
+		_main.mail_screen.close()
 	if _wants("quadro"):
 		# Quadro de avisos da vila: pedidos da semana (um já com os itens na mochila) e aniversários.
 		GameState.new_game()

@@ -55,6 +55,8 @@ var inventory_screen: InventoryScreen
 var golem_screen: GolemScreen
 ## Janela de canais da TV (com a TV ligada).
 var tv_screen: TvScreen
+## B3: correio.
+var mail_screen: MailScreen
 ## Modo construção (fantasma até confirmar): móveis, cerca, baú, máquinas e Golem.
 var build: BuildMode
 ## Mapa (M): o lugar ao vivo, com marcas, e a região.
@@ -110,6 +112,10 @@ func _ready() -> void:
 	tv_screen.cancelled.connect(func() -> void:
 		_tv_off()
 		_close_modal())
+	mail_screen = MailScreen.new()
+	mail_screen.name = "MailScreen"
+	add_child(mail_screen)
+	mail_screen.closed.connect(_close_modal)
 	map_screen = MapScreen.new()
 	map_screen.name = "MapScreen"
 	map_screen.main = self
@@ -542,6 +548,8 @@ func _use_interactable(interactable: Interactable) -> void:
 			open_trade(TradeScreen.Mode.BOARD)
 		Interactable.Kind.NPC_SHOP:
 			open_npc_shop(interactable.shop_id)
+		Interactable.Kind.MAILBOX:
+			open_mail()
 		Interactable.Kind.BED:
 			request_sleep()
 		Interactable.Kind.SHIPPING_BIN:
@@ -790,6 +798,15 @@ func open_trade(mode: TradeScreen.Mode) -> void:
 	trade.open(mode, note)
 
 
+## B3: correio da fazenda (cartas e histórico).
+func open_mail() -> void:
+	if _is_busy():
+		return
+	_open_modal()
+	Sfx.play("abrir")
+	mail_screen.open()
+
+
 ## Loja de morador (B1): abre se quem atende estiver no balcão (na sala de debug, sempre).
 func open_npc_shop(shop_id: String) -> void:
 	if _is_busy():
@@ -813,7 +830,7 @@ func open_npc_shop(shop_id: String) -> void:
 func _is_busy() -> bool:
 	return _sleeping or _transitioning or day_end.is_open() or trade.is_open() or dialogue.is_open() \
 		or (inventory_screen != null and inventory_screen.is_open()) or (golem_screen != null and golem_screen.is_open()) \
-		or (map_screen != null and map_screen.is_open()) or (tv_screen != null and tv_screen.is_open())
+		or (map_screen != null and map_screen.is_open()) or (tv_screen != null and tv_screen.is_open()) 		or (mail_screen != null and mail_screen.is_open())
 
 
 ## Mochila (I / Y, ou pela pausa): pausa o jogo enquanto está aberta.

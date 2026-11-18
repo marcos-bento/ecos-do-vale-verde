@@ -53,6 +53,8 @@ signal golems_changed
 signal places_changed
 ## B1: a ferraria recebeu ou entregou uma encomenda.
 signal forge_changed
+## B3: chegou, foi lida ou teve o anexo retirado uma carta.
+signal mail_changed
 signal golem_acted(golem_id: int, event: Dictionary)
 
 # Valores temporários de balanceamento (plano §3.1).
@@ -176,6 +178,9 @@ var _golem_accum := 0.0
 var fish_records: Dictionary = {}
 ## B1: encomenda na ferraria ({"upgrade": id, "ready_day": dia} ou upgrade "" = nenhuma).
 var forge: Dictionary = {"upgrade": "", "ready_day": 0}
+## B3: correio. "inbox": cartas recebidas, da mais antiga à mais nova ({key, letter, day, arg, read,
+## taken}); "seen": chaves já entregues (carta única "id"; repetidas "id:semana", "id:morador:ano"...).
+var mail: Dictionary = {"inbox": [], "seen": {}}
 var _luck_count := 0
 
 ## Relógio (Pacote K): minutos desde a meia-noite do dia atual (6h = 360; passa de 1440 depois
@@ -295,6 +300,7 @@ func _reset() -> void:
 	_golem_accum = 0.0
 	fish_records = {}
 	forge = {"upgrade": "", "ready_day": 0}
+	mail = {"inbox": [], "seen": {}}
 
 
 # ---------------------------------------------------------------- relógio (Pacote K)
@@ -856,6 +862,103 @@ func buy_upgrade(upgrade_id: String) -> bool:
 	return true
 
 
+# ---------------------------------------------------------------- correio (B3)
+
+## Cartas ainda não lidas.
+func mail_unread() -> int:
+	return (mail["inbox"] as Array).filter(func(e: Dictionary) -> bool: return not e["read"]).size()
+
+
+func mail_entry(key: String) -> Dictionary:
+	for entry: Dictionary in mail["inbox"]:
+		if entry["key"] == key:
+			return entry
+	return {}
+
+
+## De manhã: entrega as cartas cujo gatilho aconteceu (cada chave uma vez só). Retorna quantas chegaram.
+func mail_new_day() -> int:
+	var arrived := 0
+	for letter: Dictionary in GameData.LETTERS.letters:
+		for pair: Array in _letter_matches(letter):
+			var key: String = pair[0]
+			if mail["seen"].has(key):
+				continue
+			mail["seen"][key] = day
+			mail["inbox"].append({"key": key, "letter": String(letter["id"]), "day": day, "arg": String(pair[1]), "read": false, "taken": false})
+			arrived += 1
+	if arrived > 0:
+		mail_changed.emit()
+	return arrived
+
+
+## Gatilhos que valem hoje: [[chave, argumento], ...] (argumento = morador, coleção...).
+func _letter_matches(letter: Dictionary) -> Array:
+	var id := String(letter["id"])
+	var trigger: Dictionary = letter.get("trigger", {})
+	match String(trigger.get("type", "")):
+		"day":
+			return [[id, ""]] if day >= int(trigger.get("day", 1)) else []
+		"date":
+			if season() != String(trigger.get("season", season())) or day_of_season() != int(trigger.get("day", 1)):
+				return []
+			if trigger.has("year"):
+				return [[id, ""]] if year() == int(trigger["year"]) else []
+			return [["%s:%d" % [id, year()], ""]]
+		"hearts":
+			var npc := String(trigger.get("npc", ""))
+			return [[id, npc]] if GameData.npc_present(npc) and hearts(npc) >= int(trigger.get("hearts", 1)) else []
+		"fair_eve":
+			var tomorrow := day + 1
+			if is_restored("feira") and GameData.weekday(tomorrow) == GameData.FAIR_WEEKDAY and GameData.festival_on(tomorrow) == "":
+				return [["%s:%d" % [id, GameData.board_week(tomorrow)], ""]]
+		"birthday_eve":
+			var npc := GameData.birthday_on(day + 1)
+			if npc != "":
+				return [["%s:%s:%d" % [id, npc, GameData.year_of(day + 1)], npc]]
+		"collection_done":
+			var out := []
+			for collection_id: String in restore["done"]:
+				if int(restore["done"][collection_id]) >= day - 1:
+					out.append(["%s:%s" % [id, collection_id], collection_id])
+			return out
+		"restored":
+			var project := String(trigger.get("project", ""))
+			return [[id, project]] if int(restore["restored"].get(project, -1)) == day else []
+		"npc_arrived":
+			var npc := String(trigger.get("npc", ""))
+			var definition := GameData.get_npc(npc)
+			return [[id, npc]] if definition != null and year() >= definition.arrives_year else []
+	return []
+
+
+## Abre a carta (marca como lida).
+func mail_read(key: String) -> void:
+	var entry := mail_entry(key)
+	if not entry.is_empty() and not entry["read"]:
+		entry["read"] = true
+		mail_changed.emit()
+
+
+## Pega o anexo (uma vez só). Retorna {ok, reason: ""|"none"|"taken"|"full", text}.
+func mail_take(key: String) -> Dictionary:
+	var entry := mail_entry(key)
+	var letter := GameData.letter(String(entry.get("letter", "")))
+	var attach: Dictionary = letter.get("attach", {})
+	if entry.is_empty() or attach.is_empty():
+		return {"ok": false, "reason": "none"}
+	if entry["taken"]:
+		return {"ok": false, "reason": "taken"}
+	if attach.has("coins"):
+		earn_money(int(attach["coins"]))
+	elif not add_item(String(attach["item"]), int(attach.get("qty", 1))):
+		return {"ok": false, "reason": "full"}
+	entry["taken"] = true
+	entry["read"] = true
+	mail_changed.emit()
+	return {"ok": true, "reason": "", "text": GameData.attach_text(attach)}
+
+
 # ---------------------------------------------------------------- lojas dos moradores (B1)
 
 ## A loja está aberta: quem atende está no lugar dela agora (sem relógio, sempre aberta).
@@ -1162,6 +1265,9 @@ func end_day(fainted: bool = false, faint_reason: String = "clock") -> Dictionar
 	var restored_now := _restore_new_day()
 	if not restored_now.is_empty():
 		report["restored"] = restored_now
+	var letters := mail_new_day()
+	if letters > 0:
+		report["mail"] = letters
 	if GameData.birthday_on(day) != "":
 		report["birthday"] = GameData.birthday_on(day)
 	# Virada de estação: o que não cresce na estação nova morre (o solo continua arado).
@@ -3060,6 +3166,7 @@ func to_dict() -> Dictionary:
 	return {
 		"profile": {"farm_name": farm_name, "player_name": player_name, "play_seconds": play_seconds},
 		"forge": forge.duplicate(),
+		"mail": mail.duplicate(true),
 		"golems": golems.duplicate(true),
 		"next_golem_id": next_golem_id,
 		"fish_records": fish_records.duplicate(),
@@ -3112,6 +3219,12 @@ func apply_dict(data: Dictionary) -> void:
 	player_name = String(data["profile"]["player_name"])
 	play_seconds = float(data["profile"]["play_seconds"])
 	forge = {"upgrade": String(data["forge"]["upgrade"]), "ready_day": int(data["forge"]["ready_day"])}
+	mail = {"inbox": [], "seen": {}}
+	for entry: Dictionary in data["mail"]["inbox"]:
+		mail["inbox"].append({"key": String(entry["key"]), "letter": String(entry["letter"]), "day": int(entry["day"]),
+			"arg": String(entry["arg"]), "read": bool(entry["read"]), "taken": bool(entry["taken"])})
+	for key: String in data["mail"]["seen"]:
+		mail["seen"][key] = int(data["mail"]["seen"][key])
 	var player: Dictionary = data["player"]
 	max_energy = int(player["max_energy"])
 	energy = int(player["energy"])

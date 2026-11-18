@@ -27,3 +27,5 @@ extends Resource
 @export var needs_flag := ""
 ## Condição extra: "fair_day" (só em dia de feira, B2); "" = nenhuma.
 @export var condition := ""
+## Aviso por cima do desenho: "mail" (bandeirinha de carta nova, B3); "" = nenhum.
+@export var indicator := ""

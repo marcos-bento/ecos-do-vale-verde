@@ -205,3 +205,10 @@ Organização final por categoria: ver a seção "Roadmap A–F por categoria" (
 | Arquivo | Tamanho | Frames | Onde | Descrição |
 |---|---|---|---|---|
 | `assets/village/barraca_mascate.png` | 64x64 | 1 | Vila, ao sul da rua das barracas (células 27–28, 17), só em sábado de feira | Barraca do mascate: toldo listrado roxo e branco, caixotes com sementes, livros de receita e miudezas; hoje é recolor da barraca da feira |
+
+### B3 — correio
+
+| Arquivo | Tamanho | Frames | Onde | Descrição |
+|---|---|---|---|---|
+| `assets/farm/caixa_correio.png` | 32x48 | 1 | Fazenda, à esquerda do caminho da casa (célula 16, 3) | Caixa de correio de madeira/lata vermelha num poste, bandeirinha lateral |
+| `assets/ui/aviso_carta.png` | 16x16 | 1 (o jogo faz o balanço) | Por cima da caixa quando há carta não lida | Envelope claro com selo vermelho |

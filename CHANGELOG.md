@@ -35,3 +35,11 @@ Histórico detalhado das versões anteriores: [`docs/NOTAS_DE_VERSAO.md`](docs/N
 - Preços acima do normal; o sorteio usa a semana absoluta (ano + semana): não muda ao sair e voltar.
 - Entradas com `"year": 2` ficam guardadas para o D1.
 - Debug: "Feira" (restaurar a feira, próximo sábado). Teste: `test_feira`.
+
+### B3. Cartas e correio
+- **Caixa de correio** na fazenda (à esquerda do caminho da casa), com um envelope balançando por cima quando há carta não lida.
+- **Tela do correio**: lista com as mais novas em cima (● = não lida), a carta aberta em papel e o botão **Pegar anexo** (item ou moedas, uma vez só). Histórico completo no save.
+- Cartas em dados (`data/letters/cartas.tres`, `LetterBook`) com gatilhos: data (única ou todo ano), véspera de feira (toda semana), véspera de aniversário (com a dica do presente amado), coleção do coreto concluída, lugar restaurado, amizade com um morador e chegada de morador novo (D1). Textos com `{npc}`, `{love}`, `{collection}`, `{player}`, `{farm}`.
+- 20 cartas: boas-vindas do correio, Joana e Zeca se apresentando, avisos de feira e de aniversário, agradecimentos por coleção e por restauração, cartas de amizade dos 7 moradores e começo de estação.
+- As cartas chegam de manhã (o resumo da noite avisa). Saves antigos começam com o correio vazio e recebem as de boas-vindas na manhã seguinte.
+- Save versão **29** (`mail`). Debug: "Correio" (conferir gatilhos, uma carta de cada). Teste: `test_correio`.

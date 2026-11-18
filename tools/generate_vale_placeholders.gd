@@ -23,6 +23,9 @@ func _initialize() -> void:
 	_save("res://assets/buildings/ferraria.png", _forge())
 	# B2: barraca do mascate (metade esquerda da barraca da feira, toldo roxo).
 	_save("res://assets/village/barraca_mascate.png", _recolor(_load("res://assets/village/barraca.png").get_region(Rect2i(0, 0, 64, 64)), 0.8))
+	# B3: caixa de correio e a bandeirinha de carta nova.
+	_save("res://assets/farm/caixa_correio.png", _mailbox())
+	_save("res://assets/ui/aviso_carta.png", _mail_flag())
 	print("Placeholders gravados: %d" % _written.size())
 	for path in _written:
 		print("  ", path)
@@ -136,4 +139,25 @@ func _forge() -> Image:
 	im.fill_rect(Rect2i(44, 58, 8, 10), Color("ffd060"))
 	_box(im, Rect2i(12, 62, 16, 6), Color("4a4a52")) # bigorna
 	_box(im, Rect2i(16, 68, 8, 8), Color("3a3a40"))
+	return im
+
+
+## Caixa de correio (32x48): poste de madeira e caixa vermelha com bandeirinha.
+func _mailbox() -> Image:
+	var im := Image.create(32, 48, false, Image.FORMAT_RGBA8)
+	_box(im, Rect2i(14, 22, 5, 26), Color("8a5a34"))
+	_box(im, Rect2i(5, 8, 22, 15), Color("c8402e"))
+	im.fill_rect(Rect2i(7, 10, 18, 2), Color("e8705a"))
+	_box(im, Rect2i(25, 4, 3, 12), Color("5a3a22"))
+	return im
+
+
+## Aviso de carta nova (16x16): envelope claro com selo vermelho.
+func _mail_flag() -> Image:
+	var im := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	_box(im, Rect2i(1, 3, 14, 10), Color("f4ecd8"))
+	for i in 6:
+		im.set_pixel(2 + i, 4 + i / 2, OUTLINE)
+		im.set_pixel(13 - i, 4 + i / 2, OUTLINE)
+	im.fill_rect(Rect2i(10, 8, 3, 3), Color("c8402e"))
 	return im

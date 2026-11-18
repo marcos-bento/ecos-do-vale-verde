@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PlaceDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/maps/place_definition.gd" id="1_place"]
+[ext_resource type="Texture2D" path="res://assets/farm/caixa_correio.png" id="2_art"]
+
+[resource]
+script = ExtResource("1_place")
+id = "CaixaDeCorreio"
+map_id = "farm"
+kind = 19
+display_name = "Caixa de correio"
+cells = Array[Vector2i]([Vector2i(16, 3)])
+texture = ExtResource("2_art")
+foot = Vector2i(16, 3)
+indicator = "mail"

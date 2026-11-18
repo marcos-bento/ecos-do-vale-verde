@@ -40,6 +40,26 @@ func _ready() -> void:
 	GameState.state_replaced.connect(build)
 	GameState.places_changed.connect(build)
 	GameState.restore_changed.connect(build)
+	GameState.mail_changed.connect(_refresh_indicators)
+
+
+const MAIL_FLAG := preload("res://assets/ui/aviso_carta.png")
+var _time := 0.0
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	for node in _nodes:
+		var flag := node.get_node_or_null("Aviso") as Sprite2D
+		if flag != null and flag.visible:
+			flag.position.y = flag.get_meta("base_y") + roundf(sin(_time * 4.0) * 2.0)
+
+
+func _refresh_indicators() -> void:
+	for node in _nodes:
+		var flag := node.get_node_or_null("Aviso") as Sprite2D
+		if flag != null:
+			flag.visible = GameState.mail_unread() > 0
 
 
 func build() -> void:
@@ -81,6 +101,15 @@ func _make(place: PlaceDefinition) -> Interactable:
 		sprite.centered = false
 		sprite.offset = Vector2(-place.texture.get_width() / 2.0, -place.texture.get_height() + 1.0)
 		node.add_child(sprite)
+	if place.indicator == "mail":
+		var flag := Sprite2D.new()
+		flag.name = "Aviso"
+		flag.texture = MAIL_FLAG
+		var top := -(place.texture.get_height() if place.texture != null else 32) - 6.0
+		flag.position = Vector2(0, top)
+		flag.set_meta("base_y", top)
+		flag.visible = GameState.mail_unread() > 0
+		node.add_child(flag)
 	map.add_interactable(node)
 	for cell: Vector2i in place.cells + place.blocked:
 		if not _obstacle_tile.is_empty() and map.obstacles.get_cell_source_id(cell) == -1:
