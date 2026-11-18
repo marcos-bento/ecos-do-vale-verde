@@ -424,7 +424,7 @@ func _test_save_v8() -> void:
 	var bad_cases := {
 		"hora antes das 6h": func(d: Dictionary) -> void: d["minutes"] = 100,
 		"hora depois das 2h": func(d: Dictionary) -> void: d["minutes"] = 2000,
-		"morador desconhecido": func(d: Dictionary) -> void: d["friendship"]["zeca"] = {"points": 0, "talk_day": 0, "gift_day": 0, "met_day": 0},
+		"morador desconhecido": func(d: Dictionary) -> void: d["friendship"]["fulano"] = {"points": 0, "talk_day": 0, "gift_day": 0, "met_day": 0},
 		"pontos demais": func(d: Dictionary) -> void: d["friendship"]["lina"]["points"] = 5000,
 		"amizade sem met_day": func(d: Dictionary) -> void: d["friendship"]["lina"].erase("met_day"),
 		"pedido desconhecido": func(d: Dictionary) -> void: d["requests"]["bolo"] = {"done": false, "asked_day": 0},

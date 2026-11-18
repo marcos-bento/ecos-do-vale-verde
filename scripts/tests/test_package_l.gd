@@ -88,8 +88,12 @@ func _test_rod_purchase_inner() -> void:
 	GameState.new_game()
 	GameState.wallet = 1000
 	_main.open_trade(TradeScreen.Mode.SHOP)
+	_check(_main.trade.get_row_buttons(GameData.FISHING_ROD).is_empty(), "B1: o Empório não vende mais a vara")
+	_main.trade.close()
+	await get_tree().process_frame
+	_main.open_npc_shop("rancho")
 	var buttons: Dictionary = _main.trade.get_row_buttons(GameData.FISHING_ROD)
-	_check(buttons.has("Comprar") and not buttons["Comprar"].disabled, "Empório vende a vara")
+	_check(buttons.has("Comprar") and not buttons["Comprar"].disabled, "O rancho do Zeca vende a vara")
 	buttons["Comprar"].pressed.emit()
 	await get_tree().process_frame
 	_check(GameState.has_fishing_rod() and _main.trade.get_row_buttons(GameData.FISHING_ROD).is_empty(), "Depois de comprada, some da lista")

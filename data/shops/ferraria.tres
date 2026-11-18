@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ShopDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/shop_definition.gd" id="1_shop"]
+
+[resource]
+script = ExtResource("1_shop")
+id = "ferraria"
+display_name = "Ferraria da Joana"
+keeper = "joana"
+keeper_map = "village"
+keeper_cell = Vector2i(34, 8)
+forge_targets = PackedStringArray("hoe", "watering_can", "pickaxe")
+forge_days = {2: 1, 3: 2}
+closed_message = "A forja está apagada. A Joana trabalha das 8h às 19h."
+note = "A Joana melhora a enxada, o regador e a picareta. Fica pronto de manhã; até lá você usa a ferramenta de sempre."

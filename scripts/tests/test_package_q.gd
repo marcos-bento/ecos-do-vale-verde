@@ -130,11 +130,10 @@ func _test_achievement_types() -> void:
 	_check(not GameState.has_achievement("amigo_do_vale") and GameState.achievement_progress("amigo_do_vale") == [4, 5], "Amigo do vale: 4 corações")
 	GameState.add_friendship("lina", 1)
 	_check(GameState.has_achievement("amigo_do_vale") and not GameState.has_achievement("querido_por_todos"), "Amigo do vale com 5; ainda não todos")
-	_check(GameState.achievement_progress("querido_por_todos") == [1, 4], "Querido por todos: 1 de 4")
-	GameState.add_friendship("tiao", 500)
-	GameState.add_friendship("cida", 500)
-	GameState.add_friendship("helena", 500)
-	_check(GameState.has_achievement("querido_por_todos"), "Querido por todos com os 4")
+	_check(GameState.achievement_progress("querido_por_todos") == [1, 7], "Querido por todos: 1 de 7")
+	for npc_id: String in ["tiao", "cida", "helena", "zeca", "joana", "juca"]:
+		GameState.add_friendship(npc_id, 500)
+	_check(GameState.has_achievement("querido_por_todos"), "Querido por todos com os 7")
 	GameState.spouse = "helena"
 	GameState.married_day = GameState.day
 	GameState.check_achievements()

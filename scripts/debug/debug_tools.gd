@@ -32,6 +32,8 @@ static func groups() -> Array:
 		["Mina", "andares e máquinas", [["+5 andares", deeper_mine], ["Kit de máquinas", machine_kit], ["Ligar tudo", fuel_generators]]],
 		["Golens", "fazenda (Pacote V)", [["Kit de golens", golem_kit], ["Carregar todos", charge_golems]]],
 		["Animais", "no pasto (cabe o que o pasto deixar)", [["+ galinha", add_animal.bind("chicken")], ["+ vaca", add_animal.bind("cow")]]],
+		["Moradores novos", "B1: Zeca, Joana, Juca", [["Forja pronta amanhã", forge_tomorrow], ["Aniversário do Zeca", birthday_of.bind("zeca")],
+			["Aniversário do Juca", birthday_of.bind("juca")], ["Minérios", ore_kit]]],
 		["Jogo salvo", "slot em uso (A1)", [["Salvar agora", save_now], ["+1 h de jogo", add_play_time]]],
 		["Conquistas", "diário", [["Liberar todas", unlock_achievements], ["Zerar", reset_achievements]]],
 	]
@@ -39,7 +41,31 @@ static func groups() -> Array:
 
 ## Destinos de "Ir para": [rótulo, mapa, entrada].
 const WARPS := [["Fazenda", "farm", "porta_casa"], ["Estrada", "road", "saida_fazenda"], ["Vila", "village", "saida_estrada"], ["Empório", "shop", "porta"],
-	["Pedreira", "quarry", "saida_estrada"], ["Casa", "house", "alcapao"], ["Mina (mais fundo)", "mine", "chegada"]]
+	["Pedreira", "quarry", "saida_estrada"], ["Rancho do Zeca", "road", "saida_vila"], ["Casa", "house", "alcapao"], ["Mina (mais fundo)", "mine", "chegada"]]
+
+
+## B1: a encomenda da forja fica pronta na próxima manhã.
+static func forge_tomorrow() -> String:
+	if String(GameState.forge.get("upgrade", "")) == "":
+		return "Nenhuma encomenda na forja."
+	GameState.forge["ready_day"] = GameState.day + 1
+	return "%s fica pronta amanhã." % GameData.UPGRADES[GameState.forge["upgrade"]]["name"]
+
+
+## Pula para o aniversário do morador (no ano atual).
+static func birthday_of(npc_id: String) -> String:
+	var date := GameData.birthday_of(npc_id)
+	var start := (GameState.year() - 1) * GameData.DAYS_PER_SEASON * GameData.SEASONS.size()
+	GameState.day = start + GameData.SEASONS.find(String(date[0])) * GameData.DAYS_PER_SEASON + int(date[1])
+	GameState.time_changed.emit(GameState.minutes)
+	GameState.weather_changed.emit()
+	return "Hoje: %s (aniversário de %s)." % [GameState.calendar_text(), GameData.get_npc(npc_id).display_name]
+
+
+static func ore_kit() -> String:
+	for item_id: String in ["copper_ore", "iron_ore", "gold_ore", "quartz"]:
+		GameState.add_item(item_id, 10)
+	return "+10 cobre, ferro, ouro e quartzo."
 
 
 static func save_now() -> String:

@@ -23,6 +23,29 @@ extends Resource
 @export var neutral_line := "Ah, %s. Obrigado pela lembrança."
 @export var dislike_line := "Hum... %s. Obrigado, mas não é muito a minha."
 
+@export_group("Vila (B1: moradores definidos só em dados)")
+## Os 4 primeiros moradores guardam isto em GameData (tabelas antigas); os novos, aqui.
+## Aniversário: estação ("spring", "summer", "autumn", "winter") e dia (0 = sem aniversário aqui).
+@export var birthday_season := ""
+@export var birthday_day := 0
+@export_multiline var birthday_line := ""
+@export_multiline var birthday_thanks := ""
+## Recados no quadro de avisos (%s = "5 nabos"). Vazio = não prega pedidos.
+@export var board_notes: PackedStringArray = []
+## Agenda (mesmo formato de GameData.NPC_SCHEDULES: "dry", "wet", "doors" e, opcional, por estação
+## "summer_dry", "winter_wet"...). Vazio = usa a tabela antiga.
+@export var schedule: Dictionary = {}
+## Lugar na festa da praça (célula e direção).
+@export var festival_cell := Vector2i(-1, -1)
+@export var festival_facing := Vector2i.DOWN
+@export var festival_line := ""
+## Retrato 32x32 (calendário, cartas). Vazio = recorte de assets/ui/retratos.png (moradores antigos).
+@export var portrait: Texture2D
+## A partir de que ano mora no vale (D1: quem chega no ano 2).
+@export var arrives_year := 1
+## Criança: no quadro pede quantidades pequenas (metade, no mínimo 1).
+@export var simple_requests := false
+
 
 ## "love", "like", "dislike" ou "neutral".
 func reaction_to(item_id: String) -> String:

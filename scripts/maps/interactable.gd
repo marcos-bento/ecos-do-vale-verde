@@ -7,7 +7,8 @@ extends Node2D
 ## Valores novos só no fim (as cenas guardam o número). FEEDER: cocho do pasto (Pacote G).
 ## NOTICE: coisa da paisagem que só mostra um texto ao Usar (poço, coreto...). BULLETIN: o quadro de
 ## avisos da vila (pedidos da semana e aniversários).
-enum Kind { DOOR, BED, SHIPPING_BIN, SHOP, FEEDER, STOVE, CHEST, DEBUG_PANEL, DEBUG_ITEMS, TV, WORKBENCH, LADDER_UP, LADDER_DOWN, ELEVATOR, NOTICE, BULLETIN, RESTORE, FAIR }
+## NPC_SHOP (B1): loja de um morador definida em dados (ShopDefinition, shop_id).
+enum Kind { DOOR, BED, SHIPPING_BIN, SHOP, FEEDER, STOVE, CHEST, DEBUG_PANEL, DEBUG_ITEMS, TV, WORKBENCH, LADDER_UP, LADDER_DOWN, ELEVATOR, NOTICE, BULLETIN, RESTORE, FAIR, NPC_SHOP }
 
 @export var kind: Kind
 @export var display_name: String
@@ -18,3 +19,5 @@ enum Kind { DOOR, BED, SHIPPING_BIN, SHOP, FEEDER, STOVE, CHEST, DEBUG_PANEL, DE
 @export var target_map: String = ""
 @export var target_entry: String = ""
 @export var locked_message: String = "Está trancada."
+## NPC_SHOP: id da loja (GameData.SHOPS).
+@export var shop_id: String = ""

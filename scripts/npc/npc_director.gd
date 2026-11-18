@@ -55,7 +55,7 @@ func refresh(instant: bool) -> void:
 	var map_id := String(map.map_id)
 	var wet := GameState.is_wet_today()
 	var festival := GameState.festival_today() != ""
-	for npc_id: String in GameData.NPC_SCHEDULES:
+	for npc_id: String in GameData.npc_schedules():
 		var slot := GameData.npc_slot(npc_id, GameState.minutes, wet, festival)
 		var node := map.find_npc(npc_id)
 		if node != null and node.is_queued_for_deletion():

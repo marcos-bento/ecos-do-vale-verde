@@ -14,7 +14,7 @@ signal debug_warp_requested(map_id: String, entry: String)
 ## Elevador da mina (Pacote U): andar escolhido (0 = Pedreira).
 signal mine_floor_requested(floor_number: int)
 
-enum Mode { SHOP, SHIPPING, GIFT, CONTEST, COOK, CHEST, DEBUG, DEBUG_ITEMS, CRAFT, ELEVATOR, MACHINE, BOARD, ARTISAN, RESTORE, FAIR }
+enum Mode { SHOP, SHIPPING, GIFT, CONTEST, COOK, CHEST, DEBUG, DEBUG_ITEMS, CRAFT, ELEVATOR, MACHINE, BOARD, ARTISAN, RESTORE, FAIR, NPC_SHOP }
 
 const ICON_SIZE := 32
 const BUTTON_SIZE := Vector2(58, 30)
@@ -31,6 +31,8 @@ const SUB_COLOR := Color(0.85, 0.8, 0.7)
 var mode := Mode.SHOP
 ## Morador da tela de presente (Pacote K).
 var gift_npc := ""
+## B1: loja de morador aberta (Mode.NPC_SHOP).
+var shop_id := ""
 ## Máquina aberta na tela MACHINE (Pacote U).
 var machine_floor := 1
 var machine_cell := Vector2i.ZERO
@@ -47,6 +49,9 @@ func _ready() -> void:
 	safe_area = SafeAreaFitter.attach(self, [$Overlay/Center])
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	overlay.visible = false
+	# Falas e avisos longos quebram linha em vez de alargar o painel para fora da tela.
+	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	status_label.custom_minimum_size.x = 400
 	close_button.pressed.connect(close)
 	GameState.inventory_changed.connect(_refresh_if_open)
 	GameState.wallet_changed.connect(func(_w: int) -> void: _refresh_if_open())
@@ -84,9 +89,10 @@ func is_open() -> bool:
 
 
 ## note: fala de quem atende (ex.: Dona Cida no Empório), mostrada embaixo até a primeira compra.
-func open(new_mode: Mode, note: String = "", npc_id: String = "") -> void:
+func open(new_mode: Mode, note: String = "", npc_id: String = "", new_shop_id: String = "") -> void:
 	mode = new_mode
 	gift_npc = npc_id
+	shop_id = new_shop_id
 	sel_side = ""
 	sel_item = ""
 	status_label.text = note
@@ -167,6 +173,8 @@ func _rebuild() -> void:
 		_build_restore()
 	elif mode == Mode.FAIR:
 		_build_fair()
+	elif mode == Mode.NPC_SHOP:
+		_build_npc_shop()
 
 
 func _build_shop() -> void:
@@ -207,6 +215,8 @@ func _build_shop() -> void:
 		var upgrade_id := GameData.next_upgrade(target, GameState.upgrade_level(target))
 		if upgrade_id == "" or (GameData.UPGRADE_NEEDS_FLAG.has(target) and not GameState.has_flag(GameData.UPGRADE_NEEDS_FLAG[target])):
 			continue
+		if GameData.forge_shop_for(target) != null:
+			continue # B1: ferramentas na ferraria da Joana
 		var u: Dictionary = GameData.UPGRADES[upgrade_id]
 		var materials := GameData.upgrade_materials(upgrade_id)
 		var upgrade_cost := GameState.price(int(u["price"]))
@@ -218,7 +228,7 @@ func _build_shop() -> void:
 		button.pressed.connect(_buy_upgrade.bind(upgrade_id))
 	# Vara de pescar e picareta (Pacote L): uma de cada; somem da lista depois de compradas.
 	for tool_id: String in GameData.SHOP_TOOLS:
-		if GameState.has_shop_tool(tool_id):
+		if GameState.has_shop_tool(tool_id) or GameData.tool_shop_for(tool_id) != null:
 			continue
 		var t: Dictionary = GameData.SHOP_TOOLS[tool_id]
 		var tool_cost := GameState.price(int(t["price"]))
@@ -244,6 +254,80 @@ func _build_shop() -> void:
 		button.pressed.connect(_buy_animal.bind(kind))
 	if GameState.has_buff("charisma"):
 		_note("Lábia: 10% de desconto em tudo hoje.")
+
+
+## B1: loja de morador (ShopDefinition): mercadorias, ferramentas únicas e, na ferraria, as
+## encomendas de melhoria (paga agora, fica pronta de manhã depois de N dias).
+func _build_npc_shop() -> void:
+	var shop: ShopDefinition = GameData.SHOPS.get(shop_id)
+	if shop == null:
+		return
+	title_label.text = shop.display_name
+	for item_id: String in shop.goods:
+		var cost := GameState.price(GameData.shop_price(shop, item_id))
+		var row := _row(item_id, GameData.item_name(item_id), "%d moedas  ·  você tem %d" % [cost, GameState.item_count(item_id)])
+		for quantity: int in [1, 5]:
+			var button := _button(row, "Comprar" if quantity == 1 else "×%d" % quantity, GameState.wallet >= cost * quantity)
+			button.pressed.connect(_buy_from_shop.bind(item_id, quantity))
+	for tool_id: String in shop.tools:
+		if GameState.has_shop_tool(tool_id):
+			continue
+		var t: Dictionary = GameData.SHOP_TOOLS[tool_id]
+		var tool_cost := GameState.price(int(t["price"]))
+		var row := _row(tool_id, GameData.item_name(tool_id), "%d moedas  ·  %s" % [tool_cost, t["info"]])
+		_button(row, "Comprar", GameState.wallet >= tool_cost).pressed.connect(_buy_tool.bind(tool_id))
+	if not shop.forge_targets.is_empty():
+		var pending := String(GameState.forge.get("upgrade", ""))
+		if pending != "":
+			var days_left := int(GameState.forge["ready_day"]) - GameState.day
+			var when := "amanhã de manhã" if days_left <= 1 else "em %d dias" % days_left
+			_note("Na forja: %s — pronta %s." % [GameData.UPGRADES[pending]["name"], when])
+		for target: String in shop.forge_targets:
+			var upgrade_id := GameData.next_upgrade(target, GameState.upgrade_level(target))
+			if upgrade_id == "" or (GameData.UPGRADE_NEEDS_FLAG.has(target) and not GameState.has_flag(GameData.UPGRADE_NEEDS_FLAG[target])):
+				continue
+			var u: Dictionary = GameData.UPGRADES[upgrade_id]
+			var materials := GameData.upgrade_materials(upgrade_id)
+			var cost := GameState.price(int(u["price"]))
+			var days := int(shop.forge_days.get(int(u["level"]), 1))
+			var cost_text := "%d moedas" % cost
+			if not materials.is_empty():
+				cost_text += " + " + _materials_with_stock(materials)
+			var row := _row("upgrade:" + upgrade_id, u["name"], "%s  ·  %d %s de forja" % [cost_text, days, "dia" if days == 1 else "dias"])
+			var ok := pending == "" and GameState.wallet >= cost and GameState.has_materials(upgrade_id)
+			_button(row, "Encomendar", ok).pressed.connect(_forge_order.bind(upgrade_id))
+		_note(shop.note)
+
+
+func _buy_from_shop(item_id: String, quantity: int) -> void:
+	if GameState.buy_from_shop(shop_id, item_id, quantity):
+		status_label.text = "Comprou %d× %s." % [quantity, GameData.item_name(item_id)]
+		Sfx.play("comprar")
+		bought.emit(item_id)
+	else:
+		status_label.text = GameData.FULL_BACKPACK if not GameState.has_room_for(item_id) else "Moedas insuficientes."
+		Sfx.play("recusa")
+	_refresh_if_open()
+
+
+func _forge_order(upgrade_id: String) -> void:
+	var result := GameState.forge_order(upgrade_id)
+	var reason := String(result["reason"])
+	if reason == "":
+		var days := int(result["days"])
+		status_label.text = "Encomendado: %s. Fica pronto em %d %s, de manhã." % [GameData.UPGRADES[upgrade_id]["name"], days, "dia" if days == 1 else "dias"]
+		Sfx.play("comprar")
+		bought.emit("upgrade:" + upgrade_id)
+	elif reason == "busy":
+		status_label.text = "A forja já tem uma encomenda. Uma de cada vez!"
+		Sfx.play("recusa")
+	elif reason == "materials":
+		status_label.text = "Faltam minérios: %s. Eles saem da Pedreira." % GameData.materials_text(GameData.upgrade_materials(upgrade_id))
+		Sfx.play("recusa")
+	else:
+		status_label.text = "Moedas insuficientes."
+		Sfx.play("recusa")
+	_refresh_if_open()
 
 
 ## Presente e pedido (Pacote K). O título mostra a amizade; a fala do morador fica embaixo.
@@ -709,7 +793,7 @@ func _gift(item_id: String) -> void:
 	var definition := GameData.get_npc(gift_npc)
 	var line := definition.gift_line(result["reaction"], GameData.item_name(item_id))
 	if result.get("birthday", false) and result["reaction"] in ["love", "like"]:
-		line = String(GameData.BIRTHDAY_THANKS[gift_npc])
+		line = GameData.birthday_thanks(gift_npc)
 	status_label.text = "%s: %s" % [definition.display_name, line]
 	Sfx.play("recusa" if result["reaction"] == "dislike" else "comprar")
 
@@ -870,6 +954,8 @@ func _note(text: String) -> void:
 	label.text = text
 	label.add_theme_font_size_override("font_size", 10)
 	label.add_theme_color_override("font_color", SUB_COLOR)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size.x = 380
 	rows.add_child(label)
 
 

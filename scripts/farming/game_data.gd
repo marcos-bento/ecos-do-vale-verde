@@ -493,6 +493,10 @@ const NPCS := {
 	"lina": preload("res://data/npcs/lina.tres"),
 	"cida": preload("res://data/npcs/cida.tres"),
 	"helena": preload("res://data/npcs/helena.tres"),
+	# B1: pescador, ferreira e o filho dela (dados completos no .tres: agenda, aniversário, quadro).
+	"zeca": preload("res://data/npcs/zeca.tres"),
+	"joana": preload("res://data/npcs/joana.tres"),
+	"juca": preload("res://data/npcs/juca.tres"),
 }
 ## TV da casa: começa desligada; Usar liga e pergunta o canal (TvScreen). Cada canal dá algo que
 ## vale a pena: 1 natureza (previsão de amanhã e um segredo da lagoa, do mato ou da roça), 2 receitas
@@ -704,12 +708,116 @@ const BOARD_NOTES := {
 }
 
 
-## Morador que faz aniversário no dia ("" se ninguém).
+## Morador que faz aniversário no dia ("" se ninguém). Só quem já mora no vale nesse ano.
 static func birthday_on(day: int) -> String:
-	for npc_id: String in BIRTHDAYS:
-		if BIRTHDAYS[npc_id][0] == season_of(day) and int(BIRTHDAYS[npc_id][1]) == day_of_season(day):
+	for npc_id: String in NPCS:
+		var date := birthday_of(npc_id)
+		if not date.is_empty() and date[0] == season_of(day) and int(date[1]) == day_of_season(day) 				and get_npc(npc_id).arrives_year <= year_of(day):
 			return npc_id
 	return ""
+
+
+## [estação, dia] do aniversário (tabela antiga ou .tres do morador); [] se não tiver.
+static func birthday_of(npc_id: String) -> Array:
+	if BIRTHDAYS.has(npc_id):
+		return BIRTHDAYS[npc_id]
+	var definition := get_npc(npc_id)
+	if definition != null and definition.birthday_day > 0:
+		return [definition.birthday_season, definition.birthday_day]
+	return []
+
+
+static func birthday_line(npc_id: String) -> String:
+	if BIRTHDAY_LINES.has(npc_id):
+		return BIRTHDAY_LINES[npc_id]
+	var definition := get_npc(npc_id)
+	return definition.birthday_line if definition != null and definition.birthday_line != "" else "Hoje é meu aniversário!"
+
+
+static func birthday_thanks(npc_id: String) -> String:
+	if BIRTHDAY_THANKS.has(npc_id):
+		return BIRTHDAY_THANKS[npc_id]
+	var definition := get_npc(npc_id)
+	return definition.birthday_thanks if definition != null and definition.birthday_thanks != "" else "Você lembrou do meu aniversário! Obrigado!"
+
+
+## Recados do morador no quadro de avisos ([] = não prega pedidos).
+static func board_notes(npc_id: String) -> Array:
+	if BOARD_NOTES.has(npc_id):
+		return BOARD_NOTES[npc_id]
+	var definition := get_npc(npc_id)
+	return Array(definition.board_notes) if definition != null else []
+
+
+## Agendas de todos os moradores (tabela antiga + as dos .tres).
+static func npc_schedules() -> Dictionary:
+	var out := NPC_SCHEDULES.duplicate()
+	for npc_id: String in NPCS:
+		var definition := get_npc(npc_id)
+		if not out.has(npc_id) and definition != null and not definition.schedule.is_empty():
+			out[npc_id] = definition.schedule
+	return out
+
+
+## Lugar do morador na festa da praça: [célula, direção] ou [].
+static func festival_spot(npc_id: String) -> Array:
+	if FESTIVAL_SPOTS.has(npc_id):
+		return FESTIVAL_SPOTS[npc_id]
+	var definition := get_npc(npc_id)
+	if definition != null and definition.festival_cell != Vector2i(-1, -1):
+		return [definition.festival_cell, definition.festival_facing]
+	return []
+
+
+## Lojas dos moradores (B1) e lugares novos nos mapas (prédios, balcões), em dados.
+const SHOPS := {
+	"rancho": preload("res://data/shops/rancho.tres"),
+	"ferraria": preload("res://data/shops/ferraria.tres"),
+}
+const PLACES := {
+	"rancho": preload("res://data/places/rancho.tres"),
+	"ferraria": preload("res://data/places/ferraria.tres"),
+}
+
+
+## Preço de um item numa loja de morador (o da loja ou o buy_price do item). Fica aqui, e não no
+## ShopDefinition, para o recurso não depender do GameData (que o pré-carrega).
+static func shop_price(shop: ShopDefinition, item_id: String) -> int:
+	if shop.prices.has(item_id):
+		return int(shop.prices[item_id])
+	var item := get_item(item_id)
+	return item.buy_price if item != null else 0
+
+
+## Loja de morador que vende esta ferramenta única (SHOP_TOOLS), ou null (Empório).
+static func tool_shop_for(tool_id: String) -> ShopDefinition:
+	for shop: ShopDefinition in SHOPS.values():
+		if shop.tools.has(tool_id):
+			return shop
+	return null
+
+
+## Loja que faz a melhoria deste alvo (ferramenta), ou null (então é no Empório).
+static func forge_shop_for(target: String) -> ShopDefinition:
+	for shop: ShopDefinition in SHOPS.values():
+		if shop.forge_targets.has(target):
+			return shop
+	return null
+
+
+## O morador já mora no vale (D1: alguns chegam no ano 2).
+static func npc_present(npc_id: String) -> bool:
+	var definition := get_npc(npc_id)
+	return definition != null and definition.arrives_year <= GameState.year()
+
+
+## Moradores que já moram no vale, na ordem do catálogo.
+static func present_npcs() -> Array[String]:
+	var out: Array[String] = []
+	for npc_id: String in NPCS:
+		if npc_present(npc_id):
+			out.append(npc_id)
+	return out
 
 
 ## Retratos dos moradores (assets/ui/retratos.png, 32x32 cada, nesta ordem;
@@ -718,6 +826,9 @@ const PORTRAIT_ORDER := ["lina", "tiao", "cida", "helena"]
 
 
 static func npc_portrait(npc_id: String) -> Texture2D:
+	var definition := get_npc(npc_id)
+	if definition != null and definition.portrait != null:
+		return definition.portrait
 	var index := PORTRAIT_ORDER.find(npc_id)
 	if index < 0:
 		return null
@@ -729,7 +840,8 @@ static func npc_portrait(npc_id: String) -> Texture2D:
 
 ## "9 de primavera".
 static func birthday_text(npc_id: String) -> String:
-	return "%d de %s" % [int(BIRTHDAYS[npc_id][1]), String(SEASON_NAMES[BIRTHDAYS[npc_id][0]]).to_lower()]
+	var date := birthday_of(npc_id)
+	return "%d de %s" % [int(date[1]), String(SEASON_NAMES[date[0]]).to_lower()] if not date.is_empty() else ""
 
 
 ## Semana do quadro de avisos (0 = a primeira do jogo) e o primeiro e o último dia dela.
@@ -1116,20 +1228,28 @@ static func npc_door(npc_id: String, map_id: String, other_map: String) -> Vecto
 
 static func _schedule_rows(npc_id: String, wet: bool, festival: bool = false) -> Array:
 	var schedule := _schedule_of(npc_id)
-	if festival and FESTIVAL_SPOTS.has(npc_id) and not schedule.is_empty():
-		var spot: Array = FESTIVAL_SPOTS[npc_id]
+	if schedule.is_empty() or (GameState.spouse != npc_id and not npc_present(npc_id)):
+		return []
+	var spot := festival_spot(npc_id)
+	if festival and not spot.is_empty():
 		if schedule == SPOUSE_SCHEDULE:
 			# Casados vão à festa saindo de casa e voltam para casa.
 			return [schedule["dry"][0], [FESTIVAL_START_MINUTES, "village", spot[0], spot[1]], schedule["dry"][-1]]
 		return [[DAY_START_MINUTES, ""], [FESTIVAL_START_MINUTES, "village", spot[0], spot[1]], [FESTIVAL_END_MINUTES, ""]]
-	return schedule.get("wet" if wet else "dry", [])
+	# B1: rotina por estação ("summer_dry", "winter_wet"...), senão a de sempre.
+	var key := "wet" if wet else "dry"
+	var seasonal := "%s_%s" % [GameState.season(), key]
+	return schedule.get(seasonal, schedule.get(key, []))
 
 
 ## Agenda do morador: a de casado (SPOUSE_SCHEDULE) para quem casou com o jogador.
 static func _schedule_of(npc_id: String) -> Dictionary:
 	if GameState.spouse == npc_id and npc_id != "":
 		return SPOUSE_SCHEDULE
-	return NPC_SCHEDULES.get(npc_id, {})
+	if NPC_SCHEDULES.has(npc_id):
+		return NPC_SCHEDULES[npc_id]
+	var definition := get_npc(npc_id)
+	return definition.schedule if definition != null else {}
 
 
 static func _slot_from(row: Array) -> Dictionary:

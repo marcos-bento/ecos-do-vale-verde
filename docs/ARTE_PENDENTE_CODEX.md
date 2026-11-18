@@ -183,3 +183,19 @@ Prompts na §21.
 - `assets/characters/player_placeholder.png` não é mais usado no jogo e pode ficar como está.
 - No menu ainda há PNGs antigos que não são usados: `bg_clouds`, `bg_mountains`, `bg_valley`,
   `bg_foreground`, `particle_smoke` e `particle_pollen`. Não precisam de arte.
+
+## Novo em 18/11/2026: roadmap A–F (placeholders de `tools/generate_vale_placeholders.gd`)
+
+O gerador nunca sobrescreve um PNG que já existe (use `-- --force` só para refazer placeholders).
+Organização final por categoria: ver a seção "Roadmap A–F por categoria" (F1).
+
+### B1 — moradores novos e lojas
+
+| Arquivo | Tamanho | Frames | Onde | Descrição |
+|---|---|---|---|---|
+| `assets/characters/npc_zeca.png` | 160x320 | 2x4 (parado/passo × baixo, esquerda, direita, cima), igual às outras folhas | Seu Zeca, pescador (Estrada e praça) | Senhor de chapéu de palha, colete azul de pescador, calça escura; hoje é recolor do Tião |
+| `assets/characters/npc_joana.png` | 160x320 | 2x4 | Joana, ferreira (vila) | Mulher forte, avental de couro, lenço no cabelo, braços à mostra; hoje é recolor da Cida |
+| `assets/characters/npc_juca.png` | 160x320 | 2x4 (desenhado em tamanho de criança; a escala no jogo é 0,42) | Juca, 8 anos, filho da Joana | Menino de bermuda e camiseta verde, boné; hoje é recolor da Lina |
+| `assets/ui/retrato_zeca.png`, `retrato_joana.png`, `retrato_juca.png` | 32x32 | 1 | Calendário do quadro, cartas | Rosto no disco claro, como em `retratos.png` |
+| `assets/buildings/rancho_pesca.png` | 64x64 | 1 | Estrada, clareira do riacho (células 27–28, 13) | Casinha de tábuas com telhado de palha, balcão com baldes de isca, vara encostada |
+| `assets/buildings/ferraria.png` | 96x80 | 1 | Vila, nordeste (células 34–36, 7) | Oficina de pedra com chaminé, porta larga com a forja acesa, bigorna na frente |

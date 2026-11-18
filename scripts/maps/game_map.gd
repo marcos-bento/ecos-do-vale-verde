@@ -218,7 +218,7 @@ func is_water(cell: Vector2i) -> bool:
 func forage_cells() -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	var path := get_node_or_null("Caminho") as TileMapLayer
-	var reserved := _reserved_cells(GameData.NPC_SCHEDULES.values())
+	var reserved := _reserved_cells(GameData.npc_schedules().values())
 	var used := ground.get_used_rect()
 	for x in range(used.position.x, used.end.x):
 		for y in range(used.position.y, used.end.y):
@@ -248,11 +248,13 @@ func is_road(cell: Vector2i) -> bool:
 func _reserved_cells(schedules: Array) -> Dictionary:
 	var reserved := {}
 	for schedule: Dictionary in schedules:
-		for key in ["dry", "wet"]:
+		for key: String in schedule:
+			if key == "doors":
+				continue
 			for row: Array in schedule[key]:
 				if row.size() > 2 and String(row[1]) == String(map_id):
 					reserved[row[2]] = true
-		for door: Vector2i in schedule["doors"].get(String(map_id), {}).values():
+		for door: Vector2i in schedule.get("doors", {}).get(String(map_id), {}).values():
 			reserved[door] = true
 	return reserved
 
@@ -267,7 +269,7 @@ func can_place_at(cell: Vector2i) -> bool:
 	for entry in _children_of("Entries"):
 		if world_to_cell((entry as Node2D).global_position) == cell:
 			return false
-	var schedules: Array = GameData.NPC_SCHEDULES.values()
+	var schedules: Array = GameData.npc_schedules().values()
 	schedules.append(GameData.SPOUSE_SCHEDULE)
 	if _reserved_cells(schedules).has(cell) or get_npc(cell) != null:
 		return false

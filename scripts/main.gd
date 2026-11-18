@@ -356,6 +356,8 @@ func _load_map(map_id: String, reload: bool = false) -> void:
 func _on_map_loaded() -> void:
 	if build != null:
 		build.cancel()
+	# B1: lugares em dados (ferraria, rancho...) antes de tudo: bloqueiam as células.
+	MapPlaces.attach(current_map)
 	# Objetos postos primeiro (bloqueiam a célula), depois a coleta e a lenha/mato (Pacote T).
 	PlacedLayer.attach(current_map)
 	# Árvores antes da coleta e da lenha: as grandes bloqueiam a célula e nada nasce em cima delas.
@@ -534,6 +536,8 @@ func _use_interactable(interactable: Interactable) -> void:
 				hud.show_message(ValleyRestoration.notice_text(interactable))
 		Interactable.Kind.BULLETIN:
 			open_trade(TradeScreen.Mode.BOARD)
+		Interactable.Kind.NPC_SHOP:
+			open_npc_shop(interactable.shop_id)
 		Interactable.Kind.BED:
 			request_sleep()
 		Interactable.Kind.SHIPPING_BIN:
@@ -630,10 +634,11 @@ func talk_to(npc: Npc) -> void:
 	var festival := GameState.festival_now()
 	var board_request := GameState.board_request_for(npc_id)
 	if festival != "":
-		line = String(GameData.FESTIVALS[festival]["lines"].get(npc_id, line))
+		var fest_default := npc.definition.festival_line if npc.definition.festival_line != "" else line
+		line = String(GameData.FESTIVALS[festival]["lines"].get(npc_id, fest_default))
 	elif GameData.birthday_on(GameState.day) == npc_id and not GameState.gifted_today(npc_id) and heart_event <= 0:
 		# Aniversário: até ganhar presente, o morador lembra que é o dia dele.
-		line = String(GameData.BIRTHDAY_LINES[npc_id])
+		line = GameData.birthday_line(npc_id)
 	elif request_id != "" and GameState.should_ask_request(request_id) and friend_recipe == "":
 		GameState.mark_request_asked(request_id)
 		line = String(GameData.REQUESTS[request_id]["ask"])
@@ -779,6 +784,25 @@ func open_trade(mode: TradeScreen.Mode) -> void:
 		note = "%s: %s" % [clerk.display_name(), clerk.definition.line_for(GameState.register_talk("cida"))]
 	_open_modal()
 	trade.open(mode, note)
+
+
+## Loja de morador (B1): abre se quem atende estiver no balcão (na sala de debug, sempre).
+func open_npc_shop(shop_id: String) -> void:
+	if _is_busy():
+		return
+	var shop: ShopDefinition = GameData.SHOPS.get(shop_id)
+	if shop == null:
+		return
+	if not GameState.shop_is_open(shop_id) and String(current_map.map_id) != DebugRoom.MAP_ID:
+		hud.show_message(shop.closed_message)
+		Sfx.play("recusa")
+		return
+	var note := shop.note
+	var keeper := current_map.find_npc(shop.keeper)
+	if keeper != null and keeper.definition != null:
+		note = "%s: %s" % [keeper.display_name(), keeper.definition.line_for(GameState.register_talk(shop.keeper))]
+	_open_modal()
+	trade.open(TradeScreen.Mode.NPC_SHOP, note, "", shop_id)
 
 
 ## Alguma tela, conversa, noite ou troca de mapa em andamento.

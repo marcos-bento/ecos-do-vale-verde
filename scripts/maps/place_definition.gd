@@ -1,0 +1,27 @@
+## Lugar novo num mapa, definido em dados (B1 em diante): prédio, balcão, caixa de correio, porta...
+## MapPlaces cria o Interactable com o sprite e bloqueia as células ao abrir o mapa, sem mexer
+## na cena (.tscn). A arte fica em `texture`: trocar o PNG pela arte final basta.
+class_name PlaceDefinition
+extends Resource
+
+@export var id := ""
+@export var map_id := ""
+@export var kind: Interactable.Kind = Interactable.Kind.NOTICE
+@export var display_name := ""
+## Células que respondem ao Usar (também ficam bloqueadas).
+@export var cells: Array[Vector2i] = []
+## Outras células bloqueadas (paredes do prédio).
+@export var blocked: Array[Vector2i] = []
+@export var texture: Texture2D
+## Célula do "pé" do sprite: o desenho fica com o meio da base no fundo desta célula.
+@export var foot := Vector2i.ZERO
+## Deslocamento horizontal do desenho em pixels (prédio de largura par: meia célula).
+@export var foot_offset_x := 0
+## Porta: destino. NOTICE: locked_message é o texto.
+@export var target_map := ""
+@export var target_entry := ""
+@export var locked_message := ""
+## NPC_SHOP: id da loja.
+@export var shop_id := ""
+## Só aparece com esta flag (ex.: prédio construído); "" = sempre.
+@export var needs_flag := ""

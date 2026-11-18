@@ -168,18 +168,30 @@ func _test_shop_screen() -> void:
 	_give_materials("watering_can_2")
 	_main.open_trade(TradeScreen.Mode.SHOP)
 	await get_tree().process_frame
-	var hoe: Dictionary = _main.trade.get_row_buttons("upgrade:hoe_2")
-	_check(hoe.has("Comprar") and _main.trade.get_row_buttons("upgrade:hoe_3").is_empty(), "Loja mostra só o próximo nível (ferro, não ouro)")
-	_check(not (hoe["Comprar"] as Button).disabled and (_main.trade.get_row_buttons("upgrade:watering_can_2")["Comprar"] as Button).disabled == false, "Com 600: ferro e regador grande disponíveis")
+	_check(_main.trade.get_row_buttons("upgrade:hoe_2").is_empty(), "B1: o Empório não melhora mais a enxada (é na ferraria)")
 	_check((_main.trade.get_row_buttons("upgrade:pasture_2")["Comprar"] as Button).disabled, "Pasto maior (800) desabilitado com 600")
-	(hoe["Comprar"] as Button).pressed.emit()
+	_main.trade.close_button.pressed.emit()
+	# B1: enxada e regador são encomendados na ferraria da Joana e ficam prontos de manhã.
+	_main.open_npc_shop("ferraria")
 	await get_tree().process_frame
-	_check(GameState.upgrade_level("hoe") == 2 and GameState.wallet == 100 and _main.trade.status_label.text.begins_with("Enxada de ferro!"), "Comprar pela tela")
-	_check(_main.trade.get_row_buttons("upgrade:hoe_2").is_empty() and _main.trade.get_row_buttons("upgrade:hoe_3").has("Comprar"), "Depois aparece a de ouro")
+	var hoe: Dictionary = _main.trade.get_row_buttons("upgrade:hoe_2")
+	_check(hoe.has("Encomendar") and _main.trade.get_row_buttons("upgrade:hoe_3").is_empty(), "Ferraria mostra só o próximo nível (ferro, não ouro)")
+	_check(not (hoe["Encomendar"] as Button).disabled and not (_main.trade.get_row_buttons("upgrade:watering_can_2")["Encomendar"] as Button).disabled, "Com 600: ferro e regador grande disponíveis")
+	(hoe["Encomendar"] as Button).pressed.emit()
+	await get_tree().process_frame
+	_check(GameState.upgrade_level("hoe") == 1 and GameState.wallet == 100 and GameState.forge["upgrade"] == "hoe_2" and _main.trade.status_label.text.begins_with("Encomendado"), "Encomendar pela tela: paga agora, enxada fica na forja")
+	_check((_main.trade.get_row_buttons("upgrade:watering_can_2")["Encomendar"] as Button).disabled, "Uma encomenda por vez")
+	_main.trade.close_button.pressed.emit()
+	GameState.end_day()
+	_check(GameState.upgrade_level("hoe") == 2 and GameState.forge["upgrade"] == "", "De manhã a enxada de ferro está pronta")
+	_main.open_npc_shop("ferraria")
+	await get_tree().process_frame
+	_check(_main.trade.get_row_buttons("upgrade:hoe_2").is_empty() and _main.trade.get_row_buttons("upgrade:hoe_3").has("Encomendar"), "Depois aparece a de ouro")
 	GameState.upgrades["hoe"] = 3
 	GameState.upgrades_changed.emit()
+	_main.trade._refresh_if_open()
 	await get_tree().process_frame
-	_check(_main.trade.get_row_buttons("upgrade:hoe_3").is_empty(), "No máximo: some da loja")
+	_check(_main.trade.get_row_buttons("upgrade:hoe_3").is_empty(), "No máximo: some da ferraria")
 	_main.trade.close_button.pressed.emit()
 
 

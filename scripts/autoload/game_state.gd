@@ -49,6 +49,10 @@ signal factory_changed(floor_number: int)
 ## Pacote V: golens postos, tirados, reprogramados ou com estado novo; e o que um golem fez agora
 ## (event: {"kind": "move"|"act"|"stop"|"home", "op", "cell"}), para o desenho na fazenda.
 signal golems_changed
+## B1: lugares de MapPlaces que dependem de flag mudaram (prédio construído...).
+signal places_changed
+## B1: a ferraria recebeu ou entregou uma encomenda.
+signal forge_changed
 signal golem_acted(golem_id: int, event: Dictionary)
 
 # Valores temporários de balanceamento (plano §3.1).
@@ -170,6 +174,8 @@ var next_golem_id := 1
 var _golem_accum := 0.0
 ## Pesca: maior peixe de cada espécie, em cm (recorde do HUD da pesca).
 var fish_records: Dictionary = {}
+## B1: encomenda na ferraria ({"upgrade": id, "ready_day": dia} ou upgrade "" = nenhuma).
+var forge: Dictionary = {"upgrade": "", "ready_day": 0}
 var _luck_count := 0
 
 ## Relógio (Pacote K): minutos desde a meia-noite do dia atual (6h = 360; passa de 1440 depois
@@ -288,6 +294,7 @@ func _reset() -> void:
 	next_golem_id = 1
 	_golem_accum = 0.0
 	fish_records = {}
+	forge = {"upgrade": "", "ready_day": 0}
 
 
 # ---------------------------------------------------------------- relógio (Pacote K)
@@ -429,12 +436,12 @@ func achievement_progress(achievement_id: String) -> Array[int]:
 			current = int(journal.get("earned", 0))
 		"hearts":
 			if int(a["npcs"]) == 0:
-				target = GameData.NPCS.size()
-				for npc_id: String in GameData.NPCS:
+				target = GameData.present_npcs().size()
+				for npc_id: String in GameData.present_npcs():
 					if hearts(npc_id) >= int(a["target"]):
 						current += 1
 			else:
-				for npc_id: String in GameData.NPCS:
+				for npc_id: String in GameData.present_npcs():
 					current = maxi(current, hearts(npc_id))
 		"board":
 			current = int(board.get("done_total", 0))
@@ -849,6 +856,74 @@ func buy_upgrade(upgrade_id: String) -> bool:
 	return true
 
 
+# ---------------------------------------------------------------- lojas dos moradores (B1)
+
+## A loja está aberta: quem atende está no lugar dela agora (sem relógio, sempre aberta).
+func shop_is_open(shop_id: String) -> bool:
+	var shop: ShopDefinition = GameData.SHOPS.get(shop_id)
+	if shop == null:
+		return false
+	if not clock_enabled:
+		return true
+	var slot := GameData.npc_slot(shop.keeper, minutes, is_wet_today(), festival_today() != "")
+	return not slot.is_empty() and slot["map"] == shop.keeper_map and slot["cell"] == shop.keeper_cell
+
+
+## Compra de uma loja de morador (preço normal do item, com desconto da lábia).
+func buy_from_shop(shop_id: String, item_id: String, quantity: int) -> bool:
+	var shop: ShopDefinition = GameData.SHOPS.get(shop_id)
+	if shop == null or not shop.goods.has(item_id) or quantity <= 0:
+		return false
+	var cost := price(GameData.shop_price(shop, item_id)) * quantity
+	if cost <= 0 or wallet < cost or not has_room_for(item_id):
+		return false
+	spend_money(cost)
+	add_item(item_id, quantity)
+	return true
+
+
+## Encomenda na ferraria: paga moedas e minérios agora; a ferramenta fica pronta em N dias (de
+## manhã). Enquanto isso continua usando a ferramenta antiga. Uma encomenda por vez.
+## Retorna {ok, reason: "busy"|"money"|"materials"|"invalid", days}.
+func forge_order(upgrade_id: String) -> Dictionary:
+	if not GameData.UPGRADES.has(upgrade_id):
+		return {"ok": false, "reason": "invalid"}
+	var u: Dictionary = GameData.UPGRADES[upgrade_id]
+	var shop := GameData.forge_shop_for(String(u["target"]))
+	if shop == null or upgrade_level(u["target"]) != int(u["level"]) - 1:
+		return {"ok": false, "reason": "invalid"}
+	if GameData.UPGRADE_NEEDS_FLAG.has(u["target"]) and not has_flag(GameData.UPGRADE_NEEDS_FLAG[u["target"]]):
+		return {"ok": false, "reason": "invalid"}
+	if String(forge.get("upgrade", "")) != "":
+		return {"ok": false, "reason": "busy"}
+	if wallet < price(int(u["price"])):
+		return {"ok": false, "reason": "money"}
+	if not has_materials(upgrade_id):
+		return {"ok": false, "reason": "materials"}
+	spend_money(price(int(u["price"])))
+	var materials := GameData.upgrade_materials(upgrade_id)
+	for item_id: String in materials:
+		remove_item(item_id, int(materials[item_id]))
+	var days := int(shop.forge_days.get(int(u["level"]), 1))
+	forge = {"upgrade": upgrade_id, "ready_day": day + days}
+	forge_changed.emit()
+	return {"ok": true, "reason": "", "days": days}
+
+
+## De manhã: a encomenda pronta vira o nível novo da ferramenta. Retorna o id ou "".
+func _forge_new_day() -> String:
+	var upgrade_id := String(forge.get("upgrade", ""))
+	if upgrade_id == "" or day < int(forge.get("ready_day", 0)):
+		return ""
+	var u: Dictionary = GameData.UPGRADES[upgrade_id]
+	upgrades[u["target"]] = int(u["level"])
+	forge = {"upgrade": "", "ready_day": 0}
+	upgrades_changed.emit()
+	forge_changed.emit()
+	check_achievements()
+	return upgrade_id
+
+
 ## Compra no Empório: só com lugar no pasto e dinheiro. Retorna o animal novo ou {} (sem mudar nada).
 func buy_animal(kind: String) -> Dictionary:
 	var definition := GameData.get_animal(kind)
@@ -1081,6 +1156,9 @@ func end_day(fainted: bool = false, faint_reason: String = "clock") -> Dictionar
 		"faint_reason": faint_reason if fainted else ""}
 	if refresh_board():
 		report["board_new"] = true
+	var forged := _forge_new_day()
+	if forged != "":
+		report["forge_done"] = forged
 	var restored_now := _restore_new_day()
 	if not restored_now.is_empty():
 		report["restored"] = restored_now
@@ -1375,7 +1453,8 @@ func _board_pool() -> Array:
 func _make_board_requests(week: int) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("quadro_%d" % week)
-	var npcs: Array = GameData.NPCS.keys()
+	# B1: quem já mora no vale e prega recados (a ordem do catálogo mantém o sorteio estável).
+	var npcs: Array = GameData.present_npcs().filter(func(n: String) -> bool: return not GameData.board_notes(n).is_empty())
 	var pool := _board_pool()
 	var out: Array = []
 	for i in mini(GameData.BOARD_PER_WEEK, npcs.size()):
@@ -1385,9 +1464,11 @@ func _make_board_requests(week: int) -> Array:
 		var pick: Array = pool.pop_at(rng.randi_range(0, pool.size() - 1))
 		var item_id: String = pick[0]
 		var quantity := rng.randi_range(int(pick[1]), int(pick[2]))
+		if GameData.get_npc(npc_id).simple_requests:
+			quantity = maxi(1, quantity / 2) # criança pede pouquinho
 		var price := GameData.get_item(item_id).sell_price
 		var reward := int(round((price * quantity * GameData.BOARD_PAY + GameData.BOARD_BONUS) / 10.0)) * 10
-		var notes: Array = GameData.BOARD_NOTES[npc_id]
+		var notes: Array = GameData.board_notes(npc_id)
 		var note := String(notes[rng.randi_range(0, notes.size() - 1)]) % board_amount_text(item_id, quantity)
 		out.append({"id": "w%d_%d" % [week, i], "npc": npc_id, "item": item_id, "quantity": quantity,
 			"reward": reward, "note": note, "done": false})
@@ -2966,6 +3047,7 @@ func to_dict() -> Dictionary:
 		player["cell"] = {"x": player_cell.x, "y": player_cell.y}
 	return {
 		"profile": {"farm_name": farm_name, "player_name": player_name, "play_seconds": play_seconds},
+		"forge": forge.duplicate(),
 		"golems": golems.duplicate(true),
 		"next_golem_id": next_golem_id,
 		"fish_records": fish_records.duplicate(),
@@ -3017,6 +3099,7 @@ func apply_dict(data: Dictionary) -> void:
 	farm_name = String(data["profile"]["farm_name"])
 	player_name = String(data["profile"]["player_name"])
 	play_seconds = float(data["profile"]["play_seconds"])
+	forge = {"upgrade": String(data["forge"]["upgrade"]), "ready_day": int(data["forge"]["ready_day"])}
 	var player: Dictionary = data["player"]
 	max_energy = int(player["max_energy"])
 	energy = int(player["energy"])

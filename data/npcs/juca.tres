@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="NpcDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc_definition.gd" id="1_npc"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_juca.png" id="2_sheet"]
+[ext_resource type="Texture2D" path="res://assets/ui/retrato_juca.png" id="3_portrait"]
+
+[resource]
+script = ExtResource("1_npc")
+id = "juca"
+display_name = "Juca"
+sheet = ExtResource("2_sheet")
+sprite_scale = 0.42
+greeting = "Oi! Eu sou o Juca! Minha mãe é a ferreira. Você tem bicho na fazenda? Eu quero ver a vaca!"
+lines = Array[String](["Ontem eu vi um sapo DESTE tamanho no riacho!", "O Seu Zeca disse que se eu ficar quietinho o peixe vem. Mas eu não consigo ficar quieto.", "A Lina é minha melhor amiga. Ela sabe assobiar com folha!", "Quando eu crescer vou ter uma fazenda com cem galinhas.", "Você sabia que o chafariz tem moedinha no fundo? Shhh, é segredo."])
+loves = PackedStringArray("watermelon", "torta_de_morango", "doce_de_abobora")
+likes = PackedStringArray("strawberry", "blackberry", "suco_de_pitanga", "egg", "bolo_de_milho")
+dislikes = PackedStringArray("kale", "spinach", "refogado_de_couve")
+love_line = "%s!!! É o melhor presente do mundo inteiro!"
+like_line = "Oba, %s! Valeu!"
+neutral_line = "%s? Tá bom, obrigado."
+dislike_line = "Eca, %s... minha mãe vai querer. Obrigado."
+birthday_season = "summer"
+birthday_day = 27
+birthday_line = "É MEU ANIVERSÁRIO! Faço oito anos! Quase nove!"
+birthday_thanks = "Você lembrou! Agora você é meu amigo de verdade!"
+board_notes = PackedStringArray("QUERO %s!!! (pago com minhas moedinhas) — Juca", "Alguém me dá %s? É pra uma surpresa. — J.")
+schedule = {"doors": {"village": {"": Vector2i(35, 8), "road": Vector2i(20, 1)}, "road": {"*": Vector2i(20, 24)}}, "dry": [[360, ""], [540, "village", Vector2i(15, 24), Vector2i(-1, 0)], [720, ""], [840, "road", Vector2i(22, 14), Vector2i(0, 1)], [1020, "village", Vector2i(15, 24), Vector2i(-1, 0)], [1140, ""]], "wet": [[360, ""]], "winter_dry": [[360, ""], [600, "village", Vector2i(15, 24), Vector2i(-1, 0)], [960, ""]]}
+festival_cell = Vector2i(17, 25)
+festival_facing = Vector2i(0, -1)
+festival_line = "Festa! Festa! Eu já comi três pamonhas e vou comer a quarta!"
+portrait = ExtResource("3_portrait")
+simple_requests = true

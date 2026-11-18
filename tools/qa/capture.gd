@@ -8,7 +8,7 @@
 extends Node
 
 const QA_DIR := "user://qa_saves/"
-const SHOTS := ["menu", "slots", "farm", "pause", "shop", "shipping", "shipping_full", "pasture", "rain", "village", "mapas", "quadro", "house", "dialogue", "gift", "fishing", "times", "controls", "quarry", "day_end", "festival", "journal", "kitchen", "inventory", "chest", "marriage", "debug", "depth", "tv", "craft", "qualidade", "restauro", "mine", "golem", "golpe"]
+const SHOTS := ["menu", "slots", "moradores", "farm", "pause", "shop", "shipping", "shipping_full", "pasture", "rain", "village", "mapas", "quadro", "house", "dialogue", "gift", "fishing", "times", "controls", "quarry", "day_end", "festival", "journal", "kitchen", "inventory", "chest", "marriage", "debug", "depth", "tv", "craft", "qualidade", "restauro", "mine", "golem", "golpe"]
 
 var _out := "user://qa_captures"
 var _size := Vector2i(1280, 720)
@@ -249,6 +249,31 @@ func _run() -> void:
 		await _main.change_map("village", "saida_estrada")
 		await _frames(20)
 		await _shot("vila", tag)
+	if _wants("moradores"):
+		# B1: rancho do Zeca na Estrada (8h) e ferraria da Joana na vila (10h), com a loja aberta.
+		GameState.new_game()
+		GameState.clock_enabled = true
+		GameState.set_minutes(480)
+		await _main.change_map("road", "saida_vila")
+		_main.player.global_position = _main.current_map.cell_to_world(Vector2i(25, 15))
+		await _frames(30)
+		await _shot("rancho", tag)
+		_main.open_npc_shop("rancho")
+		await _frames(5)
+		await _shot("rancho_loja", tag)
+		_main.trade.close()
+		_main._close_modal()
+		GameState.set_minutes(600)
+		await _main.change_map("village", "saida_estrada")
+		_main.player.global_position = _main.current_map.cell_to_world(Vector2i(33, 10))
+		await _frames(30)
+		await _shot("ferraria", tag)
+		GameState.wallet = 2000
+		_main.open_npc_shop("ferraria")
+		await _frames(5)
+		await _shot("ferraria_loja", tag)
+		_main.trade.close()
+		_main._close_modal()
 	if _wants("quadro"):
 		# Quadro de avisos da vila: pedidos da semana (um já com os itens na mochila) e aniversários.
 		GameState.new_game()

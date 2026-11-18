@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="NpcDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc_definition.gd" id="1_npc"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_zeca.png" id="2_sheet"]
+[ext_resource type="Texture2D" path="res://assets/ui/retrato_zeca.png" id="3_portrait"]
+
+[resource]
+script = ExtResource("1_npc")
+id = "zeca"
+display_name = "Seu Zeca"
+sheet = ExtResource("2_sheet")
+sprite_scale = 0.5
+greeting = "Opa! Zeca, pescador do riacho desde menino. Se quiser isca boa ou uma vara nova, o rancho é aqui mesmo."
+lines = Array[String](["Peixe gosta de chuva. Dia molhado, a carpa e o bagre saem da toca.", "Isca na água e paciência no bolso: é assim que se pesca.", "O tucunaré só aparece no verão. Briga feito gente grande!", "O menino da Joana vive aqui no riacho. Leva jeito, o Juca.", "De tardinha eu subo pra praça. Ouvir a viola e contar mentira de pescador."])
+loves = PackedStringArray("tucunare", "moqueca", "caldo_de_peixe")
+likes = PackedStringArray("traira", "bagre", "carpa", "corn", "pamonha")
+dislikes = PackedStringArray("stone", "kale")
+love_line = "%s! Isso aqui é presente de rei. Brigadão, viu?"
+like_line = "%s, que beleza. Obrigado!"
+neutral_line = "Hum, %s. Valeu pela lembrança."
+dislike_line = "%s? Ô... vou usar de isca, quem sabe. Obrigado."
+birthday_season = "spring"
+birthday_day = 21
+birthday_line = "Hoje faço anos! Setenta primaveras e nenhum peixe me escapou... quase nenhum."
+birthday_thanks = "Lembrou do aniversário do velho Zeca! Vou contar pra todo mundo na praça."
+board_notes = PackedStringArray("Rancho do Zeca precisa de %s. Pago na hora.", "Procuro %s pra uma moqueca. Quem tiver, fala comigo.")
+schedule = {"doors": {"road": {"": Vector2i(28, 14), "village": Vector2i(20, 24)}, "village": {"*": Vector2i(20, 1)}}, "dry": [[360, ""], [420, "road", Vector2i(26, 13), Vector2i(0, 1)], [1080, "village", Vector2i(19, 26), Vector2i(0, 1)], [1200, ""]], "summer_dry": [[360, ""], [420, "road", Vector2i(26, 13), Vector2i(0, 1)], [1140, "village", Vector2i(19, 26), Vector2i(0, 1)], [1260, ""]], "wet": [[360, ""], [480, "road", Vector2i(26, 13), Vector2i(0, 1)], [1020, ""]], "winter_dry": [[360, ""], [540, "road", Vector2i(26, 13), Vector2i(0, 1)], [960, "village", Vector2i(19, 26), Vector2i(0, 1)], [1140, ""]]}
+festival_cell = Vector2i(24, 25)
+festival_facing = Vector2i(-1, 0)
+festival_line = "Festa boa é com peixe na brasa. Já provou o lambari frito da Cida?"
+portrait = ExtResource("3_portrait")

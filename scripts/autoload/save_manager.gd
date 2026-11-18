@@ -5,7 +5,7 @@ extends Node
 
 enum Result { OK, NO_SAVE, READ_ERROR, PARSE_ERROR, INVALID, INCOMPATIBLE_VERSION, WRITE_ERROR }
 
-const SCHEMA_VERSION := 27
+const SCHEMA_VERSION := 28
 const DEFAULT_DIR := "user://saves/"
 ## Arquivo do slot 1. O save único de antes (A1) já se chamava assim: vira o slot 1 sem cópia.
 const SLOT_FILE := "slot_01.json"
@@ -292,6 +292,9 @@ func _validate_file(path: String) -> Dictionary:
 	if version <= 26:
 		# v27 (A1): vários slots; o save ganha nome da fazenda, do jogador e tempo de jogo.
 		data["profile"] = {"farm_name": GameState.DEFAULT_FARM_NAME, "player_name": "", "play_seconds": 0.0}
+	if version <= 27:
+		# v28 (B1): moradores novos e a ferraria (nenhuma encomenda).
+		data["forge"] = {"upgrade": "", "ready_day": 0}
 	if not validate_data(data):
 		return {"result": Result.INVALID, "data": {}}
 	return {"result": Result.OK, "data": data}
@@ -603,6 +606,11 @@ static func validate_data(data: Dictionary) -> bool:
 		return false
 	var profile = data.get("profile")
 	if not (profile is Dictionary) or not (profile.get("farm_name") is String) or not (profile.get("player_name") is String) 			or not _is_number(profile.get("play_seconds")) or float(profile["play_seconds"]) < 0.0:
+		return false
+	var forge = data.get("forge")
+	if not (forge is Dictionary) or not (forge.get("upgrade") is String) or not _is_int_at_least(forge.get("ready_day"), 0):
+		return false
+	if forge["upgrade"] != "" and not GameData.UPGRADES.has(forge["upgrade"]):
 		return false
 	if not _is_int_at_least(data.get("wallet"), 0):
 		return false

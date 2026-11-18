@@ -35,7 +35,9 @@ func run() -> int:
 func _test_birthday_data() -> void:
 	var days := {}
 	for npc_id: String in GameData.NPCS:
-		_check(GameData.BIRTHDAYS.has(npc_id) and GameData.BIRTHDAY_LINES.has(npc_id) and GameData.BIRTHDAY_THANKS.has(npc_id), "%s tem aniversário e falas" % npc_id)
+		var has_lines := (GameData.BIRTHDAY_LINES.has(npc_id) and GameData.BIRTHDAY_THANKS.has(npc_id)) \
+			or (GameData.get_npc(npc_id).birthday_line != "" and GameData.get_npc(npc_id).birthday_thanks != "")
+		_check(not GameData.birthday_of(npc_id).is_empty() and has_lines, "%s tem aniversário e falas" % npc_id)
 	for day in range(1, GameData.DAYS_PER_SEASON * 4 + 1):
 		var npc_id := GameData.birthday_on(day)
 		if npc_id != "":

@@ -129,6 +129,9 @@ func show_summary(report: Dictionary, saved: bool, save_message: String) -> void
 	var birthday := String(report.get("birthday", ""))
 	if birthday != "":
 		lines.append("Hoje é aniversário de %s! Um presente hoje vale o dobro." % GameData.NPCS[birthday].display_name)
+	# B1: a ferraria entregou a ferramenta melhorada.
+	if String(report.get("forge_done", "")) != "":
+		lines.append("A Joana terminou na forja: %s está pronta para usar!" % GameData.UPGRADES[report["forge_done"]]["name"])
 	if report.get("board_new", false):
 		lines.append("Pedidos novos no quadro de avisos da vila.")
 	# Restaurar o vale: lugares que ficaram prontos esta manhã.

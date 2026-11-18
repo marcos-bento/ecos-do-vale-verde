@@ -17,3 +17,14 @@ Histórico detalhado das versões anteriores: [`docs/NOTAS_DE_VERSAO.md`](docs/N
 - Preferência em `user://settings.cfg`, seção `[volume]` (fora dos jogos salvos). Quem tinha **Som** ou **Música** desligado começa em 0%.
 - Os botões Som/Música continuam: desligar = 0%, ligar = volta ao volume de antes. O som ambiente agora segue só o volume **Ambiente** (antes seguia o botão Som).
 - Teste: `test_volume`.
+
+## Fase B — Gente e vila
+
+### B1. Moradores novos: pescador, ferreira e criança
+- **Seu Zeca** (pescador): rancho de pesca na clareira do riacho da Estrada; vende isca (15) e a vara de pescar (saiu do Empório). De tardinha vai à praça.
+- **Joana** (ferreira; o pedido falava em "ferreiro", ficou ferreira): ferraria no nordeste da vila. **Encomenda de ferramentas**: enxada, regador e picareta saíram do Empório; paga moedas + minérios na hora, fica pronto de manhã (nível 2: 1 dia; nível 3: 2 dias), uma encomenda por vez, e até lá você usa a ferramenta antiga.
+- **Juca** (8 anos, filho da Joana): sem loja; brinca na praça e vai ao riacho à tarde; no quadro pede quantidades pequenas.
+- Os três têm agenda **por estação** (chaves `summer_dry`, `winter_dry`... na agenda), falas, presentes amados/gostados/odiados, aniversário (presente em dobro), lugar e fala nas festas e recados no quadro.
+- Moradores, lojas (`data/shops/*.tres`, `ShopDefinition`) e lugares nos mapas (`data/places/*.tres`, `PlaceDefinition` + `MapPlaces`) agora são **dados**: a cena do mapa não muda.
+- Save versão **28** (`forge`). Debug: "Moradores novos" (forja pronta amanhã, aniversários, minérios) e "Ir para → Rancho do Zeca". Teste: `test_moradores`.
+- Painéis de loja: falas longas quebram linha (antes podiam sair da tela).

@@ -72,21 +72,22 @@ func _test_shop_screen() -> void:
 	GameState.new_game()
 	GameState.wallet = 5000
 	GameState.add_item("copper_ore", 2)
-	_main.open_trade(TradeScreen.Mode.SHOP)
+	_main.open_npc_shop("ferraria") # B1: melhorias de ferramenta na ferraria
 	await get_tree().process_frame
 	var can: Dictionary = _main.trade.get_row_buttons("upgrade:watering_can_2")
-	_check((can["Comprar"] as Button).disabled, "Com dinheiro mas 2/5 cobre: botão desabilitado")
+	_check((can["Encomendar"] as Button).disabled, "Com dinheiro mas 2/5 cobre: botão desabilitado")
 	var label := _row_text("upgrade:watering_can_2")
 	_check(label.contains("5 minério de cobre (tem 2)"), "Linha mostra quanto tem: %s" % label)
-	_main.trade._buy_upgrade("watering_can_2")
-	_check(_main.trade.status_label.text.begins_with("Faltam minérios") and GameState.upgrade_level("watering_can") == 1, "Compra forçada sem minério explica o que falta")
+	_main.trade._forge_order("watering_can_2")
+	_check(_main.trade.status_label.text.begins_with("Faltam minérios") and GameState.forge["upgrade"] == "", "Encomenda forçada sem minério explica o que falta")
 	GameState.add_item("copper_ore", 3)
 	await get_tree().process_frame
 	can = _main.trade.get_row_buttons("upgrade:watering_can_2")
-	_check(not (can["Comprar"] as Button).disabled, "Com 5 cobre: habilita (a loja atualiza com a mochila)")
-	(can["Comprar"] as Button).pressed.emit()
+	_check(not (can["Encomendar"] as Button).disabled, "Com 5 cobre: habilita (a loja atualiza com a mochila)")
+	(can["Encomendar"] as Button).pressed.emit()
 	await get_tree().process_frame
-	_check(GameState.upgrade_level("watering_can") == 2 and GameState.item_count("copper_ore") == 0 and GameState.wallet == 4600, "Comprou pela tela: 400 moedas e 5 cobre")
+	GameState.end_day()
+	_check(GameState.upgrade_level("watering_can") == 2 and GameState.item_count("copper_ore") == 0 and GameState.wallet == 4600, "Encomendou pela tela: 400 moedas e 5 cobre; pronto de manhã")
 	_main.trade.close_button.pressed.emit()
 
 
