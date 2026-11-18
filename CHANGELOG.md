@@ -72,3 +72,13 @@ Histórico detalhado das versões anteriores: [`docs/NOTAS_DE_VERSAO.md`](docs/N
 - Seguindo o pedido, a **isca só funciona do nível 2 em diante**. Com a vara básica a isca fica na mochila e não é gasta (antes ela funcionava com qualquer vara).
 - **Iscas** (gasta 1 por peixe; `GameData.BAITS`): **comum** (15; morde 2× mais rápido), **para peixe raro** (60; peixes raros 4× mais comuns) e **de riacho** (25; só no riacho da Estrada, morde quase 3× mais rápido). A isca é escolhida sozinha: a de riacho na Estrada, depois a rara, depois a comum. A boia avisa qual está em uso.
 - Save versão **32** (melhoria `fishing_rod`). Debug: "Pesca" (vara +1 nível, kit de iscas). Teste: `test_varas`.
+
+## Fase D — Metas de longo prazo
+
+### D1. Segundo ano: festas e moradores novos
+- **Virada do ano** testada: continuam aniversários, feira e quadro (pela semana absoluta), cartas anuais e o registro das festas por ano. No ano 2 os 9 moradores fazem aniversário, nenhum em dia de festa.
+- **Festas em dados** (`data/festivals/festas.tres`, `FestivalBook`): as 4 festas do ano 1 continuam e ganham variação no ano 2. São elas a **Quermesse da Primavera**, a **Festa da Lagoa com Regata**, a **Festa do Milho** (concurso de pratos prontos) e o **Arraiá do Pinhão** (quadrilha e casamento caipira nas falas). `GameData.festival(id, ano)` junta a base com a variação.
+- **Barraca da festa** (só em dia de festa): uma brincadeira de mira por festa, que é pescaria de prendas, lançamento de anzol, pau de sebo ou argolas. São 3 jogadas, e as prendas dependem dos acertos (moedas, iscas, sementes, irrigador, quartzo). Pode jogar uma vez por festa por ano.
+- **Moradores do ano 2**: a **Professora Rosa** e o **Tonho Violeiro** (`arrives_year = 2`). Chegam por carta na primeira manhã do ano 2 e têm rotina, presentes, aniversário, lugar nas festas e recados no quadro.
+- **Exclusivo do ano 2**: pedidos novos no quadro (queijo, maionese, trufa, lã, mel, lingote de cobre, moqueca, só do que você já consegue fazer; `data/board/pedidos_extras.tres`). Na feira, trufa negra, lã fina e diamante, e o mascate traz colmeia, tear e receita. 4 cartas novas: ano novo com 500 moedas, as duas chegadas e o aviso das festas.
+- Save versão **33** (`festival_games`). Debug: "Ano 2" (fim do ano 1, pular para o ano 2) e "Calendário → Dia de festa". Teste: `test_ano2`.

@@ -8,7 +8,7 @@
 extends Node
 
 const QA_DIR := "user://qa_saves/"
-const SHOTS := ["menu", "slots", "moradores", "mascate", "correio", "colmeia", "estufa", "pet", "farm", "pause", "shop", "shipping", "shipping_full", "pasture", "rain", "village", "mapas", "quadro", "house", "dialogue", "gift", "fishing", "times", "controls", "quarry", "day_end", "festival", "journal", "kitchen", "inventory", "chest", "marriage", "debug", "depth", "tv", "craft", "qualidade", "restauro", "mine", "golem", "golpe"]
+const SHOTS := ["menu", "slots", "moradores", "mascate", "correio", "colmeia", "estufa", "pet", "ano2", "farm", "pause", "shop", "shipping", "shipping_full", "pasture", "rain", "village", "mapas", "quadro", "house", "dialogue", "gift", "fishing", "times", "controls", "quarry", "day_end", "festival", "journal", "kitchen", "inventory", "chest", "marriage", "debug", "depth", "tv", "craft", "qualidade", "restauro", "mine", "golem", "golpe"]
 
 var _out := "user://qa_captures"
 var _size := Vector2i(1280, 720)
@@ -355,6 +355,22 @@ func _run() -> void:
 		_main.player.global_position = _main.current_map.cell_to_world(Vector2i(19, 7))
 		await _frames(40)
 		await _shot("pet_fazenda", tag)
+	if _wants("ano2"):
+		# D1: arraiá do ano 2 na vila (Rosa e Tonho) e o jogo de argolas.
+		GameState.new_game()
+		GameState.clock_enabled = true
+		var f: Dictionary = GameData.FESTIVALS["pinhao"]
+		GameState.day = GameData.DAYS_PER_SEASON * 4 + GameData.SEASONS.find(String(f["season"])) * GameData.DAYS_PER_SEASON + int(f["day"])
+		GameState.set_minutes(660)
+		await _main.change_map("road", "saida_vila")
+		await _main.change_map("village", "saida_estrada")
+		_main.player.global_position = _main.current_map.cell_to_world(Vector2i(25, 17))
+		await _frames(40)
+		await _shot("arraia", tag)
+		_main._use_interactable(_main.current_map.get_interactable(Vector2i(29, 17)))
+		await _frames(10)
+		await _shot("argolas", tag)
+		_main.festival_game.close()
 	if _wants("quadro"):
 		# Quadro de avisos da vila: pedidos da semana (um já com os itens na mochila) e aniversários.
 		GameState.new_game()

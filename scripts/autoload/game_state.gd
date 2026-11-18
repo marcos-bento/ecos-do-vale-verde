@@ -123,6 +123,8 @@ var forage: Dictionary
 var rocks: Dictionary
 ## Festivais (Fase 7, Pacote P): "festival_id:ano" -> {"item": inscrito, "place": 1–3}.
 var festivals: Dictionary
+## D1: brincadeira da barraca já jogada em cada festa ("festa:ano" -> acertos).
+var festival_games: Dictionary = {}
 ## Diário (Fase 7, Pacote Q): {"harvested"/"caught"/"foraged"/"mined": {item: quantas vezes},
 ## "earned": moedas da caixa de envio}. Conquistas: id -> dia em que conseguiu.
 var journal: Dictionary
@@ -307,6 +309,7 @@ func _reset() -> void:
 	forge = {"upgrade": "", "ready_day": 0}
 	mail = {"inbox": [], "seen": {}}
 	pet = empty_pet()
+	festival_games = {}
 
 
 # ---------------------------------------------------------------- relógio (Pacote K)
@@ -363,6 +366,31 @@ func festival_now() -> String:
 	if festival_id == "" or not clock_enabled:
 		return festival_id
 	return festival_id if minutes >= GameData.FESTIVAL_START_MINUTES and minutes < GameData.FESTIVAL_END_MINUTES else ""
+
+
+## D1: a brincadeira da festa de agora já foi jogada este ano?
+func festival_game_played() -> bool:
+	var festival_id := festival_now()
+	return festival_id != "" and festival_games.has(festival_key(festival_id, year()))
+
+
+## Guarda o resultado da brincadeira e entrega a prenda. Retorna o texto da prenda ("" = nenhuma).
+func play_festival_game(hits: int) -> String:
+	var festival_id := festival_now()
+	if festival_id == "" or festival_game_played():
+		return ""
+	festival_games[festival_key(festival_id, year())] = hits
+	var spec: Dictionary = GameData.FESTIVAL_BOOK.activities.get(GameData.festival(festival_id)["activity"], {})
+	var prize: Array = spec.get("prizes", {}).get(str(clampi(hits, 0, 3)), [])
+	festival_changed.emit()
+	if prize.is_empty():
+		return ""
+	if String(prize[0]) == "coins":
+		earn_money(int(prize[1]))
+		return "%d moedas" % int(prize[1])
+	if not add_item(String(prize[0]), int(prize[1])):
+		_chest_add(String(prize[0]), int(prize[1]))
+	return "%d× %s" % [int(prize[1]), GameData.item_name(String(prize[0]))]
 
 
 static func festival_key(festival_id: String, year: int) -> String:
@@ -1638,6 +1666,17 @@ func _board_pool() -> Array:
 		pool.append_array([["stone", 8, 15], ["copper_ore", 3, 6]])
 	if has_flag("axe"):
 		pool.append_array([["wood", 10, 20], ["fiber", 5, 10]])
+	# D1: pedidos extras em dados (a partir do ano 2), só do que o jogador já consegue.
+	for extra: Dictionary in GameData.BOARD_EXTRAS.entries:
+		if int(extra.get("year", 1)) > year():
+			continue
+		if extra.has("animal") and animal_count(String(extra["animal"])) == 0:
+			continue
+		if extra.has("flag") and not has_flag(String(extra["flag"])):
+			continue
+		if extra.has("placed") and placed_count("farm", String(extra["placed"])) == 0:
+			continue
+		pool.append([String(extra["item"]), int(extra["min"]), int(extra["max"])])
 	return pool
 
 
@@ -3312,6 +3351,7 @@ func to_dict() -> Dictionary:
 		"forge": forge.duplicate(),
 		"mail": mail.duplicate(true),
 		"pet": pet.duplicate(),
+		"festival_games": festival_games.duplicate(),
 		"golems": golems.duplicate(true),
 		"next_golem_id": next_golem_id,
 		"fish_records": fish_records.duplicate(),
@@ -3364,6 +3404,9 @@ func apply_dict(data: Dictionary) -> void:
 	player_name = String(data["profile"]["player_name"])
 	play_seconds = float(data["profile"]["play_seconds"])
 	forge = {"upgrade": String(data["forge"]["upgrade"]), "ready_day": int(data["forge"]["ready_day"])}
+	festival_games = {}
+	for key: String in data["festival_games"]:
+		festival_games[key] = int(data["festival_games"][key])
 	pet = empty_pet()
 	for key: String in pet:
 		pet[key] = String(data["pet"][key]) if key in ["kind", "name"] else int(data["pet"][key])

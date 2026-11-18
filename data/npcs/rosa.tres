@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="NpcDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc_definition.gd" id="1_npc"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_rosa.png" id="2_sheet"]
+[ext_resource type="Texture2D" path="res://assets/ui/retrato_rosa.png" id="3_portrait"]
+
+[resource]
+script = ExtResource("1_npc")
+id = "rosa"
+display_name = "Professora Rosa"
+sheet = ExtResource("2_sheet")
+sprite_scale = 0.5
+greeting = "Muito prazer! Sou a Rosa, a professora nova da escolinha do vale. As crianças só falam da sua fazenda!"
+lines = Array[String](["Ensino as crianças a contar com grãos de milho. A Lina já sabe até a tabuada do sete.", "Toda manhã eu leio os recados do quadro. É o jornal do vale!", "Na cidade eu dava aula para quarenta alunos. Aqui são seis, e cada um é um mundo.", "O Juca quer saber por que o céu é azul. Eu também queria.", "Se sobrar uma flor da sua roça, a escola agradece. Elas enfeitam a sala inteira."])
+loves = PackedStringArray("sunflower", "torta_de_morango", "doce_de_goiaba")
+likes = PackedStringArray("daisy", "carnation", "herbal_tea", "geleia", "strawberry")
+dislikes = PackedStringArray("stone", "trufa")
+birthday_season = "spring"
+birthday_day = 26
+birthday_line = "Hoje é meu aniversário! As crianças fizeram um cartaz enorme."
+birthday_thanks = "Um presente de aniversário? Vou guardar junto com o cartaz das crianças!"
+board_notes = PackedStringArray("A escola precisa de %s para a aula de ciências. Obrigada! — Rosa", "Procuro %s para um trabalho com as crianças.")
+schedule = {"doors": {"village": {"": Vector2i(20, 1)}}, "dry": [[360, ""], [480, "village", Vector2i(24, 5), Vector2i(-1, 0)], [720, ""], [840, "village", Vector2i(17, 25), Vector2i(0, 1)], [1080, ""]], "wet": [[360, ""]]}
+festival_cell = Vector2i(19, 16)
+festival_facing = Vector2i(0, 1)
+festival_line = "Que festa linda! Vou contar tudo para as crianças amanhã na aula."
+portrait = ExtResource("3_portrait")
+arrives_year = 2

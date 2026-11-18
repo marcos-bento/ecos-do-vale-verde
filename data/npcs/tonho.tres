@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="NpcDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc_definition.gd" id="1_npc"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_tonho.png" id="2_sheet"]
+[ext_resource type="Texture2D" path="res://assets/ui/retrato_tonho.png" id="3_portrait"]
+
+[resource]
+script = ExtResource("1_npc")
+id = "tonho"
+display_name = "Tonho Violeiro"
+sheet = ExtResource("2_sheet")
+sprite_scale = 0.5
+greeting = "Boa tarde! Tonho, violeiro. Vim de longe atrás de um lugar com coreto e gente que goste de moda de viola."
+lines = Array[String](["Viola caipira tem dez cordas e cada uma conta uma história.", "De tardinha eu toco no coreto. Se quiser pedir uma moda, é só falar.", "Aprendi a tocar com meu avô, na beira do fogão a lenha.", "O Zeca jura que o peixe gosta de viola. Vai saber!", "A melhor plateia do mundo é uma praça cheia num fim de tarde."])
+loves = PackedStringArray("pamonha", "hidromel", "pinhao_cozido")
+likes = PackedStringArray("corn", "bolo_de_milho", "mel_silvestre", "peixe_assado")
+dislikes = PackedStringArray("kale", "spinach")
+birthday_season = "winter"
+birthday_day = 17
+birthday_line = "Aniversário! Hoje a moda é por minha conta."
+birthday_thanks = "Lembrou de mim? Vou compor uma moda com o seu nome!"
+board_notes = PackedStringArray("Violeiro procura %s. Pago com moda de viola e moedas.", "Tonho precisa de %s. Obrigado, gente boa!")
+schedule = {"doors": {"village": {"": Vector2i(20, 1)}}, "dry": [[360, ""], [960, "village", Vector2i(22, 26), Vector2i(0, -1)], [1260, ""]], "winter_dry": [[360, ""], [900, "village", Vector2i(22, 26), Vector2i(0, -1)], [1200, ""]], "wet": [[360, ""]]}
+festival_cell = Vector2i(21, 14)
+festival_facing = Vector2i(0, 1)
+festival_line = "Festa sem viola não é festa! Escolhe a próxima moda?"
+portrait = ExtResource("3_portrait")
+arrives_year = 2

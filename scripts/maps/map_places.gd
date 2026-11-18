@@ -34,6 +34,8 @@ static func _condition_ok(condition: String) -> bool:
 			return true
 		"fair_day":
 			return GameState.fair_day()
+		"festival_day":
+			return GameState.festival_today() != ""
 	if condition.begins_with("upgrade:"):
 		var parts := condition.split(":")
 		return parts.size() == 3 and GameState.upgrade_level(parts[1]) >= int(parts[2])

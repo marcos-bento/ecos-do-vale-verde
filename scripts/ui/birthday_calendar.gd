@@ -105,7 +105,7 @@ func refresh() -> void:
 			notes.append("%d: aniversário de %s" % [offset + 1, GameData.get_npc(birthday).display_name])
 		var festival := GameData.festival_on(day)
 		if festival != "":
-			notes.append("%d: %s" % [offset + 1, GameData.FESTIVALS[festival]["name"]])
+			notes.append("%d: %s" % [offset + 1, GameData.festival(festival)["name"]])
 	legend.text = "  ·  ".join(notes) if not notes.is_empty() else "Nada marcado nesta estação."
 
 
@@ -158,7 +158,7 @@ func _cell(day: int) -> Control:
 		flag.add_theme_font_size_override("font_size", 8)
 		flag.add_theme_color_override("font_color", Color(0.75, 0.2, 0.15))
 		cell.add_child(flag)
-		tips.append(String(GameData.FESTIVALS[festival]["name"]))
+		tips.append(String(GameData.festival(festival)["name"]))
 	if day == GameState.day:
 		tips.append("Hoje")
 	cell.tooltip_text = "\n".join(tips)

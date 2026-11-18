@@ -33,6 +33,7 @@ static func groups() -> Array:
 		["Golens", "fazenda (Pacote V)", [["Kit de golens", golem_kit], ["Carregar todos", charge_golems]]],
 		["Animais", "no pasto (cabe o que o pasto deixar)", [["+ galinha", add_animal.bind("chicken")], ["+ vaca", add_animal.bind("cow")],
 			["+ porco", add_animal.bind("pig")], ["+ ovelha", add_animal.bind("sheep")]]],
+		["Ano 2", "D1: virada, festas, moradores", [["Fim do ano 1", end_of_year], ["Pular para o ano 2", to_year_two]]],
 		["Pesca", "C4: varas e iscas", [["Vara +1 nível", rod_up], ["Kit de iscas", bait_kit]]],
 		["Pet", "C3: cão ou gato", [["Escolher de novo", reset_pet], ["Tear e lã", loom_kit]]],
 		["Moradores novos", "B1: Zeca, Joana, Juca", [["Forja pronta amanhã", forge_tomorrow], ["Aniversário do Zeca", birthday_of.bind("zeca")],
@@ -92,6 +93,22 @@ static func next_fair_day() -> String:
 	GameState.restore_changed.emit()
 	GameState.weather_changed.emit()
 	return "Sábado de feira: %s (saia e volte à vila para ver as barracas)." % GameState.calendar_text()
+
+
+## Último dia do ano 1 (inverno, 28), às 20h: dormir vira o ano.
+static func end_of_year() -> String:
+	GameState.day = GameData.DAYS_PER_SEASON * GameData.SEASONS.size() * GameState.year()
+	GameState.clock_enabled = true
+	GameState.set_minutes(1200)
+	GameState.weather_changed.emit()
+	return "Hoje: %s. Durma para virar o ano." % GameState.calendar_text()
+
+
+## Dorme direto para o dia 1 do ano seguinte (com o resumo da manhã de verdade).
+static func to_year_two() -> String:
+	GameState.day = GameData.DAYS_PER_SEASON * GameData.SEASONS.size() * GameState.year()
+	GameState.end_day()
+	return "Bom dia! %s. Cartas novas no correio." % GameState.calendar_text()
 
 
 static func rod_up() -> String:
@@ -230,7 +247,7 @@ static func next_festival() -> String:
 			GameState.day += offset
 			set_time(GameData.FESTIVAL_START_MINUTES)
 			GameState.weather_changed.emit()
-			return "Hoje é %s (dia %d), 10h." % [GameData.FESTIVALS[festival]["name"], GameState.day]
+			return "Hoje é %s (dia %d), 10h." % [GameData.festival(festival)["name"], GameState.day]
 	return "Nenhuma festa no calendário."
 
 

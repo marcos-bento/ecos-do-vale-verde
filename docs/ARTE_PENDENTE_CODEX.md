@@ -254,3 +254,12 @@ Organização final por categoria: ver a seção "Roadmap A–F por categoria" (
 | `assets/items/isca_rara.png` | 32x32 | 1 | Inventário, rancho | Pote de isca especial (camarão/minhocão), tampa azul (hoje recolor da isca comum) |
 | `assets/items/isca_riacho.png` | 32x32 | 1 | Inventário, rancho | Lata de isca de riacho (larvas e folhas), tampa verde (hoje recolor) |
 | (varas) | — | — | Hotbar e loja | As varas de nível 2 a 4 usam hoje o mesmo ícone `fishing_rod.png`. Se vier arte, seguir o esquema de `TOOL_ICONS` (`fishing_rod_2.png`...) |
+
+### D1 — ano 2
+
+| Arquivo | Tamanho | Frames | Onde | Descrição |
+|---|---|---|---|---|
+| `assets/characters/npc_rosa.png` | 160x320 | 2x4 | Professora Rosa (vila, ano 2) | Moça de vestido florido e coque, óculos redondos, cadernos no braço (hoje recolor da Helena) |
+| `assets/characters/npc_tonho.png` | 160x320 | 2x4 | Tonho Violeiro (coreto, fim de tarde, ano 2) | Violeiro de chapéu de couro, camisa xadrez, viola caipira nas costas (hoje recolor do Tião) |
+| `assets/ui/retrato_rosa.png`, `retrato_tonho.png` | 32x32 | 1 | Calendário, cartas | Rostos no disco claro |
+| `assets/village/barraca_festa.png` | 64x64 | 1 | Vila, células 29–30, 17, só em dia de festa | Barraca de prendas com bandeirinhas, prateleira de prêmios e garrafas para as argolas (hoje recolor da barraca da feira) |

@@ -120,11 +120,11 @@ func show_summary(report: Dictionary, saved: bool, save_message: String) -> void
 	# Festivais (Pacote P): avisa no dia e na véspera.
 	var festival := String(report.get("festival", ""))
 	if festival != "":
-		var f: Dictionary = GameData.FESTIVALS[festival]
+		var f: Dictionary = GameData.festival(festival)
 		lines.append("Hoje é dia de %s na praça da vila, das 10h às 18h! O Empório fica fechado." % f["name"])
 	var next_festival := String(report.get("festival_tomorrow", ""))
 	if next_festival != "":
-		lines.append("Amanhã: %s na vila. Vai ter %s." % [GameData.FESTIVALS[next_festival]["name"], GameData.FESTIVALS[next_festival]["invite"]])
+		lines.append("Amanhã: %s na vila. Vai ter %s." % [GameData.festival(next_festival)["name"], GameData.festival(next_festival)["invite"]])
 	# Aniversário do dia e pedidos novos no quadro de avisos.
 	var birthday := String(report.get("birthday", ""))
 	if birthday != "":

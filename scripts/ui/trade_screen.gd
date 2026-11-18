@@ -513,7 +513,7 @@ func _build_contest() -> void:
 		title_label.text = "Concurso"
 		_note("A festa já acabou.")
 		return
-	var f: Dictionary = GameData.FESTIVALS[festival]
+	var f: Dictionary = GameData.festival(festival)
 	title_label.text = "%s  ·  %s" % [f["name"], f["contest"]]
 	var entry := GameState.contest_entry(festival)
 	if not entry.is_empty():

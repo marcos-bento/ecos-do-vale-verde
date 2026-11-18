@@ -60,6 +60,8 @@ var mail_screen: MailScreen
 ## C3: pet da fazenda e a escolha dele.
 var pet_layer: PetLayer
 var pet_choice: PetChoiceScreen
+## D1: brincadeira da barraca da festa.
+var festival_game: FestivalGameScreen
 ## Modo construção (fantasma até confirmar): móveis, cerca, baú, máquinas e Golem.
 var build: BuildMode
 ## Mapa (M): o lugar ao vivo, com marcas, e a região.
@@ -123,6 +125,10 @@ func _ready() -> void:
 	pet_choice.name = "PetChoice"
 	add_child(pet_choice)
 	pet_choice.closed.connect(_close_modal)
+	festival_game = FestivalGameScreen.new()
+	festival_game.name = "FestivalGame"
+	add_child(festival_game)
+	festival_game.closed.connect(_close_modal)
 	dialogue.finished.connect(func() -> void: offer_pet.call_deferred())
 	map_screen = MapScreen.new()
 	map_screen.name = "MapScreen"
@@ -572,6 +578,15 @@ func _use_interactable(interactable: Interactable) -> void:
 			open_npc_shop(interactable.shop_id)
 		Interactable.Kind.MAILBOX:
 			open_mail()
+		Interactable.Kind.FESTIVAL_GAME:
+			var festival := GameState.festival_now()
+			if festival == "":
+				hud.show_message("A barraca abre às 10h, com a festa.")
+			elif GameState.festival_game_played():
+				hud.show_message("Você já jogou hoje. Volte na próxima festa!")
+			elif not _is_busy():
+				_open_modal()
+				festival_game.open(String(GameData.festival(festival)["activity"]))
 		Interactable.Kind.PET_BOWL:
 			if GameState.fill_pet_bowl():
 				hud.show_message("Tigela cheia de água fresquinha. %s agradece!" % GameState.pet["name"])
@@ -675,7 +690,7 @@ func talk_to(npc: Npc) -> void:
 	var board_request := GameState.board_request_for(npc_id)
 	if festival != "":
 		var fest_default := npc.definition.festival_line if npc.definition.festival_line != "" else line
-		line = String(GameData.FESTIVALS[festival]["lines"].get(npc_id, fest_default))
+		line = String(GameData.festival(festival)["lines"].get(npc_id, fest_default))
 	elif GameData.birthday_on(GameState.day) == npc_id and not GameState.gifted_today(npc_id) and heart_event <= 0:
 		# Aniversário: até ganhar presente, o morador lembra que é o dia dele.
 		line = GameData.birthday_line(npc_id)
@@ -735,7 +750,7 @@ func _on_dialogue_choice() -> void:
 
 func _contest_done_line(festival: String) -> String:
 	var entry := GameState.contest_entry(festival)
-	return "Seu %s ficou em %dº lugar no %s. Aproveite a festa!" % [GameData.item_name(entry["item"]).to_lower(), entry["place"], GameData.FESTIVALS[festival]["contest"]]
+	return "Seu %s ficou em %dº lugar no %s. Aproveite a festa!" % [GameData.item_name(entry["item"]).to_lower(), entry["place"], GameData.festival(festival)["contest"]]
 
 
 ## TV da casa: começa desligada. Usar liga (chiado, tela de canais) e abre a janela de canais; escolher
@@ -802,7 +817,7 @@ func _on_achievement_unlocked(achievement_id: String) -> void:
 func _shop_closed_text(prefix: String) -> String:
 	var festival := GameState.festival_today()
 	if festival != "":
-		return "%sHoje é %s: todo mundo está na praça." % [prefix, GameData.FESTIVALS[festival]["name"]]
+		return "%sHoje é %s: todo mundo está na praça." % [prefix, GameData.festival(festival)["name"]]
 	return prefix + SHOP_CLOSED
 
 
@@ -872,7 +887,8 @@ func open_npc_shop(shop_id: String) -> void:
 func _is_busy() -> bool:
 	return _sleeping or _transitioning or day_end.is_open() or trade.is_open() or dialogue.is_open() \
 		or (inventory_screen != null and inventory_screen.is_open()) or (golem_screen != null and golem_screen.is_open()) \
-		or (map_screen != null and map_screen.is_open()) or (tv_screen != null and tv_screen.is_open()) 		or (mail_screen != null and mail_screen.is_open()) or (pet_choice != null and pet_choice.is_open())
+		or (map_screen != null and map_screen.is_open()) or (tv_screen != null and tv_screen.is_open()) 		or (mail_screen != null and mail_screen.is_open()) or (pet_choice != null and pet_choice.is_open()) \
+		or (festival_game != null and festival_game.is_open())
 
 
 ## Mochila (I / Y, ou pela pausa): pausa o jogo enquanto está aberta.

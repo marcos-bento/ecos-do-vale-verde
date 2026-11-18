@@ -57,6 +57,10 @@ func _initialize() -> void:
 	# C4: iscas novas (recolor da isca comum).
 	_save("res://assets/items/isca_rara.png", _recolor(_load("res://assets/items/bait.png"), 0.7))
 	_save("res://assets/items/isca_riacho.png", _recolor(_load("res://assets/items/bait.png"), 0.45))
+	# D1: moradores do ano 2 e a barraca da festa.
+	_npc("rosa", "res://assets/characters/npc_helena.png", {"shirt": 0.15, "hair": 0.0}, 1.0)
+	_npc("tonho", "res://assets/characters/npc_tiao.png", {"shirt": 0.75, "hair": 0.1}, 0.85)
+	_save("res://assets/village/barraca_festa.png", _recolor(_load("res://assets/village/barraca.png").get_region(Rect2i(64, 0, 64, 64)), 0.15))
 	print("Placeholders gravados: %d" % _written.size())
 	for path in _written:
 		print("  ", path)

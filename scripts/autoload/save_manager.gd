@@ -5,7 +5,7 @@ extends Node
 
 enum Result { OK, NO_SAVE, READ_ERROR, PARSE_ERROR, INVALID, INCOMPATIBLE_VERSION, WRITE_ERROR }
 
-const SCHEMA_VERSION := 32
+const SCHEMA_VERSION := 33
 const DEFAULT_DIR := "user://saves/"
 ## Arquivo do slot 1. O save único de antes (A1) já se chamava assim: vira o slot 1 sem cópia.
 const SLOT_FILE := "slot_01.json"
@@ -309,6 +309,9 @@ func _validate_file(path: String) -> Dictionary:
 		# v32 (C4): varas com nível (quem tinha vara está no nível 1).
 		if data.get("upgrades") is Dictionary:
 			data["upgrades"]["fishing_rod"] = 1
+	if version <= 32:
+		# v33 (D1): brincadeiras das festas (nenhuma jogada).
+		data["festival_games"] = {}
 	if not validate_data(data):
 		return {"result": Result.INVALID, "data": {}}
 	return {"result": Result.OK, "data": data}
@@ -626,6 +629,12 @@ static func validate_data(data: Dictionary) -> bool:
 		return false
 	if forge["upgrade"] != "" and not GameData.UPGRADES.has(forge["upgrade"]):
 		return false
+	var games = data.get("festival_games")
+	if not (games is Dictionary):
+		return false
+	for key in games:
+		if not (key is String) or not GameData.FESTIVALS.has(String(key).get_slice(":", 0)) or not _is_int_at_least(games[key], 0):
+			return false
 	var pet = data.get("pet")
 	if not (pet is Dictionary) or not (pet.get("kind") in ["", "dog", "cat"]) or not (pet.get("name") is String):
 		return false

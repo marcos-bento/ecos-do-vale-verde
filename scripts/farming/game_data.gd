@@ -576,6 +576,9 @@ const NPCS := {
 	"zeca": preload("res://data/npcs/zeca.tres"),
 	"joana": preload("res://data/npcs/joana.tres"),
 	"juca": preload("res://data/npcs/juca.tres"),
+	# D1: chegam no começo do ano 2 (arrives_year), avisados por carta.
+	"rosa": preload("res://data/npcs/rosa.tres"),
+	"tonho": preload("res://data/npcs/tonho.tres"),
 }
 ## TV da casa: começa desligada; Usar liga e pergunta o canal (TvScreen). Cada canal dá algo que
 ## vale a pena: 1 natureza (previsão de amanhã e um segredo da lagoa, do mato ou da roça), 2 receitas
@@ -649,9 +652,9 @@ static func tv_lines(weather_tomorrow: String, today: int) -> Array[String]:
 		lines.append("E amanhã é domingo: não perca o programa %s, com receita nova!" % TV_COOKING_SHOW)
 	if season_of(today + 1) != season_of(today):
 		lines.append("E amanhã começa %s%s!" % ["a " if season_of(today + 1) == "spring" else "o ", String(SEASON_NAMES[season_of(today + 1)]).to_lower()])
-	var festival := festival_on(today + 1)
-	if festival != "":
-		lines.append("Não perca amanhã: %s, na praça da vila!" % FESTIVALS[festival]["name"])
+	var fest_id := festival_on(today + 1)
+	if fest_id != "":
+		lines.append("Não perca amanhã: %s, na praça da vila!" % festival(fest_id, year_of(today + 1))["name"])
 	var birthday := birthday_on(today + 1)
 	if birthday != "":
 		lines.append("E amanhã é aniversário de %s. Que tal levar um presente?" % get_npc(birthday).display_name)
@@ -859,6 +862,7 @@ const PLACES := {
 	"mascate": preload("res://data/places/mascate.tres"),
 	"correio": preload("res://data/places/correio.tres"),
 	"estufa": preload("res://data/places/estufa.tres"),
+	"barraca_festa": preload("res://data/places/barraca_festa.tres"),
 }
 ## B3: cartas do correio (data/letters/cartas.tres).
 const LETTERS: LetterBook = preload("res://data/letters/cartas.tres")
@@ -1268,6 +1272,32 @@ const FESTIVALS := {
 			"lina": "Pinhão quentinho é a melhor coisa do inverno!",
 			"cida": "Quentão sem álcool pra criançada, e pra quem vai dirigir a carroça!"}},
 }
+## D1: variações das festas por ano e as brincadeiras da barraca (data/festivals/festas.tres).
+const FESTIVAL_BOOK: FestivalBook = preload("res://data/festivals/festas.tres")
+## D1: pedidos extras do quadro (a partir do ano 2), em data/board/pedidos_extras.tres.
+const BOARD_EXTRAS: BoardExtras = preload("res://data/board/pedidos_extras.tres")
+
+
+## A festa como ela é naquele ano (0 = ano atual): a base de FESTIVALS com a variação mais nova
+## que já vale (nome, concurso, falas mescladas, brincadeira).
+static func festival(festival_id: String, year: int = 0) -> Dictionary:
+	if year <= 0:
+		year = GameState.year()
+	var out: Dictionary = FESTIVALS[festival_id].duplicate(true)
+	out["activity"] = String(FESTIVAL_BOOK.base_activity.get(festival_id, "argolas"))
+	var best := 0
+	for variant: Dictionary in FESTIVAL_BOOK.variants:
+		if String(variant["id"]) != festival_id or int(variant.get("year", 1)) > year or int(variant.get("year", 1)) < best:
+			continue
+		best = int(variant.get("year", 1))
+		for key: String in variant:
+			if key == "lines":
+				(out["lines"] as Dictionary).merge(variant["lines"], true)
+			elif key != "id" and key != "year":
+				out[key] = variant[key]
+	return out
+
+
 ## Onde cada morador fica na festa (praça da vila).
 const FESTIVAL_SPOTS := {
 	"helena": [Vector2i(22, 15), Vector2i.DOWN],
@@ -1385,7 +1415,8 @@ static func next_upgrade(target: String, current_level: int) -> String:
 static func npc_slot(npc_id: String, minutes: int, wet: bool, festival: bool = false) -> Dictionary:
 	var rows := _schedule_rows(npc_id, wet, festival)
 	if rows.is_empty():
-		return {}
+		# Sem agenda (ou morador que ainda não chegou ao vale, D1): fica em casa.
+		return {"at": 0, "map": "", "cell": Vector2i.ZERO, "facing": Vector2i.DOWN}
 	var index := 0
 	for i in rows.size():
 		if int(rows[i][0]) <= minutes:
@@ -1523,12 +1554,12 @@ static func contest_accepts(festival_id: String, item_id: String) -> bool:
 	var item := get_item(item_id)
 	if item == null or not FESTIVALS.has(festival_id):
 		return false
-	return FESTIVALS[festival_id]["kinds"].has(ItemDefinition.Kind.keys()[item.kind])
+	return festival(festival_id)["kinds"].has(ItemDefinition.Kind.keys()[item.kind])
 
 
 ## Colocação (1, 2 ou 3) de um item no concurso: pela nota (preço de venda).
 static func contest_place(festival_id: String, item_id: String) -> int:
-	var f: Dictionary = FESTIVALS[festival_id]
+	var f: Dictionary = festival(festival_id)
 	var score := get_item(item_id).sell_price
 	if score >= int(f["first"]):
 		return 1
