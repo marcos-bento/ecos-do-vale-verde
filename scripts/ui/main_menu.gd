@@ -59,6 +59,9 @@ const HOVER_TIME := 0.08
 var save_info: Dictionary = {}
 ## A1: tela dos 3 jogos salvos.
 var slot_screen: SlotScreen
+## F2: tela de créditos e o botão dela (entre Jogos salvos e Sair).
+var credits_screen: CreditsScreen
+var credits_button: Button
 var _parchment: Dictionary = {}
 ## Pacote J: mantém os painéis fora do recorte da câmera e da barra de gestos.
 var safe_area: SafeAreaFitter
@@ -98,6 +101,24 @@ func _ready() -> void:
 		%MenuPanel.get_parent().visible = true
 		leaf_cursor.visible = true
 		refresh_save_info())
+	credits_button = Button.new()
+	credits_button.name = "BtnCreditos"
+	credits_button.text = "Créditos"
+	credits_button.custom_minimum_size = new_game_button.custom_minimum_size
+	credits_button.size_flags_horizontal = new_game_button.size_flags_horizontal
+	if new_game_button.has_theme_font_size_override("font_size"):
+		credits_button.add_theme_font_size_override("font_size", new_game_button.get_theme_font_size("font_size"))
+	new_game_button.get_parent().add_child(credits_button)
+	new_game_button.get_parent().move_child(credits_button, quit_button.get_index())
+	_skin_parchment(credits_button)
+	credits_button.pressed.connect(open_credits)
+	credits_screen = CreditsScreen.create(_skin_parchment)
+	credits_screen.visible = false
+	$UI/Content.add_child(credits_screen)
+	credits_screen.closed.connect(func() -> void:
+		%MenuPanel.get_parent().visible = true
+		leaf_cursor.visible = true
+		credits_button.grab_focus())
 	quit_button.pressed.connect(func() -> void:
 		_click()
 		get_tree().quit())
@@ -109,7 +130,7 @@ func _ready() -> void:
 		Music.set_muted(not Music.muted)
 		_click()
 		_refresh_audio())
-	for button: Button in [continue_button, new_game_button, quit_button, sound_button, music_button]:
+	for button: Button in [continue_button, new_game_button, credits_button, quit_button, sound_button, music_button]:
 		button.focus_entered.connect(_on_focus.bind(button))
 		button.focus_exited.connect(_on_unfocus.bind(button))
 		button.mouse_entered.connect(func() -> void:
@@ -134,6 +155,8 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if slot_screen != null and slot_screen.is_open():
 			slot_screen.handle_back()
+		elif credits_screen != null and credits_screen.is_open():
+			credits_screen.close()
 		else:
 			get_tree().quit()
 
@@ -175,6 +198,16 @@ func open_slots() -> void:
 	slot_screen.open()
 
 
+## F2: créditos (motor, fontes, música, arte, IA) no lugar do painel.
+func open_credits() -> void:
+	if _starting:
+		return
+	_click()
+	%MenuPanel.get_parent().visible = false
+	leaf_cursor.visible = false
+	credits_screen.open()
+
+
 ## Escolha da tela de jogos salvos: fixa o slot e abre o jogo (novo, com os nomes; ou continuar).
 func start_slot(slot: int, mode: String, names: Dictionary) -> void:
 	SaveManager.select_slot(slot)
@@ -210,8 +243,8 @@ func _refresh_audio() -> void:
 ## Cima/baixo percorre os botões do painel em roda; direita leva ao som/música; esquerda volta ao painel.
 func _link_focus() -> void:
 	var column: Array[Button] = []
-	for button: Button in [continue_button, new_game_button, quit_button]:
-		if button.visible and not button.disabled:
+	for button: Button in [continue_button, new_game_button, credits_button, quit_button]:
+		if button != null and button.visible and not button.disabled:
 			column.append(button)
 	for i in column.size():
 		var button := column[i]

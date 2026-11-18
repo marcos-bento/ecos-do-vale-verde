@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="CreditsBook" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/credits_book.gd" id="1_credits"]
+
+[resource]
+script = ExtResource("1_credits")
+sections = Array[Dictionary]([{"lines": ["Criação, direção e design: Marcos Bento", "Código: o desenvolvedor, com assistência de IA (Claude Code, da Anthropic)"], "title": "Ecos do Vale Verde"}, {"lines": ["Godot Engine 4.7.2 — licença MIT (aviso completo no fim desta tela)"], "title": "Motor"}, {"lines": ["Open Sans — fonte padrão do Godot, SIL Open Font License 1.1"], "title": "Fonte"}, {"lines": ["Trilha sonora: faixas adicionadas pelo desenvolvedor (autor e licença: a verificar)", "Efeitos sonoros: pacotes de áudio adicionados pelo desenvolvedor (provavelmente Kenney, CC0: a verificar)", "Sons de ferramentas e ambientes sintetizados por código do projeto"], "title": "Música e sons"}, {"lines": ["Chão, árvores, casas, moradores, itens e menu: arte gerada pelo desenvolvedor com ferramentas de IA (ChatGPT e Codex), com montagem e ajustes no projeto", "Placeholders desenhados por scripts do projeto", "Detalhes arquivo por arquivo: assets/CREDITS.md"], "title": "Arte"}, {"lines": ["Feito com carinho para quem gosta de terra molhada, festa de interior e prosa na praça."], "title": "Obrigado por jogar!"}])

@@ -118,3 +118,9 @@ Histórico detalhado das versões anteriores: [`docs/NOTAS_DE_VERSAO.md`](docs/N
 - `docs/ARTE_PENDENTE_CODEX.md` ganhou a seção **"Roadmap A–F por categoria"**: personagens, animais, prédios e lugares, interiores, itens, lavoura, interface, efeitos e áudio. Cada tabela tem arquivo esperado, tamanho, frames, onde é usado, status (placeholder, final ou pendente) e descrição. As listas por item que eu vinha anotando em cada etapa foram fundidas nela.
 - Todo placeholder do roadmap já está **no caminho e no tamanho da arte final**: trocar a arte é só substituir o PNG. Conferi por script que todos os arquivos listados existem. O gerador (`tools/generate_vale_placeholders.gd`) não sobrescreve arte existente.
 - Pendências sem arquivo ainda (fundos da estufa e das casas da vila, ícones das varas 2–4, sons novos) estão marcadas como **pendente**, com o nome sugerido.
+
+### F2. Licenças: trilha e arte feita com IA
+- **`CREDITS.md`** na raiz: código, motor (MIT do Godot com o aviso), fonte (Open Sans, OFL 1.1, embutida no Godot), música e sons, e arte. Cada item traz origem, autor ou ferramenta, licença e se foi gerado com IA.
+- **Tela de Créditos** no menu principal (entre Jogos salvos e Sair), lida de `data/credits/creditos.tres`. Termina com o **aviso completo da licença MIT do Godot** e a **lista de componentes de terceiros** que o próprio motor informa (`Engine.get_license_text()` e `Engine.get_copyright_info()`).
+- **`docs/LICENCAS_IA.md`**: o que foi feito com IA (ChatGPT, "Codex", Claude Code), um aviso para conferir os termos de cada ferramenta (uso comercial, atribuição, plataforma de venda) e uma lista de passos antes de publicar. Nada aparece como liberado: o que o projeto não documenta está marcado **A VERIFICAR**. Isso inclui a trilha sonora, a origem dos efeitos `.ogg`, a arte "pronta" de 09/11 e a ferramenta exata do Codex.
+- Teste: `test_creditos`.

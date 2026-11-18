@@ -8,7 +8,7 @@
 extends Node
 
 const QA_DIR := "user://qa_saves/"
-const SHOTS := ["menu", "slots", "moradores", "mascate", "correio", "colmeia", "estufa", "pet", "ano2", "cavalo", "casas", "farm", "pause", "shop", "shipping", "shipping_full", "pasture", "rain", "village", "mapas", "quadro", "house", "dialogue", "gift", "fishing", "times", "controls", "quarry", "day_end", "festival", "journal", "kitchen", "inventory", "chest", "marriage", "debug", "depth", "tv", "craft", "qualidade", "restauro", "mine", "golem", "golpe"]
+const SHOTS := ["menu", "creditos", "slots", "moradores", "mascate", "correio", "colmeia", "estufa", "pet", "ano2", "cavalo", "casas", "farm", "pause", "shop", "shipping", "shipping_full", "pasture", "rain", "village", "mapas", "quadro", "house", "dialogue", "gift", "fishing", "times", "controls", "quarry", "day_end", "festival", "journal", "kitchen", "inventory", "chest", "marriage", "debug", "depth", "tv", "craft", "qualidade", "restauro", "mine", "golem", "golpe"]
 
 var _out := "user://qa_captures"
 var _size := Vector2i(1280, 720)
@@ -53,6 +53,16 @@ func _run() -> void:
 		await _frames(30)
 		await _shot("menu", tag)
 		menu.queue_free()
+		await _frames(2)
+	if _wants("creditos"):
+		var credits_menu: Node = (load("res://scenes/ui/main_menu.tscn") as PackedScene).instantiate()
+		credits_menu.change_scene = false
+		add_child(credits_menu)
+		await _frames(10)
+		credits_menu.open_credits()
+		await _frames(10)
+		await _shot("creditos", tag)
+		credits_menu.queue_free()
 		await _frames(2)
 	if _wants("slots"):
 		# A1: tela dos jogos salvos com um slot cheio, um vazio e o formulário.
