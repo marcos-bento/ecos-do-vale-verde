@@ -16,7 +16,7 @@ const REBINDABLE := [
 	["move_up", "Andar para cima"], ["move_down", "Andar para baixo"],
 	["move_left", "Andar para a esquerda"], ["move_right", "Andar para a direita"],
 	["interact", "Usar / conversar"], ["run", "Correr"], ["secondary", "Presentear (na conversa)"],
-	["hotbar_next", "Próximo item"], ["hotbar_previous", "Item anterior"], ["inventory", "Mochila"], ["map", "Mapa"], ["pause", "Pausa"],
+	["hotbar_next", "Próximo item"], ["hotbar_previous", "Item anterior"], ["inventory", "Mochila"], ["map", "Mapa"], ["mount", "Montar / descer do cavalo"], ["pause", "Pausa"],
 ]
 ## Ação nova do Pacote N (botão extra da conversa, "Presentear").
 const SECONDARY_KEY := KEY_F
@@ -24,9 +24,11 @@ const SECONDARY_KEY := KEY_F
 const INVENTORY_KEY := KEY_I
 ## Mapa: M no teclado, Back/Select no controle.
 const MAP_KEY := KEY_M
+## D2: montar e descer do cavalo: R no teclado, L3 (aperta o analógico esquerdo) no controle.
+const MOUNT_KEY := KEY_R
 ## Botões do controle (layout Xbox; no PlayStation: A=✕, B=○, X=□, Y=△).
 const JOY_BUTTONS := {
-	"interact": [JOY_BUTTON_A], "run": [JOY_BUTTON_B], "secondary": [JOY_BUTTON_X], "inventory": [JOY_BUTTON_Y], "map": [JOY_BUTTON_BACK],
+	"interact": [JOY_BUTTON_A], "run": [JOY_BUTTON_B], "secondary": [JOY_BUTTON_X], "inventory": [JOY_BUTTON_Y], "map": [JOY_BUTTON_BACK], "mount": [JOY_BUTTON_LEFT_STICK],
 	"hotbar_next": [JOY_BUTTON_RIGHT_SHOULDER], "hotbar_previous": [JOY_BUTTON_LEFT_SHOULDER],
 	"pause": [JOY_BUTTON_START],
 	"move_up": [JOY_BUTTON_DPAD_UP], "move_down": [JOY_BUTTON_DPAD_DOWN],
@@ -38,7 +40,7 @@ const JOY_AXES := {
 }
 const JOY_NAMES := {
 	JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y",
-	JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB", JOY_BUTTON_START: "Start",
+	JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB", JOY_BUTTON_START: "Start", JOY_BUTTON_LEFT_STICK: "L3",
 	JOY_BUTTON_DPAD_UP: "↑", JOY_BUTTON_DPAD_DOWN: "↓", JOY_BUTTON_DPAD_LEFT: "←", JOY_BUTTON_DPAD_RIGHT: "→",
 }
 ## Teclas que não se pode escolher (Esc cancela a escolha).
@@ -204,7 +206,7 @@ func _set_keys(action: String, keys: Array) -> void:
 
 ## Ações que não estão no project.godot: "secondary" (Pacote N), "inventory" (mochila) e "map".
 func _ensure_secondary_action() -> void:
-	for pair: Array in [["secondary", SECONDARY_KEY], ["inventory", INVENTORY_KEY], ["map", MAP_KEY]]:
+	for pair: Array in [["secondary", SECONDARY_KEY], ["inventory", INVENTORY_KEY], ["map", MAP_KEY], ["mount", MOUNT_KEY]]:
 		if InputMap.has_action(pair[0]):
 			continue
 		InputMap.add_action(pair[0], 0.2)

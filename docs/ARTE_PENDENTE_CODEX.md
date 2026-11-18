@@ -263,3 +263,10 @@ Organização final por categoria: ver a seção "Roadmap A–F por categoria" (
 | `assets/characters/npc_tonho.png` | 160x320 | 2x4 | Tonho Violeiro (coreto, fim de tarde, ano 2) | Violeiro de chapéu de couro, camisa xadrez, viola caipira nas costas (hoje recolor do Tião) |
 | `assets/ui/retrato_rosa.png`, `retrato_tonho.png` | 32x32 | 1 | Calendário, cartas | Rostos no disco claro |
 | `assets/village/barraca_festa.png` | 64x64 | 1 | Vila, células 29–30, 17, só em dia de festa | Barraca de prendas com bandeirinhas, prateleira de prêmios e garrafas para as argolas (hoje recolor da barraca da feira) |
+
+### D2 — cavalo
+
+| Arquivo | Tamanho | Frames | Onde | Descrição |
+|---|---|---|---|---|
+| `assets/animals/cavalo.png` | 64x32 | 2 (parado, passo), olhando para a direita | Parado no mapa e embaixo do jogador montado | Cavalo baio de crina escura e sela de couro (hoje recolor da vaca). Ideal: uma folha própria de montaria 2x4 (`assets/characters/cavalo_montado.png`, 160x320) para o jogador montado nas 4 direções |
+| `assets/buildings/estabulo.png` | 96x80 | 1 | Fazenda, a leste do pasto (células 26–28, 8) | Estábulo de madeira vermelha com porta dupla em X e fardo de feno |

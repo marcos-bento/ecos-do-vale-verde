@@ -228,6 +228,9 @@ const UPGRADES := {
 		"materials": {"iron_ore": 5}},
 	"fishing_rod_4": {"target": "fishing_rod", "level": 4, "price": 4000, "name": "Vara do mestre", "info": "a vara mais mansa do vale",
 		"materials": {"iron_ore": 5, "quartz": 2}},
+	# D2: estábulo (a leste do pasto). O cavalo vem quando você usa o estábulo pela primeira vez.
+	"stable_2": {"target": "stable", "level": 2, "price": 4000, "name": "Estábulo", "info": "ganha um cavalo para andar rápido",
+		"materials": {"stone": 40, "iron_ore": 5}},
 	# C2: estufa (o Tião ergue na hora, no canto sudeste da fazenda). Nível 1 = só o terreno.
 	"greenhouse_2": {"target": "greenhouse", "level": 2, "price": 7000, "name": "Estufa", "info": "planta qualquer semente o ano todo",
 		"materials": {"stone": 60, "iron_ore": 10, "quartz": 4}},
@@ -558,7 +561,7 @@ const DEBRIS_FIRST_DAY := 8
 const DEBRIS_PER_DAY := 3
 const DEBRIS_MAX := 14
 ## Nível máximo de cada alvo de melhoria.
-const UPGRADE_MAX := {"hoe": 3, "watering_can": 3, "pasture": 2, "field": 2, "house": 3, "backpack": 4, "pickaxe": 3, "greenhouse": 2, "fishing_rod": 4}
+const UPGRADE_MAX := {"hoe": 3, "watering_can": 3, "pasture": 2, "field": 2, "house": 3, "backpack": 4, "pickaxe": 3, "greenhouse": 2, "fishing_rod": 4, "stable": 2}
 ## Melhorias que só aparecem com a ferramenta comprada (flag).
 const UPGRADE_NEEDS_FLAG := {"pickaxe": "pickaxe", "fishing_rod": "fishing_rod"}
 ## Lavoura ampliada (Pacote H-06): campo novo a sudeste, no gramado abaixo do pasto (o lado direito
@@ -863,7 +866,15 @@ const PLACES := {
 	"correio": preload("res://data/places/correio.tres"),
 	"estufa": preload("res://data/places/estufa.tres"),
 	"barraca_festa": preload("res://data/places/barraca_festa.tres"),
+	"estabulo": preload("res://data/places/estabulo.tres"),
 }
+## D2: cavalo. Onde ele espera em casa (frente do estábulo) e quanto mais rápido anda montado
+## (na Estrada, mais ainda). Montado não usa ferramentas; portas e lugares fechados desmontam sozinho.
+const STABLE_HOME := Vector2i(25, 8)
+const HORSE_SPEED := 1.8
+const HORSE_ROAD_SPEED := 2.6
+const HORSE_ROAD_MAPS := ["road"]
+const HORSE_DEFAULT_NAME := "Trovão"
 ## B3: cartas do correio (data/letters/cartas.tres).
 const LETTERS: LetterBook = preload("res://data/letters/cartas.tres")
 

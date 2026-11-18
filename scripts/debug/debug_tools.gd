@@ -33,6 +33,7 @@ static func groups() -> Array:
 		["Golens", "fazenda (Pacote V)", [["Kit de golens", golem_kit], ["Carregar todos", charge_golems]]],
 		["Animais", "no pasto (cabe o que o pasto deixar)", [["+ galinha", add_animal.bind("chicken")], ["+ vaca", add_animal.bind("cow")],
 			["+ porco", add_animal.bind("pig")], ["+ ovelha", add_animal.bind("sheep")]]],
+		["Cavalo", "D2: estábulo e cavalo", [["Estábulo e cavalo", give_horse], ["Cavalo na fazenda", horse_home]]],
 		["Ano 2", "D1: virada, festas, moradores", [["Fim do ano 1", end_of_year], ["Pular para o ano 2", to_year_two]]],
 		["Pesca", "C4: varas e iscas", [["Vara +1 nível", rod_up], ["Kit de iscas", bait_kit]]],
 		["Pet", "C3: cão ou gato", [["Escolher de novo", reset_pet], ["Tear e lã", loom_kit]]],
@@ -93,6 +94,18 @@ static func next_fair_day() -> String:
 	GameState.restore_changed.emit()
 	GameState.weather_changed.emit()
 	return "Sábado de feira: %s (saia e volte à vila para ver as barracas)." % GameState.calendar_text()
+
+
+static func give_horse() -> String:
+	GameState.upgrades["stable"] = 2
+	GameState.upgrades_changed.emit()
+	GameState.get_horse(GameData.HORSE_DEFAULT_NAME)
+	return "Estábulo pronto e o %s na frente dele (aperte %s para montar)." % [GameState.horse["name"], Controls.key_label("mount")]
+
+
+static func horse_home() -> String:
+	GameState._horse_end_day()
+	return "O cavalo voltou ao estábulo."
 
 
 ## Último dia do ano 1 (inverno, 28), às 20h: dormir vira o ano.

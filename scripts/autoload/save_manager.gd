@@ -5,7 +5,7 @@ extends Node
 
 enum Result { OK, NO_SAVE, READ_ERROR, PARSE_ERROR, INVALID, INCOMPATIBLE_VERSION, WRITE_ERROR }
 
-const SCHEMA_VERSION := 33
+const SCHEMA_VERSION := 34
 const DEFAULT_DIR := "user://saves/"
 ## Arquivo do slot 1. O save único de antes (A1) já se chamava assim: vira o slot 1 sem cópia.
 const SLOT_FILE := "slot_01.json"
@@ -312,6 +312,12 @@ func _validate_file(path: String) -> Dictionary:
 	if version <= 32:
 		# v33 (D1): brincadeiras das festas (nenhuma jogada).
 		data["festival_games"] = {}
+	if version <= 33:
+		# v34 (D2): estábulo (nível 1 = não construído) e nenhum cavalo.
+		if data.get("upgrades") is Dictionary:
+			data["upgrades"]["stable"] = 1
+		data["horse"] = {"owned": false, "name": "", "mounted": false, "map": "farm",
+			"cell": GameState.cell_to_key(GameData.STABLE_HOME)}
 	if not validate_data(data):
 		return {"result": Result.INVALID, "data": {}}
 	return {"result": Result.OK, "data": data}
@@ -628,6 +634,11 @@ static func validate_data(data: Dictionary) -> bool:
 	if not (forge is Dictionary) or not (forge.get("upgrade") is String) or not _is_int_at_least(forge.get("ready_day"), 0):
 		return false
 	if forge["upgrade"] != "" and not GameData.UPGRADES.has(forge["upgrade"]):
+		return false
+	var horse = data.get("horse")
+	if not (horse is Dictionary) or not (horse.get("owned") is bool) or not (horse.get("name") is String) or not (horse.get("mounted") is bool) \
+			or not (horse.get("map") is String) or not GameData.MAPS.has(horse["map"]) or not (horse.get("cell") is String) \
+			or not GameState.is_valid_cell_key(horse["cell"]):
 		return false
 	var games = data.get("festival_games")
 	if not (games is Dictionary):

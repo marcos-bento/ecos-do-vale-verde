@@ -33,6 +33,23 @@ var _stick_origin := Vector2.ZERO
 var _stick_knob := Vector2.ZERO
 var _stick_dir := Vector2i.ZERO
 var _button_index := -1
+## D2: botão "Montar"/"Descer" acima do Usar (a cena principal liga quando o cavalo está perto).
+var mount_visible := false:
+	set(value):
+		if value != mount_visible:
+			mount_visible = value
+			queue_redraw()
+var mount_label := "Montar":
+	set(value):
+		if value != mount_label:
+			mount_label = value
+			queue_redraw()
+@export var mount_button_radius: float = 20.0
+var _mount_index := -1
+
+
+func get_mount_button_center() -> Vector2:
+	return get_action_button_center() + Vector2(-6, -64)
 
 
 func _ready() -> void:
@@ -107,6 +124,13 @@ func _on_touch(event: InputEventScreenTouch) -> bool:
 		if _is_blocked(event.position):
 			return false
 		# Área de toque do botão um pouco maior que o desenho, para dedos.
+		if mount_visible and _mount_index == -1 and event.position.distance_to(get_mount_button_center()) <= mount_button_radius * 1.4:
+			_mount_index = event.index
+			var mount_event := InputEventAction.new()
+			mount_event.action = &"mount"
+			mount_event.pressed = true
+			Input.parse_input_event(mount_event)
+			return true
 		if _button_index == -1 and event.position.distance_to(get_action_button_center()) <= action_button_radius * 1.4:
 			_button_index = event.index
 			_send_interact(true)
@@ -118,6 +142,13 @@ func _on_touch(event: InputEventScreenTouch) -> bool:
 			_update_stick(event.position)
 			return true
 		return false
+	if event.index == _mount_index:
+		_mount_index = -1
+		var release := InputEventAction.new()
+		release.action = &"mount"
+		release.pressed = false
+		Input.parse_input_event(release)
+		return true
 	if event.index == _stick_index:
 		_stick_index = -1
 		_set_direction(Vector2i.ZERO)
@@ -196,6 +227,12 @@ func _draw() -> void:
 	draw_arc(center, action_button_radius, 0.0, TAU, 32, Color(1, 1, 1, 0.6), 2.0)
 	var font := ThemeDB.fallback_font
 	var font_size := 11
+	if mount_visible:
+		var mount_center := get_mount_button_center()
+		draw_circle(mount_center, mount_button_radius, Color(0.9, 0.75, 0.45, 0.3))
+		draw_arc(mount_center, mount_button_radius, 0.0, TAU, 32, Color(1, 0.9, 0.6, 0.6), 2.0)
+		var mount_size := font.get_string_size(mount_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 9)
+		draw_string(font, mount_center + Vector2(-mount_size.x / 2.0, 3.5), mount_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(1, 1, 1, 0.9))
 	var label := "Usar"
 	var text_size := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
 	draw_string(font, center + Vector2(-text_size.x / 2.0, font_size / 2.0 - 1.0), label,

@@ -8,7 +8,7 @@
 extends Node
 
 const QA_DIR := "user://qa_saves/"
-const SHOTS := ["menu", "slots", "moradores", "mascate", "correio", "colmeia", "estufa", "pet", "ano2", "farm", "pause", "shop", "shipping", "shipping_full", "pasture", "rain", "village", "mapas", "quadro", "house", "dialogue", "gift", "fishing", "times", "controls", "quarry", "day_end", "festival", "journal", "kitchen", "inventory", "chest", "marriage", "debug", "depth", "tv", "craft", "qualidade", "restauro", "mine", "golem", "golpe"]
+const SHOTS := ["menu", "slots", "moradores", "mascate", "correio", "colmeia", "estufa", "pet", "ano2", "cavalo", "farm", "pause", "shop", "shipping", "shipping_full", "pasture", "rain", "village", "mapas", "quadro", "house", "dialogue", "gift", "fishing", "times", "controls", "quarry", "day_end", "festival", "journal", "kitchen", "inventory", "chest", "marriage", "debug", "depth", "tv", "craft", "qualidade", "restauro", "mine", "golem", "golpe"]
 
 var _out := "user://qa_captures"
 var _size := Vector2i(1280, 720)
@@ -371,6 +371,22 @@ func _run() -> void:
 		await _frames(10)
 		await _shot("argolas", tag)
 		_main.festival_game.close()
+	if _wants("cavalo"):
+		# D2: estábulo com o cavalo e o jogador montado na Estrada.
+		GameState.new_game()
+		GameState.upgrades["stable"] = 2
+		GameState.upgrades_changed.emit()
+		GameState.get_horse("Trovão")
+		await _main.change_map("road", "saida_fazenda")
+		await _main.change_map("farm", "saida_estrada")
+		_main.player.global_position = _main.current_map.cell_to_world(GameData.STABLE_HOME + Vector2i(-1, 1))
+		await _frames(30)
+		await _shot("estabulo", tag)
+		_main.player.global_position = _main.current_map.cell_to_world(GameData.STABLE_HOME + Vector2i.LEFT)
+		_main.toggle_mount()
+		await _main.change_map("road", "saida_fazenda", false)
+		await _frames(30)
+		await _shot("cavalgando", tag)
 	if _wants("quadro"):
 		# Quadro de avisos da vila: pedidos da semana (um já com os itens na mochila) e aniversários.
 		GameState.new_game()

@@ -82,3 +82,10 @@ Histórico detalhado das versões anteriores: [`docs/NOTAS_DE_VERSAO.md`](docs/N
 - **Moradores do ano 2**: a **Professora Rosa** e o **Tonho Violeiro** (`arrives_year = 2`). Chegam por carta na primeira manhã do ano 2 e têm rotina, presentes, aniversário, lugar nas festas e recados no quadro.
 - **Exclusivo do ano 2**: pedidos novos no quadro (queijo, maionese, trufa, lã, mel, lingote de cobre, moqueca, só do que você já consegue fazer; `data/board/pedidos_extras.tres`). Na feira, trufa negra, lã fina e diamante, e o mascate traz colmeia, tear e receita. 4 cartas novas: ano novo com 500 moedas, as duas chegadas e o aviso das festas.
 - Save versão **33** (`festival_games`). Debug: "Ano 2" (fim do ano 1, pular para o ano 2) e "Calendário → Dia de festa". Teste: `test_ano2`.
+
+### D2. Cavalo
+- **Estábulo** como melhoria do Empório (4.000 + 40 pedras + 5 ferros), erguido a leste do pasto. Na primeira vez que você usa o estábulo, o Seu Tião traz um cavalo e você **dá o nome** (sugestão: Trovão).
+- **Montar e descer**: tecla **R** (rebindável em Controles), **L3** no controle, ou o botão **Montar/Descer** no toque, que aparece perto do cavalo. Usar no cavalo também monta.
+- Montado, anda **1,8×** mais rápido, e **2,6× na Estrada**. Atravessa as bordas dos mapas ao ar livre montado.
+- Montado **não usa ferramentas**. **Porta ou lugar fechado desmonta sozinho**, e o cavalo espera do lado de fora, na célula de onde você entrou. **À noite o cavalo volta ao estábulo** e você acorda a pé. Salvar montado guarda o cavalo onde você está.
+- Save versão **34** (melhoria `stable` e `horse`). Debug: "Cavalo" (estábulo e cavalo, cavalo na fazenda). Teste: `test_cavalo`.

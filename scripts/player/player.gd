@@ -28,6 +28,27 @@ var _idle_time := 0.0
 
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var motions: PlayerMotions = $Motions
+## D2: montado no cavalo, anda mais rápido (a cena principal acerta pelo mapa).
+var ride_multiplier := 1.0
+var _horse_sprite: Sprite2D
+
+
+## Mostra (ou tira) o cavalo embaixo do jogador.
+func set_riding(riding: bool, multiplier: float) -> void:
+	ride_multiplier = multiplier if riding else 1.0
+	if riding and _horse_sprite == null:
+		_horse_sprite = Sprite2D.new()
+		_horse_sprite.name = "Cavalo"
+		_horse_sprite.texture = HorseLayer.SHEET
+		_horse_sprite.hframes = 2
+		_horse_sprite.offset = Vector2(0, -6)
+		_horse_sprite.show_behind_parent = true
+		add_child(_horse_sprite)
+	if _horse_sprite != null:
+		_horse_sprite.visible = riding
+		if riding:
+			_horse_sprite.flip_h = facing.x < 0
+			_horse_sprite.frame = int(Time.get_ticks_msec() / 150) % 2 if not velocity.is_zero_approx() else 0
 @onready var camera: Camera2D = $Camera2D
 
 
@@ -39,7 +60,7 @@ func _physics_process(delta: float) -> void:
 	var pace := run_multiplier if Input.is_action_pressed("run") else 1.0
 	if dir != Vector2i.ZERO:
 		facing = dir
-	velocity = Vector2(dir) * speed * pace * GameState.speed_multiplier()
+	velocity = Vector2(dir) * speed * pace * GameState.speed_multiplier() * ride_multiplier
 	move_and_slide()
 	_update_animation(not get_position_delta().is_zero_approx(), delta, pace)
 

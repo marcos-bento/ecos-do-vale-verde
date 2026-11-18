@@ -62,6 +62,9 @@ var pet_layer: PetLayer
 var pet_choice: PetChoiceScreen
 ## D1: brincadeira da barraca da festa.
 var festival_game: FestivalGameScreen
+## D2: cavalo parado no mapa e o nome dele.
+var horse_layer: HorseLayer
+var name_prompt: NamePromptScreen
 ## Modo construção (fantasma até confirmar): móveis, cerca, baú, máquinas e Golem.
 var build: BuildMode
 ## Mapa (M): o lugar ao vivo, com marcas, e a região.
@@ -129,6 +132,14 @@ func _ready() -> void:
 	festival_game.name = "FestivalGame"
 	add_child(festival_game)
 	festival_game.closed.connect(_close_modal)
+	name_prompt = NamePromptScreen.new()
+	name_prompt.name = "NamePrompt"
+	add_child(name_prompt)
+	name_prompt.closed.connect(_close_modal)
+	name_prompt.confirmed.connect(func(text: String) -> void:
+		if GameState.get_horse(text):
+			hud.show_message("%s é seu! Aperte %s perto dele para montar." % [GameState.horse["name"], Controls.key_label("mount") if not Controls.using_touch else "Montar"]))
+	GameState.horse_changed.connect(_refresh_riding)
 	dialogue.finished.connect(func() -> void: offer_pet.call_deferred())
 	map_screen = MapScreen.new()
 	map_screen.name = "MapScreen"
@@ -220,6 +231,11 @@ func _boot() -> void:
 
 func _process(delta: float) -> void:
 	GameState.play_seconds += delta # A1: tempo de jogo (só corre sem pausa)
+	# D2: cavalo embaixo do jogador (passo animado) e o botão de montar no toque.
+	if GameState.is_mounted():
+		player.set_riding(true, GameState.ride_multiplier(String(current_map.map_id)))
+	touch_controls.mount_visible = GameState.is_mounted() or (GameState.horse_on_map(String(current_map.map_id)) 		and (GameState.horse_cell() - get_player_cell()).length() <= 2.0)
+	touch_controls.mount_label = "Descer" if GameState.is_mounted() else "Montar"
 	var cell := get_player_cell()
 	var target := get_target_cell()
 	var plantable := current_map.is_plantable(target)
@@ -294,6 +310,10 @@ func _hint_for(action: FarmingController.Action, interactable: Interactable) -> 
 
 ## Teclado/mouse da hotbar: Tab/Q e roda (ações do Input Map) e as teclas 1-9.
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("mount"):
+		toggle_mount()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("inventory"):
 		open_inventory()
 		get_viewport().set_input_as_handled()
@@ -344,6 +364,10 @@ func change_map(map_id: String, entry_id: String, through_door: bool = true, rel
 	if _is_busy() or not GameData.MAPS.has(map_id):
 		return false
 	_stop_fishing()
+	# D2: porta ou lugar fechado: desce do cavalo e ele fica aqui fora.
+	if GameState.is_mounted() and (through_door or not GameData.OUTDOOR_MUSIC.has(map_id)):
+		GameState.dismount_horse(String(current_map.map_id), get_player_cell())
+		hud.show_message("O %s fica esperando aqui fora." % GameState.horse["name"])
 	_transitioning = true
 	_open_modal()
 	Sfx.play("porta" if through_door else "passo")
@@ -388,6 +412,8 @@ func _on_map_loaded() -> void:
 	ValleyRestoration.attach(current_map)
 	HouseExtras.attach(current_map)
 	DebugRoom.attach(current_map)
+	horse_layer = HorseLayer.attach(current_map)
+	_refresh_riding()
 	pet_layer = PetLayer.attach(current_map)
 	if pet_layer != null:
 		pet_layer.player_cell_provider = get_player_cell
@@ -454,6 +480,17 @@ func _on_player_interact_requested() -> void:
 	var npc := current_map.get_npc(target)
 	if npc != null:
 		talk_to(npc)
+		return
+	# D2: montado não usa ferramentas; porta desmonta sozinho (change_map), o resto pede para descer.
+	if GameState.is_mounted():
+		var thing := current_map.get_interactable(target)
+		if thing != null and thing.kind == Interactable.Kind.DOOR:
+			_use_interactable(thing)
+		else:
+			hud.show_message("Desça do cavalo (%s) para usar ferramentas." % Controls.key_label("mount"))
+		return
+	if horse_layer != null and is_instance_valid(horse_layer) and horse_layer.is_horse_at(target):
+		toggle_mount()
 		return
 	# Pacote V: o golem à frente abre o editor; o Golem na mão vai para o chão da fazenda.
 	if _use_golem_things(target):
@@ -578,6 +615,15 @@ func _use_interactable(interactable: Interactable) -> void:
 			open_npc_shop(interactable.shop_id)
 		Interactable.Kind.MAILBOX:
 			open_mail()
+		Interactable.Kind.STABLE:
+			if not GameState.horse["owned"]:
+				if not _is_busy():
+					_open_modal()
+					name_prompt.ask("Um cavalo no estábulo!", "O Seu Tião trouxe um cavalo manso para o estábulo novo. Como ele vai se chamar?", GameData.HORSE_DEFAULT_NAME)
+			elif GameState.horse_on_map("farm") and GameState.horse_cell() == GameData.STABLE_HOME:
+				hud.show_message("Estábulo do %s. Chegue perto dele e aperte %s para montar." % [GameState.horse["name"], Controls.key_label("mount")])
+			else:
+				hud.show_message("Estábulo do %s. À noite ele volta para cá sozinho." % GameState.horse["name"])
 		Interactable.Kind.FESTIVAL_GAME:
 			var festival := GameState.festival_now()
 			if festival == "":
@@ -841,6 +887,36 @@ func open_trade(mode: TradeScreen.Mode) -> void:
 	trade.open(mode, note)
 
 
+## D2: monta (cavalo ao lado) ou desce (deixa o cavalo na célula do jogador).
+func toggle_mount() -> bool:
+	if _is_busy() or fishing.is_active() or not GameState.horse["owned"]:
+		return false
+	var map_id := String(current_map.map_id)
+	if GameState.is_mounted():
+		GameState.dismount_horse(map_id, get_player_cell())
+		hud.show_message("Desceu do %s." % GameState.horse["name"])
+		Sfx.play("passo")
+		return true
+	if GameState.mount_horse(map_id, get_player_cell()) or GameState.mount_horse(map_id, get_target_cell()):
+		hud.show_message("Montou no %s! Na Estrada ele corre ainda mais." % GameState.horse["name"])
+		Sfx.play("toque")
+		return true
+	if GameState.horse_on_map(map_id):
+		hud.show_message("Chegue do lado do %s para montar." % GameState.horse["name"])
+	else:
+		hud.show_message("O %s não está aqui. À noite ele volta ao estábulo." % GameState.horse["name"])
+	return false
+
+
+## Cavalo embaixo do jogador e velocidade conforme o mapa (a Estrada é mais rápida).
+func _refresh_riding() -> void:
+	if player == null or current_map == null:
+		return
+	player.set_riding(GameState.is_mounted(), GameState.ride_multiplier(String(current_map.map_id)))
+	if horse_layer != null and is_instance_valid(horse_layer):
+		horse_layer.refresh()
+
+
 ## C3: escolha do pet na fazenda, quando ainda não tem (começo do jogo ou save antigo).
 func offer_pet() -> void:
 	if current_map == null or String(current_map.map_id) != "farm" or not GameState.pet_choice_pending() \
@@ -888,7 +964,8 @@ func _is_busy() -> bool:
 	return _sleeping or _transitioning or day_end.is_open() or trade.is_open() or dialogue.is_open() \
 		or (inventory_screen != null and inventory_screen.is_open()) or (golem_screen != null and golem_screen.is_open()) \
 		or (map_screen != null and map_screen.is_open()) or (tv_screen != null and tv_screen.is_open()) 		or (mail_screen != null and mail_screen.is_open()) or (pet_choice != null and pet_choice.is_open()) \
-		or (festival_game != null and festival_game.is_open())
+		or (festival_game != null and festival_game.is_open()) \
+		or (name_prompt != null and name_prompt.is_open())
 
 
 ## Mochila (I / Y, ou pela pausa): pausa o jogo enquanto está aberta.

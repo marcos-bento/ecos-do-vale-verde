@@ -57,6 +57,8 @@ signal forge_changed
 signal mail_changed
 ## C3: pet adotado, com carinho ou com a tigela cheia.
 signal pet_changed
+## D2: cavalo ganho, montado/desmontado ou mudou de lugar.
+signal horse_changed
 signal golem_acted(golem_id: int, event: Dictionary)
 
 # Valores temporários de balanceamento (plano §3.1).
@@ -125,6 +127,8 @@ var rocks: Dictionary
 var festivals: Dictionary
 ## D1: brincadeira da barraca já jogada em cada festa ("festa:ano" -> acertos).
 var festival_games: Dictionary = {}
+## D2: cavalo. "owned" (já veio), "name", "mounted", e onde fica parado ("map", "cell").
+var horse: Dictionary = {}
 ## Diário (Fase 7, Pacote Q): {"harvested"/"caught"/"foraged"/"mined": {item: quantas vezes},
 ## "earned": moedas da caixa de envio}. Conquistas: id -> dia em que conseguiu.
 var journal: Dictionary
@@ -310,6 +314,7 @@ func _reset() -> void:
 	mail = {"inbox": [], "seen": {}}
 	pet = empty_pet()
 	festival_games = {}
+	horse = empty_horse()
 
 
 # ---------------------------------------------------------------- relógio (Pacote K)
@@ -896,6 +901,71 @@ func buy_upgrade(upgrade_id: String) -> bool:
 	return true
 
 
+# ---------------------------------------------------------------- cavalo (D2)
+
+static func empty_horse() -> Dictionary:
+	return {"owned": false, "name": "", "mounted": false, "map": "farm", "cell": GameData.STABLE_HOME}
+
+
+## Ganha o cavalo (só com o estábulo pronto). Ele fica na frente do estábulo.
+func get_horse(horse_name: String) -> bool:
+	if horse["owned"] or upgrade_level("stable") < 2:
+		return false
+	horse = {"owned": true, "name": clean_name(horse_name, GameData.HORSE_DEFAULT_NAME), "mounted": false, "map": "farm", "cell": GameData.STABLE_HOME}
+	horse_changed.emit()
+	return true
+
+
+func is_mounted() -> bool:
+	return bool(horse.get("mounted", false))
+
+
+## Cavalo parado (não montado) neste mapa?
+func horse_on_map(map_id: String) -> bool:
+	return bool(horse["owned"]) and not is_mounted() and String(horse["map"]) == map_id
+
+
+func horse_cell() -> Vector2i:
+	return horse["cell"]
+
+
+## Monta, se o cavalo estiver neste mapa, na célula ou ao lado da do jogador.
+func mount_horse(map_id: String, player_at: Vector2i) -> bool:
+	if not horse_on_map(map_id) or absi(horse_cell().x - player_at.x) + absi(horse_cell().y - player_at.y) > 1:
+		return false
+	horse["mounted"] = true
+	horse_changed.emit()
+	return true
+
+
+## Desce e deixa o cavalo nesta célula do mapa.
+func dismount_horse(map_id: String, at: Vector2i) -> bool:
+	if not is_mounted():
+		return false
+	horse["mounted"] = false
+	horse["map"] = map_id
+	horse["cell"] = at
+	horse_changed.emit()
+	return true
+
+
+## Quanto mais rápido o jogador anda agora (1 = a pé).
+func ride_multiplier(map_id: String) -> float:
+	if not is_mounted():
+		return 1.0
+	return GameData.HORSE_ROAD_SPEED if GameData.HORSE_ROAD_MAPS.has(map_id) else GameData.HORSE_SPEED
+
+
+## Noite: o cavalo volta ao estábulo (e o jogador acorda a pé).
+func _horse_end_day() -> void:
+	if not horse["owned"]:
+		return
+	horse["mounted"] = false
+	horse["map"] = "farm"
+	horse["cell"] = GameData.STABLE_HOME
+	horse_changed.emit()
+
+
 # ---------------------------------------------------------------- pet (C3)
 
 static func empty_pet() -> Dictionary:
@@ -1334,6 +1404,7 @@ func end_day(fainted: bool = false, faint_reason: String = "clock") -> Dictionar
 	shipping_changed.emit()
 	var pasture := _end_day_animals()
 	_pet_end_day()
+	_horse_end_day()
 	# Pacote U: a noite inteira das máquinas (de agora até as 6h), e o que fizeram desde ontem.
 	factory_tick(GameData.DAY_START_MINUTES + 24 * 60 - minutes)
 	var made := factory_made.duplicate()
@@ -3352,6 +3423,10 @@ func to_dict() -> Dictionary:
 		"mail": mail.duplicate(true),
 		"pet": pet.duplicate(),
 		"festival_games": festival_games.duplicate(),
+		# D2: montado, o cavalo fica salvo onde o jogador está (e o jogo volta a pé).
+		"horse": {"owned": horse["owned"], "name": horse["name"], "mounted": false,
+			"map": player_map_id if is_mounted() else String(horse["map"]),
+			"cell": cell_to_key(player_cell if is_mounted() and has_player_cell else horse_cell())},
 		"golems": golems.duplicate(true),
 		"next_golem_id": next_golem_id,
 		"fish_records": fish_records.duplicate(),
@@ -3404,6 +3479,8 @@ func apply_dict(data: Dictionary) -> void:
 	player_name = String(data["profile"]["player_name"])
 	play_seconds = float(data["profile"]["play_seconds"])
 	forge = {"upgrade": String(data["forge"]["upgrade"]), "ready_day": int(data["forge"]["ready_day"])}
+	horse = {"owned": bool(data["horse"]["owned"]), "name": String(data["horse"]["name"]), "mounted": false,
+		"map": String(data["horse"]["map"]), "cell": key_to_cell(String(data["horse"]["cell"]))}
 	festival_games = {}
 	for key: String in data["festival_games"]:
 		festival_games[key] = int(data["festival_games"][key])

@@ -61,6 +61,9 @@ func _initialize() -> void:
 	_npc("rosa", "res://assets/characters/npc_helena.png", {"shirt": 0.15, "hair": 0.0}, 1.0)
 	_npc("tonho", "res://assets/characters/npc_tiao.png", {"shirt": 0.75, "hair": 0.1}, 0.85)
 	_save("res://assets/village/barraca_festa.png", _recolor(_load("res://assets/village/barraca.png").get_region(Rect2i(64, 0, 64, 64)), 0.15))
+	# D2: cavalo e estábulo.
+	_save("res://assets/animals/cavalo.png", _tint_sheet(_load("res://assets/animals/vaca.png"), Color("8a5a34")))
+	_save("res://assets/buildings/estabulo.png", _stable())
 	print("Placeholders gravados: %d" % _written.size())
 	for path in _written:
 		print("  ", path)
@@ -360,4 +363,20 @@ func _quadruped(fur: Color, cat: bool) -> Image:
 		var step := 1 if frame == 1 else 0
 		for leg_x in [9 + step, 13 - step, 17 + step, 20 - step]:
 			im.fill_rect(Rect2i(o + leg_x, 24, 2, 5), dark)
+	return im
+
+
+## Estábulo (96x80): celeiro vermelho de madeira com porta dupla em X e feno na frente.
+func _stable() -> Image:
+	var im := Image.create(96, 80, false, Image.FORMAT_RGBA8)
+	_box(im, Rect2i(8, 30, 80, 48), Color("a8402e"))
+	for x in range(12, 86, 6):
+		im.fill_rect(Rect2i(x, 31, 1, 46), Color("8a3424"))
+	for i in 20:
+		im.fill_rect(Rect2i(4 + i * 2, 30 - i, 88 - i * 4, 1), Color("5a3a2a") if i % 5 else Color("3e2418"))
+	_box(im, Rect2i(34, 44, 28, 34), Color("e8dcc0"))
+	for i in 26:
+		im.set_pixel(35 + i, 45 + i * 32 / 26, Color("a8402e"))
+		im.set_pixel(60 - i, 45 + i * 32 / 26, Color("a8402e"))
+	_box(im, Rect2i(66, 64, 18, 12), Color("e0c060"))
 	return im
