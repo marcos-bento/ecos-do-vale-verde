@@ -1,6 +1,6 @@
-// Água viva na camada "Agua" (atlas por posição, ver tools/arte/gerar_arte.py).
+// Água viva nas camadas "Agua" e "AguaFunda" (atlas por posição; um material por camada, cada um com o seu miolo).
 // Pixels de alfa 255 são miolo: redesenhados a partir do bloco contínuo da água, lido em coordenada de mundo,
-// então emendam entre as peças em qualquer deslocamento. Pixels de alfa 254 (barranco, mato) ficam parados.
+// então emendam entre as peças em qualquer deslocamento. Pixels de alfa menor (252: margem) ficam parados.
 // Todo deslocamento é em pixel inteiro, para não borrar a pixel art.
 shader_type canvas_item;
 

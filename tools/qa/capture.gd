@@ -1,0 +1,841 @@
+# Capturas de tela para revisão visual (F5-05): menu, fazenda com HUD, pausa, loja, vila e casa,
+# no tamanho de janela atual. Usa um save próprio (user://qa_saves/), nunca o save real.
+# Rodar (precisa de tela; no Linux sem monitor, com xvfb-run):
+#   godot --path . res://tools/qa/capture.tscn -- --size=1280x720 --out=/tmp/capturas
+# Opções: --size=LxA (janela), --touch (controles de toque), --out=pasta, --only=menu,farm,...
+#   --safe-area=E,C,D,B simula recorte/barra de gestos de celular (unidades do jogo; Pacote J).
+#   --text=1.15 ou 1.3 aumenta o texto da interface (Pacote N).
+extends Node
+
+const QA_DIR := "user://qa_saves/"
+const SHOTS := ["menu", "farm", "pause", "shop", "shipping", "shipping_full", "pasture", "rain", "village", "mapas", "quadro", "house", "dialogue", "gift", "fishing", "times", "controls", "quarry", "day_end", "festival", "journal", "kitchen", "inventory", "chest", "marriage", "debug", "depth", "tv", "craft", "qualidade", "restauro", "mine", "golem", "golpe"]
+
+var _out := "user://qa_captures"
+var _size := Vector2i(1280, 720)
+var _only: Array = []
+var _main: Node
+
+
+func _ready() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--size="):
+			var parts := arg.trim_prefix("--size=").split("x")
+			_size = Vector2i(int(parts[0]), int(parts[1]))
+		elif arg.begins_with("--out="):
+			_out = arg.trim_prefix("--out=")
+		elif arg.begins_with("--only="):
+			_only = Array(arg.trim_prefix("--only=").split(","))
+	SaveManager.save_dir = QA_DIR
+	# Pacote N: teclas e texto do jogo (não lê a preferência de quem roda); --text=1.3 aumenta o texto.
+	Controls.use_settings_file(QA_DIR.path_join("controls.cfg"))
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--text="):
+			Controls.set_text_scale(arg.trim_prefix("--text=").to_float(), false)
+	Sfx.muted = true
+	Music.muted = true
+	Music.fade_time = 0.0
+	DisplayServer.window_set_size(_size)
+	DisplayServer.window_set_position(Vector2i.ZERO)
+	DirAccess.make_dir_recursive_absolute(_out)
+	_run.call_deferred()
+
+
+func _run() -> void:
+	await _frames(10)
+	var tag := "%dx%d%s%s" % [_size.x, _size.y, "_toque" if OS.get_cmdline_user_args().has("--touch") else "",
+		"" if SafeArea.parse_cmdline(OS.get_cmdline_user_args()).is_empty() else "_seguro"]
+	if not is_equal_approx(Controls.text_scale, 1.0):
+		tag += "_texto%d" % roundi(Controls.text_scale * 100.0)
+	if _wants("menu"):
+		var menu: Node = (load("res://scenes/ui/main_menu.tscn") as PackedScene).instantiate()
+		menu.change_scene = false
+		add_child(menu)
+		await _frames(30)
+		await _shot("menu", tag)
+		menu.queue_free()
+		await _frames(2)
+
+	_main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	_main.show_intro = false
+	GameState.boot_request = "new"
+	add_child(_main)
+	await _frames(5)
+	_main.day_end.fade_time = 0.0
+	_main.screen_fade.fade_time = 0.0
+	# 10h: moradores nos lugares da manhã (agenda do Pacote K) e Empório aberto.
+	GameState.set_minutes(10 * 60)
+	# Cenário de exemplo: alguns canteiros em estágios diferentes, um regado, sementes na hotbar.
+	GameState.add_item("potato_seed", 4)
+	GameState.add_item("carrot_seed", 2)
+	GameState.add_item("turnip", 3)
+	var cells := [Vector2i(3, 5), Vector2i(4, 5), Vector2i(5, 5), Vector2i(6, 5)]
+	var crops := ["turnip", "potato", "carrot", "turnip"]
+	for i in cells.size():
+		GameState.set_tilled("farm", cells[i])
+		GameState.plant_crop("farm", cells[i], crops[i])
+		GameState.farms["farm"][cells[i]]["growth_days"] = i
+	GameState.set_watered("farm", cells[0])
+	GameState.equip("potato_seed")
+	var farm: GameMap = _main.current_map
+	_main.player.global_position = farm.cell_to_world(cells[1] + Vector2i.DOWN)
+	_main.player.facing = Vector2i.UP
+	_main.player.camera.reset_smoothing()
+	await _frames(30)
+	if _wants("farm"):
+		_main.hud.show_message("Semente plantada.")
+		await _frames(3)
+		await _shot("fazenda", tag)
+	if _wants("pause"):
+		_main.pause_menu.open()
+		await _frames(3)
+		await _shot("pausa", tag)
+		_main.pause_menu.close()
+	if _wants("shipping"):
+		_main.open_trade(TradeScreen.Mode.SHIPPING)
+		await _frames(3)
+		await _shot("caixa", tag)
+		_main.trade.close_button.pressed.emit()
+	if _wants("pasture"):
+		# Pasto (Pacote G): 3 galinhas e 2 vacas, uma com produto esperando, cocho abastecido.
+		GameState.wallet = 10000
+		for kind: String in ["chicken", "cow", "chicken", "chicken", "cow"]:
+			GameState.buy_animal(kind)
+		GameState.add_item("feed", 10)
+		GameState.feed_animals()
+		GameState.animals[0]["product"] = "egg"
+		GameState.animals[1]["product"] = "milk_large"
+		GameState.animals_changed.emit()
+		var p: Rect2i = farm.pasture
+		_main.player.global_position = farm.cell_to_world(p.position + Vector2i(2, 3))
+		_main.player.facing = Vector2i.UP
+		_main.player.camera.reset_smoothing()
+		await _frames(40)
+		_main.hud.show_message("Pintada gostou do carinho! (carinho 3/5)")
+		await _frames(2)
+		await _shot("pasto", tag)
+	if _wants("rain"):
+		# Clima (Pacote I): chuva de verão na fazenda, com o HUD mostrando estação e clima.
+		GameState.climate_enabled = true
+		GameState.day = 31
+		GameState.weather_today = "chuva"
+		GameState.weather_changed.emit()
+		await _frames(40)
+		await _shot("chuva", tag)
+		GameState.weather_today = "neve"
+		GameState.day = 90
+		GameState.weather_changed.emit()
+		await _frames(120)
+		await _shot("neve", tag)
+		GameState.weather_today = "sol"
+		GameState.day = 1
+		GameState.weather_changed.emit()
+	if _wants("shipping_full"):
+		# Pior caso da lista: as três colheitas no inventário e as três já na caixa.
+		for item_id: String in ["turnip", "potato", "carrot"]:
+			GameState.add_item(item_id, 12)
+			GameState.ship_item(item_id, 2)
+		_main.open_trade(TradeScreen.Mode.SHIPPING)
+		await _frames(3)
+		await _shot("caixa_cheia", tag)
+		_main.trade.close_button.pressed.emit()
+		for item_id: String in ["turnip", "potato", "carrot"]:
+			GameState.unship_item(item_id)
+	if _wants("day_end"):
+		_main.request_sleep()
+		await _frames(3)
+		await _shot("dormir", tag)
+		_main.day_end.cancel_button.pressed.emit()
+		await _frames(2)
+	if _wants("fishing"):
+		# Pacote L: boia mordida na lagoa e a coleta do dia no chão da fazenda.
+		await _main.change_map("farm", "saida_estrada")
+		await _frames(5)
+		GameState.set_flag(GameData.FISHING_ROD)
+		GameState.equip(GameData.FISHING_ROD)
+		_main.player.global_position = _main.current_map.cell_to_world(Vector2i(5, 12))
+		_main.player.facing = Vector2i.DOWN
+		await _frames(5)
+		_main.start_fishing(Vector2i(5, 13))
+		_main.fishing.timer = 0.0
+		await _frames(3)
+		await _shot("pesca", tag)
+		# Briga com o peixe: barra, zona verde, medidor e a ficha; depois o resultado.
+		_main.fishing.state = Fishing.State.BITE
+		_main.fishing._hook("tucunare")
+		_main.fishing.hold_override = false
+		await _frames(2)
+		_main.fishing.progress = 0.62
+		_main.fishing.zone_pos = 0.55
+		_main.fishing.fish_pos = 0.6
+		_main.fishing.fish_target = 0.6
+		await _frames(2)
+		await _shot("pesca_briga", tag)
+		GameState.fish_records["tucunare"] = 34
+		_main.fishing.fish_size = 48
+		_main.fishing.land()
+		await _frames(3)
+		await _shot("pesca_peixe", tag)
+		_main._stop_fishing()
+	if _wants("quarry"):
+		# Pedreira (L-08) com as pedras do dia e a fazenda com a lavoura ampliada (H-06).
+		GameState.set_flag(GameData.PICKAXE)
+		GameState.equip(GameData.PICKAXE)
+		await _main.change_map("quarry", "saida_estrada")
+		await _frames(10)
+		await _shot("pedreira", tag)
+		GameState.upgrades["field"] = 2
+		GameState.upgrades_changed.emit()
+		await _main.change_map("road", "saida_pedreira")
+		await _frames(10)
+		await _shot("estrada_saida_pedreira", tag)
+		_main.player.global_position = _main.current_map.cell_to_world(Vector2i(21, 12))
+		await _frames(15)
+		await _shot("lavoura_ampliada", tag)
+		GameState.upgrades["field"] = 1
+		GameState.upgrades_changed.emit()
+	if _wants("controls"):
+		# Pacote N: menu de pausa com Controles/Texto e a tela de controles esperando uma tecla.
+		_main.pause_menu.open()
+		await _frames(3)
+		await _shot("pausa_n", tag)
+		_main.pause_menu.controls_screen.open()
+		_main.pause_menu.controls_screen.begin_rebind("interact")
+		await _frames(3)
+		await _shot("controles", tag)
+		_main.pause_menu.close()
+		await _frames(2)
+	if _wants("times"):
+		# Pacote M: a luz do dia ao longo das horas, vaga-lumes à noite e folhas no outono.
+		var day := GameState.day
+		for spot: Array in [["farm", "saida_estrada", 360, "fazenda_06h"], ["farm", "saida_estrada", 1050, "fazenda_17h30"],
+				["farm", "saida_estrada", 1140, "fazenda_19h"], ["farm", "saida_estrada", 1290, "fazenda_21h30"],
+				["village", "saida_estrada", 1290, "vila_21h30"], ["house", "porta", 1290, "casa_21h30"]]:
+			GameState.set_minutes(spot[2])
+			GameState._clock_accum = 0.0
+			await _main.change_map(spot[0], spot[1])
+			await _frames(30)
+			await _shot(spot[3], tag)
+		GameState.day = GameData.DAYS_PER_SEASON * 2 + 1 # outono
+		GameState.set_minutes(600)
+		await _main.change_map("farm", "saida_estrada")
+		await _frames(240)
+		await _shot("fazenda_outono", tag)
+		GameState.day = day
+		GameState.set_minutes(600)
+	if _wants("village"):
+		await _main.change_map("village", "saida_estrada")
+		await _frames(20)
+		await _shot("vila", tag)
+	if _wants("quadro"):
+		# Quadro de avisos da vila: pedidos da semana (um já com os itens na mochila) e aniversários.
+		GameState.new_game()
+		GameState.set_minutes(600)
+		await _main.change_map("village", "saida_estrada")
+		var first: Dictionary = GameState.board_requests()[0]
+		GameState.add_item(first["item"], int(first["quantity"]))
+		_main.open_trade(TradeScreen.Mode.BOARD)
+		await _frames(10)
+		await _shot("quadro_avisos", tag)
+		_main.trade.scroll.scroll_vertical = 10000
+		await _frames(5)
+		await _shot("quadro_calendario", tag)
+		_main.trade.close()
+		await _frames(2)
+	if _wants("mapas"):
+		# Atualização dos mapas: Estrada do Vale (chegada, encruzilhada, ponte) e a vila ampliada.
+		for spot: Array in [["road", Vector2i(9, 3), "estrada_chegada"], ["road", Vector2i(21, 12), "estrada_encruzilhada"],
+				["road", Vector2i(21, 20), "estrada_ponte"], ["village", Vector2i(20, 3), "vila_rua_norte"],
+				["village", Vector2i(32, 14), "vila_feira"], ["village", Vector2i(18, 26), "vila_coreto"],
+				["village", Vector2i(7, 14), "vila_casa_cida"], ["farm", Vector2i(16, 18), "fazenda_cerca_saida"]]:
+			await _main.change_map(spot[0], "inicio" if spot[0] == "farm" else "saida_fazenda" if spot[0] == "road" else "saida_estrada")
+			_main.player.global_position = _main.current_map.cell_to_world(spot[1])
+			await _frames(20)
+			await _shot(spot[2], tag)
+	if _wants("dialogue"):
+		var npc: Npc = null
+		for map_npc in _main.current_map.get_node("NPCs").get_children():
+			npc = map_npc
+			break
+		if npc != null:
+			_main.talk_to(npc)
+			await _frames(90)
+			await _shot("conversa", tag)
+			while _main.dialogue.is_open():
+				_main.dialogue.advance()
+				await _frames(1)
+			await _frames(2)
+	if _wants("gift"):
+		# Pacote K: conversa com o botão Presentear e a tela de presente/pedido.
+		var tiao: Npc = _main.current_map.find_npc("tiao")
+		if tiao != null:
+			GameState.add_item("corn", 2)
+			GameState.add_item("egg", 3)
+			GameState.add_friendship("tiao", 230)
+			_main.talk_to(tiao)
+			await _frames(10)
+			if not _main.dialogue.is_line_complete():
+				_main.dialogue.advance() # completa a fala (o botão só aparece com ela inteira)
+			await _frames(3)
+			await _shot("conversa_presente", tag)
+			_main.dialogue.choose()
+			await _frames(3)
+			await _shot("presente", tag)
+			_main.trade.close_button.pressed.emit()
+			await _frames(2)
+	if _wants("shop"):
+		await _main.change_map("shop", "porta")
+		await _frames(10)
+		_main.open_trade(TradeScreen.Mode.SHOP)
+		await _frames(3)
+		await _shot("loja", tag)
+		_main.trade.close_button.pressed.emit()
+	if _wants("house"):
+		await _main.change_map("house", "porta")
+		await _frames(10)
+		await _shot("casa", tag)
+	if _wants("festival"):
+		# Pacote P: praça enfeitada na Festa da Primavera, conversa com o Tião e a tela do concurso.
+		var day_before := GameState.day
+		var clock_before := GameState.clock_enabled
+		GameState.day = 12
+		GameState.clock_enabled = true
+		GameState.set_minutes(720)
+		GameState.add_item("carrot", 2)
+		GameState.add_item("strawberry", 3)
+		await _main.change_map("farm", "saida_estrada")
+		await _main.change_map("village", "saida_estrada")
+		await _frames(30)
+		await _shot("festa_praca", tag)
+		var host: Npc = _main.current_map.find_npc("tiao")
+		if host != null:
+			_main.talk_to(host)
+			await _frames(10)
+			if not _main.dialogue.is_line_complete():
+				_main.dialogue.advance()
+			await _frames(3)
+			await _shot("festa_conversa", tag)
+			_main.dialogue.choose()
+			await _frames(3)
+			await _shot("festa_concurso", tag)
+			_main.trade.close_button.pressed.emit()
+			await _frames(2)
+		GameState.day = day_before
+		GameState.clock_enabled = clock_before
+	if _wants("journal"):
+		# Pacote Q: o Diário pela pausa, nas duas abas.
+		GameState.record("harvested", "turnip", 12)
+		GameState.record("harvested", "carrot", 5)
+		GameState.record("caught", "lambari", 3)
+		GameState.record("foraged", "dandelion", 2)
+		GameState.record("mined", "copper_ore", 4)
+		_main.hud.show_message("")
+		_main.pause_menu.open()
+		await _frames(2)
+		await _shot("pausa_diario", tag)
+		_main.pause_menu.journal_screen.open()
+		await _frames(3)
+		await _shot("diario_colecoes", tag)
+		_main.pause_menu.journal_screen.show_tab(JournalScreen.Tab.ACHIEVEMENTS)
+		await _frames(3)
+		await _shot("diario_conquistas", tag)
+		_main.pause_menu.close()
+		await _frames(2)
+	if _wants("kitchen"):
+		# Pacote R: casa com cozinha e quarto ampliado, e a tela do fogão.
+		GameState.upgrades["house"] = 3
+		GameState.upgrades_changed.emit()
+		GameState.add_item("turnip", 3)
+		GameState.add_item("egg", 2)
+		GameState.add_item("milk", 1)
+		await _main.change_map("house", "porta")
+		await _frames(10)
+		await _shot("casa_ampliada", tag)
+		_main.open_trade(TradeScreen.Mode.COOK)
+		await _frames(3)
+		await _shot("fogao", tag)
+		_main.trade.close_button.pressed.emit()
+		await _frames(2)
+	if _wants("inventory"):
+		# Mochila (tecla I): ferramentas e tudo o que o jogador carrega, com o detalhe do item.
+		GameState.upgrades["backpack"] = 2
+		for pair: Array in [["turnip", 6], ["carrot", 2], ["egg", 3], ["milk", 1], ["lambari", 2], ["tilapia", 1],
+				["dandelion", 4], ["copper_ore", 5], ["stone", 12], ["sopa_de_nabo", 1], ["herbal_tea", 1], ["feed", 10]]:
+			GameState.add_item(pair[0], pair[1])
+		await _main.change_map("farm", "inicio")
+		await _frames(5)
+		_main.open_inventory()
+		_main.inventory_screen.select("sopa_de_nabo")
+		await _frames(3)
+		await _shot("mochila", tag)
+		_main.inventory_screen.close()
+		_main.pause_menu.open()
+		await _frames(2)
+		await _shot("pausa_mochila", tag)
+		_main.pause_menu.close()
+		await _frames(2)
+	if _wants("chest"):
+		# Mochila limitada: baú de casa com os dois lados.
+		for pair: Array in [["turnip", 6], ["stone", 12], ["egg", 3], ["copper_ore", 5]]:
+			GameState.add_item(pair[0], pair[1])
+		GameState.chest = {"pumpkin": 4, "quartz": 2, "lambari": 7}
+		await _main.change_map("house", "porta")
+		await _frames(5)
+		_main.open_trade(TradeScreen.Mode.CHEST)
+		await _frames(3)
+		await _shot("bau", tag)
+		_main.trade.close_button.pressed.emit()
+		await _frames(2)
+	if _wants("marriage"):
+		# Pacote S: Helena na praça, o pedido com o pingente e a vida de casados em casa.
+		var clock_before := GameState.clock_enabled
+		GameState.clock_enabled = true
+		GameState.day = 3
+		GameState.set_minutes(600)
+		GameState.add_friendship("helena", 850)
+		GameState.upgrades["house"] = 3
+		GameState.upgrades_changed.emit()
+		GameState.add_item(GameData.PENDANT, 1)
+		await _main.change_map("farm", "saida_estrada")
+		await _main.change_map("village", "saida_estrada")
+		await _frames(30)
+		await _shot("helena_praca", tag)
+		var helena: Npc = _main.current_map.find_npc("helena")
+		if helena != null:
+			GameState.equip(GameData.PENDANT)
+			_main.talk_to(helena)
+			await _frames(10)
+			if not _main.dialogue.is_line_complete():
+				_main.dialogue.advance()
+			await _frames(3)
+			await _shot("pedido", tag)
+			while _main.dialogue.is_open():
+				_main.dialogue.advance()
+				await _frames(1)
+			_main._close_modal()
+		var report := GameState.end_day()
+		_main.day_end.show_summary(report, true, "ok")
+		await _frames(3)
+		await _shot("casamento", tag)
+		_main.day_end.summary_panel.visible = false
+		GameState.set_minutes(420)
+		await _main.change_map("house", "cama")
+		await _frames(30)
+		await _shot("casados_casa", tag)
+		GameState.clock_enabled = clock_before
+	if _wants("debug"):
+		# Sala de debug: alçapão na casa, a sala inteira e o painel.
+		await _main.change_map("house", "cama")
+		await _frames(10)
+		await _shot("casa_alcapao", tag)
+		await _main.change_map("debug_room", "escada")
+		await _frames(20)
+		var cam := _main.player.get_node_or_null("Camera2D") as Camera2D
+		var zoom_before := cam.zoom if cam != null else Vector2.ONE
+		if cam != null:
+			cam.zoom = Vector2(1.2, 1.2)
+			_main.player.global_position = _main.current_map.cell_to_world(Vector2i(13, 7))
+		await _frames(10)
+		await _shot("sala_debug", tag)
+		if cam != null:
+			cam.zoom = zoom_before
+		_main.open_trade(TradeScreen.Mode.DEBUG)
+		await _frames(3)
+		await _shot("painel_debug", tag)
+		_main.trade.close_button.pressed.emit()
+		await _frames(2)
+	if _wants("depth"):
+		# Profundidade: atrás do Empório, atrás da casa da fazenda e atrás do Seu Tião.
+		await _main.change_map("farm", "saida_estrada")
+		await _main.change_map("village", "saida_estrada")
+		_main.player.global_position = _main.current_map.cell_to_world(Vector2i(5, 5))
+		await _frames(20)
+		await _shot("atras_emporio", tag)
+		var tiao: Npc = _main.current_map.find_npc("tiao")
+		if tiao != null:
+			_main.player.global_position = tiao.global_position + Vector2(6, -14)
+			await _frames(10)
+			await _shot("atras_tiao", tag)
+		await _main.change_map("farm", "porta_casa")
+		_main.player.global_position = _main.current_map.cell_to_world(Vector2i(21, 2))
+		await _frames(20)
+		await _shot("atras_casa_fazenda", tag)
+		# Placa da Pedreira (na Estrada): o jogador atrás (some atrás da placa) e na frente (cobre o poste).
+		await _main.change_map("road", "saida_fazenda")
+		var sign_cell := Vector2i(24, 9)
+		_main.player.global_position = _main.current_map.cell_to_world(sign_cell + Vector2i.UP) + Vector2(0, 12)
+		await _frames(20)
+		await _shot("atras_placa_pedreira", tag)
+		_main.player.global_position = _main.current_map.cell_to_world(sign_cell + Vector2i.DOWN)
+		await _frames(20)
+		await _shot("frente_placa_pedreira", tag)
+	if _wants("tv"):
+		# TV da sala: desligada, ligada com a janela de canais e o canal 1 com a previsão de amanhã.
+		await _main.change_map("house", "cama")
+		_main.player.global_position = _main.current_map.cell_to_world(GameData.TV_CELL + Vector2i(2, 1))
+		await _frames(10)
+		await _shot("tv_desligada", tag)
+		var climate_before := GameState.climate_enabled
+		GameState.climate_enabled = true
+		GameState.weather_tomorrow = "chuva"
+		_main.watch_tv()
+		await _frames(40)
+		await _shot("tv_canais", tag)
+		_main.watch_channel(0)
+		await _frames(30)
+		if not _main.dialogue.is_line_complete():
+			_main.dialogue.advance()
+		_main.dialogue.advance()
+		await _frames(30)
+		if not _main.dialogue.is_line_complete():
+			_main.dialogue.advance()
+		await _frames(3)
+		await _shot("tv_previsao", tag)
+		while _main.dialogue.is_open():
+			_main.dialogue.advance()
+			await _frames(1)
+		_main._close_modal()
+		GameState.climate_enabled = climate_before
+	if _wants("qualidade"):
+		# Qualidade e máquinas de produtos: as quatro máquinas (duas trabalhando, duas prontas), a
+		# tela de pôr o insumo e a mochila com pilhas de prata e ouro.
+		GameState.new_game()
+		GameState.quality_override = "ouro"
+		GameState.upgrades["backpack"] = 2
+		GameState.placed["farm"] = {"18,6": "cheese_press", "19,6": "mayo_machine", "22,6": "jelly_pot", "23,6": "pickle_barrel"}
+		for pair: Array in [["milk", 2], ["egg", 1], ["strawberry@ouro", 6], ["carrot@prata", 4], ["carrot", 3], ["turnip@ouro", 2], ["queijo@ouro", 1], ["geleia@prata", 1]]:
+			GameState.add_item(pair[0], pair[1])
+		GameState.artisan_load("farm", Vector2i(18, 6), "milk")
+		GameState.artisan_load("farm", Vector2i(19, 6), "egg")
+		GameState.artisan_load("farm", Vector2i(22, 6), "strawberry@ouro")
+		GameState.artisan_load("farm", Vector2i(23, 6), "carrot@prata")
+		for key: String in ["18,6", "19,6"]:
+			GameState.artisan["farm"][key]["ready_at"] = GameState.absolute_minutes()
+		GameState.debris["farm"] = {"day": GameState.day, "cells": {}}
+		await _main.change_map("farm", "porta_casa")
+		GameState.placed_changed.emit("farm")
+		GameState.debris_changed.emit("farm")
+		_main.player.global_position = _main.current_map.cell_to_world(Vector2i(20, 7))
+		_main.player.facing = Vector2i.UP
+		await _frames(30)
+		await _shot("maquinas_produtos", tag)
+		GameState.placed["farm"]["21,6"] = "cheese_press"
+		GameState.placed_changed.emit("farm")
+		_main.trade.artisan_map = "farm"
+		_main.trade.artisan_cell = Vector2i(21, 6)
+		_main.open_trade(TradeScreen.Mode.ARTISAN)
+		await _frames(3)
+		await _shot("maquina_tela", tag)
+		_main.trade.close()
+		await _frames(2)
+		_main.open_inventory()
+		_main.inventory_screen.select("strawberry@ouro")
+		await _frames(3)
+		await _shot("mochila_qualidade", tag)
+		_main.inventory_screen.close()
+		GameState.quality_override = "-"
+		await _frames(2)
+	if _wants("restauro"):
+		# Restaurar o vale: a praça gasta, o livro do coreto, a praça restaurada à noite e a feira.
+		GameState.new_game()
+		var saturday := GameState.day
+		while GameData.weekday(saturday) != GameData.FAIR_WEEKDAY or GameData.festival_on(saturday) != "":
+			saturday += 1
+		GameState.day = saturday
+		GameState.set_minutes(600)
+		for pair: Array in [["lambari", 1], ["tilapia", 1], ["blackberry", 1], ["stone", 30], ["pumpkin@ouro", 2]]:
+			GameState.add_item(pair[0], pair[1])
+		GameState.add_item("dandelion", 1)
+		GameState.restore_donate("coleta_quente", "dandelion")
+		GameState.restore_donate("rio", "lambari")
+		await _main.change_map("village", "saida_estrada")
+		_main.player.global_position = _main.current_map.cell_to_world(Vector2i(18, 25))
+		await _frames(20)
+		await _shot("restauro_praca_gasta", tag)
+		_main.open_trade(TradeScreen.Mode.RESTORE)
+		await _frames(3)
+		await _shot("restauro_livro", tag)
+		_main.trade.close()
+		await _frames(2)
+		GameState.restore["restored"] = {"chafariz": 1, "feira": 1, "luz": 1, "coreto": 1}
+		GameState.restore_changed.emit()
+		GameState.set_minutes(1260)
+		await _frames(40)
+		await _shot("restauro_praca_noite", tag)
+		GameState.set_minutes(600)
+		_main.player.global_position = _main.current_map.cell_to_world(Vector2i(32, 14))
+		await _frames(20)
+		await _shot("restauro_feira", tag)
+		_main.open_trade(TradeScreen.Mode.FAIR)
+		await _frames(3)
+		await _shot("restauro_feira_tela", tag)
+		_main.trade.close()
+		await _frames(2)
+	if _wants("craft"):
+		# Pacote T: lenha e mato na fazenda, bancada, objetos postos, telas da bancada e do fogão,
+		# efeitos no HUD e o programa de culinária na TV.
+		GameState.new_game()
+		GameState.set_flag("axe")
+		GameState.learn_recipe("scarecrow")
+		GameState.learn_recipe("sprinkler")
+		GameState.add_item("wood", 9)
+		GameState.add_item("fiber", 4)
+		GameState.add_item("copper_ore", 2)
+		GameState.placed["farm"] = {"13,6": "scarecrow", "14,8": "sprinkler", "22,8": "fence"}
+		for x in range(2, 7):
+			GameState.set_tilled("farm", Vector2i(x, 7))
+			GameState.plant_crop("farm", Vector2i(x, 7), "turnip")
+		await _main.change_map("farm", "porta_casa")
+		GameState.debris["farm"] = {"day": GameState.day, "cells": {"23,6": "branch", "19,7": "weeds", "25,4": "stump", "13,4": "weeds", "11,6": "branch"}}
+		GameState.debris_changed.emit("farm")
+		GameState.placed_changed.emit("farm")
+		GameState._apply_buff("speed")
+		GameState._apply_buff("luck")
+		GameState.equip("axe")
+		_main.player.global_position = _main.current_map.cell_to_world(Vector2i(20, 6))
+		await _frames(20)
+		await _shot("fazenda_lenha", tag)
+		_main.open_trade(TradeScreen.Mode.CRAFT)
+		await _frames(3)
+		await _shot("bancada", tag)
+		_main.trade.close_button.pressed.emit()
+		await _frames(2)
+		GameState.upgrades["house"] = 2
+		GameState.add_item("egg", 2)
+		GameState.add_item("strawberry", 2)
+		GameState.add_item("milk", 1)
+		await _main.change_map("house", "cama")
+		_main.open_trade(TradeScreen.Mode.COOK)
+		await _frames(3)
+		await _shot("fogao_receitas", tag)
+		_main.trade.close_button.pressed.emit()
+		await _frames(2)
+		GameState.day = 7
+		_main.watch_channel(1)
+		await _frames(30)
+		_main.dialogue.advance()
+		await _frames(30)
+		if not _main.dialogue.is_line_complete():
+			_main.dialogue.advance()
+		await _frames(3)
+		await _shot("tv_culinaria", tag)
+		while _main.dialogue.is_open():
+			_main.dialogue.advance()
+			await _frames(1)
+		_main._close_modal()
+	if _wants("mine"):
+		# Pacote U: boca da mina na Pedreira, andar com túneis cavados, veios e Pedra Luminosa, a
+		# linha de máquinas trabalhando, a tela da máquina e o elevador.
+		GameState.new_game()
+		GameState.clock_enabled = false
+		GameState.set_flag("pickaxe")
+		await _main.change_map("quarry", "saida_estrada")
+		_main.player.global_position = _main.current_map.cell_to_world(QuarryMap.MINE_ENTRY + Vector2i(0, 2))
+		_main.player.facing = Vector2i.UP
+		await _frames(10)
+		await _shot("pedreira_mina", tag)
+		GameState.mine["deepest"] = 12
+		GameState.mine_floor = 12
+		var layout := MineFloor.generate(GameState.weather_seed, 12)
+		# Abre um corredor da chegada para a direita e para cima (como se tivesse cavado).
+		var dug := {}
+		for x in range(4, 18):
+			for y in range(5, 15):
+				if layout.rock.has(Vector2i(x, y)) and (y == 6 or y == 13 or x == 8) and Vector2i(x, y) != layout.ladder:
+					dug[GameState.cell_to_key(Vector2i(x, y))] = true
+		GameState.mine["floors"]["12"] = dug
+		var f := 12
+		var right := GameData.dir_index(Vector2i.RIGHT)
+		var line := [["drill", Vector2i(6, 8)], ["conveyor", Vector2i(7, 8)], ["crusher", Vector2i(8, 8)], ["conveyor", Vector2i(9, 8)],
+			["washer", Vector2i(10, 8)], ["conveyor", Vector2i(11, 8)], ["smelter", Vector2i(12, 8)]]
+		for piece: Array in line:
+			GameState.add_item(piece[0], 1)
+			GameState.place_machine(f, piece[1], piece[0], right, "copper_ore" if piece[0] == "drill" else "")
+		GameState.add_item("generator", 1)
+		GameState.place_machine(f, Vector2i(9, 10), "generator", right)
+		GameState.factory["12"]["9,10"]["fuel"] = 12
+		GameState.placed["mine_12"] = {"13,8": "wooden_chest"}
+		GameState.factory_tick(170)
+		GameState.factory["12"]["7,8"]["item"] = "copper_ore"
+		GameState.factory["12"]["9,8"]["item"] = "copper_crushed"
+		GameState.factory["12"]["11,8"]["item"] = "copper_concentrate"
+		await _main.go_to_mine_floor(12)
+		GameState.equip("pickaxe")
+		_main.player.global_position = _main.current_map.cell_to_world(Vector2i(9, 9))
+		_main.player.facing = Vector2i.UP
+		await _frames(20)
+		await _shot("mina_fabrica", tag)
+		_main.open_machine(Vector2i(8, 8))
+		await _frames(3)
+		await _shot("mina_maquina", tag)
+		_main.trade.close_button.pressed.emit()
+		await _frames(2)
+		_main.open_trade(TradeScreen.Mode.ELEVATOR)
+		await _frames(3)
+		await _shot("mina_elevador", tag)
+		_main.trade.close_button.pressed.emit()
+		await _frames(2)
+		await _main.go_to_mine_floor(3)
+		_main.player.global_position = _main.current_map.cell_to_world(GameData.MINE_ARRIVAL)
+		await _frames(15)
+		await _shot("mina_andar3", tag)
+		# Clima: olhando para a direita (o cone de luz vira, a rocha esconde o que está atrás).
+		_main.player.facing = Vector2i.RIGHT
+		_main.player.global_position = _main.current_map.cell_to_world(GameData.MINE_ARRIVAL + Vector2i(3, 0))
+		await _frames(40)
+		await _shot("mina_clima", tag)
+	if _wants("golpe"):
+		# Faíscas da picareta na Pedreira (golpe) e a pedra se partindo.
+		GameState.new_game()
+		GameState.clock_enabled = false
+		GameState.set_flag(GameData.PICKAXE)
+		GameState.equip(GameData.PICKAXE)
+		await _main.change_map("quarry", "saida_estrada")
+		var quarry := _main.current_map as QuarryMap
+		var rocks: Array = quarry.rock_cells()
+		var cell: Vector2i = rocks[0]
+		GameState.rocks["quarry"]["cells"][GameState.cell_to_key(cell)] = "iron"
+		GameState.rocks_changed.emit("quarry")
+		_main.player.global_position = quarry.cell_to_world(cell + Vector2i.RIGHT)
+		_main.player.facing = Vector2i.LEFT
+		await _frames(5)
+		# Uma sequência por golpe (quadro a quadro), para julgar faíscas, estrela e cacos.
+		_main.strike_rock(cell)
+		await _shot("golpe_faisca", tag)
+		for i in 3:
+			await _frames(3)
+			await _shot("golpe_faisca_%d" % (i + 1), tag)
+		await _frames(30)
+		_main.strike_rock(cell)
+		await _frames(30)
+		_main.strike_rock(cell)
+		await _shot("golpe_quebra", tag)
+		for i in 3:
+			await _frames(4)
+			await _shot("golpe_quebra_%d" % (i + 1), tag)
+	if _wants("golem"):
+		# Pacote V: dois golens na fazenda (um trabalhando na lavoura) e o editor de blocos.
+		GameState.new_game()
+		GameState.clock_enabled = false
+		await _main.change_map("farm", "porta_casa")
+		GameState.mine["deepest"] = 18
+		GameState.add_item(GameData.GOLEM, 2)
+		GameState.place_golem(Vector2i(14, 10))
+		GameState.place_golem(Vector2i(14, 6))
+		var field := Rect2i(2, 4, 6, 4)
+		for x in range(field.position.x, field.end.x):
+			for y in range(field.position.y, field.end.y):
+				var cell := Vector2i(x, y)
+				if GolemField.is_plantable(cell):
+					GameState.set_tilled("farm", cell)
+					GameState.plant_crop("farm", cell, "turnip")
+					GameState.farms["farm"][cell]["growth_days"] = 2 if (x + y) % 3 == 0 else 1
+		for g: Dictionary in GameState.golems:
+			g["charge"] = GameData.GOLEM_CHARGE_MAX
+			GameState.set_golem_program(int(g["id"]), GolemProgram.example(field))
+		GameState.run_golem_now(1)
+		GameState.golems_tick(60, GameState.minutes)
+		_main.player.global_position = _main.current_map.cell_to_world(Vector2i(9, 9))
+		_main.player.facing = Vector2i.LEFT
+		await _frames(20)
+		await _shot("golem_fazenda", tag)
+		_main.open_golem(2)
+		_main.golem_screen.select(1)
+		await _frames(3)
+		await _shot("golem_editor", tag)
+		var program: Array = [{"id": 1, "op": "if", "cond": "rain", "not": true, "body": [
+			{"id": 2, "op": "area", "rect": [2, 4, 6, 4], "body": [{"id": 3, "op": "each", "body": [
+				{"id": 4, "op": "if", "cond": "untilled", "not": false, "body": [{"id": 5, "op": "till"}]},
+				{"id": 6, "op": "if", "cond": "empty", "not": false, "body": [{"id": 7, "op": "plant", "seed": "potato_seed"}]},
+				{"id": 8, "op": "water"}]}]}]},
+			{"id": 9, "op": "feed"}, {"id": 10, "op": "collect"}, {"id": 11, "op": "repeat", "n": 2, "body": [{"id": 12, "op": "pet"}]},
+			{"id": 13, "op": "ship"}]
+		GameState.set_golem_program(2, program)
+		_main.golem_screen.close()
+		await _frames(2)
+		_main.open_golem(2)
+		_main.golem_screen.select(7)
+		await _frames(3)
+		await _shot("golem_editor_cheio", tag)
+		_main.golem_screen.close()
+	if _wants("build"):
+		# Modo construção: fantasma verde (livre), vermelho (ocupado) e máquina com a seta da saída.
+		GameState.new_game()
+		GameState.clock_enabled = false
+		await _main.change_map("farm", "porta_casa")
+		GameState.add_item("wooden_chest", 2)
+		_main.player.global_position = _main.current_map.cell_to_world(Vector2i(13, 10))
+		_main.player.facing = Vector2i.RIGHT
+		_main.start_build("wooden_chest")
+		await _frames(6)
+		await _shot("construir_livre", tag)
+		GameState.set_tilled("farm", Vector2i(12, 9))
+		_main.player.global_position = _main.current_map.cell_to_world(Vector2i(12, 10))
+		_main.player.facing = Vector2i.UP
+		await _frames(6)
+		await _shot("construir_ocupado", tag)
+		_main.build.cancel()
+		GameState.set_flag("pickaxe")
+		GameState.mine["deepest"] = 5
+		await _main.go_to_mine_floor(5)
+		GameState.add_item("crusher", 1)
+		_main.player.global_position = _main.current_map.cell_to_world(GameData.MINE_ARRIVAL)
+		_main.player.facing = Vector2i.RIGHT
+		_main.start_build("crusher")
+		_main.build.rotate()
+		await _frames(10)
+		await _shot("construir_maquina", tag)
+		_main.build.cancel()
+	if _wants("mapa"):
+		# Mapa (M): fazenda (ao vivo, com marcas), vila com moradores e a mina (o que já foi visto).
+		GameState.new_game()
+		GameState.clock_enabled = false
+		await _main.change_map("farm", "porta_casa")
+		await _frames(4)
+		_main.open_map()
+		await _frames(4)
+		await _shot("mapa_fazenda", tag)
+		_main.map_screen.close()
+		GameState.set_minutes(600)
+		await _main.change_map("village", "saida_estrada")
+		await _frames(30)
+		_main.open_map()
+		await _frames(4)
+		await _shot("mapa_vila", tag)
+		_main.map_screen.close()
+		GameState.set_flag("pickaxe")
+		GameState.mine["deepest"] = 3
+		await _main.go_to_mine_floor(3)
+		await _frames(10)
+		_main.player.global_position = _main.current_map.cell_to_world(GameData.MINE_ARRIVAL + Vector2i(4, 0))
+		await _frames(10)
+		_main.open_map()
+		await _frames(4)
+		await _shot("mapa_mina", tag)
+		_main.map_screen.close()
+	_clear_saves()
+	get_tree().quit()
+
+
+func _wants(shot: String) -> bool:
+	return _only.is_empty() or _only.has(shot)
+
+
+func _shot(name: String, tag: String) -> void:
+	await RenderingServer.frame_post_draw
+	var image := get_viewport().get_texture().get_image()
+	var path := _out.path_join("%s_%s.png" % [name, tag])
+	image.save_png(path)
+	print("captura: ", path, " (viewport ", image.get_width(), "x", image.get_height(), ", janela ", DisplayServer.window_get_size(), ")")
+	if OS.get_cmdline_user_args().has("--screen"):
+		# Tela inteira como o jogador vê (com a escala aplicada). Precisa do ImageMagick.
+		OS.execute("import", ["-window", "root", "-crop", "%dx%d+0+0" % [_size.x, _size.y], _out.path_join("%s_%s_tela.png" % [name, tag])])
+
+
+func _frames(count: int) -> void:
+	for i in count:
+		await get_tree().process_frame
+
+
+func _clear_saves() -> void:
+	for suffix in ["", ".bak", ".tmp", ".corrupt"]:
+		DirAccess.remove_absolute(QA_DIR.path_join(SaveManager.SLOT_FILE + suffix))

@@ -1,0 +1,129 @@
+## Vida do cenário ao ar livre (Pacote M): vaga-lumes nas noites secas de primavera e verão,
+## folhas secas caindo de dia no outono e pétalas na primavera. Camada própria acompanhando a
+## câmera (não escurece com a noite: vaga-lume brilha). Só enfeite, sem estado salvo.
+class_name AmbientFx
+extends CanvasLayer
+
+const OUTDOOR := ["farm", "village", "road"]
+const FIREFLY_COUNT := 14
+const FIREFLY_SEASONS := ["spring", "summer"]
+const LEAF_COLORS := {
+	"autumn": [Color(0.86, 0.46, 0.18), Color(0.72, 0.32, 0.14), Color(0.9, 0.68, 0.24)],
+	"spring": [Color(1.0, 0.78, 0.86), Color(1.0, 0.9, 0.94)],
+}
+
+## O que está à mostra: "fireflies", "leaves" ou "".
+var shown := ""
+var fireflies: Node2D
+var leaves: CPUParticles2D
+var _flies: Array[Dictionary] = []
+var _rng := RandomNumberGenerator.new()
+var _map_id := ""
+
+
+func _ready() -> void:
+	layer = 0
+	follow_viewport_enabled = true
+	_rng.randomize()
+	fireflies = Node2D.new()
+	fireflies.name = "Fireflies"
+	fireflies.draw.connect(_draw_fireflies)
+	add_child(fireflies)
+	leaves = CPUParticles2D.new()
+	leaves.name = "Leaves"
+	leaves.emitting = false
+	leaves.amount = 18
+	leaves.lifetime = 7.0
+	leaves.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	leaves.direction = Vector2(-0.4, 1.0)
+	leaves.spread = 25.0
+	leaves.gravity = Vector2(0, 6)
+	leaves.initial_velocity_min = 12.0
+	leaves.initial_velocity_max = 24.0
+	leaves.angular_velocity_min = -90.0
+	leaves.angular_velocity_max = 90.0
+	leaves.scale_amount_min = 3.0
+	leaves.scale_amount_max = 5.0
+	add_child(leaves)
+
+
+## O que mostrar agora (mapa, estação, hora e clima).
+static func effect_for(map_id: String, season: String, minutes: float, wet: bool) -> String:
+	if not OUTDOOR.has(map_id) or wet or not GameState.clock_enabled:
+		return ""
+	var night := DayNight.night_amount(minutes)
+	if night > 0.5 and FIREFLY_SEASONS.has(season):
+		return "fireflies"
+	if night < 0.2 and LEAF_COLORS.has(season):
+		return "leaves"
+	return ""
+
+
+func refresh(map_id: String) -> void:
+	_map_id = map_id
+	_update()
+
+
+func _process(delta: float) -> void:
+	_update()
+	if shown != "fireflies":
+		return
+	var view := _view_rect()
+	for f: Dictionary in _flies:
+		f["phase"] += delta
+		f["pos"] += f["vel"] * delta
+		if _rng.randf() < delta * 0.8:
+			f["vel"] = Vector2(_rng.randf_range(-14, 14), _rng.randf_range(-10, 10))
+		if not view.grow(40).has_point(f["pos"]):
+			f["pos"] = _random_point(view)
+	fireflies.queue_redraw()
+
+
+func _update() -> void:
+	var effect := effect_for(_map_id, GameState.season(), DayNight.minutes_now(), GameState.is_wet_today())
+	if effect == shown:
+		if effect == "leaves":
+			_place_leaves()
+		return
+	shown = effect
+	fireflies.visible = effect == "fireflies"
+	leaves.emitting = effect == "leaves"
+	leaves.visible = effect == "leaves"
+	if effect == "fireflies":
+		_flies.clear()
+		var view := _view_rect()
+		for i in FIREFLY_COUNT:
+			_flies.append({"pos": _random_point(view), "vel": Vector2.ZERO, "phase": _rng.randf() * TAU})
+	if effect == "leaves":
+		var palette: Array = LEAF_COLORS[GameState.season()]
+		var ramp := Gradient.new()
+		ramp.set_color(0, palette[0])
+		ramp.set_color(1, palette[-1])
+		leaves.color_initial_ramp = ramp
+		leaves.amount = 28 if GameState.season() == "autumn" else 14
+		_place_leaves()
+
+
+func _place_leaves() -> void:
+	var view := _view_rect()
+	leaves.position = Vector2(view.get_center().x + 60.0, view.position.y - 10.0)
+	leaves.emission_rect_extents = Vector2(view.size.x * 0.6, 4.0)
+
+
+func _draw_fireflies() -> void:
+	for f: Dictionary in _flies:
+		var glow := 0.5 + 0.5 * sin(f["phase"] * 2.4)
+		var p: Vector2 = f["pos"]
+		fireflies.draw_circle(p, 3.5, Color(0.9, 1.0, 0.4, 0.18 * glow))
+		fireflies.draw_circle(p, 1.2, Color(1.0, 1.0, 0.6, 0.5 + 0.5 * glow))
+
+
+## Retângulo do mundo que a câmera mostra agora.
+func _view_rect() -> Rect2:
+	var viewport := get_viewport()
+	var inverse := viewport.get_canvas_transform().affine_inverse()
+	return Rect2(inverse.origin, viewport.get_visible_rect().size * inverse.get_scale())
+
+
+func _random_point(view: Rect2) -> Vector2:
+	return view.position + Vector2(_rng.randf() * view.size.x, _rng.randf() * view.size.y)

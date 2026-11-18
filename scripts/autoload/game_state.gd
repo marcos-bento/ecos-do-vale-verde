@@ -10,6 +10,46 @@ signal inventory_changed
 signal wallet_changed(wallet: int)
 signal equipped_changed(item_id: String)
 signal shipping_changed
+## Animal comprado, alimentado, com carinho ou produto coletado (Pacote G).
+signal animals_changed
+## Melhoria comprada (Pacote H).
+signal upgrades_changed
+## Clima do dia mudou (Pacote I).
+signal weather_changed
+## A hora andou (Pacote K): minutos desde a meia-noite do dia atual.
+signal time_changed(minutes: int)
+## Amizade ou pedido de um morador mudou (Pacote K).
+signal friendship_changed(npc_id: String)
+## O que há para coletar no chão de um mapa mudou (Pacote L).
+signal forage_changed(map_id: String)
+## As pedras da Pedreira mudaram (Pacote L-08).
+signal rocks_changed(map_id: String)
+signal festival_changed
+signal chest_changed
+signal relationship_changed
+## A energia zerou numa ação: o personagem desmaia (a cena principal cuida da noite).
+signal exhausted
+signal journal_changed
+signal achievement_unlocked(achievement_id: String)
+## Pacote T: receita aprendida (fogão ou bancada), efeitos das comidas, objetos postos no chão e
+## a lenha/mato da fazenda.
+signal recipe_learned(recipe_id: String)
+signal buffs_changed
+signal placed_changed(map_id: String)
+## Máquina de produtos recebeu insumo ou entregou o produto.
+signal artisan_changed(map_id: String)
+## Doação no livro do coreto ou lugar restaurado.
+signal restore_changed
+signal debris_changed(map_id: String)
+## Árvores de um mapa mudaram (plantou, cresceu, cortou, pegou a bolota).
+signal trees_changed(map_id: String)
+## Pacote U: mina (andar cavado, mais fundo) e máquinas (por andar).
+signal mine_changed(floor_number: int)
+signal factory_changed(floor_number: int)
+## Pacote V: golens postos, tirados, reprogramados ou com estado novo; e o que um golem fez agora
+## (event: {"kind": "move"|"act"|"stop"|"home", "op", "cell"}), para o desenho na fazenda.
+signal golems_changed
+signal golem_acted(golem_id: int, event: Dictionary)
 
 # Valores temporários de balanceamento (plano §3.1).
 const START_DAY := 1
@@ -42,6 +82,97 @@ var flags: Dictionary
 ## Não vai para o save e não é limpo pelo Novo Jogo.
 var boot_request := ""
 
+## Animais do pasto: [{id, kind, name, affection, fed_today, petted_today, product}], na ordem da compra.
+## product: item_id esperando para ser pego ("" se nada).
+var animals: Array
+var next_animal_id: int
+## Clima (Pacote I): o de hoje e a previsão de amanhã (GameData.WEATHER_NAMES). weather_seed muda
+## a sequência de partida para partida; o clima de cada dia é sorteado a partir dela.
+var weather_today: String
+var weather_tomorrow: String
+var weather_seed: int
+## Gripado hoje (dormiu esgotado): acorda com metade da energia.
+var sick_today: bool
+## Clima e saúde ligados. As suítes antigas desligam (test_runner) para não depender do sorteio.
+var climate_enabled := true
+
+## Amizade (Pacote K): npc_id -> {"points": 0–1000, "talk_day": dia da última conversa que contou,
+## "gift_day": dia do último presente, "met_day": dia da primeira conversa}. Pedidos: request_id -> {"done": bool, "asked_day": int}.
+var friendship: Dictionary
+var requests: Dictionary
+## Coleta (Pacote L): map_id -> {"day": último dia em que nasceram itens, "items": {"x,y": item_id}}.
+var forage: Dictionary
+## Mineração (Pacote L-08): map_id -> {"day": dia em que nasceram, "cells": {"x,y": tipo de pedra}}.
+var rocks: Dictionary
+## Festivais (Fase 7, Pacote P): "festival_id:ano" -> {"item": inscrito, "place": 1–3}.
+var festivals: Dictionary
+## Diário (Fase 7, Pacote Q): {"harvested"/"caught"/"foraged"/"mined": {item: quantas vezes},
+## "earned": moedas da caixa de envio}. Conquistas: id -> dia em que conseguiu.
+var journal: Dictionary
+var achievements: Dictionary
+## Baú de casa (mochila limitada): item -> quantidade, sem limite de espaços.
+var chest: Dictionary
+## Preços de venda já descobertos (item -> true): o valor de um item fica "??" até ele ser vendido
+## na caixa de envio pela primeira vez (o pagamento ao dormir revela).
+var known_prices: Dictionary = {}
+## TV, canal 3: o dia da última "cotação do dia" e o item revelado (uma por dia).
+var tv_price_day := 0
+var tv_price_item := ""
+## Quadro de avisos da vila: {"week": semana dos pedidos, "requests": [{"id", "npc", "item", "quantity",
+## "reward", "note", "done"}], "done_total": pedidos entregues no jogo todo}.
+var board: Dictionary = {}
+## Restaurar o vale: "donated" {coleção: {chave: quantos}}, "done" {coleção: dia}, "restored"
+## {projeto: dia}, "pending" [projetos que ficam prontos amanhã], "fair_week" e "fair_bought" {item: quantos}.
+var restore: Dictionary = {}
+## Relacionamento (Fase 7, Pacote S): com quem casou ("" = solteiro), noivado (casa na manhã
+## seguinte), dia do casamento, falas de coração já vistas (npc -> [2, 4...]) e o dia da última
+## marmita.
+var spouse := ""
+var engaged := ""
+var married_day := 0
+var heart_events: Dictionary = {}
+var spouse_gift_day := 0
+## Pacote T: receitas que já sabe (id -> dia em que aprendeu), efeitos de hoje (buff -> true),
+## objetos postos no chão (mapa -> {"x,y": item}) e lenha/mato ({mapa: {"day", "cells": {"x,y": tipo}}}).
+var known_recipes: Dictionary = {}
+var buffs: Dictionary = {}
+var placed: Dictionary = {}
+## Máquinas de produtos trabalhando: map_id -> "x,y" -> {"input": insumo, "amount": quantos,
+## "output": produto (com a qualidade), "ready_at": minuto absoluto (dia * 1440 + minutos)}.
+var artisan: Dictionary = {}
+var debris: Dictionary = {}
+## Árvores: map_id -> {"cells": {"x,y": {"age", "look", "scene", "wild"}}, "spots": ["x,y", ...]}.
+## "scene" = árvore do desenho do mapa ("g1", "g2", "m", "p": não cresce); "" = plantada ou nascida
+## sozinha ("wild"), cresce pela idade. "spots": onde a bolota pode cair sozinha (o mapa informa).
+var trees: Dictionary = {}
+## Corvos à noite (testes antigos desligam, como o clima).
+var crows_enabled := true
+## Pacote U: mina ({"deepest": andar mais fundo, "floors": {"N": {"x,y": true}}} com as células
+## cavadas), andar onde o jogador está/vai e máquinas ({"N": {"x,y": máquina}}).
+var mine: Dictionary = {}
+var mine_floor := 1
+var factory: Dictionary = {}
+var _factory_accum := 0
+## Produzido pelas máquinas desde a última noite (item -> quantidade), para o resumo.
+var factory_made: Dictionary = {}
+## Pacote V: golens da fazenda (ver GolemBrain para o formato) e o próximo id.
+var golems: Array = []
+var next_golem_id := 1
+var _golem_accum := 0.0
+## Pesca: maior peixe de cada espécie, em cm (recorde do HUD da pesca).
+var fish_records: Dictionary = {}
+var _luck_count := 0
+
+## Relógio (Pacote K): minutos desde a meia-noite do dia atual (6h = 360; passa de 1440 depois
+## da meia-noite, até GameData.DAY_END_MINUTES, quando o personagem desmaia).
+var minutes: int
+## Relógio ligado. As suítes antigas desligam (test_runner) para não desmaiar no meio do teste.
+var clock_enabled := true
+var _clock_accum := 0.0
+
+## Nível das melhorias (Pacote H): "hoe" e "watering_can" 1–3, "pasture" 1–2.
+var upgrades: Dictionary
+
 ## map_id (String) -> { Vector2i: { "tilled": bool, "watered_today": bool,
 ##   e, com planta: "crop_id": String, "growth_days": int, "planted_on_day": int } }
 var farms: Dictionary
@@ -54,6 +185,7 @@ func _init() -> void:
 ## Começa uma sessão limpa. Não apaga o save em disco.
 func new_game() -> void:
 	_reset()
+	refresh_board()
 	_emit_all()
 
 
@@ -64,6 +196,12 @@ func _emit_all() -> void:
 	wallet_changed.emit(wallet)
 	equipped_changed.emit(equipped)
 	shipping_changed.emit()
+	animals_changed.emit()
+	upgrades_changed.emit()
+	weather_changed.emit()
+	time_changed.emit(minutes)
+	buffs_changed.emit()
+	golems_changed.emit()
 
 
 func _reset() -> void:
@@ -81,21 +219,273 @@ func _reset() -> void:
 	player_cell = Vector2i.ZERO
 	player_facing = Vector2i.DOWN
 	farms = {}
+	animals = []
+	next_animal_id = 1
+	upgrades = {}
+	for target: String in GameData.UPGRADE_MAX:
+		upgrades[target] = 1
+	chest = {}
+	known_prices = {}
+	tv_price_day = 0
+	tv_price_item = ""
+	board = {"week": -1, "requests": [], "done_total": 0}
+	restore = _empty_restore()
+	spouse = ""
+	engaged = ""
+	married_day = 0
+	heart_events = {}
+	spouse_gift_day = 0
+	weather_seed = randi() % 1000000 + 1
+	weather_today = "sol"
+	weather_tomorrow = roll_weather(START_DAY + 1)
+	sick_today = false
+	minutes = GameData.DAY_START_MINUTES
+	_clock_accum = 0.0
+	friendship = {}
+	requests = {}
+	forage = {}
+	rocks = {}
+	festivals = {}
+	journal = empty_journal()
+	achievements = {}
+	known_recipes = {}
+	for recipe_id: String in GameData.RECIPE_SOURCES:
+		if String(GameData.RECIPE_SOURCES[recipe_id]["type"]) == "start":
+			known_recipes[recipe_id] = START_DAY
+	buffs = {}
+	placed = {}
+	artisan = {}
+	debris = {}
+	trees = {}
+	_luck_count = 0
+	mine = {"deepest": 0, "floors": {}}
+	mine_floor = 1
+	factory = {}
+	_factory_accum = 0
+	factory_made = {}
+	golems = []
+	next_golem_id = 1
+	_golem_accum = 0.0
+	fish_records = {}
+
+
+# ---------------------------------------------------------------- relógio (Pacote K)
+
+## Passa o tempo de jogo (chamado pela cena principal só quando nada está pausado).
+## Retorna true quando chegou a hora de desmaiar.
+func advance_clock(delta: float) -> bool:
+	if not clock_enabled or minutes >= GameData.DAY_END_MINUTES:
+		return minutes >= GameData.DAY_END_MINUTES and clock_enabled
+	_clock_accum += delta
+	while _clock_accum >= GameData.CLOCK_SECONDS_PER_STEP and minutes < GameData.DAY_END_MINUTES:
+		_clock_accum -= GameData.CLOCK_SECONDS_PER_STEP
+		set_minutes(minutes + GameData.CLOCK_STEP_MINUTES)
+		factory_tick(GameData.CLOCK_STEP_MINUTES) # Pacote U: as máquinas andam com o relógio
+	# Pacote V: os golens andam com o relógio, em passos de meio minuto (suave na tela).
+	if not golems.is_empty() and minutes < GameData.DAY_END_MINUTES:
+		_golem_accum += delta
+		var tick_seconds := golem_tick_seconds()
+		while _golem_accum >= tick_seconds:
+			_golem_accum -= tick_seconds
+			golems_tick(1, minutes)
+	return minutes >= GameData.DAY_END_MINUTES
+
+
+func set_minutes(value: int) -> void:
+	value = clampi(value, GameData.DAY_START_MINUTES, GameData.DAY_END_MINUTES)
+	if value == minutes:
+		return
+	minutes = value
+	time_changed.emit(minutes)
+
+
+func clock_text() -> String:
+	return GameData.clock_text(minutes)
+
+
+## Empório aberto: a Dona Cida está no balcão (agenda do Pacote K). Sem relógio, sempre aberto.
+func shop_open() -> bool:
+	if not clock_enabled:
+		return true
+	return GameData.npc_slot("cida", minutes, is_wet_today(), festival_today() != "")["map"] == "shop"
+
+
+# ---------------------------------------------------------------- festivais (Pacote P)
+
+## ID do festival de hoje, ou "".
+func festival_today() -> String:
+	return GameData.festival_on(day)
+
+
+## A festa está acontecendo agora (na praça, das 10h às 18h). Sem relógio: o dia todo.
+func festival_now() -> String:
+	var festival_id := festival_today()
+	if festival_id == "" or not clock_enabled:
+		return festival_id
+	return festival_id if minutes >= GameData.FESTIVAL_START_MINUTES and minutes < GameData.FESTIVAL_END_MINUTES else ""
+
+
+static func festival_key(festival_id: String, year: int) -> String:
+	return "%s:%d" % [festival_id, year]
+
+
+## Inscrição deste ano no festival ({} se ainda não participou).
+func contest_entry(festival_id: String) -> Dictionary:
+	return festivals.get(festival_key(festival_id, GameData.year_of(day)), {})
+
+
+## Inscreve um item no concurso da festa que está acontecendo: tira 1 da mochila, julga e paga o
+## prêmio. {"ok": bool, "reason": "no_festival"/"already"/"kind"/"missing", "place", "prize"}.
+func enter_contest(item_id: String) -> Dictionary:
+	var festival_id := festival_now()
+	if festival_id == "":
+		return {"ok": false, "reason": "no_festival"}
+	if not contest_entry(festival_id).is_empty():
+		return {"ok": false, "reason": "already"}
+	if not GameData.contest_accepts(festival_id, item_id):
+		return {"ok": false, "reason": "kind"}
+	if item_count(item_id) <= 0:
+		return {"ok": false, "reason": "missing"}
+	remove_item(item_id, 1)
+	var place := GameData.contest_place(festival_id, item_id)
+	var prize := int(GameData.FESTIVAL_PRIZES[place])
+	festivals[festival_key(festival_id, GameData.year_of(day))] = {"item": item_id, "place": place}
+	earn_money(prize)
+	festival_changed.emit()
+	check_achievements()
+	return {"ok": true, "place": place, "prize": prize}
+
+
+# ---------------------------------------------------------------- diário e conquistas (Pacote Q)
+
+static func empty_journal() -> Dictionary:
+	var out := {"earned": 0}
+	for category: String in GameData.JOURNAL_CATEGORIES:
+		out[category] = {}
+	return out
+
+
+## Anota no diário (colheu, pescou, coletou, minerou) e confere as conquistas.
+func record(category: String, item_id: String, quantity: int = 1) -> void:
+	if not journal.has(category) or quantity <= 0:
+		return
+	item_id = GameData.base_of(item_id)
+	journal[category][item_id] = int(journal[category].get(item_id, 0)) + quantity
+	journal_changed.emit()
+	check_achievements()
+	check_recipe_milestones()
+
+
+func journal_count(category: String, item_id: String = "") -> int:
+	var entries: Dictionary = journal.get(category, {})
+	if item_id != "":
+		return int(entries.get(item_id, 0))
+	var total := 0
+	for key: String in entries:
+		total += int(entries[key])
+	return total
+
+
+func has_achievement(achievement_id: String) -> bool:
+	return achievements.has(achievement_id)
+
+
+## Quanto falta: [atual, alvo] (atual não passa do alvo).
+func achievement_progress(achievement_id: String) -> Array[int]:
+	var a: Dictionary = GameData.ACHIEVEMENTS[achievement_id]
+	var current := 0
+	var target := int(a.get("target", 1))
+	match String(a["type"]):
+		"count":
+			current = journal_count(a["category"], String(a.get("item", "")))
+		"collection":
+			var items := GameData.journal_items(a["category"])
+			target = items.size()
+			for item_id in items:
+				if journal_count(a["category"], item_id) > 0:
+					current += 1
+		"earned":
+			current = int(journal.get("earned", 0))
+		"hearts":
+			if int(a["npcs"]) == 0:
+				target = GameData.NPCS.size()
+				for npc_id: String in GameData.NPCS:
+					if hearts(npc_id) >= int(a["target"]):
+						current += 1
+			else:
+				for npc_id: String in GameData.NPCS:
+					current = maxi(current, hearts(npc_id))
+		"board":
+			current = int(board.get("done_total", 0))
+		"restore":
+			current = restore.get("restored", {}).size()
+		"festival_win":
+			for entry: Dictionary in festivals.values():
+				if int(entry["place"]) == 1:
+					current += 1
+		"animals":
+			current = animals.size()
+		"married":
+			current = 1 if spouse != "" else 0
+		"upgrades_max":
+			target = GameData.UPGRADE_MAX.size()
+			for upgrade_target: String in GameData.UPGRADE_MAX:
+				if upgrade_level(upgrade_target) >= int(GameData.UPGRADE_MAX[upgrade_target]):
+					current += 1
+	return [mini(current, target), target]
+
+
+## Libera o que já foi cumprido; retorna as novas (e avisa uma a uma).
+func check_achievements() -> Array[String]:
+	var unlocked: Array[String] = []
+	for achievement_id: String in GameData.ACHIEVEMENTS:
+		if achievements.has(achievement_id):
+			continue
+		var progress := achievement_progress(achievement_id)
+		if progress[0] >= progress[1]:
+			achievements[achievement_id] = day
+			unlocked.append(achievement_id)
+	for achievement_id in unlocked:
+		achievement_unlocked.emit(achievement_id)
+	return unlocked
+
+
+## Já passou da meia-noite.
+func is_late() -> bool:
+	return minutes >= GameData.MIDNIGHT_MINUTES
 
 
 # ---------------------------------------------------------------- energia
 
+## Dá para agir enquanto sobrar alguma energia (a última ação pode zerar a barra).
 func has_energy(amount: int) -> bool:
-	return energy >= amount
+	return amount >= 0 and (energy > 0 or amount == 0)
 
 
-## Gasta energia só se houver o suficiente. Retorna false sem alterar nada caso contrário.
+## Gasta energia; com pouca, a ação acontece e a barra zera. Zerou: o personagem desmaia de cansaço
+## (sinal exhausted; a cena principal faz cair, dormir e acordar no dia seguinte). Sem energia
+## nenhuma, recusa sem mudar nada.
 func spend_energy(amount: int) -> bool:
-	if amount < 0 or energy < amount:
+	if amount < 0 or (energy <= 0 and amount > 0):
 		return false
-	energy -= amount
+	energy = maxi(0, energy - amount)
 	energy_changed.emit(energy, max_energy)
+	if energy == 0 and amount > 0:
+		exhausted.emit()
 	return true
+
+
+## Energia de uma ferramenta (enxada, regador, picareta, machado, vara): +1 na tempestade; o
+## Braço forte (comida) corta pela metade e o anel de cobre tira 1. Nunca menos que 1.
+func tool_cost(base: int) -> int:
+	if base <= 0:
+		return 0
+	var cost := base + (1 if is_storm() else 0)
+	if has_buff("tool"):
+		cost = ceili(cost / 2.0)
+	if item_count(GameData.RING) > 0:
+		cost -= 1
+	return maxi(1, cost)
 
 
 # ---------------------------------------------------------------- inventário
@@ -104,12 +494,72 @@ func item_count(item_id: String) -> int:
 	return int(inventory.get(item_id, 0))
 
 
-## Recusa item desconhecido, ferramenta ou quantidade negativa (retorna false sem alterar nada).
+## Quantos do item em qualquer qualidade (normal, prata e ouro).
+func count_any(item_id: String) -> int:
+	var total := 0
+	for variant: String in GameData.quality_variants(item_id):
+		total += item_count(variant)
+	return total
+
+
+## Tira a quantidade em qualquer qualidade, a pior primeiro. false sem mudar nada se não houver.
+func remove_any(item_id: String, quantity: int) -> bool:
+	if quantity < 0 or count_any(item_id) < quantity:
+		return false
+	var left := quantity
+	for variant: String in GameData.quality_variants(item_id):
+		var take := mini(left, item_count(variant))
+		if take > 0:
+			remove_item(variant, take)
+			left -= take
+	return true
+
+
+## Qualidade da colheita (sorteio): "", "prata" ou "ouro". Adubo e o efeito Sortudo melhoram as chances.
+## quality_override (testes) força o resultado.
+var quality_override := "-"
+
+
+func roll_crop_quality(map_id: String, cell: Vector2i) -> String:
+	if quality_override != "-":
+		return quality_override
+	var odds: Array = GameData.QUALITY_CHANCE["fertilized" if get_tile(map_id, cell).get("fertilized", false) else "plain"]
+	var luck := GameData.QUALITY_LUCK if has_buff("luck") else 0.0
+	var roll := randf()
+	if roll < float(odds[1]) + luck / 2.0:
+		return "ouro"
+	if roll < float(odds[1]) + float(odds[0]) + luck:
+		return "prata"
+	return ""
+
+
+# Mochila limitada: cada tipo de item ocupa um espaço; ferramentas ficam de fora.
+func backpack_slots() -> int:
+	return int(GameData.BACKPACK_SLOTS[upgrade_level("backpack")])
+
+
+func used_slots() -> int:
+	return inventory.size()
+
+
+func free_slots() -> int:
+	return maxi(0, backpack_slots() - used_slots())
+
+
+## Cabe na mochila: já tem esse item (empilha) ou sobra um espaço.
+func has_room_for(item_id: String) -> bool:
+	return item_count(item_id) > 0 or used_slots() < backpack_slots()
+
+
+## Recusa item desconhecido, ferramenta, quantidade negativa ou mochila cheia (retorna false sem
+## alterar nada).
 func add_item(item_id: String, quantity: int) -> bool:
 	if quantity < 0 or not GameData.is_storable(item_id):
 		return false
 	if quantity == 0:
 		return true
+	if not has_room_for(item_id):
+		return false
 	inventory[item_id] = item_count(item_id) + quantity
 	inventory_changed.emit()
 	return true
@@ -151,7 +601,7 @@ func buy_item(item_id: String, quantity: int) -> bool:
 	var item := GameData.get_item(item_id)
 	if quantity <= 0 or item == null or item.buy_price <= 0 or not GameData.is_storable(item_id):
 		return false
-	if not spend_money(item.buy_price * quantity):
+	if not has_room_for(item_id) or not spend_money(price(item.buy_price) * quantity):
 		return false
 	add_item(item_id, quantity)
 	return true
@@ -174,16 +624,44 @@ func ship_item(item_id: String, quantity: int) -> bool:
 	return true
 
 
-## Antes de dormir dá para desfazer: devolve ao inventário tudo deste item que está na caixa.
-func unship_item(item_id: String) -> int:
+## Antes de dormir dá para desfazer: devolve ao inventário deste item que está na caixa (quantity
+## 0 = tudo). Retorna quantos voltaram (0 se não havia ou não cabe na mochila).
+func unship_item(item_id: String, quantity: int = 0) -> int:
 	for i in shipping_bin.size():
 		var entry: Dictionary = shipping_bin[i]
 		if entry["item_id"] == item_id:
-			shipping_bin.remove_at(i)
-			add_item(item_id, entry["quantity"])
+			if not has_room_for(item_id):
+				return 0
+			var amount := int(entry["quantity"]) if quantity <= 0 else mini(quantity, int(entry["quantity"]))
+			entry["quantity"] = int(entry["quantity"]) - amount
+			if int(entry["quantity"]) <= 0:
+				shipping_bin.remove_at(i)
+			add_item(item_id, amount)
 			shipping_changed.emit()
-			return entry["quantity"]
+			return amount
 	return 0
+
+
+## O preço de venda do item já foi descoberto (vendeu ao menos uma vez)?
+func price_known(item_id: String) -> bool:
+	return known_prices.has(GameData.base_of(item_id))
+
+
+## Preço de venda para mostrar: o número, ou "??" se ainda não vendeu nenhum.
+func price_text(item_id: String) -> String:
+	return str(GameData.get_item(item_id).sell_price) if price_known(item_id) else "??"
+
+
+## Valor do que está na caixa só com os preços conhecidos, e se há algum ainda desconhecido.
+func shipping_value_known() -> Dictionary:
+	var total := 0
+	var unknown := false
+	for entry: Dictionary in shipping_bin:
+		if price_known(entry["item_id"]):
+			total += GameData.get_item(entry["item_id"]).sell_price * int(entry["quantity"])
+		else:
+			unknown = true
+	return {"value": total, "unknown": unknown}
 
 
 func shipped_count(item_id: String) -> int:
@@ -208,8 +686,13 @@ func shipping_value() -> int:
 func hotbar_items() -> Array[String]:
 	var out: Array[String] = GameData.TOOLS.duplicate()
 	for item_id: String in GameData.ITEMS:
-		if GameData.crop_for_seed(item_id) != "" and (item_count(item_id) > 0 or item_id == equipped):
+		if GameData.is_hand_item(item_id) and (item_count(item_id) > 0 or item_id == equipped):
 			out.append(item_id)
+	var index := GameData.TOOLS.size()
+	for tool_id: String in GameData.SHOP_TOOLS:
+		if has_shop_tool(tool_id):
+			out.insert(index, tool_id)
+			index += 1
 	return out
 
 
@@ -249,7 +732,8 @@ func set_tilled(map_id: String, cell: Vector2i) -> void:
 	if not farms.has(map_id):
 		farms[map_id] = {}
 	var tiles: Dictionary = farms[map_id]
-	tiles[cell] = {"tilled": true, "watered_today": false}
+	# Em dia de chuva a terra já nasce molhada.
+	tiles[cell] = {"tilled": true, "watered_today": is_wet_today()}
 	farm_tile_changed.emit(map_id, cell)
 
 
@@ -273,6 +757,243 @@ func clear_crop(map_id: String, cell: Vector2i) -> void:
 	tile.erase("crop_id")
 	tile.erase("growth_days")
 	tile.erase("planted_on_day")
+	tile.erase("fertilized")
+	tile.erase("fert_nights")
+	farm_tile_changed.emit(map_id, cell)
+
+
+# ---------------------------------------------------------------- animais (Pacote G)
+
+func pasture_capacity() -> int:
+	return GameData.PASTURE_CAPACITY_BY_LEVEL[upgrade_level("pasture")]
+
+
+func pasture_has_room() -> bool:
+	return animals.size() < pasture_capacity()
+
+
+# ---------------------------------------------------------------- melhorias (Pacote H)
+
+func upgrade_level(target: String) -> int:
+	return int(upgrades.get(target, 1))
+
+
+## Células em linha que a ferramenta alcança (1 para o que não é ferramenta melhorável).
+func tool_reach(tool_id: String) -> int:
+	return GameData.TOOL_REACH.get(upgrade_level(tool_id), 1) if GameData.UPGRADE_MAX.has(tool_id) else 1
+
+
+## Nome da ferramenta no nível atual (Enxada → Enxada de ferro → Enxada de ouro).
+func tool_name(item_id: String) -> String:
+	var level := upgrade_level(item_id) if GameData.UPGRADE_MAX.has(item_id) else 1
+	for upgrade_id: String in GameData.UPGRADES:
+		var u: Dictionary = GameData.UPGRADES[upgrade_id]
+		if u["target"] == item_id and int(u["level"]) == level:
+			return u["name"]
+	return GameData.item_name(item_id)
+
+
+## Tem na mochila os minérios que a melhoria pede (Fase 7, Pacote O).
+func has_materials(upgrade_id: String) -> bool:
+	var materials := GameData.upgrade_materials(upgrade_id)
+	for item_id: String in materials:
+		if item_count(item_id) < int(materials[item_id]):
+			return false
+	return true
+
+
+## Compra no Empório: só o próximo nível, com dinheiro e os minérios pedidos. Retorna false sem mudar nada caso contrário.
+func buy_upgrade(upgrade_id: String) -> bool:
+	if not GameData.UPGRADES.has(upgrade_id):
+		return false
+	var u: Dictionary = GameData.UPGRADES[upgrade_id]
+	if upgrade_level(u["target"]) != int(u["level"]) - 1 or wallet < price(int(u["price"])) or not has_materials(upgrade_id):
+		return false
+	if GameData.UPGRADE_NEEDS_FLAG.has(u["target"]) and not has_flag(GameData.UPGRADE_NEEDS_FLAG[u["target"]]):
+		return false
+	spend_money(price(int(u["price"])))
+	var materials := GameData.upgrade_materials(upgrade_id)
+	for item_id: String in materials:
+		remove_item(item_id, int(materials[item_id]))
+	upgrades[u["target"]] = int(u["level"])
+	# Quarto ampliado (Pacote R): descansa melhor, energia máxima maior (e já ganha a diferença).
+	if u["target"] == "house" and int(u["level"]) == 3:
+		max_energy += GameData.HOUSE_ENERGY_BONUS
+		energy += GameData.HOUSE_ENERGY_BONUS
+		energy_changed.emit(energy, max_energy)
+	upgrades_changed.emit()
+	if u["target"] == "pasture":
+		animals_changed.emit()
+	check_achievements()
+	return true
+
+
+## Compra no Empório: só com lugar no pasto e dinheiro. Retorna o animal novo ou {} (sem mudar nada).
+func buy_animal(kind: String) -> Dictionary:
+	var definition := GameData.get_animal(kind)
+	if definition == null or not pasture_has_room() or not spend_money(price(definition.buy_price)):
+		return {}
+	var animal := {"id": next_animal_id, "kind": kind, "name": _free_name(definition),
+		"affection": 0, "fed_today": false, "petted_today": false, "product": ""}
+	next_animal_id += 1
+	animals.append(animal)
+	animals_changed.emit()
+	check_achievements()
+	return animal.duplicate()
+
+
+func _free_name(definition: AnimalDefinition) -> String:
+	var used := animals.map(func(a: Dictionary) -> String: return a["name"])
+	for candidate: String in definition.names:
+		if not used.has(candidate):
+			return candidate
+	return "%s %d" % [definition.display_name, next_animal_id]
+
+
+func get_animal(animal_id: int) -> Dictionary:
+	for animal: Dictionary in animals:
+		if animal["id"] == animal_id:
+			return animal.duplicate()
+	return {}
+
+
+func animal_count(kind: String) -> int:
+	return animals.filter(func(a: Dictionary) -> bool: return a["kind"] == kind).size()
+
+
+## Carinho uma vez por dia: +1 coração (até o máximo). Retorna false se já ganhou hoje.
+func pet_animal(animal_id: int) -> bool:
+	var animal := _animal_ref(animal_id)
+	if animal.is_empty() or animal["petted_today"]:
+		return false
+	animal["petted_today"] = true
+	animal["affection"] = mini(int(animal["affection"]) + 1, GameData.MAX_AFFECTION)
+	animals_changed.emit()
+	return true
+
+
+## Pega o produto que o animal deixou ("" se não havia nada).
+func collect_product(animal_id: int) -> String:
+	var animal := _animal_ref(animal_id)
+	if animal.is_empty() or animal["product"] == "":
+		return ""
+	var item_id: String = animal["product"]
+	if not has_room_for(item_id):
+		return ""
+	animal["product"] = ""
+	add_item(item_id, 1)
+	animals_changed.emit()
+	return item_id
+
+
+## Cocho: alimenta, na ordem da compra, quem ainda não comeu, enquanto houver ração para o animal inteiro.
+## Quem valida energia é o AnimalController. Retorna {"fed": n, "used": rações, "hungry": quem ficou sem}.
+func feed_animals() -> Dictionary:
+	var fed := 0
+	var used := 0
+	var hungry := 0
+	for animal: Dictionary in animals:
+		if animal["fed_today"]:
+			continue
+		var need := GameData.get_animal(animal["kind"]).feed_per_day
+		if item_count("feed") >= need:
+			remove_item("feed", need)
+			animal["fed_today"] = true
+			fed += 1
+			used += need
+		else:
+			hungry += 1
+	if fed > 0:
+		animals_changed.emit()
+	return {"fed": fed, "used": used, "hungry": hungry}
+
+
+func hungry_count() -> int:
+	return animals.filter(func(a: Dictionary) -> bool: return not a["fed_today"]).size()
+
+
+func _animal_ref(animal_id: int) -> Dictionary:
+	for animal: Dictionary in animals:
+		if animal["id"] == animal_id:
+			return animal
+	return {}
+
+
+## Noite no pasto: quem comeu deixa um produto (o especial com carinho no máximo; não acumula),
+## quem não comeu perde um coração. Retorna {"produced": n, "hungry": [nomes]}.
+func _end_day_animals() -> Dictionary:
+	var produced := 0
+	var hungry: Array = []
+	for animal: Dictionary in animals:
+		var definition := GameData.get_animal(animal["kind"])
+		if animal["fed_today"]:
+			if animal["product"] == "":
+				animal["product"] = definition.special_product_item_id if int(animal["affection"]) >= GameData.MAX_AFFECTION else definition.product_item_id
+				produced += 1
+		else:
+			animal["affection"] = maxi(int(animal["affection"]) - 1, 0)
+			hungry.append(animal["name"])
+		animal["fed_today"] = false
+		animal["petted_today"] = false
+	if not animals.is_empty():
+		animals_changed.emit()
+	return {"produced": produced, "hungry": hungry}
+
+
+# ---------------------------------------------------------------- calendário e clima (Pacote I)
+
+func season() -> String:
+	return GameData.season_of(day)
+
+
+func day_of_season() -> int:
+	return GameData.day_of_season(day)
+
+
+func year() -> int:
+	return GameData.year_of(day)
+
+
+## "Primavera, dia 3" (com o ano a partir do segundo).
+func calendar_text() -> String:
+	var text := "%s, dia %d" % [GameData.SEASON_NAMES[season()], day_of_season()]
+	return text + (" · ano %d" % year() if year() > 1 else "")
+
+
+func is_wet_today() -> bool:
+	return climate_enabled and GameData.WET_WEATHER.has(weather_today)
+
+
+func is_storm() -> bool:
+	return climate_enabled and weather_today == "tempestade"
+
+
+## Clima de um dia: sorteio estável (mesma partida, mesmo dia, mesmo clima). O dia 1 é sempre de sol.
+func roll_weather(for_day: int) -> String:
+	if for_day <= 1:
+		return "sol"
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([weather_seed, for_day])
+	var roll := rng.randf()
+	var odds: Dictionary = GameData.WEATHER_ODDS[GameData.season_of(for_day)]
+	for kind: String in odds:
+		roll -= float(odds[kind])
+		if roll < 0.0:
+			return kind
+	return "sol"
+
+
+## Planta pode ser semeada hoje?
+func crop_in_season(crop_id: String) -> bool:
+	var crop := GameData.get_crop(crop_id)
+	return crop != null and crop.grows_in(season())
+
+
+## Colheita de planta que rebrota: fica no lugar, voltando ao ponto de amadurecer de novo em regrow_days.
+func regrow_crop(map_id: String, cell: Vector2i) -> void:
+	var tile: Dictionary = farms[map_id][cell]
+	var crop := GameData.get_crop(tile["crop_id"])
+	tile["growth_days"] = maxi(crop.growth_days_required - crop.regrow_days, 0)
 	farm_tile_changed.emit(map_id, cell)
 
 
@@ -281,7 +1002,13 @@ func clear_crop(map_id: String, cell: Vector2i) -> void:
 ## Ordem do plano §4.7: crescer o que foi regado, pagar a caixa de envio (uma vez, esvaziando-a),
 ## limpar rega, recuperar energia e só então avançar o dia. Quem salva é quem chamou.
 ## Retorna o resumo da noite: {"day": novo dia, "sold": [{item_id, quantity, earned}], "earned": total}.
-func end_day() -> Dictionary:
+## fainted: desmaiou (2h acordado, Pacote K; ou energia zerada) — acorda com metade da energia.
+## faint_reason: "clock" (2h) ou "energy" (zerou a energia), só para o texto do resumo.
+func end_day(fainted: bool = false, faint_reason: String = "clock") -> Dictionary:
+	# Pacote V: os golens terminam o dia (do agora até as 2h) antes da noite fazer crescer a lavoura.
+	var golem_work := _golems_end_day()
+	# Corvos (Pacote T): antes de crescer, um pode comer uma planta longe dos espantalhos.
+	var crow := _crows_at_night()
 	for map_id: String in farms:
 		var tiles: Dictionary = farms[map_id]
 		for cell: Vector2i in tiles:
@@ -289,23 +1016,98 @@ func end_day() -> Dictionary:
 			if tile["watered_today"] and tile.has("crop_id") \
 					and not GameData.get_crop(tile["crop_id"]).is_mature(tile["growth_days"]):
 				tile["growth_days"] += 1
+				# Adubo (Pacote T): uma noite regada a mais a cada duas (cresce ~50% mais rápido).
+				if tile.get("fertilized", false):
+					tile["fert_nights"] = int(tile.get("fert_nights", 0)) + 1
+					if int(tile["fert_nights"]) % 2 == 0 and not GameData.get_crop(tile["crop_id"]).is_mature(tile["growth_days"]):
+						tile["growth_days"] += 1
 			tile["watered_today"] = false
 			farm_tile_changed.emit(map_id, cell)
 	var sold: Array = []
 	var earned := 0
 	for entry: Dictionary in shipping_bin:
 		var value: int = GameData.get_item(entry["item_id"]).sell_price * int(entry["quantity"])
-		sold.append({"item_id": entry["item_id"], "quantity": entry["quantity"], "earned": value})
+		# Primeira venda: o preço passa a aparecer (o resumo da manhã avisa).
+		var discovered := not price_known(entry["item_id"])
+		known_prices[GameData.base_of(String(entry["item_id"]))] = true
+		sold.append({"item_id": entry["item_id"], "quantity": entry["quantity"], "earned": value,
+			"price": GameData.get_item(entry["item_id"]).sell_price, "discovered": discovered})
 		earned += value
 	shipping_bin = []
 	if earned > 0:
 		wallet += earned
 		wallet_changed.emit(wallet)
+		journal["earned"] = int(journal["earned"]) + earned
 	shipping_changed.emit()
-	energy = max_energy
+	var pasture := _end_day_animals()
+	# Pacote U: a noite inteira das máquinas (de agora até as 6h), e o que fizeram desde ontem.
+	factory_tick(GameData.DAY_START_MINUTES + 24 * 60 - minutes)
+	var made := factory_made.duplicate()
+	factory_made = {}
+	# Efeitos das comidas (Pacote T) acabam ao dormir; a energia máxima extra sai antes da conta.
+	if buffs.has("max_energy"):
+		max_energy -= GameData.BUFF_MAX_ENERGY
+		energy = mini(energy, max_energy)
+	buffs = {}
+	buffs_changed.emit()
+	# Dormir esgotado (energia zerada) gripa: o dia seguinte começa com metade da energia.
+	sick_today = climate_enabled and energy <= 0
+	energy = max_energy / 2 if sick_today or fainted else max_energy
 	day += 1
+	minutes = GameData.DAY_START_MINUTES
+	_clock_accum = 0.0
+	time_changed.emit(minutes)
+	var report := {"day": day, "sold": sold, "earned": earned, "animals": pasture, "sick": sick_today, "fainted": fainted,
+		"faint_reason": faint_reason if fainted else ""}
+	if refresh_board():
+		report["board_new"] = true
+	var restored_now := _restore_new_day()
+	if not restored_now.is_empty():
+		report["restored"] = restored_now
+	if GameData.birthday_on(day) != "":
+		report["birthday"] = GameData.birthday_on(day)
+	# Virada de estação: o que não cresce na estação nova morre (o solo continua arado).
+	if GameData.day_of_season(day) == 1:
+		var died := 0
+		for map_id: String in farms:
+			var tiles: Dictionary = farms[map_id]
+			for cell: Vector2i in tiles:
+				var tile: Dictionary = tiles[cell]
+				if tile.has("crop_id") and not GameData.get_crop(tile["crop_id"]).grows_in(season()):
+					clear_crop(map_id, cell)
+					died += 1
+		report["season"] = {"name": GameData.SEASON_NAMES[season()], "died": died}
+	# Clima do dia novo: chuva, tempestade e neve regam tudo o que está arado.
+	weather_today = weather_tomorrow
+	weather_tomorrow = roll_weather(day + 1)
+	if is_wet_today():
+		for map_id: String in farms:
+			var tiles: Dictionary = farms[map_id]
+			for cell: Vector2i in tiles:
+				if tiles[cell]["tilled"]:
+					tiles[cell]["watered_today"] = true
+					farm_tile_changed.emit(map_id, cell)
+	report["sprinkled"] = _run_sprinklers()
+	report["trees"] = _trees_new_day()
+	report["factory"] = made
+	report["golems"] = golem_work
+	report["crow"] = crow
+	report["weather"] = weather_today if climate_enabled else "sol"
+	report["forecast"] = weather_tomorrow if climate_enabled else "sol"
+	report["festival"] = festival_today()
+	report["festival_tomorrow"] = GameData.festival_on(day + 1)
 	energy_changed.emit(energy, max_energy)
-	return {"day": day, "sold": sold, "earned": earned}
+	weather_changed.emit()
+	# Casamento (Pacote S): o noivado vira casamento na manhã seguinte ao pedido.
+	if engaged != "":
+		spouse = engaged
+		engaged = ""
+		married_day = day
+		report["wedding"] = spouse
+		relationship_changed.emit()
+	report["achievements"] = check_achievements()
+	report["recipes"] = check_recipe_milestones()
+	return report
 
 
 # ---------------------------------------------------------------- moradores e marcas
@@ -313,7 +1115,685 @@ func end_day() -> Dictionary:
 ## Conta uma conversa e retorna o número dela (1 = primeira).
 func register_talk(npc_id: String) -> int:
 	npc_talks[npc_id] = int(npc_talks.get(npc_id, 0)) + 1
+	# Amizade (Pacote K): a primeira conversa do dia conta pontos.
+	var f := _friend(npc_id)
+	if int(f["met_day"]) == 0:
+		f["met_day"] = day
+	if int(f["talk_day"]) != day:
+		f["talk_day"] = day
+		# Dia de festa (Pacote P): conversar na praça vale mais.
+		var bonus := GameData.FESTIVAL_TALK_BONUS if festival_now() != "" else 0
+		add_friendship(npc_id, GameData.TALK_POINTS + bonus)
 	return npc_talks[npc_id]
+
+
+# ---------------------------------------------------------------- amizade e pedidos (Pacote K)
+
+func _friend(npc_id: String) -> Dictionary:
+	if not friendship.has(npc_id):
+		friendship[npc_id] = {"points": 0, "talk_day": 0, "gift_day": 0, "met_day": 0}
+	return friendship[npc_id]
+
+
+func friendship_points(npc_id: String) -> int:
+	return int(friendship.get(npc_id, {}).get("points", 0))
+
+
+func hearts(npc_id: String) -> int:
+	return friendship_points(npc_id) / GameData.POINTS_PER_HEART
+
+
+func add_friendship(npc_id: String, amount: int) -> void:
+	if amount > 0 and has_buff("affinity"):
+		amount = roundi(amount * GameData.BUFF_AFFINITY)
+	var f := _friend(npc_id)
+	f["points"] = clampi(int(f["points"]) + amount, 0, GameData.FRIENDSHIP_MAX)
+	friendship_changed.emit(npc_id)
+	check_achievements()
+
+
+func gifted_today(npc_id: String) -> bool:
+	return int(friendship.get(npc_id, {}).get("gift_day", 0)) == day
+
+
+## Dá 1 do item ao morador. Retorna {ok, reason ("not_giftable", "already", "missing"), reaction, points}.
+## Recusas não mudam nada.
+func give_gift(npc_id: String, item_id: String) -> Dictionary:
+	var definition := GameData.get_npc(npc_id)
+	if definition == null or not GameData.is_giftable(item_id):
+		return {"ok": false, "reason": "not_giftable"}
+	if gifted_today(npc_id):
+		return {"ok": false, "reason": "already"}
+	if not remove_item(item_id, 1):
+		return {"ok": false, "reason": "missing"}
+	var reaction := definition.reaction_to(GameData.base_of(item_id))
+	var points: int = GameData.GIFT_POINTS[reaction]
+	# Qualidade (prata, ouro): o presente bom vale mais.
+	var quality := GameData.quality_of(item_id)
+	if quality != "" and points > 0:
+		points = int(round(points * float(GameData.QUALITY_GIFT[quality])))
+	var birthday := GameData.birthday_on(day) == npc_id
+	if birthday:
+		points *= GameData.BIRTHDAY_MULTIPLIER
+	_friend(npc_id)["gift_day"] = day
+	add_friendship(npc_id, points)
+	return {"ok": true, "reaction": reaction, "points": points, "birthday": birthday}
+
+
+# ---------------------------------------------------------------- restaurar o vale
+
+static func _empty_restore() -> Dictionary:
+	return {"donated": {}, "done": {}, "restored": {}, "pending": [], "fair_week": -1, "fair_bought": {}}
+
+
+func is_restored(project_id: String) -> bool:
+	return restore.get("restored", {}).has(project_id)
+
+
+func restore_given(collection_id: String, key: String) -> int:
+	return int(restore["donated"].get(collection_id, {}).get(key, 0))
+
+
+func restore_collection_done(collection_id: String) -> bool:
+	return restore["done"].has(collection_id)
+
+
+## Coleções completas do projeto (0 a 3).
+func restore_project_progress(project_id: String) -> int:
+	var count := 0
+	for collection_id: String in GameData.RESTORE_PROJECTS[project_id]["collections"]:
+		if restore_collection_done(collection_id):
+			count += 1
+	return count
+
+
+## Projeto com as coleções completas, esperando a manhã para ficar pronto.
+func restore_pending(project_id: String) -> bool:
+	return (restore["pending"] as Array).has(project_id)
+
+
+## Itens da mochila (variantes exatas) que servem para a chave da coleção.
+func restore_candidates(key: String) -> Array[String]:
+	var out: Array[String] = []
+	for item_id: String in GameData.all_item_ids():
+		if item_count(item_id) > 0 and GameData.restore_accepts(key, item_id):
+			out.append(item_id)
+	# A pior qualidade primeiro (a de ouro fica para vender).
+	out.sort_custom(func(a: String, b: String) -> bool:
+		return GameData.QUALITIES.find(GameData.quality_of(a)) < GameData.QUALITIES.find(GameData.quality_of(b)))
+	return out
+
+
+## Doa o que falta da chave (até o que tem na mochila, pior qualidade primeiro). Retorna
+## {"given": quantos, "collection_done": bool, "project_done": bool, "reward": [item, qtd] ou []}.
+func restore_donate(collection_id: String, key: String) -> Dictionary:
+	var out := {"given": 0, "collection_done": false, "project_done": false, "reward": []}
+	var spec := GameData.restore_collection(collection_id)
+	if spec.is_empty() or not spec["items"].has(key) or restore_collection_done(collection_id):
+		return out
+	var missing := int(spec["items"][key]) - restore_given(collection_id, key)
+	for item_id: String in restore_candidates(key):
+		if missing <= 0:
+			break
+		var amount := mini(missing, item_count(item_id))
+		remove_item(item_id, amount)
+		missing -= amount
+		out["given"] = int(out["given"]) + amount
+	if int(out["given"]) == 0:
+		return out
+	if not restore["donated"].has(collection_id):
+		restore["donated"][collection_id] = {}
+	restore["donated"][collection_id][key] = restore_given(collection_id, key) + int(out["given"])
+	var complete := true
+	for k: String in spec["items"]:
+		if restore_given(collection_id, k) < int(spec["items"][k]):
+			complete = false
+	if complete:
+		restore["done"][collection_id] = day
+		var reward: Array = spec["reward"]
+		if String(reward[0]) == "coins":
+			earn_money(int(reward[1]))
+		elif not add_item(reward[0], int(reward[1])):
+			_chest_add(reward[0], int(reward[1]))
+		out["collection_done"] = true
+		out["reward"] = reward
+		var project_id := GameData.restore_project_of(collection_id)
+		if restore_project_progress(project_id) == GameData.RESTORE_PROJECTS[project_id]["collections"].size():
+			restore["pending"].append(project_id)
+			out["project_done"] = true
+	restore_changed.emit()
+	return out
+
+
+## Manhã: os projetos completos ficam prontos; com os três, o coreto também. Retorna os ids.
+func _restore_new_day() -> Array[String]:
+	var done: Array[String] = []
+	for project_id: String in restore["pending"]:
+		restore["restored"][project_id] = day
+		done.append(project_id)
+	restore["pending"] = []
+	if not is_restored(GameData.RESTORE_FINAL) and GameData.RESTORE_PROJECTS.keys().all(is_restored):
+		restore["restored"][GameData.RESTORE_FINAL] = day
+		earn_money(GameData.RESTORE_FINAL_REWARD)
+		done.append(GameData.RESTORE_FINAL)
+	if not done.is_empty():
+		restore_changed.emit()
+		check_achievements()
+	return done
+
+
+## A feira está aberta agora? (feira restaurada, sábado, sem festa, das 9h às 18h)
+func fair_open() -> bool:
+	if not is_restored("feira") or GameData.weekday(day) != GameData.FAIR_WEEKDAY or festival_today() != "":
+		return false
+	return not clock_enabled or (minutes >= GameData.SHOP_OPEN_MINUTES and minutes < 1080)
+
+
+## Quantos deste item ainda dá para comprar nesta feira.
+func fair_left(item_id: String) -> int:
+	if int(restore.get("fair_week", -1)) != GameData.board_week(day):
+		return GameData.FAIR_LIMIT
+	return GameData.FAIR_LIMIT - int(restore["fair_bought"].get(item_id, 0))
+
+
+## Compra 1 raridade da feira. false sem mudar nada se não está à venda, acabou, falta dinheiro ou espaço.
+func fair_buy(item_id: String) -> bool:
+	var price := -1
+	for entry: Array in GameData.fair_stock(day):
+		if entry[0] == item_id:
+			price = int(entry[1])
+	if price < 0 or not fair_open() or fair_left(item_id) <= 0 or not has_room_for(item_id) or not spend_money(price):
+		return false
+	if int(restore.get("fair_week", -1)) != GameData.board_week(day):
+		restore["fair_week"] = GameData.board_week(day)
+		restore["fair_bought"] = {}
+	restore["fair_bought"][item_id] = int(restore["fair_bought"].get(item_id, 0)) + 1
+	add_item(item_id, 1)
+	return true
+
+
+# ---------------------------------------------------------------- quadro de avisos
+
+## Pedidos da semana do quadro. Na virada da semana, os da semana passada saem (sem multa) e entram
+## BOARD_PER_WEEK novos, sorteados com semente fixa pela semana. Retorna true se trocou.
+func refresh_board() -> bool:
+	var week := GameData.board_week(day)
+	if int(board.get("week", -1)) == week:
+		return false
+	board["week"] = week
+	board["requests"] = _make_board_requests(week)
+	return true
+
+
+## O que pode ser pedido agora: colheitas e coleta da estação; peixe com a vara; ovo e leite com os
+## animais; pedra, minério, madeira e fibra com as ferramentas. [item, mínimo, máximo].
+func _board_pool() -> Array:
+	var season_id := season()
+	var pool: Array = []
+	for crop_id: String in GameData.CROPS:
+		var crop := GameData.get_crop(crop_id)
+		if crop.grows_in(season_id):
+			pool.append([crop.harvest_item_id, 3, 6])
+	for item_id: String in GameData.FORAGE[season_id]:
+		pool.append([item_id, 1, 3])
+	if has_flag("fishing_rod"):
+		for fish_id: String in GameData.FISH:
+			var f: Dictionary = GameData.FISH[fish_id]
+			if (f["seasons"] as Array).has(season_id) and int(f["rarity"]) < 2:
+				pool.append([fish_id, 1, 2])
+	if animal_count("chicken") > 0:
+		pool.append(["egg", 2, 5])
+	if animal_count("cow") > 0:
+		pool.append(["milk", 1, 3])
+	if has_flag("pickaxe"):
+		pool.append_array([["stone", 8, 15], ["copper_ore", 3, 6]])
+	if has_flag("axe"):
+		pool.append_array([["wood", 10, 20], ["fiber", 5, 10]])
+	return pool
+
+
+func _make_board_requests(week: int) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("quadro_%d" % week)
+	var npcs: Array = GameData.NPCS.keys()
+	var pool := _board_pool()
+	var out: Array = []
+	for i in mini(GameData.BOARD_PER_WEEK, npcs.size()):
+		if pool.is_empty():
+			break
+		var npc_id: String = npcs.pop_at(rng.randi_range(0, npcs.size() - 1))
+		var pick: Array = pool.pop_at(rng.randi_range(0, pool.size() - 1))
+		var item_id: String = pick[0]
+		var quantity := rng.randi_range(int(pick[1]), int(pick[2]))
+		var price := GameData.get_item(item_id).sell_price
+		var reward := int(round((price * quantity * GameData.BOARD_PAY + GameData.BOARD_BONUS) / 10.0)) * 10
+		var notes: Array = GameData.BOARD_NOTES[npc_id]
+		var note := String(notes[rng.randi_range(0, notes.size() - 1)]) % board_amount_text(item_id, quantity)
+		out.append({"id": "w%d_%d" % [week, i], "npc": npc_id, "item": item_id, "quantity": quantity,
+			"reward": reward, "note": note, "done": false})
+	return out
+
+
+## "5× Nabo".
+static func board_amount_text(item_id: String, quantity: int) -> String:
+	return "%d× %s" % [quantity, GameData.item_name(item_id).to_lower()]
+
+
+func board_requests() -> Array:
+	return board.get("requests", [])
+
+
+## Pedido do quadro ainda aberto de quem pediu ({} se não tiver).
+func board_request_for(npc_id: String) -> Dictionary:
+	for r: Dictionary in board_requests():
+		if r["npc"] == npc_id and not r["done"]:
+			return r
+	return {}
+
+
+func board_request(request_id: String) -> Dictionary:
+	for r: Dictionary in board_requests():
+		if r["id"] == request_id:
+			return r
+	return {}
+
+
+## Entrega um pedido do quadro: tira os itens, paga, dá amizade. false sem mudar nada se já entregou
+## ou se falta item.
+func deliver_board(request_id: String) -> bool:
+	var r := board_request(request_id)
+	if r.is_empty() or r["done"] or not remove_any(r["item"], int(r["quantity"])):
+		return false
+	r["done"] = true
+	board["done_total"] = int(board.get("done_total", 0)) + 1
+	earn_money(int(r["reward"]))
+	add_friendship(r["npc"], GameData.BOARD_POINTS)
+	check_achievements()
+	return true
+
+
+## Pedido aberto do morador ("" se não houver, se ainda não abriu ou se já foi entregue).
+## Abre a partir do dia seguinte ao que se conheceram, com os corações pedidos.
+func open_request(npc_id: String) -> String:
+	var request_id := GameData.request_for(npc_id)
+	if request_id == "" or is_request_done(request_id):
+		return ""
+	var request: Dictionary = GameData.REQUESTS[request_id]
+	var met := int(friendship.get(npc_id, {}).get("met_day", 0))
+	if met == 0 or met >= day or hearts(npc_id) < int(request["hearts"]):
+		return ""
+	return request_id
+
+
+func is_request_done(request_id: String) -> bool:
+	return bool(requests.get(request_id, {}).get("done", false))
+
+
+## O morador pede (uma vez por dia, na conversa). Retorna true se deve dizer o pedido hoje.
+func should_ask_request(request_id: String) -> bool:
+	return int(requests.get(request_id, {}).get("asked_day", 0)) != day
+
+
+func mark_request_asked(request_id: String) -> void:
+	if not requests.has(request_id):
+		requests[request_id] = {"done": false, "asked_day": 0}
+	requests[request_id]["asked_day"] = day
+
+
+## Entrega o pedido: tira os itens, paga e soma amizade. false (sem mudar nada) se faltar item.
+func deliver_request(request_id: String) -> bool:
+	if not GameData.REQUESTS.has(request_id) or is_request_done(request_id):
+		return false
+	var request: Dictionary = GameData.REQUESTS[request_id]
+	if open_request(request["npc"]) != request_id:
+		return false
+	if not remove_any(request["item"], int(request["quantity"])):
+		return false
+	if not requests.has(request_id):
+		requests[request_id] = {"done": false, "asked_day": day}
+	requests[request_id]["done"] = true
+	earn_money(int(request["reward"]))
+	add_friendship(request["npc"], GameData.REQUEST_POINTS)
+	return true
+
+
+# ---------------------------------------------------------------- pesca e coleta (Pacote L)
+
+func has_fishing_rod() -> bool:
+	return has_shop_tool(GameData.FISHING_ROD)
+
+
+func buy_fishing_rod() -> bool:
+	return buy_shop_tool(GameData.FISHING_ROD)
+
+
+## Ferramentas extras do Empório (vara, picareta): uma de cada, guardadas como flag.
+func has_shop_tool(tool_id: String) -> bool:
+	return GameData.SHOP_TOOLS.has(tool_id) and has_flag(tool_id)
+
+
+## Compra no Empório. false sem mudar nada se já tiver ou faltar dinheiro.
+func buy_shop_tool(tool_id: String) -> bool:
+	if not GameData.SHOP_TOOLS.has(tool_id) or has_shop_tool(tool_id):
+		return false
+	if not spend_money(price(int(GameData.SHOP_TOOLS[tool_id]["price"]))):
+		return false
+	set_flag(tool_id)
+	inventory_changed.emit()
+	return true
+
+
+## Pedras do dia num mapa de mineração (uma vez por dia, quando o mapa abre): as que sobraram de
+## ontem somem e nascem ROCKS_PER_DAY novas nas células livres informadas. Sorteio fixo pelo dia.
+func refresh_rocks(map_id: String, free_cells: Array[Vector2i]) -> void:
+	var entry: Dictionary = rocks.get(map_id, {})
+	if not entry.is_empty() and int(entry["day"]) == day:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([weather_seed, day, map_id, "rocks"])
+	var options := free_cells.duplicate()
+	for i in range(options.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp: Vector2i = options[i]
+		options[i] = options[j]
+		options[j] = tmp
+	var total := 0
+	for kind: String in GameData.ROCKS:
+		total += int(GameData.ROCKS[kind]["weight"])
+	var cells := {}
+	for cell: Vector2i in options.slice(0, GameData.ROCKS_PER_DAY):
+		var pick := rng.randi_range(1, total)
+		for kind: String in GameData.ROCKS:
+			pick -= int(GameData.ROCKS[kind]["weight"])
+			if pick <= 0:
+				cells[cell_to_key(cell)] = kind
+				break
+	rocks[map_id] = {"day": day, "cells": cells}
+	rocks_changed.emit(map_id)
+
+
+func rock_at(map_id: String, cell: Vector2i) -> String:
+	return String(rocks.get(map_id, {}).get("cells", {}).get(cell_to_key(cell), ""))
+
+
+## Pedra quebrada: some do chão e o minério vai para a mochila. Retorna o item ("" se não havia pedra).
+func break_rock(map_id: String, cell: Vector2i) -> String:
+	var kind := rock_at(map_id, cell)
+	if kind == "":
+		return ""
+	var drop: String = GameData.ROCKS[kind]["drop"]
+	if not has_room_for(drop):
+		return ""
+	rocks[map_id]["cells"].erase(cell_to_key(cell))
+	add_item(drop, 1 + (1 if luck_roll() else 0))
+	rocks_changed.emit(map_id)
+	record("mined", drop)
+	return drop
+
+
+## Sorteia o peixe que mordeu, pela estação, hora e clima de agora.
+func roll_fish(rng: RandomNumberGenerator) -> String:
+	var weights := GameData.fish_weights(season(), minutes, is_wet_today())
+	# Sorte e isca (Pacote T): os peixes raros (peso baixo) pesam o dobro (cada um).
+	var boosts := (1 if has_luck() else 0) + (1 if item_count(GameData.BAIT) > 0 else 0)
+	for fish_id: String in weights:
+		if GameData.FISH.has(fish_id) and int(GameData.FISH[fish_id]["weight"]) <= GameData.RARE_FISH_WEIGHT:
+			weights[fish_id] = int(weights[fish_id]) * (1 << boosts)
+	var total := 0
+	for fish_id: String in weights:
+		total += int(weights[fish_id])
+	var pick := rng.randi_range(1, total)
+	for fish_id: String in weights:
+		pick -= int(weights[fish_id])
+		if pick <= 0:
+			return fish_id
+	return "lambari"
+
+
+## Tamanho (cm) do peixe fisgado: os grandes são mais raros (a curva puxa para o mínimo); com sorte,
+## um pouco maiores.
+func roll_fish_size(fish_id: String, rng: RandomNumberGenerator) -> int:
+	var size: Array = GameData.FISH[fish_id]["size"]
+	var t := pow(rng.randf(), 1.7 if not has_luck() else 1.3)
+	return int(roundf(lerpf(float(size[0]), float(size[1]), t)))
+
+
+## Maior já pescado da espécie (0 = nunca pescou).
+func fish_record(fish_id: String) -> int:
+	return int(fish_records.get(fish_id, 0))
+
+
+## Anota o peixe pescado; true se bateu o recorde da espécie (o primeiro de cada uma também conta).
+func record_fish_size(fish_id: String, cm: int) -> bool:
+	if cm <= fish_record(fish_id):
+		return false
+	fish_records[fish_id] = cm
+	return true
+
+
+## Faz nascer a coleta do dia num mapa (uma vez por dia; o mapa chama ao abrir), escolhendo
+## entre as células livres que ele informa. O que não é da estação murcha. Sorteio fixo pelo
+## dia e mapa: abrir o mapa de novo não muda nada.
+func refresh_forage(map_id: String, free_cells: Array[Vector2i]) -> void:
+	var entry: Dictionary = forage.get(map_id, {})
+	if not entry.is_empty() and int(entry["day"]) == day:
+		return
+	var items: Dictionary = entry.get("items", {})
+	var in_season: Array = GameData.FORAGE.get(season(), [])
+	for key: String in items.keys():
+		if not in_season.has(items[key]):
+			items.erase(key)
+	var spawn := GameData.FORAGE_FIRST_DAY if entry.is_empty() else GameData.FORAGE_PER_DAY
+	# Chafariz restaurado: a nascente traz mais coleta.
+	if is_restored("chafariz"):
+		spawn += 1
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([weather_seed, day, map_id])
+	var options := free_cells.duplicate()
+	for i in range(options.size() - 1, 0, -1): # embaralha com o sorteio fixo do dia
+		var j := rng.randi_range(0, i)
+		var tmp: Vector2i = options[i]
+		options[i] = options[j]
+		options[j] = tmp
+	for cell: Vector2i in options:
+		if spawn <= 0 or items.size() >= GameData.FORAGE_MAX or in_season.is_empty():
+			break
+		var key := cell_to_key(cell)
+		if items.has(key) or debris_at(map_id, cell) != "" or placed_at(map_id, cell) != "" or has_tree(map_id, cell):
+			continue
+		items[key] = in_season[rng.randi_range(0, in_season.size() - 1)]
+		spawn -= 1
+	forage[map_id] = {"day": day, "items": items}
+	forage_changed.emit(map_id)
+
+
+func forage_at(map_id: String, cell: Vector2i) -> String:
+	return String(forage.get(map_id, {}).get("items", {}).get(cell_to_key(cell), ""))
+
+
+## Pega o item do chão para a mochila. "" se não houver nada ali.
+func pick_forage(map_id: String, cell: Vector2i) -> String:
+	var item_id := forage_at(map_id, cell)
+	if item_id == "" or not has_room_for(item_id):
+		return ""
+	forage[map_id]["items"].erase(cell_to_key(cell))
+	add_item(item_id, 1 + (1 if luck_roll() else 0))
+	forage_changed.emit(map_id)
+	record("foraged", item_id)
+	return item_id
+
+
+# ---------------------------------------------------------------- cozinha (Pacote R)
+
+func has_kitchen() -> bool:
+	return upgrade_level("house") >= 2
+
+
+## Tem os ingredientes da receita na mochila e o prato cabe (os ingredientes gastos liberam espaço).
+func can_cook(dish_id: String) -> bool:
+	if not GameData.RECIPES.has(dish_id) or not knows_recipe(dish_id):
+		return false
+	return _fits_after(GameData.RECIPES[dish_id]["ingredients"], dish_id)
+
+
+## Tem tudo de materials e o resultado cabe depois de gastá-los (os que zeram liberam espaço).
+func _fits_after(materials: Dictionary, result_id: String) -> bool:
+	var freed := 0
+	for item_id: String in materials:
+		if count_any(item_id) < int(materials[item_id]):
+			return false
+		# Qualidades que acabam (gasta-se a pior primeiro) liberam espaço.
+		var left := int(materials[item_id])
+		for variant: String in GameData.quality_variants(item_id):
+			var have := item_count(variant)
+			if have > 0 and left >= have:
+				freed += 1
+			left = maxi(0, left - have)
+	return item_count(result_id) > 0 or used_slots() - freed < backpack_slots()
+
+
+## Só os ingredientes (para a tela dizer se falta ingrediente ou espaço).
+func has_ingredients(dish_id: String) -> bool:
+	var ingredients: Dictionary = GameData.RECIPES.get(dish_id, {}).get("ingredients", {})
+	for item_id: String in ingredients:
+		if count_any(item_id) < int(ingredients[item_id]):
+			return false
+	return not ingredients.is_empty()
+
+
+# ---------------------------------------------------------------- relacionamento (Pacote S)
+
+func is_married() -> bool:
+	return spouse != ""
+
+
+## Pedido de casamento com o pingente: {"ok": bool, "reason": "accept"/"hearts"/"house"/"married"/
+## "not_candidate"/"no_pendant"}. Aceito: o pingente vai com ela e o casamento é na manhã seguinte.
+func propose(npc_id: String) -> Dictionary:
+	if not GameData.MARRIAGE_CANDIDATES.has(npc_id):
+		return {"ok": false, "reason": "not_candidate"}
+	if spouse != "" or engaged != "":
+		return {"ok": false, "reason": "married"}
+	if item_count(GameData.PENDANT) <= 0:
+		return {"ok": false, "reason": "no_pendant"}
+	if hearts(npc_id) < GameData.PROPOSAL_HEARTS:
+		return {"ok": false, "reason": "hearts"}
+	if upgrade_level("house") < GameData.PROPOSAL_HOUSE_LEVEL:
+		return {"ok": false, "reason": "house"}
+	remove_item(GameData.PENDANT, 1)
+	if equipped == GameData.PENDANT:
+		equip("hoe")
+	engaged = npc_id
+	add_friendship(npc_id, GameData.REQUEST_POINTS)
+	relationship_changed.emit()
+	return {"ok": true, "reason": "accept"}
+
+
+## Fala de coração ainda não vista para os corações de agora (o maior limite alcançado), ou 0.
+func pending_heart_event(npc_id: String) -> int:
+	var events: Dictionary = GameData.HEART_EVENTS.get(npc_id, {})
+	var seen: Array = heart_events.get(npc_id, [])
+	var best := 0
+	for threshold: int in events:
+		if hearts(npc_id) >= threshold and not seen.has(threshold) and threshold > best:
+			best = threshold
+	return best
+
+
+func mark_heart_event(npc_id: String, threshold: int) -> void:
+	var seen: Array = heart_events.get(npc_id, [])
+	if not seen.has(threshold):
+		seen.append(threshold)
+		seen.sort()
+	heart_events[npc_id] = seen
+
+
+## Marmita de manhã (uma por dia, se couber): o prato que quem casou preparou, ou "".
+func take_spouse_gift(npc_id: String) -> String:
+	if npc_id != spouse or spouse == "" or spouse_gift_day == day or minutes >= GameData.SPOUSE_GIFT_UNTIL:
+		return ""
+	var dish: String = GameData.SPOUSE_GIFTS[(day + married_day) % GameData.SPOUSE_GIFTS.size()]
+	if not add_item(dish, 1):
+		return ""
+	spouse_gift_day = day
+	return dish
+
+
+# ---------------------------------------------------------------- baú de casa
+
+func chest_count(item_id: String) -> int:
+	return int(chest.get(item_id, 0))
+
+
+## Guarda no baú (sem limite). Retorna false sem mudar nada se não tiver na mochila.
+func store_in_chest(item_id: String, quantity: int) -> bool:
+	if quantity <= 0 or not remove_item(item_id, quantity):
+		return false
+	chest[item_id] = chest_count(item_id) + quantity
+	chest_changed.emit()
+	return true
+
+
+## Tira do baú para a mochila (precisa caber). Retorna false sem mudar nada se não der.
+func take_from_chest(item_id: String, quantity: int) -> bool:
+	if quantity <= 0 or chest_count(item_id) < quantity or not add_item(item_id, quantity):
+		return false
+	chest[item_id] = chest_count(item_id) - quantity
+	if chest[item_id] == 0:
+		chest.erase(item_id)
+	chest_changed.emit()
+	return true
+
+
+## Cozinha um prato no fogão: gasta os ingredientes e põe o prato na mochila (e no diário).
+func cook(dish_id: String) -> bool:
+	if not has_kitchen() or not can_cook(dish_id):
+		return false
+	var ingredients: Dictionary = GameData.RECIPES[dish_id]["ingredients"]
+	for item_id: String in ingredients:
+		remove_any(item_id, int(ingredients[item_id]))
+	add_item(dish_id, 1)
+	record("cooked", dish_id)
+	return true
+
+
+## Come um prato: devolve energia (não cura a gripe). Retorna a mensagem, ou "" se não puder.
+func eat_food(item_id: String) -> String:
+	if not GameData.is_food(item_id) or item_count(item_id) <= 0:
+		return ""
+	# Pacote T: de barriga cheia só se come pelo efeito novo (ou para curar a gripe).
+	var fresh: Array[String] = []
+	for buff: String in GameData.RECIPES[item_id].get("buffs", []):
+		if (buff == "cure" and sick_today) or (buff != "cure" and not buffs.has(buff)):
+			fresh.append(buff)
+	if energy >= max_energy and fresh.is_empty():
+		return "Você está sem fome agora. Guarde para depois."
+	remove_item(item_id, 1)
+	var parts := PackedStringArray()
+	for buff in fresh:
+		_apply_buff(buff)
+		parts.append(GameData.BUFFS[buff]["name"])
+	var gain := mini(int(GameData.RECIPES[item_id]["energy"]), max_energy - energy)
+	energy += gain
+	energy_changed.emit(energy, max_energy)
+	var text := "%s: +%d de energia" % [GameData.item_name(item_id), gain]
+	if not parts.is_empty():
+		text += ". " + ", ".join(parts) + ("" if fresh.size() == 1 and fresh[0] == "cure" else " até dormir")
+	return text + "."
+
+
+## Chá de ervas (Pacote K): cura a gripe e dá energia. "" se não puder (sem chá, ou já está bem).
+func drink_medicine(item_id: String) -> String:
+	if not GameData.is_medicine(item_id) or item_count(item_id) <= 0:
+		return ""
+	if not sick_today and energy >= max_energy:
+		return "Você está bem. Guarde o chá para quando precisar."
+	remove_item(item_id, 1)
+	var cured := sick_today
+	sick_today = false
+	energy = mini(max_energy, energy + GameData.MEDICINE_ENERGY)
+	energy_changed.emit(energy, max_energy) # o HUD também tira o "gripado"
+	return "%s: %s+%d de energia." % [GameData.item_name(item_id), "gripe curada, " if cured else "", GameData.MEDICINE_ENERGY]
 
 
 func talk_count(npc_id: String) -> int:
@@ -326,6 +1806,1114 @@ func has_flag(flag: String) -> bool:
 
 func set_flag(flag: String) -> void:
 	flags[flag] = true
+
+
+# ---------------------------------------------------------------- receitas (Pacote T)
+
+func knows_recipe(recipe_id: String) -> bool:
+	return known_recipes.has(recipe_id)
+
+
+## Aprende a receita (fogão ou bancada). Retorna false se já sabia ou se não existe.
+func learn_recipe(recipe_id: String) -> bool:
+	if GameData.recipe_kind(recipe_id) == "" or knows_recipe(recipe_id):
+		return false
+	known_recipes[recipe_id] = day
+	recipe_learned.emit(recipe_id)
+	return true
+
+
+## Marcas do diário cumpridas: aprende as receitas delas. Retorna as novas.
+func check_recipe_milestones() -> Array[String]:
+	var learned: Array[String] = []
+	for recipe_id: String in GameData.RECIPE_SOURCES:
+		var source: Dictionary = GameData.RECIPE_SOURCES[recipe_id]
+		if String(source["type"]) != "milestone" or knows_recipe(recipe_id):
+			continue
+		var progress := mine_deepest() if source["category"] == "mine_floor" else journal_count(source["category"], String(source.get("item", "")))
+		if progress >= int(source["target"]):
+			learn_recipe(recipe_id)
+			learned.append(recipe_id)
+	return learned
+
+
+## Receita que o morador ensina agora (corações alcançados e ainda não sabe), ou "".
+func pending_friend_recipe(npc_id: String) -> String:
+	var best := ""
+	var best_hearts := 99
+	for recipe_id: String in GameData.RECIPE_SOURCES:
+		var source: Dictionary = GameData.RECIPE_SOURCES[recipe_id]
+		if String(source["type"]) != "friend" or source["npc"] != npc_id or knows_recipe(recipe_id):
+			continue
+		if hearts(npc_id) >= int(source["hearts"]) and int(source["hearts"]) < best_hearts:
+			best = recipe_id
+			best_hearts = int(source["hearts"])
+	return best
+
+
+## Programa de culinária de hoje (domingo): a receita da TV aprendida hoje (reprise) ou a próxima
+## que ainda não sabe. "" se hoje não tem programa ou se já aprendeu todas.
+func tv_recipe_today() -> String:
+	if not GameData.is_tv_cooking_day(day):
+		return ""
+	for recipe_id: String in GameData.TV_RECIPES:
+		if int(known_recipes.get(recipe_id, 0)) == day and day > START_DAY:
+			return recipe_id
+	for recipe_id: String in GameData.TV_RECIPES:
+		if not knows_recipe(recipe_id):
+			return recipe_id
+	return ""
+
+
+## Programa do canal da TV (0 = Vale Vivo, 1 = Cozinha do Vale, 2 = Dicas da Roça): as falas, já com o
+## que o canal dá (receita aprendida no domingo, preço revelado na cotação do dia).
+func tv_program(channel: int) -> Array[String]:
+	match channel:
+		0:
+			var tomorrow := weather_tomorrow if climate_enabled else "sol"
+			var lines := GameData.tv_lines(tomorrow, day)
+			lines[0] = "Boa noite, Vale Verde! Aqui é o Vale Vivo. Primeiro, a previsão do tempo."
+			lines.append(GameData.tv_nature_tip(day))
+			return lines
+		1:
+			return _tv_cooking_lines()
+		_:
+			var lines: Array[String] = ["Olá, gente da roça! Começa o Dicas da Roça.",
+				"Dica do dia: " + GameData.TV_TIPS[day % GameData.TV_TIPS.size()]]
+			lines.append(_tv_price_line())
+			return lines
+
+
+func _tv_cooking_lines() -> Array[String]:
+	var show := GameData.TV_COOKING_SHOW
+	var recipe := tv_recipe_today()
+	if recipe != "":
+		var title := GameData.item_name(recipe)
+		var lines: Array[String] = ["Bom dia! Começa agora o programa %s!" % show,
+			"Hoje vamos fazer %s: %s. Anote aí!" % [title.to_lower(), GameData.ingredients_text(recipe)]]
+		if not learn_recipe(recipe):
+			lines[1] = "Reprise de hoje: %s (%s). Você já anotou essa." % [title.to_lower(), GameData.ingredients_text(recipe)]
+		return lines
+	var lines: Array[String] = ["Bem-vindos à %s! Hoje, um segredo de cozinha." % show]
+	if GameData.is_tv_cooking_day(day):
+		lines[0] = "O programa %s de hoje é reprise: você já sabe todas as receitas dele!" % show
+	# Uma receita que ainda falta (de outro jeito que não a TV): o que leva e como aprender.
+	var missing: Array[String] = []
+	for recipe_id: String in GameData.RECIPE_SOURCES:
+		var kind := String(GameData.RECIPE_SOURCES[recipe_id]["type"])
+		if kind != "tv" and kind != "start" and not knows_recipe(recipe_id) and GameData.RECIPES.has(recipe_id):
+			missing.append(recipe_id)
+	if not missing.is_empty():
+		var recipe_id := missing[day % missing.size()]
+		lines.append("Sabia que dá para fazer %s? Leva %s. Para aprender: %s." % [GameData.item_name(recipe_id).to_lower(),
+			GameData.ingredients_text(recipe_id), GameData.recipe_hint(recipe_id)])
+	else:
+		lines.append("Você já sabe todas as receitas do vale! Que tal cozinhar algo especial hoje?")
+	for tv_recipe: String in GameData.TV_RECIPES:
+		if not knows_recipe(tv_recipe):
+			lines.append("E domingo tem receita nova aqui na %s. Não perca!" % show)
+			break
+	return lines
+
+
+## Cotação do dia (canal 3): revela o preço de um item da mochila que ainda não foi vendido (um por dia;
+## assistir de novo repete o mesmo).
+func _tv_price_line() -> String:
+	if tv_price_day != day:
+		var candidates: Array[String] = []
+		for item_id: String in inventory:
+			var item := GameData.get_item(item_id)
+			if item != null and item.sell_price > 0 and not price_known(item_id) and not candidates.has(GameData.base_of(item_id)):
+				candidates.append(GameData.base_of(item_id))
+		if candidates.is_empty():
+			return "Cotação do dia: hoje não tenho nada novo para você. Traga na mochila algo que nunca vendeu!"
+		candidates.sort()
+		tv_price_day = day
+		tv_price_item = candidates[day % candidates.size()]
+		known_prices[GameData.base_of(tv_price_item)] = true
+	if tv_price_item == "":
+		return "Cotação do dia: hoje não tenho nada novo para você. Traga na mochila algo que nunca vendeu!"
+	return "Cotação do dia: %s está valendo %d moedas na caixa de envio! Anotado na sua mochila." % [
+		GameData.item_name(tv_price_item).to_lower(), GameData.get_item(tv_price_item).sell_price]
+
+
+## Livro de receita do Empório: paga e aprende. false sem mudar nada se já sabe ou falta dinheiro.
+func buy_recipe_book(recipe_id: String) -> bool:
+	var source: Dictionary = GameData.RECIPE_SOURCES.get(recipe_id, {})
+	if String(source.get("type", "")) != "book" or knows_recipe(recipe_id):
+		return false
+	if not spend_money(price(int(source["price"]))):
+		return false
+	learn_recipe(recipe_id)
+	return true
+
+
+# ---------------------------------------------------------------- bancada (Pacote T)
+
+## Tem os materiais (na mochila) da receita da bancada.
+func has_craft_materials(item_id: String) -> bool:
+	var materials: Dictionary = GameData.CRAFT_RECIPES.get(item_id, {}).get("materials", {})
+	for material: String in materials:
+		if item_count(material) < int(materials[material]):
+			return false
+	return not materials.is_empty()
+
+
+## Sabe a receita, tem os materiais e o resultado cabe na mochila.
+func can_craft(item_id: String) -> bool:
+	if not GameData.CRAFT_RECIPES.has(item_id) or not knows_recipe(item_id):
+		return false
+	return _fits_after(GameData.CRAFT_RECIPES[item_id]["materials"], item_id)
+
+
+## Fabrica na bancada: gasta os materiais e põe o resultado ("amount") na mochila.
+func craft(item_id: String) -> bool:
+	if not can_craft(item_id):
+		return false
+	var recipe: Dictionary = GameData.CRAFT_RECIPES[item_id]
+	for material: String in recipe["materials"]:
+		remove_any(material, int(recipe["materials"][material]))
+	add_item(item_id, int(recipe["amount"]))
+	return true
+
+
+# ---------------------------------------------------------------- efeitos das comidas (Pacote T)
+
+func has_buff(buff: String) -> bool:
+	return buffs.has(buff)
+
+
+func _apply_buff(buff: String) -> void:
+	if buff == "cure":
+		sick_today = false
+		energy_changed.emit(energy, max_energy) # o HUD tira o "gripado"
+		return
+	if buffs.has(buff):
+		return
+	buffs[buff] = true
+	if buff == "max_energy":
+		max_energy += GameData.BUFF_MAX_ENERGY
+		energy += GameData.BUFF_MAX_ENERGY
+		energy_changed.emit(energy, max_energy)
+	buffs_changed.emit()
+
+
+## Andar: 1.25 com o Pé ligeiro.
+func speed_multiplier() -> float:
+	return GameData.BUFF_SPEED if has_buff("speed") else 1.0
+
+
+## Preço no Empório (Lábia: 10% de desconto, arredondado).
+func price(base: int) -> int:
+	return roundi(base * GameData.BUFF_DISCOUNT) if has_buff("charisma") and base > 0 else base
+
+
+## Sortudo (comida) ou amuleto de quartzo na mochila.
+func has_luck() -> bool:
+	return has_buff("luck") or item_count(GameData.AMULET) > 0
+
+
+## Sorteio da sorte: com sorte, LUCK_EXTRA_CHANCE de vir um a mais. Fixo pelo dia e pela ordem.
+func luck_roll() -> bool:
+	if not has_luck():
+		return false
+	_luck_count += 1
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([weather_seed, day, "sorte", _luck_count])
+	return rng.randf() < GameData.LUCK_EXTRA_CHANCE
+
+
+# ---------------------------------------------------------------- objetos no chão (Pacote T)
+
+func placed_at(map_id: String, cell: Vector2i) -> String:
+	return String(placed.get(map_id, {}).get(cell_to_key(cell), ""))
+
+
+## Põe o objeto na célula (a célula livre quem confere é o mapa). false sem mudar nada se o item
+## não vai nesse mapa, não está na mochila, a célula já tem objeto ou está arada.
+func place_item(map_id: String, cell: Vector2i, item_id: String) -> bool:
+	if not GameData.PLACEABLES.get(item_id, []).has(GameData.base_map(map_id)) or item_count(item_id) <= 0:
+		return false
+	if placed_at(map_id, cell) != "" or is_tilled(map_id, cell) or debris_at(map_id, cell) != "":
+		return false
+	remove_item(item_id, 1)
+	if not placed.has(map_id):
+		placed[map_id] = {}
+	placed[map_id][cell_to_key(cell)] = item_id
+	placed_changed.emit(map_id)
+	return true
+
+
+## Recolhe o objeto para a mochila (precisa caber). Retorna o item, ou "".
+func pick_up(map_id: String, cell: Vector2i) -> String:
+	var item_id := placed_at(map_id, cell)
+	if item_id == "" or not add_item(item_id, 1):
+		return ""
+	# Máquina de produtos recolhida: o produto pronto (ou o insumo, se não ficou pronto) vai para o baú.
+	var work := artisan_at(map_id, cell)
+	if not work.is_empty():
+		if artisan_ready(map_id, cell):
+			_chest_add(work["output"], 1)
+		else:
+			_chest_add(work["input"], int(work["amount"]))
+		artisan[map_id].erase(cell_to_key(cell))
+		artisan_changed.emit(map_id)
+	placed[map_id].erase(cell_to_key(cell))
+	placed_changed.emit(map_id)
+	return item_id
+
+
+# ---------------------------------------------------------------- máquinas de produtos
+
+## Minuto absoluto de agora (o relógio das máquinas de produtos).
+func absolute_minutes() -> int:
+	return day * 1440 + minutes
+
+
+func artisan_at(map_id: String, cell: Vector2i) -> Dictionary:
+	return artisan.get(map_id, {}).get(cell_to_key(cell), {})
+
+
+func artisan_ready(map_id: String, cell: Vector2i) -> bool:
+	var work := artisan_at(map_id, cell)
+	return not work.is_empty() and absolute_minutes() >= int(work["ready_at"])
+
+
+## Minutos que faltam (0 = pronto ou parada).
+func artisan_minutes_left(map_id: String, cell: Vector2i) -> int:
+	var work := artisan_at(map_id, cell)
+	return 0 if work.is_empty() else maxi(0, int(work["ready_at"]) - absolute_minutes())
+
+
+## Põe o insumo (a variante exata da mochila) na máquina parada. false sem mudar nada se a máquina não
+## aceita, está ocupada ou falta quantidade.
+func artisan_load(map_id: String, cell: Vector2i, item_id: String) -> bool:
+	var machine := placed_at(map_id, cell)
+	var amount := GameData.artisan_amount(machine, item_id)
+	if not GameData.is_artisan(machine) or amount <= 0 or not artisan_at(map_id, cell).is_empty() or not remove_item(item_id, amount):
+		return false
+	var spec: Dictionary = GameData.ARTISAN[machine]
+	if not artisan.has(map_id):
+		artisan[map_id] = {}
+	artisan[map_id][cell_to_key(cell)] = {"input": item_id, "amount": amount,
+		"output": GameData.with_quality(spec["output"], GameData.artisan_quality(machine, item_id)),
+		"ready_at": absolute_minutes() + int(spec["minutes"])}
+	artisan_changed.emit(map_id)
+	return true
+
+
+## Pega o produto pronto. Retorna o item, ou "" (não está pronto, ou a mochila está cheia).
+func artisan_collect(map_id: String, cell: Vector2i) -> String:
+	if not artisan_ready(map_id, cell):
+		return ""
+	var output := String(artisan_at(map_id, cell)["output"])
+	if not add_item(output, 1):
+		return ""
+	artisan[map_id].erase(cell_to_key(cell))
+	record("crafted", output)
+	artisan_changed.emit(map_id)
+	return output
+
+
+func placed_count(map_id: String, item_id: String) -> int:
+	var count := 0
+	for key: String in placed.get(map_id, {}):
+		if placed[map_id][key] == item_id:
+			count += 1
+	return count
+
+
+## Adubo na terra arada (uma vez até a colheita). false sem mudar nada se não der.
+func fertilize(map_id: String, cell: Vector2i) -> bool:
+	if not is_tilled(map_id, cell) or get_tile(map_id, cell).get("fertilized", false):
+		return false
+	if not remove_item(GameData.FERTILIZER, 1):
+		return false
+	farms[map_id][cell]["fertilized"] = true
+	farms[map_id][cell]["fert_nights"] = 0
+	farm_tile_changed.emit(map_id, cell)
+	return true
+
+
+## Irrigadores de manhã: regam a terra arada nas 8 células em volta. Retorna quantas regaram.
+func _run_sprinklers() -> int:
+	var count := 0
+	for map_id: String in placed:
+		if not farms.has(map_id):
+			continue
+		for key: String in placed[map_id]:
+			if placed[map_id][key] != GameData.SPRINKLER:
+				continue
+			var center := key_to_cell(key)
+			for dx in [-1, 0, 1]:
+				for dy in [-1, 0, 1]:
+					var cell: Vector2i = center + Vector2i(dx, dy)
+					var tile: Dictionary = farms[map_id].get(cell, {})
+					if tile.get("tilled", false) and not tile["watered_today"]:
+						tile["watered_today"] = true
+						count += 1
+						farm_tile_changed.emit(map_id, cell)
+	return count
+
+
+## A planta está a SCARECROW_RADIUS células (em qualquer direção) de um espantalho do mapa.
+func is_protected(map_id: String, cell: Vector2i) -> bool:
+	for key: String in placed.get(map_id, {}):
+		if placed[map_id][key] == GameData.SCARECROW:
+			var at := key_to_cell(key)
+			if absi(at.x - cell.x) <= GameData.SCARECROW_RADIUS and absi(at.y - cell.y) <= GameData.SCARECROW_RADIUS:
+				return true
+	return false
+
+
+## Corvos da noite: com muitas plantas desprotegidas na fazenda, um pode comer uma. Retorna o
+## nome do que comeu ("" se nada).
+func _crows_at_night() -> String:
+	if not crows_enabled or not farms.has("farm"):
+		return ""
+	var exposed: Array[Vector2i] = []
+	for cell: Vector2i in farms["farm"]:
+		if farms["farm"][cell].has("crop_id") and not is_protected("farm", cell):
+			exposed.append(cell)
+	if exposed.size() < GameData.CROW_MIN_CROPS:
+		return ""
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([weather_seed, day, "corvo"])
+	if rng.randf() >= GameData.CROW_CHANCE:
+		return ""
+	exposed.sort()
+	var cell: Vector2i = exposed[rng.randi_range(0, exposed.size() - 1)]
+	var crop_id: String = farms["farm"][cell]["crop_id"]
+	clear_crop("farm", cell)
+	return GameData.get_crop(crop_id).display_name
+
+
+# ---------------------------------------------------------------- lenha e mato (Pacote T)
+
+## Faz nascer a lenha/mato do dia (uma vez por dia; o mapa chama ao abrir) nas células livres que
+## ele informa. O que sobrou de ontem fica; nascem novos até DEBRIS_MAX. Sorteio fixo pelo dia.
+func refresh_debris(map_id: String, free_cells: Array[Vector2i]) -> void:
+	var entry: Dictionary = debris.get(map_id, {})
+	if not entry.is_empty() and int(entry["day"]) == day:
+		return
+	var cells: Dictionary = entry.get("cells", {})
+	var spawn := GameData.DEBRIS_FIRST_DAY if entry.is_empty() else GameData.DEBRIS_PER_DAY
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([weather_seed, day, map_id, "lenha"])
+	var options := free_cells.duplicate()
+	for i in range(options.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp: Vector2i = options[i]
+		options[i] = options[j]
+		options[j] = tmp
+	var total := 0
+	for kind: String in GameData.DEBRIS:
+		total += int(GameData.DEBRIS[kind]["weight"])
+	for cell: Vector2i in options:
+		if spawn <= 0 or cells.size() >= GameData.DEBRIS_MAX:
+			break
+		var key := cell_to_key(cell)
+		if cells.has(key) or placed_at(map_id, cell) != "" or forage_at(map_id, cell) != "" or has_tree(map_id, cell):
+			continue
+		var pick := rng.randi_range(1, total)
+		for kind: String in GameData.DEBRIS:
+			pick -= int(GameData.DEBRIS[kind]["weight"])
+			if pick <= 0:
+				cells[key] = kind
+				break
+		spawn -= 1
+	debris[map_id] = {"day": day, "cells": cells}
+	debris_changed.emit(map_id)
+
+
+func debris_at(map_id: String, cell: Vector2i) -> String:
+	return String(debris.get(map_id, {}).get("cells", {}).get(cell_to_key(cell), ""))
+
+
+## Tira a lenha/mato da célula e põe o que ela dá na mochila (com sorte, um a mais). Retorna
+## {"item_id", "amount"} ou {} se não havia nada ou não cabe.
+func clear_debris(map_id: String, cell: Vector2i) -> Dictionary:
+	var kind := debris_at(map_id, cell)
+	if kind == "":
+		return {}
+	var d: Dictionary = GameData.DEBRIS[kind]
+	if not has_room_for(d["drop"]):
+		return {}
+	var amount := int(d["amount"]) + (1 if luck_roll() else 0)
+	debris[map_id]["cells"].erase(cell_to_key(cell))
+	add_item(d["drop"], amount)
+	debris_changed.emit(map_id)
+	return {"item_id": d["drop"], "amount": amount}
+
+
+# ---------------------------------------------------------------- árvores
+
+func has_tree(map_id: String, cell: Vector2i) -> bool:
+	return trees.get(map_id, {}).get("cells", {}).has(cell_to_key(cell))
+
+
+func tree_at(map_id: String, cell: Vector2i) -> Dictionary:
+	return trees.get(map_id, {}).get("cells", {}).get(cell_to_key(cell), {})
+
+
+## "bolota", "broto", "media", "grande" ou "" (sem árvore).
+func tree_stage(map_id: String, cell: Vector2i) -> String:
+	var rec := tree_at(map_id, cell)
+	return "" if rec.is_empty() else stage_of(rec)
+
+
+static func stage_of(rec: Dictionary) -> String:
+	match String(rec.get("scene", "")):
+		"g1", "g2":
+			return "grande"
+		"m", "p":
+			return "media"
+	return GameData.tree_stage_for_age(int(rec.get("age", 0)))
+
+
+## Primeira vez que o mapa abre: as árvores do desenho entram no estado (key -> "g1"/"g2"/"m"/"p").
+## Depois disso o estado manda (as cortadas não voltam ao abrir o mapa).
+func register_scene_trees(map_id: String, scene: Dictionary) -> void:
+	if trees.has(map_id):
+		return
+	var cells := {}
+	for key: String in scene:
+		cells[key] = {"age": 0, "look": 0, "scene": String(scene[key]), "wild": false}
+	trees[map_id] = {"cells": cells, "spots": []}
+	trees_changed.emit(map_id)
+
+
+## Onde a bolota pode cair sozinha (o mapa calcula ao abrir: gramado livre, longe de passagens).
+func set_tree_spots(map_id: String, cells: Array[Vector2i]) -> void:
+	if not trees.has(map_id):
+		trees[map_id] = {"cells": {}, "spots": []}
+	var keys: Array = []
+	for cell in cells:
+		keys.append(cell_to_key(cell))
+	trees[map_id]["spots"] = keys
+
+
+## Bolota no chão (plantada pelo jogador ou caída sozinha): vira broto, média e grande com os dias.
+func plant_tree(map_id: String, cell: Vector2i, wild: bool = false) -> bool:
+	if has_tree(map_id, cell) or debris_at(map_id, cell) != "" or placed_at(map_id, cell) != "" or forage_at(map_id, cell) != "":
+		return false
+	if not trees.has(map_id):
+		trees[map_id] = {"cells": {}, "spots": []}
+	trees[map_id]["cells"][cell_to_key(cell)] = {"age": 0, "look": absi(cell.x * 7 + cell.y * 13) % 2, "scene": "", "wild": wild}
+	trees_changed.emit(map_id)
+	return true
+
+
+## Pega a bolota do chão (estágio "bolota"). false se não há bolota ou não cabe.
+func pick_acorn(map_id: String, cell: Vector2i) -> bool:
+	if tree_stage(map_id, cell) != "bolota" or not has_room_for(GameData.ACORN):
+		return false
+	trees[map_id]["cells"].erase(cell_to_key(cell))
+	add_item(GameData.ACORN, 1)
+	trees_changed.emit(map_id)
+	return true
+
+
+## Último golpe: a árvore sai e dá madeira e bolotas. Na fazenda a grande deixa um toco; num mapa
+## onde não se planta (vila), a árvore do cenário volta como bolota no mesmo lugar.
+## Retorna {"stage", "wood", "acorns", "stump", "replanted"} ou {} (sem árvore ou mochila cheia).
+func cut_tree(map_id: String, cell: Vector2i) -> Dictionary:
+	var rec := tree_at(map_id, cell)
+	if rec.is_empty():
+		return {}
+	var stage := stage_of(rec)
+	if not GameData.TREE_CUT.has(stage):
+		return {}
+	var d: Dictionary = GameData.TREE_CUT[stage]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([weather_seed, day, map_id, cell_to_key(cell), "corte"])
+	var wood := int(d["wood"]) + (1 if int(d["wood"]) > 0 and luck_roll() else 0)
+	var acorns := rng.randi_range(int(d["acorns"][0]), int(d["acorns"][1]))
+	if (wood > 0 and not has_room_for("wood")) or (acorns > 0 and not has_room_for(GameData.ACORN)):
+		return {}
+	var key := cell_to_key(cell)
+	trees[map_id]["cells"].erase(key)
+	if wood > 0:
+		add_item("wood", wood)
+	if acorns > 0:
+		add_item(GameData.ACORN, acorns)
+	var stump := false
+	var replanted := false
+	if String(rec["scene"]) != "" and not GameData.TREE_PLANT_MAPS.has(map_id):
+		trees[map_id]["cells"][key] = {"age": 0, "look": int(rec["look"]), "scene": "", "wild": true}
+		replanted = true
+	# A árvore sai antes do toco entrar (o toco é que passa a bloquear a célula).
+	trees_changed.emit(map_id)
+	if stage == "grande" and GameData.DEBRIS_MAPS.has(map_id) and not debris.has(map_id):
+		debris[map_id] = {"day": day, "cells": {}}
+	if stage == "grande" and GameData.DEBRIS_MAPS.has(map_id) and (debris[map_id]["cells"] as Dictionary).size() < GameData.DEBRIS_MAX:
+		debris[map_id]["cells"][key] = "stump"
+		stump = true
+		debris_changed.emit(map_id)
+	return {"stage": stage, "wood": wood, "acorns": acorns, "stump": stump, "replanted": replanted}
+
+
+## Noite: as plantadas crescem (idade +1) e cada árvore grande pode soltar uma bolota por perto, que
+## se planta sozinha. Retorna quantas bolotas caíram.
+func _trees_new_day() -> int:
+	var fallen := 0
+	for map_id: String in trees:
+		var entry: Dictionary = trees[map_id]
+		var cells: Dictionary = entry["cells"]
+		var wild := 0
+		var grown: Array[String] = []
+		for key: String in cells:
+			var rec: Dictionary = cells[key]
+			if String(rec["scene"]) == "":
+				rec["age"] = int(rec["age"]) + 1
+			if bool(rec["wild"]):
+				wild += 1
+			if stage_of(rec) == "grande":
+				grown.append(key)
+		if not GameData.TREE_PLANT_MAPS.has(map_id) or (entry["spots"] as Array).is_empty():
+			trees_changed.emit(map_id)
+			continue
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([weather_seed, day, map_id, "bolota"])
+		grown.sort()
+		for key in grown:
+			if wild >= GameData.TREE_WILD_MAX or rng.randf() >= GameData.TREE_SEED_CHANCE:
+				continue
+			var from := key_to_cell(key)
+			var options: Array[Vector2i] = []
+			for spot_key: String in entry["spots"]:
+				var spot := key_to_cell(spot_key)
+				var dist := maxi(absi(spot.x - from.x), absi(spot.y - from.y))
+				if dist < 1 or dist > GameData.TREE_SEED_RADIUS or not _tree_room(map_id, spot):
+					continue
+				options.append(spot)
+			if options.is_empty():
+				continue
+			if plant_tree(map_id, options[rng.randi_range(0, options.size() - 1)], true):
+				wild += 1
+				fallen += 1
+		trees_changed.emit(map_id)
+	return fallen
+
+
+## Célula livre para uma bolota cair: sem nada nela e sem árvore encostada (não fecha passagens).
+func _tree_room(map_id: String, cell: Vector2i) -> bool:
+	if debris_at(map_id, cell) != "" or placed_at(map_id, cell) != "" or forage_at(map_id, cell) != "":
+		return false
+	for dx in [-1, 0, 1]:
+		for dy in [-1, 0, 1]:
+			if has_tree(map_id, cell + Vector2i(dx, dy)):
+				return false
+	return true
+
+
+# ---------------------------------------------------------------- mina (Pacote U)
+
+func mine_deepest() -> int:
+	return int(mine.get("deepest", 0))
+
+
+## Desce (ou vai pelo elevador) até o andar; o mais fundo alcançado sobe junto e libera receitas.
+func enter_mine_floor(floor_number: int) -> void:
+	mine_floor = maxi(1, floor_number)
+	if mine_floor > mine_deepest():
+		mine["deepest"] = mine_floor
+		check_recipe_milestones()
+	mine_changed.emit(mine_floor)
+
+
+func is_dug(floor_number: int, cell: Vector2i) -> bool:
+	return mine.get("floors", {}).get(str(floor_number), {}).has(cell_to_key(cell))
+
+
+## Marca a rocha como cavada (a célula vira chão para sempre).
+func mark_dug(floor_number: int, cell: Vector2i) -> void:
+	var key := str(floor_number)
+	if not mine["floors"].has(key):
+		mine["floors"][key] = {}
+	mine["floors"][key][cell_to_key(cell)] = true
+	mine_changed.emit(floor_number)
+
+
+# ---------------------------------------------------------------- máquinas (Pacote U)
+
+func machine_at(floor_number: int, cell: Vector2i) -> Dictionary:
+	return factory.get(str(floor_number), {}).get(cell_to_key(cell), {})
+
+
+## Máquina nova com todos os campos (o save guarda e devolve igual).
+static func new_machine(kind: String, dir: int, ore: String = "") -> Dictionary:
+	match kind:
+		"conveyor":
+			return {"type": kind, "dir": dir, "item": ""}
+		"generator":
+			return {"type": kind, "dir": dir, "fuel": 0, "charge": 0}
+		"drill":
+			return {"type": kind, "dir": dir, "ore": ore, "out": {}, "progress": 0, "state": "idle"}
+	return {"type": kind, "dir": dir, "in": {}, "out": {}, "job": "", "progress": 0, "state": "idle"}
+
+
+func _machine_from(data: Dictionary) -> Dictionary:
+	var m := new_machine(String(data["type"]), int(data["dir"]), String(data.get("ore", "")))
+	for field in ["item", "job", "state"]:
+		if m.has(field):
+			m[field] = String(data[field])
+	for field in ["fuel", "charge", "progress"]:
+		if m.has(field):
+			m[field] = int(data[field])
+	for field in ["in", "out"]:
+		if m.has(field):
+			for item_id: String in data[field]:
+				m[field][item_id] = int(data[field][item_id])
+	return m
+
+
+## Põe a máquina da mochila na célula (o mapa confere se o chão está livre; a broca vai na jazida
+## e leva o minério dela em "ore"). false sem mudar nada se não der.
+func place_machine(floor_number: int, cell: Vector2i, kind: String, dir: int, ore: String = "") -> bool:
+	if not GameData.is_machine(kind) or item_count(kind) <= 0 or not machine_at(floor_number, cell).is_empty():
+		return false
+	if (kind == "drill") != (ore != ""):
+		return false
+	remove_item(kind, 1)
+	var key := str(floor_number)
+	if not factory.has(key):
+		factory[key] = {}
+	factory[key][cell_to_key(cell)] = new_machine(kind, dir, ore)
+	factory_changed.emit(floor_number)
+	return true
+
+
+## Recolhe a máquina para a mochila; o que ela tinha dentro vai para o baú de casa. "" se não cabe.
+func pick_up_machine(floor_number: int, cell: Vector2i) -> String:
+	var m := machine_at(floor_number, cell)
+	if m.is_empty() or not add_item(m["type"], 1):
+		return ""
+	for item_id: String in machine_contents(m):
+		_chest_add(item_id, machine_contents(m)[item_id])
+	factory[str(floor_number)].erase(cell_to_key(cell))
+	factory_changed.emit(floor_number)
+	return m["type"]
+
+
+## Tudo o que está dentro (entrada, saída, combustível, item na esteira).
+static func machine_contents(m: Dictionary) -> Dictionary:
+	var out := {}
+	for field in ["in", "out"]:
+		for item_id: String in m.get(field, {}):
+			out[item_id] = int(out.get(item_id, 0)) + int(m[field][item_id])
+	if int(m.get("fuel", 0)) > 0:
+		out["glow_stone"] = int(out.get("glow_stone", 0)) + int(m["fuel"])
+	if String(m.get("item", "")) != "":
+		out[m["item"]] = int(out.get(m["item"], 0)) + 1
+	return out
+
+
+func rotate_machine(floor_number: int, cell: Vector2i) -> bool:
+	var m := machine_at(floor_number, cell)
+	if m.is_empty():
+		return false
+	m["dir"] = (int(m["dir"]) + 1) % GameData.DIRS.size()
+	factory_changed.emit(floor_number)
+	return true
+
+
+func _buffer_total(buffer: Dictionary) -> int:
+	var total := 0
+	for item_id: String in buffer:
+		total += int(buffer[item_id])
+	return total
+
+
+## Quanto cabe ainda de item_id na máquina (0 se ela não aceita).
+func machine_room(m: Dictionary, item_id: String) -> int:
+	if m.is_empty() or not GameData.machine_accepts(m["type"], item_id):
+		return 0
+	if m["type"] == "generator":
+		return GameData.GENERATOR_FUEL_CAP - int(m["fuel"])
+	return int(GameData.MACHINES[m["type"]]["cap"]) - _buffer_total(m["in"])
+
+
+## Põe da mochila na máquina (até caber). Retorna quantos entraram.
+func machine_insert(floor_number: int, cell: Vector2i, item_id: String, quantity: int) -> int:
+	var m := machine_at(floor_number, cell)
+	var count := mini(mini(quantity, item_count(item_id)), machine_room(m, item_id))
+	if count <= 0:
+		return 0
+	remove_item(item_id, count)
+	if m["type"] == "generator":
+		m["fuel"] = int(m["fuel"]) + count
+	else:
+		m["in"][item_id] = int(m["in"].get(item_id, 0)) + count
+	factory_changed.emit(floor_number)
+	return count
+
+
+## Pega a saída da máquina para a mochila (o que couber). Retorna quantos itens vieram.
+func machine_take(floor_number: int, cell: Vector2i) -> int:
+	var m := machine_at(floor_number, cell)
+	var taken := 0
+	for item_id: String in m.get("out", {}).keys():
+		var count := int(m["out"][item_id])
+		if count <= 0 or not add_item(item_id, count):
+			continue
+		m["out"].erase(item_id)
+		taken += count
+	if taken > 0:
+		factory_changed.emit(floor_number)
+	return taken
+
+
+## Gerador a até GENERATOR_RADIUS que ainda tem carga ou pedra ({} se nenhum).
+func _power_source(machines: Dictionary, cell: Vector2i) -> Dictionary:
+	var keys := machines.keys()
+	keys.sort()
+	for key: String in keys:
+		var g: Dictionary = machines[key]
+		if g["type"] != "generator" or (int(g["charge"]) <= 0 and int(g["fuel"]) <= 0):
+			continue
+		var at := key_to_cell(key)
+		if absi(at.x - cell.x) <= GameData.GENERATOR_RADIUS and absi(at.y - cell.y) <= GameData.GENERATOR_RADIUS:
+			return g
+	return {}
+
+
+## Tem um gerador com energia por perto (para a tela e para o desenho).
+func is_powered(floor_number: int, cell: Vector2i) -> bool:
+	return not _power_source(factory.get(str(floor_number), {}), cell).is_empty()
+
+
+## Faz as máquinas andarem: um passo a cada FACTORY_STEP minutos de jogo (em todos os andares,
+## mesmo com o jogador longe). Chamado pelo relógio e pela noite (end_day).
+func factory_tick(minutes_passed: int) -> void:
+	if factory.is_empty() or minutes_passed <= 0:
+		return
+	_factory_accum += minutes_passed
+	var changed := {}
+	while _factory_accum >= GameData.FACTORY_STEP:
+		_factory_accum -= GameData.FACTORY_STEP
+		for floor_key: String in factory:
+			if _factory_step(floor_key):
+				changed[floor_key] = true
+	for floor_key: String in changed:
+		factory_changed.emit(int(floor_key))
+
+
+## Um passo de 10 minutos num andar: máquinas trabalham, soltam a saída para a frente e as
+## esteiras andam uma célula. Retorna true se algo mudou.
+func _factory_step(floor_key: String) -> bool:
+	var machines: Dictionary = factory[floor_key]
+	var changed := false
+	var keys := machines.keys()
+	keys.sort()
+	for key: String in keys:
+		var m: Dictionary = machines[key]
+		if not GameData.MACHINES[m["type"]]["power"]:
+			continue
+		var before := String(m["state"])
+		_machine_work(machines, key, m)
+		changed = changed or before != String(m["state"]) or m["state"] == "working"
+	for key: String in keys:
+		var m: Dictionary = machines[key]
+		if m.has("out") and not m["out"].is_empty():
+			var out_keys: Array = m["out"].keys()
+			out_keys.sort()
+			var item_id: String = out_keys[0]
+			if _push(floor_key, machines, key_to_cell(key), int(m["dir"]), item_id, {}):
+				m["out"][item_id] = int(m["out"][item_id]) - 1
+				if int(m["out"][item_id]) <= 0:
+					m["out"].erase(item_id)
+				changed = true
+	# Esteiras: cada uma anda uma vez por passo; a fila inteira avança junto.
+	var moved := {}
+	var again := true
+	while again:
+		again = false
+		for key: String in keys:
+			var c: Dictionary = machines[key]
+			if c["type"] != "conveyor" or String(c["item"]) == "" or moved.has(key):
+				continue
+			if _push(floor_key, machines, key_to_cell(key), int(c["dir"]), c["item"], moved):
+				c["item"] = ""
+				moved[key] = true
+				again = true
+				changed = true
+	return changed
+
+
+func _machine_work(machines: Dictionary, key: String, m: Dictionary) -> void:
+	var cap := int(GameData.MACHINES[m["type"]]["cap"])
+	if _buffer_total(m["out"]) >= cap:
+		m["state"] = "full"
+		return
+	if m["type"] != "drill" and String(m["job"]) == "":
+		var inputs: Array = m["in"].keys()
+		inputs.sort()
+		for item_id: String in inputs:
+			if int(m["in"][item_id]) > 0:
+				m["job"] = item_id
+				break
+		if String(m["job"]) == "":
+			m["state"] = "idle"
+			m["progress"] = 0
+			return
+	var source := _power_source(machines, key_to_cell(key))
+	if source.is_empty():
+		m["state"] = "no_power"
+		return
+	if int(source["charge"]) <= 0:
+		source["fuel"] = int(source["fuel"]) - 1
+		source["charge"] = GameData.GENERATOR_CHARGE
+	source["charge"] = int(source["charge"]) - 1
+	m["state"] = "working"
+	m["progress"] = int(m["progress"]) + GameData.FACTORY_STEP
+	if m["type"] == "drill":
+		if int(m["progress"]) >= int(GameData.MACHINES["drill"]["minutes"]):
+			m["progress"] = 0
+			_machine_output(m, m["ore"])
+		return
+	var recipe: Array = GameData.MACHINE_RECIPES[m["type"]][m["job"]]
+	if int(m["progress"]) < int(recipe[1]):
+		return
+	m["in"][m["job"]] = int(m["in"][m["job"]]) - 1
+	if int(m["in"][m["job"]]) <= 0:
+		m["in"].erase(m["job"])
+	_machine_output(m, _roll_geode() if recipe[0] == "?" else String(recipe[0]))
+	m["job"] = ""
+	m["progress"] = 0
+
+
+func _machine_output(m: Dictionary, item_id: String) -> void:
+	m["out"][item_id] = int(m["out"].get(item_id, 0)) + 1
+	factory_made[item_id] = int(factory_made.get(item_id, 0)) + 1
+
+
+func _roll_geode() -> String:
+	var rng := RandomNumberGenerator.new()
+	_luck_count += 1
+	rng.seed = hash([weather_seed, day, minutes, "geodo", _luck_count])
+	var total := 0
+	for item_id: String in GameData.GEODE_LOOT:
+		total += int(GameData.GEODE_LOOT[item_id])
+	var pick := rng.randi_range(1, total)
+	for item_id: String in GameData.GEODE_LOOT:
+		pick -= int(GameData.GEODE_LOOT[item_id])
+		if pick <= 0:
+			return item_id
+	return "quartz"
+
+
+## Entrega o item na célula à frente: esteira vazia, máquina que aceita ou baú de madeira (vai para
+## o baú de casa). moved: esteiras que já andaram neste passo (a que recebe também conta).
+func _push(floor_key: String, machines: Dictionary, from: Vector2i, dir: int, item_id: String, moved: Dictionary) -> bool:
+	var target := from + GameData.DIRS[dir]
+	var key := cell_to_key(target)
+	var t: Dictionary = machines.get(key, {})
+	if not t.is_empty():
+		if t["type"] == "conveyor":
+			if String(t["item"]) != "":
+				return false
+			t["item"] = item_id
+			moved[key] = true
+			return true
+		if machine_room(t, item_id) <= 0:
+			return false
+		if t["type"] == "generator":
+			t["fuel"] = int(t["fuel"]) + 1
+		else:
+			t["in"][item_id] = int(t["in"].get(item_id, 0)) + 1
+		return true
+	if placed_at("mine_" + floor_key, target) == "wooden_chest":
+		_chest_add(item_id, 1)
+		return true
+	return false
+
+
+func _chest_add(item_id: String, quantity: int) -> void:
+	if quantity <= 0:
+		return
+	chest[item_id] = chest_count(item_id) + quantity
+	chest_changed.emit()
+
+
+# ---------------------------------------------------------------- golens (Pacote V)
+
+## Segundos reais de um tick de golem (meio minuto de jogo).
+static func golem_tick_seconds() -> float:
+	return GameData.CLOCK_SECONDS_PER_STEP / GameData.CLOCK_STEP_MINUTES / GameData.GOLEM_TICKS_PER_MINUTE
+
+
+## Quantos golens os andares da mina já liberam.
+func golem_limit() -> int:
+	return GameData.golem_limit(mine_deepest())
+
+
+func get_golem(golem_id: int) -> Dictionary:
+	for g: Dictionary in golems:
+		if int(g["id"]) == golem_id:
+			return g
+	return {}
+
+
+## Golem que está nesta célula da fazenda agora (andando ou no posto), ou {}.
+func golem_at(cell: Vector2i) -> Dictionary:
+	for g: Dictionary in golems:
+		if GolemBrain.v(g["cell"]) == cell:
+			return g
+	return {}
+
+
+## Põe o Golem da mochila na fazenda: o posto é a célula. Quem valida a célula é a cena.
+func place_golem(cell: Vector2i) -> bool:
+	if item_count(GameData.GOLEM) < 1 or golems.size() >= golem_limit() or not golem_at(cell).is_empty():
+		return false
+	remove_item(GameData.GOLEM, 1)
+	golems.append({"id": next_golem_id, "name": "Golem %d" % next_golem_id, "home": [cell.x, cell.y], "cell": [cell.x, cell.y],
+		"facing": 1, "program": [], "start": GameData.GOLEM_START_TIMES[0], "charge": 0, "spent": 0, "bag": {},
+		"run": {}, "ran_day": 0, "status": "empty", "today": {}})
+	next_golem_id += 1
+	golems_changed.emit()
+	return true
+
+
+## Recolhe o golem para a mochila (o bolso dele vai para o baú de casa). false se a mochila não tem espaço.
+func pick_up_golem(golem_id: int) -> bool:
+	var g := get_golem(golem_id)
+	if g.is_empty() or not has_room_for(GameData.GOLEM):
+		return false
+	for item_id: String in g["bag"]:
+		_chest_add(item_id, int(g["bag"][item_id]))
+	golems.erase(g)
+	add_item(GameData.GOLEM, 1)
+	golems_changed.emit()
+	return true
+
+
+## Grava o programa (o editor manda uma cópia). Se estava trabalhando, para e volta para o posto.
+func set_golem_program(golem_id: int, program: Array) -> bool:
+	var g := get_golem(golem_id)
+	if g.is_empty() or not GolemProgram.is_valid(program):
+		return false
+	g["program"] = program.duplicate(true)
+	if GolemBrain.is_working(g):
+		GolemBrain.finish(g, "idle")
+	if not GolemBrain.is_running(g):
+		g["status"] = "empty" if program.is_empty() else ("waiting" if int(g["ran_day"]) != day else "done")
+	golems_changed.emit()
+	return true
+
+
+func set_golem_start(golem_id: int, start_minutes: int) -> void:
+	var g := get_golem(golem_id)
+	if not g.is_empty():
+		g["start"] = start_minutes
+		golems_changed.emit()
+
+
+## Põe Pedras Luminosas da mochila na carga do golem (até encher). Retorna quantas pedras usou.
+func charge_golem(golem_id: int, stones: int = 1) -> int:
+	var g := get_golem(golem_id)
+	if g.is_empty():
+		return 0
+	var room := (GameData.GOLEM_CHARGE_MAX - int(g["charge"])) / GameData.GOLEM_STONE_CHARGE
+	var used := mini(mini(stones, room), item_count("glow_stone"))
+	if used <= 0:
+		return 0
+	remove_item("glow_stone", used)
+	g["charge"] = mini(int(g["charge"]) + used * GameData.GOLEM_STONE_CHARGE, GameData.GOLEM_CHARGE_MAX)
+	if String(g["status"]) == "no_charge":
+		g["status"] = "idle"
+	golems_changed.emit()
+	return used
+
+
+## "Rodar agora": começa o programa já (conta como o trabalho de hoje).
+func run_golem_now(golem_id: int) -> bool:
+	var g := get_golem(golem_id)
+	if g.is_empty() or (g["program"] as Array).is_empty() or GolemBrain.is_working(g):
+		return false
+	g["ran_day"] = day
+	GolemBrain.start(g)
+	golems_changed.emit()
+	return true
+
+
+func stop_golem(golem_id: int) -> void:
+	var g := get_golem(golem_id)
+	if not g.is_empty() and GolemBrain.is_working(g):
+		GolemBrain.finish(g, "idle")
+		golems_changed.emit()
+
+
+## ticks passos de todos os golens, com o relógio em at_minutes (começa quem chegou a hora).
+func golems_tick(ticks: int, at_minutes: int) -> void:
+	for _t in ticks:
+		for g: Dictionary in golems:
+			if not GolemBrain.is_running(g) and int(g["ran_day"]) != day and not (g["program"] as Array).is_empty() \
+					and at_minutes >= int(g["start"]):
+				g["ran_day"] = day
+				GolemBrain.start(g)
+				golems_changed.emit()
+			var was := String(g["status"])
+			var event := GolemBrain.tick(g)
+			if not event.is_empty():
+				golem_acted.emit(int(g["id"]), event)
+			if String(g["status"]) != was or String(event.get("kind", "")) in ["stop", "home"]:
+				golems_changed.emit()
+
+
+## Do agora até as 2h, de uma vez (dormir): quem não terminou volta para o posto. Zera o dia
+## dos golens e retorna o que fizeram hoje somado ({op: vezes}).
+func _golems_end_day() -> Dictionary:
+	var work := {}
+	if golems.is_empty():
+		return work
+	var ticks := (GameData.DAY_END_MINUTES - minutes) * GameData.GOLEM_TICKS_PER_MINUTE
+	for t in ticks:
+		var pending := golems.any(func(g: Dictionary) -> bool:
+			return GolemBrain.is_running(g) or (int(g["ran_day"]) != day and not (g["program"] as Array).is_empty() \
+				and int(g["start"]) <= GameData.DAY_END_MINUTES))
+		if not pending:
+			break
+		golems_tick(1, minutes + t / GameData.GOLEM_TICKS_PER_MINUTE)
+	for g: Dictionary in golems:
+		if GolemBrain.is_running(g):
+			g["run"] = {}
+		g["cell"] = (g["home"] as Array).duplicate()
+		for op: String in g["today"]:
+			work[op] = int(work.get(op, 0)) + int(g["today"][op])
+		g["today"] = {}
+		g["spent"] = 0
+		if String(g["status"]) != "no_charge":
+			g["status"] = "empty" if (g["program"] as Array).is_empty() else "waiting"
+	_golem_accum = 0.0
+	golems_changed.emit()
+	return work
+
+
+## Golem lido do save (já validado): números do JSON viram int.
+func _golem_from(data: Dictionary) -> Dictionary:
+	var g: Dictionary = GolemProgram.normalized(data)
+	var bag := {}
+	for item_id: String in g["bag"]:
+		bag[item_id] = int(g["bag"][item_id])
+	g["bag"] = bag
+	if not g.has("today"):
+		g["today"] = {}
+	return g
+
+
+## Põe na caixa de envio sem tirar da mochila (o golem vende o que está no bolso dele).
+func add_to_shipping(item_id: String, quantity: int) -> void:
+	if quantity <= 0:
+		return
+	for entry: Dictionary in shipping_bin:
+		if entry["item_id"] == item_id:
+			entry["quantity"] += quantity
+			shipping_changed.emit()
+			return
+	shipping_bin.append({"item_id": item_id, "quantity": quantity})
+	shipping_changed.emit()
 
 
 # ---------------------------------------------------------------- jogador
@@ -357,6 +2945,9 @@ func to_dict() -> Dictionary:
 	if has_player_cell:
 		player["cell"] = {"x": player_cell.x, "y": player_cell.y}
 	return {
+		"golems": golems.duplicate(true),
+		"next_golem_id": next_golem_id,
+		"fish_records": fish_records.duplicate(),
 		"day": day,
 		"player": player,
 		"wallet": wallet,
@@ -366,6 +2957,35 @@ func to_dict() -> Dictionary:
 		"flags": flags.duplicate(),
 		"farms": farms_out,
 		"shipping_bin": shipping_bin.duplicate(true),
+		"animals": animals.duplicate(true),
+		"next_animal_id": next_animal_id,
+		"upgrades": upgrades.duplicate(),
+		"weather": {"today": weather_today, "tomorrow": weather_tomorrow, "seed": weather_seed},
+		"sick_today": sick_today,
+		"minutes": minutes,
+		"friendship": friendship.duplicate(true),
+		"requests": requests.duplicate(true),
+		"forage": forage.duplicate(true),
+		"rocks": rocks.duplicate(true),
+		"festivals": festivals.duplicate(true),
+		"journal": journal.duplicate(true),
+		"chest": chest.duplicate(),
+		"known_prices": known_prices.keys(),
+		"tv": {"price_day": tv_price_day, "price_item": tv_price_item},
+		"board": board.duplicate(true),
+		"restore": restore.duplicate(true),
+		"relationship": {"spouse": spouse, "engaged": engaged, "married_day": married_day,
+			"heart_events": heart_events.duplicate(true), "spouse_gift_day": spouse_gift_day},
+		"achievements": achievements.duplicate(),
+		"recipes": known_recipes.duplicate(),
+		"buffs": buffs.keys(),
+		"placed": placed.duplicate(true),
+		"artisan": artisan.duplicate(true),
+		"debris": debris.duplicate(true),
+		"trees": trees.duplicate(true),
+		"mine": mine.duplicate(true),
+		"mine_floor": mine_floor,
+		"factory": factory.duplicate(true),
 	}
 
 
@@ -394,6 +3014,138 @@ func apply_dict(data: Dictionary) -> void:
 	shipping_bin = []
 	for entry: Dictionary in data["shipping_bin"]:
 		shipping_bin.append({"item_id": String(entry["item_id"]), "quantity": int(entry["quantity"])})
+	for animal_in: Dictionary in data["animals"]:
+		animals.append({"id": int(animal_in["id"]), "kind": String(animal_in["kind"]), "name": String(animal_in["name"]),
+			"affection": int(animal_in["affection"]), "fed_today": bool(animal_in["fed_today"]),
+			"petted_today": bool(animal_in["petted_today"]), "product": String(animal_in["product"])})
+	next_animal_id = int(data["next_animal_id"])
+	for target: String in data["upgrades"]:
+		upgrades[target] = int(data["upgrades"][target])
+	weather_today = String(data["weather"]["today"])
+	weather_tomorrow = String(data["weather"]["tomorrow"])
+	weather_seed = int(data["weather"]["seed"])
+	sick_today = bool(data["sick_today"])
+	minutes = int(data["minutes"])
+	for npc_id: String in data["friendship"]:
+		var f: Dictionary = data["friendship"][npc_id]
+		friendship[npc_id] = {"points": int(f["points"]), "talk_day": int(f["talk_day"]),
+			"gift_day": int(f["gift_day"]), "met_day": int(f["met_day"])}
+	for request_id: String in data["requests"]:
+		var r: Dictionary = data["requests"][request_id]
+		requests[request_id] = {"done": bool(r["done"]), "asked_day": int(r["asked_day"])}
+	for map_id: String in data["rocks"]:
+		var entry: Dictionary = data["rocks"][map_id]
+		var cells := {}
+		for key: String in entry["cells"]:
+			cells[key] = String(entry["cells"][key])
+		rocks[map_id] = {"day": int(entry["day"]), "cells": cells}
+	for category: String in GameData.JOURNAL_CATEGORIES:
+		for item_id: String in data["journal"][category]:
+			journal[category][item_id] = int(data["journal"][category][item_id])
+	journal["earned"] = int(data["journal"]["earned"])
+	var rel: Dictionary = data["relationship"]
+	spouse = String(rel["spouse"])
+	engaged = String(rel["engaged"])
+	married_day = int(rel["married_day"])
+	spouse_gift_day = int(rel["spouse_gift_day"])
+	for npc_id: String in rel["heart_events"]:
+		var seen: Array = []
+		for threshold in rel["heart_events"][npc_id]:
+			seen.append(int(threshold))
+		heart_events[npc_id] = seen
+	for item_id: String in data["chest"]:
+		chest[item_id] = int(data["chest"][item_id])
+	known_prices = {}
+	for item_id in data["known_prices"]:
+		known_prices[String(item_id)] = true
+	tv_price_day = int(data["tv"]["price_day"])
+	tv_price_item = String(data["tv"]["price_item"])
+	var saved_board: Dictionary = data["board"]
+	board = {"week": int(saved_board["week"]), "requests": [], "done_total": int(saved_board["done_total"])}
+	for r: Dictionary in saved_board["requests"]:
+		board["requests"].append({"id": String(r["id"]), "npc": String(r["npc"]), "item": String(r["item"]),
+			"quantity": int(r["quantity"]), "reward": int(r["reward"]), "note": String(r["note"]), "done": bool(r["done"])})
+	refresh_board()
+	var saved_restore: Dictionary = data["restore"]
+	restore = _empty_restore()
+	for collection_id: String in saved_restore["donated"]:
+		var given := {}
+		for key: String in saved_restore["donated"][collection_id]:
+			given[key] = int(saved_restore["donated"][collection_id][key])
+		restore["donated"][collection_id] = given
+	for collection_id: String in saved_restore["done"]:
+		restore["done"][collection_id] = int(saved_restore["done"][collection_id])
+	for project_id: String in saved_restore["restored"]:
+		restore["restored"][project_id] = int(saved_restore["restored"][project_id])
+	for project_id in saved_restore["pending"]:
+		restore["pending"].append(String(project_id))
+	restore["fair_week"] = int(saved_restore["fair_week"])
+	for item_id: String in saved_restore["fair_bought"]:
+		restore["fair_bought"][item_id] = int(saved_restore["fair_bought"][item_id])
+	for achievement_id: String in data["achievements"]:
+		achievements[achievement_id] = int(data["achievements"][achievement_id])
+	known_recipes = {}
+	for recipe_id: String in data["recipes"]:
+		known_recipes[recipe_id] = int(data["recipes"][recipe_id])
+	for buff: String in data["buffs"]:
+		buffs[buff] = true
+	for map_id: String in data["placed"]:
+		var cells := {}
+		for key: String in data["placed"][map_id]:
+			cells[key] = String(data["placed"][map_id][key])
+		placed[map_id] = cells
+	for map_id: String in data["artisan"]:
+		var works := {}
+		for key: String in data["artisan"][map_id]:
+			var w: Dictionary = data["artisan"][map_id][key]
+			works[key] = {"input": String(w["input"]), "amount": int(w["amount"]), "output": String(w["output"]), "ready_at": int(w["ready_at"])}
+		artisan[map_id] = works
+	for map_id: String in data["debris"]:
+		var entry: Dictionary = data["debris"][map_id]
+		var cells := {}
+		for key: String in entry["cells"]:
+			cells[key] = String(entry["cells"][key])
+		debris[map_id] = {"day": int(entry["day"]), "cells": cells}
+	trees = {}
+	for map_id: String in data["trees"]:
+		var entry: Dictionary = data["trees"][map_id]
+		var cells := {}
+		for key: String in entry["cells"]:
+			var rec: Dictionary = entry["cells"][key]
+			cells[key] = {"age": int(rec["age"]), "look": int(rec["look"]), "scene": String(rec["scene"]), "wild": bool(rec["wild"])}
+		var spots: Array = []
+		for key in entry["spots"]:
+			spots.append(String(key))
+		trees[map_id] = {"cells": cells, "spots": spots}
+	mine = {"deepest": int(data["mine"]["deepest"]), "floors": {}}
+	for floor_key: String in data["mine"]["floors"]:
+		var dug := {}
+		for key: String in data["mine"]["floors"][floor_key]:
+			dug[key] = true
+		mine["floors"][floor_key] = dug
+	mine_floor = int(data["mine_floor"])
+	factory = {}
+	for floor_key: String in data["factory"]:
+		var machines := {}
+		for key: String in data["factory"][floor_key]:
+			machines[key] = _machine_from(data["factory"][floor_key][key])
+		factory[floor_key] = machines
+	golems = []
+	for golem_in: Dictionary in data["golems"]:
+		golems.append(_golem_from(golem_in))
+	next_golem_id = int(data["next_golem_id"])
+	fish_records = {}
+	for fish_id: String in data["fish_records"]:
+		fish_records[fish_id] = int(data["fish_records"][fish_id])
+	for key: String in data["festivals"]:
+		var entry: Dictionary = data["festivals"][key]
+		festivals[key] = {"item": String(entry["item"]), "place": int(entry["place"])}
+	for map_id: String in data["forage"]:
+		var entry: Dictionary = data["forage"][map_id]
+		var items := {}
+		for key: String in entry["items"]:
+			items[key] = String(entry["items"][key])
+		forage[map_id] = {"day": int(entry["day"]), "items": items}
 	for map_id: String in data["farms"]:
 		var tiles := {}
 		var tiles_in: Dictionary = data["farms"][map_id]
@@ -404,6 +3156,9 @@ func apply_dict(data: Dictionary) -> void:
 				tile["crop_id"] = String(tile_in["crop_id"])
 				tile["growth_days"] = int(tile_in["growth_days"])
 				tile["planted_on_day"] = int(tile_in["planted_on_day"])
+			if tile_in.get("fertilized", false):
+				tile["fertilized"] = true
+				tile["fert_nights"] = int(tile_in.get("fert_nights", 0))
 			tiles[key_to_cell(key)] = tile
 		farms[map_id] = tiles
 	_emit_all()

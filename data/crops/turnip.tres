@@ -13,3 +13,5 @@ harvest_item_id = "turnip"
 harvest_quantity = 1
 stages_texture = ExtResource("2_stages")
 stage_count = 3
+seasons = PackedStringArray("spring", "autumn")
+regrow_days = 0

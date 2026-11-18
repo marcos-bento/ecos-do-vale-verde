@@ -312,7 +312,7 @@ func _spawn_main() -> void:
 	add_child(_main)
 	await get_tree().process_frame
 	_farm = _main.get_node("World/Farm")
-	_player = _main.get_node("Player")
+	_player = _main.player
 
 
 func _soil() -> TileMapLayer:

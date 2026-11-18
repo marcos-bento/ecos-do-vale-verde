@@ -4,7 +4,7 @@
 # Exit code = total de falhas (ou 99 em caso de timeout).
 extends Node
 
-const SUITES := ["test_package_a", "test_touch_controls", "test_package_b", "test_package_c", "test_package_d", "test_package_e", "test_menu_audio"]
+const SUITES := ["test_package_a", "test_touch_controls", "test_package_b", "test_package_c", "test_package_d", "test_package_e", "test_menu_audio", "test_package_f", "test_package_g", "test_package_h", "test_package_i", "test_package_j", "test_package_k", "test_package_l", "test_package_m", "test_package_n", "test_quarry", "test_package_o", "test_package_p", "test_package_q", "test_package_r", "test_inventory", "test_backpack", "test_package_s", "test_debug_room", "test_ajustes", "test_craft", "test_mina", "test_golem", "test_build", "test_map", "test_player_actions", "test_pesca", "test_arvores", "test_precos", "test_mapas", "test_vizinhos", "test_qualidade", "test_restauro"]
 const TIMEOUT_SECONDS := 120.0
 
 
@@ -14,7 +14,14 @@ func _ready() -> void:
 		printerr("TIMEOUT: testes passaram de %d s" % TIMEOUT_SECONDS)
 		get_tree().quit(99))
 	# Sem tocar som nos testes (o registro Sfx.history continua); não grava a preferência do jogador.
+	# Clima e saúde (Pacote I) são sorteados: as suítes antigas rodam sem; test_package_i liga.
+	GameState.climate_enabled = false
+	GameState.clock_enabled = false
+	# Qualidade da colheita também é sorteada: as suítes colhem normal; test_qualidade sorteia ou força.
+	GameState.quality_override = ""
 	Sfx.muted = true
+	# Pacote N: teclas e tamanho de texto do jogo, sem ler nem gravar a preferência do jogador.
+	Controls.use_settings_file("user://test_saves/controls_settings.cfg")
 	Music.muted = true
 	Music.fade_time = 0.0
 	_run_all.call_deferred()

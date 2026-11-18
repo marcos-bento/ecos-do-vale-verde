@@ -12,6 +12,10 @@ const WAKE_MAP := "house"
 const WAKE_ENTRY := "cama"
 const START_ENTRY := "inicio"
 const MAIN_MENU := "res://scenes/ui/main_menu.tscn"
+const GIFT_CHOICE := "Presentear"
+const CONTEST_CHOICE := "Concurso"
+const SHOP_CLOSED := "O Empório abre das 9h às 18h."
+const UNSAVED_NOTE := "Jogo novo: durma ou salve para guardar."
 
 ## Carta do tutorial num jogo novo (os testes desligam antes de montar a cena).
 @export var show_intro := true
@@ -29,6 +33,34 @@ const MAIN_MENU := "res://scenes/ui/main_menu.tscn"
 
 var current_map: GameMap
 var tutorial: Tutorial
+## Chuva/neve na tela (Pacote I).
+var weather_fx: WeatherFx
+## Agenda dos moradores no mapa atual (Pacote K).
+var npc_director: NpcDirector
+## Lenha e mato da fazenda (Pacote T); null fora da fazenda.
+var debris_layer: DebrisLayer
+## Árvores do mapa (cortar, plantar bolota, crescer).
+var tree_layer: TreeLayer
+## Morador da última conversa (para o botão Presentear).
+var _gift_npc := ""
+## Pesca na lagoa (Pacote L); a boia fica no mundo, acima da água.
+var fishing: Fishing
+## HUD da briga com o peixe e a ficha dele (espécie, raridade, tamanho e recorde).
+var fishing_hud: FishingHud
+## Vida do cenário (Pacote M): luz do dia, vaga-lumes/folhas e som ambiente.
+var day_night: DayNight
+## Mochila (inventário completo, tecla I).
+var inventory_screen: InventoryScreen
+## Pacote V: editor e painel do Golem.
+var golem_screen: GolemScreen
+## Janela de canais da TV (com a TV ligada).
+var tv_screen: TvScreen
+## Modo construção (fantasma até confirmar): móveis, cerca, baú, máquinas e Golem.
+var build: BuildMode
+## Mapa (M): o lugar ao vivo, com marcas, e a região.
+var map_screen: MapScreen
+var ambient_fx: AmbientFx
+var ambience: Ambience
 ## Da confirmação até clarear a tela: impede dormir duas vezes (T21).
 var _sleeping := false
 ## Durante o escurecer/clarear de uma troca de mapa.
@@ -36,12 +68,67 @@ var _transitioning := false
 
 
 func _ready() -> void:
+	# O jogador entra no World (com y-sort) para ser ordenado junto com o mapa: some atrás de
+	# casas, árvores e moradores que estão mais abaixo na tela.
+	var world := get_node("World") as Node2D
+	world.y_sort_enabled = true
+	if player.get_parent() != world:
+		player.reparent(world)
+	inventory_screen = InventoryScreen.new()
+	inventory_screen.name = "InventoryScreen"
+	add_child(inventory_screen)
+	inventory_screen.closed.connect(_close_modal)
+	golem_screen = GolemScreen.new()
+	golem_screen.name = "GolemScreen"
+	add_child(golem_screen)
+	golem_screen.closed.connect(_close_modal)
+	golem_screen.pick_up_requested.connect(_pick_up_golem)
+	day_night = DayNight.new()
+	day_night.name = "DayNight"
+	world.add_child(day_night)
+	ambient_fx = AmbientFx.new()
+	ambient_fx.name = "AmbientFx"
+	add_child(ambient_fx)
+	ambience = Ambience.new()
+	ambience.name = "Ambience"
+	add_child(ambience)
+	weather_fx = WeatherFx.new()
+	weather_fx.name = "WeatherFx"
+	add_child(weather_fx)
+	GameState.weather_changed.connect(func() -> void:
+		weather_fx.refresh(String(current_map.map_id))
+		_refresh_music())
 	current_map = world.get_child(0) as GameMap
 	_on_map_loaded()
 	target_indicator.visible = OS.is_debug_build()
 	player.interact_requested.connect(_on_player_interact_requested)
 	player.stepped.connect(func() -> void: Sfx.play("passo"))
-	touch_controls.blockers = [hud.hotbar]
+	tv_screen = TvScreen.new()
+	tv_screen.name = "TvScreen"
+	add_child(tv_screen)
+	tv_screen.channel_chosen.connect(watch_channel)
+	tv_screen.cancelled.connect(func() -> void:
+		_tv_off()
+		_close_modal())
+	map_screen = MapScreen.new()
+	map_screen.name = "MapScreen"
+	map_screen.main = self
+	add_child(map_screen)
+	map_screen.closed.connect(_close_modal)
+	pause_menu.map_requested.connect(func() -> void:
+		pause_menu.close()
+		open_map())
+	build = BuildMode.new()
+	build.name = "BuildMode"
+	build.main = self
+	add_child(build)
+	inventory_screen.build_requested.connect(func(item_id: String) -> void:
+		inventory_screen.close()
+		start_build(item_id))
+	GameState.equipped_changed.connect(func(item_id: String) -> void:
+		if build.is_active() and item_id != build.item_id:
+			build.cancel())
+	touch_controls.blockers = [hud.hotbar, build.bar]
 	GameState.state_replaced.connect(_place_player)
 	pause_menu.opened.connect(touch_controls.reset)
 	day_end.confirmed.connect(_on_sleep_confirmed)
@@ -49,11 +136,36 @@ func _ready() -> void:
 	day_end.retry_save_requested.connect(_on_retry_save)
 	day_end.finished.connect(_on_day_end_finished)
 	trade.closed.connect(_close_modal)
+	trade.debug_warp_requested.connect(func(map_id: String, entry: String) -> void:
+		trade.close()
+		if map_id == "mine":
+			go_to_mine_floor(maxi(1, GameState.mine_deepest()))
+		else:
+			change_map(map_id, entry))
+	trade.mine_floor_requested.connect(func(floor_number: int) -> void:
+		trade.close()
+		go_to_mine_floor(floor_number))
 	dialogue.finished.connect(_close_modal)
+	dialogue.choice_chosen.connect(_on_dialogue_choice)
+	GameState.achievement_unlocked.connect(_on_achievement_unlocked)
+	GameState.exhausted.connect(_on_exhausted)
+	GameState.recipe_learned.connect(_on_recipe_learned)
+	fishing = Fishing.new()
+	fishing.name = "Fishing"
+	world.add_child(fishing)
+	fishing.finished.connect(_on_fishing_finished)
+	fishing_hud = FishingHud.attach(self, fishing)
+	fishing.hooked.connect(func(fish_id: String) -> void:
+		hud.show_message("Fisgou um %s! Segure Usar para trazer." % GameData.item_name(fish_id).to_lower()))
 	pause_menu.save_requested.connect(_on_save_requested)
 	pause_menu.load_requested.connect(_on_load_requested)
 	pause_menu.main_menu_requested.connect(_on_main_menu_requested)
 	pause_menu.tips_toggle_requested.connect(_on_tips_toggle_requested)
+	pause_menu.inventory_requested.connect(func() -> void:
+		pause_menu.close()
+		open_inventory())
+	pause_menu.opened.connect(_on_pause_opened)
+	GameState.time_changed.connect(_on_time_changed)
 	tutorial = Tutorial.new()
 	tutorial.name = "Tutorial"
 	add_child(tutorial)
@@ -67,13 +179,8 @@ func _ready() -> void:
 func _boot() -> void:
 	var request := GameState.boot_request
 	GameState.boot_request = ""
-	if request == "new":
-		GameState.new_game()
-		hud.show_message("Novo jogo.")
-		if show_intro:
-			tutorial.show_letter_if_new()
-		return
-	if not SaveManager.has_save():
+	if request == "new" or not SaveManager.has_save():
+		SaveManager.begin_unsaved_session()
 		GameState.new_game()
 		hud.show_message("Novo jogo.")
 		if show_intro:
@@ -83,7 +190,8 @@ func _boot() -> void:
 	if result == SaveManager.Result.OK:
 		hud.show_message("Jogo carregado (dia %d)." % GameState.day)
 	else:
-		# Save ruim continua em disco; a sessão começa limpa só na memória.
+		# Save ruim continua em disco; a sessão começa limpa só na memória e não salva sozinha.
+		SaveManager.begin_unsaved_session()
 		GameState.new_game()
 		hud.show_message("%s Começando um jogo novo." % SaveManager.message_for(result))
 
@@ -94,26 +202,68 @@ func _process(_delta: float) -> void:
 	var plantable := current_map.is_plantable(target)
 	var blocked := current_map.is_blocked(target) or not current_map.is_inside(target)
 	target_indicator.show_cell(current_map.cell_to_world(target), plantable, blocked)
+	target_indicator.visible = OS.is_debug_build() and not build.is_active() # construindo, o fantasma já marca a célula
 	var farming := current_map.get_farming()
 	var action := farming.get_action(target) if farming != null else FarmingController.Action.NONE
 	var npc := current_map.get_npc(target)
-	hud.set_hint("Conversar: " + npc.display_name() if npc != null else _hint_for(action, current_map.get_interactable(target)))
+	var animal := _animal_at(target)
+	var forage_item := GameState.forage_at(String(current_map.map_id), target)
+	if build.is_active():
+		build.update(target)
+		hud.set_hint("") # a barra de construir já diz o que fazer
+	elif fishing.is_active():
+		match fishing.state:
+			Fishing.State.BITE:
+				hud.set_hint("Puxar!")
+			Fishing.State.FIGHT:
+				hud.set_hint("Segure Usar: zona verde no peixe")
+			_:
+				hud.set_hint("Esperando o peixe...")
+	elif npc != null:
+		hud.set_hint("Conversar: " + npc.display_name())
+	elif forage_item != "":
+		hud.set_hint("Pegar " + GameData.item_name(forage_item))
+	elif _golem_hint(target) != "":
+		hud.set_hint(_golem_hint(target))
+	elif _mine_hint(target) != "":
+		hud.set_hint(_mine_hint(target))
+	elif _craft_hint(target) != "":
+		hud.set_hint(_craft_hint(target))
+	elif animal != null:
+		hud.set_hint(current_map.get_animals().hint_for(animal))
+	else:
+		hud.set_hint(_hint_for(action, current_map.get_interactable(target)))
 	hud.set_debug_text("%s  ·  Dia %d  ·  Energia %d/%d  ·  %s: %s\n%s\nCélula %s → alvo %s  |  cultivável: %s" % [
 		current_map.map_id, GameState.day, GameState.energy, GameState.max_energy, GameState.equipped,
 		FarmingController.ACTION_NAMES[action], _inventory_text(), cell, target, "sim" if plantable else "não"])
 	if not _transitioning and not get_tree().paused:
 		var warp := current_map.get_warp(cell)
 		if warp != null:
+			if warp.target_map == "mine":
+				GameState.enter_mine_floor(1) # pela boca da mina, sempre o 1º andar
 			change_map(warp.target_map, warp.target_entry, false)
+			return
+		# Relógio (Pacote K): só anda com o jogo rolando — menus, telas, conversas e a troca
+		# de mapa param a hora. Às 2h o personagem desmaia.
+		if not _is_busy() and GameState.advance_clock(_delta):
+			faint()
 
 
 ## Dica do que Usar faria: objeto à frente ("Porta"), "Enxada: arar", ou só o nome do item.
 func _hint_for(action: FarmingController.Action, interactable: Interactable) -> String:
 	if interactable != null:
 		return interactable.display_name
+	if GameData.is_medicine(GameState.equipped):
+		return "%s: beber" % GameData.item_name(GameState.equipped)
+	if GameData.is_food(GameState.equipped):
+		return "%s: comer" % GameData.item_name(GameState.equipped)
+	if GameState.equipped == GameData.FISHING_ROD:
+		return "Vara: pescar" if current_map.is_water(get_target_cell()) else "Vara de pescar"
+	if GameState.equipped == GameData.PICKAXE:
+		return "Picareta: quebrar" if _mining() != null and _mining().has_rock(get_target_cell()) else "Picareta"
 	if action == FarmingController.Action.HARVEST:
 		return "Colher"
-	var item_name := GameData.item_name(GameState.equipped)
+	var item_name := GameState.tool_name(GameState.equipped)
 	if action == FarmingController.Action.NONE:
 		return item_name
 	return "%s: %s" % [item_name, FarmingController.ACTION_NAMES[action]]
@@ -121,6 +271,14 @@ func _hint_for(action: FarmingController.Action, interactable: Interactable) -> 
 
 ## Teclado/mouse da hotbar: Tab/Q e roda (ações do Input Map) e as teclas 1-9.
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("inventory"):
+		open_inventory()
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("map"):
+		open_map()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("hotbar_next"):
 		GameState.cycle_equipped(1)
 	elif event.is_action_pressed("hotbar_previous"):
@@ -158,14 +316,16 @@ func get_target_cell() -> Vector2i:
 ## Porta ou saída: escurece, troca o mapa, põe o jogador na entrada e clareia.
 ## Retorna false (sem fazer nada) se o mapa não existir ou houver troca, tela, conversa ou noite em andamento.
 ## through_door: porta abre ao sair e fecha ao entrar; pela estrada, só passos.
-func change_map(map_id: String, entry_id: String, through_door: bool = true) -> bool:
+## reload: abre o mapa de novo mesmo sendo o atual (outro andar da mina, Pacote U).
+func change_map(map_id: String, entry_id: String, through_door: bool = true, reload: bool = false) -> bool:
 	if _is_busy() or not GameData.MAPS.has(map_id):
 		return false
+	_stop_fishing()
 	_transitioning = true
 	_open_modal()
 	Sfx.play("porta" if through_door else "passo")
 	await screen_fade.fade_out()
-	_load_map(map_id)
+	_load_map(map_id, reload)
 	_place_at_entry(entry_id, player.facing)
 	hud.show_message(current_map.display_name)
 	if through_door:
@@ -177,8 +337,8 @@ func change_map(map_id: String, entry_id: String, through_door: bool = true) -> 
 
 
 ## Troca a cena do mapa (sem transição). O estado da lavoura está no GameState: o mapa novo se reconstrói.
-func _load_map(map_id: String) -> void:
-	if current_map != null and String(current_map.map_id) == map_id:
+func _load_map(map_id: String, reload: bool = false) -> void:
+	if current_map != null and String(current_map.map_id) == map_id and not reload:
 		return
 	var map := (load(GameData.MAPS[map_id]) as PackedScene).instantiate() as GameMap
 	if current_map != null:
@@ -191,7 +351,34 @@ func _load_map(map_id: String) -> void:
 
 
 func _on_map_loaded() -> void:
-	Music.play(GameData.MAP_MUSIC.get(String(current_map.map_id), ""))
+	if build != null:
+		build.cancel()
+	# Objetos postos primeiro (bloqueiam a célula), depois a coleta e a lenha/mato (Pacote T).
+	PlacedLayer.attach(current_map)
+	# Árvores antes da coleta e da lenha: as grandes bloqueiam a célula e nada nasce em cima delas.
+	tree_layer = TreeLayer.attach(current_map)
+	ForageLayer.attach(current_map)
+	debris_layer = DebrisLayer.attach(current_map)
+	FestivalDecor.attach(current_map)
+	ValleyRestoration.attach(current_map)
+	HouseExtras.attach(current_map)
+	DebugRoom.attach(current_map)
+	npc_director = NpcDirector.attach(current_map)
+	npc_director.player_cell_provider = get_player_cell
+	_update_lantern()
+	if weather_fx != null:
+		weather_fx.refresh(String(current_map.map_id))
+	var animals := current_map.get_animals()
+	if animals != null:
+		animals.player_cell_provider = get_player_cell
+		animals.acted.connect(_on_animal_acted)
+	if current_map is FarmMap:
+		(current_map as FarmMap).golem_layer.listener = get_player_cell
+	_refresh_music()
+	if day_night != null:
+		day_night.set_map(current_map)
+		ambient_fx.refresh(String(current_map.map_id))
+		ambience.refresh(String(current_map.map_id))
 	player.set_camera_limits(current_map.get_world_rect())
 	target_indicator.tile_size = Vector2(current_map.ground.tile_set.tile_size)
 
@@ -208,8 +395,11 @@ func _place_at_entry(entry_id: String, facing: Vector2i) -> void:
 
 ## Posiciona o jogador conforme o GameState (mapa e célula salvos, ou a entrada inicial da fazenda).
 func _place_player() -> void:
+	player.motions.stop()
 	var map_id := GameState.player_map_id if GameData.MAPS.has(GameState.player_map_id) else GameState.START_MAP_ID
-	_load_map(map_id)
+	# Mina (Pacote U): o andar salvo pode ser outro que o aberto agora.
+	var other_floor := current_map is MineMap and (current_map as MineMap).floor_number != GameState.mine_floor
+	_load_map(map_id, other_floor)
 	if GameState.has_player_cell:
 		player.global_position = current_map.cell_to_world(GameState.player_cell)
 		player.facing = GameState.player_facing
@@ -222,21 +412,98 @@ func _place_player() -> void:
 # ---------------------------------------------------------------- Usar
 
 func _on_player_interact_requested() -> void:
+	if (player.motions.texture == PlayerMotions.PICKAXE or player.motions.texture == PlayerMotions.AXE) and player.motions.playing_gesture():
+		return
+	if fishing.is_active():
+		fishing.reel() # o resultado chega por fishing.finished
+		return
+	# Construindo: Usar confirma (põe onde está o fantasma).
+	if build.is_active():
+		build.confirm()
+		return
 	var target := get_target_cell()
 	var npc := current_map.get_npc(target)
 	if npc != null:
 		talk_to(npc)
 		return
+	# Pacote V: o golem à frente abre o editor; o Golem na mão vai para o chão da fazenda.
+	if _use_golem_things(target):
+		return
+	var animal := _animal_at(target)
+	if animal != null:
+		hud.show_message(current_map.get_animals().use_animal(animal))
+		return
 	var interactable := current_map.get_interactable(target)
 	if interactable != null:
 		_use_interactable(interactable)
+		return
+	# Pacote U: rocha, jazida e máquinas da mina.
+	if _use_mine_things(target):
+		return
+	# Pacote T: objeto posto no chão, lenha/mato, pôr objeto, adubar.
+	if _use_craft_things(target):
+		return
+	# Coleta no chão (Pacote L): pega com qualquer item na mão.
+	var on_ground := GameState.forage_at(String(current_map.map_id), target)
+	if on_ground != "" and not GameState.has_room_for(on_ground):
+		hud.show_message(GameData.FULL_BACKPACK)
+		Sfx.play("recusa")
+		return
+	var picked := GameState.pick_forage(String(current_map.map_id), target)
+	if picked != "":
+		hud.show_message("Pegou: %s." % GameData.item_name(picked))
+		Sfx.play("colher")
+		player.motions.use(PlayerMotions.PICK, Player.SHEET_ROW[player.facing], 1, GameData.get_item(picked).icon)
+		return
+	# Picareta na mão (Pacote L-08): golpe na pedra à frente, na Pedreira.
+	if GameState.equipped == GameData.PICKAXE:
+		var mining := _mining()
+		if mining == null or mining.check_strike(target) != MiningLayer.Outcome.HIT:
+			strike_rock(target)
+		else:
+			player.motions.swing_pickaxe(Player.SHEET_ROW[player.facing], func() -> void:
+				if is_instance_valid(mining) and _mining() == mining and get_target_cell() == target and GameState.equipped == GameData.PICKAXE:
+					strike_rock(target))
+		return
+	# Vara na mão (Pacote L): mirando a água, lança a boia.
+	if GameState.equipped == GameData.FISHING_ROD:
+		start_fishing(target)
+		return
+	# Prato na mão (Pacote R): come, em qualquer lugar.
+	if GameData.is_food(GameState.equipped):
+		var ate := GameState.eat_food(GameState.equipped)
+		if ate != "":
+			hud.show_message(ate)
+			Sfx.play("colher")
+		return
+	# Chá de ervas na mão (Pacote K): bebe, em qualquer lugar.
+	if GameData.is_medicine(GameState.equipped):
+		var drank := GameState.drink_medicine(GameState.equipped)
+		if drank != "":
+			hud.show_message(drank)
+			Sfx.play("toque")
 		return
 	var farming := current_map.get_farming()
 	if farming == null:
 		return # fora da fazenda, ferramentas não fazem nada
 	# Usar age com o item equipado na hotbar; planta madura sempre colhe.
-	var outcome := farming.try_use(target)
-	hud.show_message(FarmingController.message_for(outcome))
+	# A colheita pode remover o cultivo do tile, então guardamos o id antes de usar.
+	var crop_id := String(GameState.get_tile(String(current_map.map_id), target).get("crop_id", ""))
+	var outcome := farming.try_use(target, "", player.facing)
+	var row: int = Player.SHEET_ROW[player.facing]
+	match outcome:
+		FarmingController.Outcome.TILLED:
+			player.motions.use(PlayerMotions.HOE, row, GameState.upgrade_level("hoe"))
+		FarmingController.Outcome.WATERED:
+			player.motions.use(PlayerMotions.CAN, row, GameState.upgrade_level("watering_can"))
+		FarmingController.Outcome.PLANTED:
+			player.motions.use(PlayerMotions.PICK, row)
+		FarmingController.Outcome.HARVESTED:
+			var produce := GameData.get_item(farming.last_harvest if farming.last_harvest != "" else GameData.get_crop(crop_id).harvest_item_id)
+			player.motions.use(PlayerMotions.PICK, row, 1, produce.icon)
+			if GameData.quality_of(farming.last_harvest) == "ouro":
+				Sfx.play("conquista")
+	hud.show_message(farming.message_at(target, outcome))
 	if not FarmingController.is_success(outcome):
 		Sfx.play("recusa") # os sons dos acertos saem dos efeitos da fazenda
 
@@ -247,14 +514,72 @@ func _use_interactable(interactable: Interactable) -> void:
 			if interactable.target_map == "":
 				hud.show_message(interactable.locked_message)
 				Sfx.play("recusa")
+			elif interactable.target_map == "shop" and not GameState.shop_open():
+				hud.show_message(_shop_closed_text("Fechado. "))
+				Sfx.play("recusa")
 			else:
 				change_map(interactable.target_map, interactable.target_entry)
+		Interactable.Kind.NOTICE:
+			var notice := ValleyRestoration.notice_text(interactable)
+			hud.show_message(notice if notice != "" else interactable.locked_message)
+		Interactable.Kind.RESTORE:
+			open_trade(TradeScreen.Mode.RESTORE)
+		Interactable.Kind.FAIR:
+			if GameState.fair_open():
+				open_trade(TradeScreen.Mode.FAIR)
+			else:
+				hud.show_message(ValleyRestoration.notice_text(interactable))
+		Interactable.Kind.BULLETIN:
+			open_trade(TradeScreen.Mode.BOARD)
 		Interactable.Kind.BED:
 			request_sleep()
 		Interactable.Kind.SHIPPING_BIN:
 			open_trade(TradeScreen.Mode.SHIPPING)
 		Interactable.Kind.SHOP:
-			open_trade(TradeScreen.Mode.SHOP)
+			# Na sala de debug o balcão abre a qualquer hora.
+			if GameState.shop_open() or String(current_map.map_id) == DebugRoom.MAP_ID:
+				open_trade(TradeScreen.Mode.SHOP)
+			else:
+				hud.show_message(_shop_closed_text("Não tem ninguém no balcão. "))
+				Sfx.play("recusa")
+		Interactable.Kind.STOVE:
+			open_trade(TradeScreen.Mode.COOK)
+		Interactable.Kind.CHEST:
+			open_trade(TradeScreen.Mode.CHEST)
+		Interactable.Kind.TV:
+			watch_tv()
+		Interactable.Kind.WORKBENCH:
+			open_trade(TradeScreen.Mode.CRAFT)
+		Interactable.Kind.LADDER_UP:
+			change_map("quarry", "mina")
+		Interactable.Kind.LADDER_DOWN:
+			go_to_mine_floor(GameState.mine_floor + 1)
+		Interactable.Kind.ELEVATOR:
+			open_trade(TradeScreen.Mode.ELEVATOR)
+		Interactable.Kind.DEBUG_PANEL:
+			open_trade(TradeScreen.Mode.DEBUG)
+		Interactable.Kind.DEBUG_ITEMS:
+			open_trade(TradeScreen.Mode.DEBUG_ITEMS)
+		Interactable.Kind.FEEDER:
+			var animals := current_map.get_animals()
+			if animals != null:
+				hud.show_message(animals.use_trough())
+
+
+## Animal do pasto nesta célula (só na fazenda), ou null.
+func _animal_at(cell: Vector2i) -> FarmAnimal:
+	var animals := current_map.get_animals()
+	return animals.get_animal_at(cell) if animals != null else null
+
+
+func _on_animal_acted(what: String) -> void:
+	match what:
+		"carinho":
+			Sfx.play("toque")
+		"produto":
+			Sfx.play("colher")
+		"cocho":
+			Sfx.play("plantar")
 
 
 ## Caixa de diálogo genérica (carta do tutorial etc.). Retorna false se houver algo em andamento.
@@ -266,15 +591,178 @@ func show_dialogue(speaker: String, lines: Array[String], line_sound: String = "
 	return true
 
 
-## Conversa: o morador vira para o jogador e diz a fala da vez. Pausa o jogo enquanto a caixa está aberta.
+## Conversa: o morador vira para o jogador e diz a fala da vez (ou o pedido, uma vez por dia).
+## Pausa o jogo enquanto a caixa está aberta. Com colheita/produto na mochila ou pedido aberto,
+## a última fala ganha o botão "Presentear" (Pacote K), que abre a tela de presente.
 func talk_to(npc: Npc) -> void:
 	if _is_busy() or npc.definition == null:
 		return
+	npc.stop()
 	npc.face(-player.facing)
 	Sfx.play("conversa")
-	var line := npc.definition.line_for(GameState.register_talk(npc.npc_id))
+	var npc_id := npc.npc_id
+	# Pedido de casamento (Pacote S): pingente na mão ao falar com a pretendente.
+	if GameState.equipped == GameData.PENDANT and GameData.MARRIAGE_CANDIDATES.has(npc_id):
+		_propose_to(npc)
+		return
+	var talk := GameState.register_talk(npc_id)
+	var line := npc.definition.line_for(talk)
+	# Casados (Pacote S): falas de casa e, de manhã, a marmita.
+	if GameState.spouse == npc_id:
+		line = String(GameData.SPOUSE_LINES[(GameState.day + talk) % GameData.SPOUSE_LINES.size()])
+		var dish := GameState.take_spouse_gift(npc_id)
+		if dish != "":
+			line = "Fiz %s pra você levar pra roça. Tá na sua mochila. Bom trabalho!" % GameData.item_name(dish).to_lower()
+	# Falas de coração (Pacote S): uma vez, quando os corações chegam lá.
+	var heart_event := GameState.pending_heart_event(npc_id)
+	var friend_recipe := GameState.pending_friend_recipe(npc_id)
+	if heart_event > 0 and GameState.festival_now() == "":
+		GameState.mark_heart_event(npc_id, heart_event)
+		line = String(GameData.HEART_EVENTS[npc_id][heart_event])
+	elif friend_recipe != "" and GameState.festival_now() == "" and not line.begins_with("Fiz "):
+		# Receita de amizade (Pacote T): o morador ensina quando os corações chegam lá.
+		line = String(GameData.RECIPE_SOURCES[friend_recipe]["line"])
+		GameState.learn_recipe(friend_recipe)
+	var request_id := GameState.open_request(npc_id)
+	var festival := GameState.festival_now()
+	var board_request := GameState.board_request_for(npc_id)
+	if festival != "":
+		line = String(GameData.FESTIVALS[festival]["lines"].get(npc_id, line))
+	elif GameData.birthday_on(GameState.day) == npc_id and not GameState.gifted_today(npc_id) and heart_event <= 0:
+		# Aniversário: até ganhar presente, o morador lembra que é o dia dele.
+		line = String(GameData.BIRTHDAY_LINES[npc_id])
+	elif request_id != "" and GameState.should_ask_request(request_id) and friend_recipe == "":
+		GameState.mark_request_asked(request_id)
+		line = String(GameData.REQUESTS[request_id]["ask"])
+	elif not board_request.is_empty() and GameState.count_any(board_request["item"]) >= int(board_request["quantity"]) and friend_recipe == "" and heart_event <= 0:
+		line = "Você viu meu recado no quadro! Trouxe %s?" % GameState.board_amount_text(board_request["item"], board_request["quantity"])
+	var choice := GIFT_CHOICE if request_id != "" or not board_request.is_empty() or _has_gift_items() else ""
+	# Festa (Pacote P): quem apresenta o concurso troca o botão por "Concurso".
+	if festival != "" and npc_id == GameData.FESTIVAL_HOST:
+		choice = CONTEST_CHOICE
+		if not GameState.contest_entry(festival).is_empty():
+			line = _contest_done_line(festival)
+	var speaker := _speaker_for(npc)
+	_gift_npc = npc_id
 	_open_modal()
-	dialogue.open(npc.display_name(), [line] as Array[String])
+	_dialogue_choice = choice
+	dialogue.open(speaker, [line] as Array[String], "fala", choice)
+
+
+var _dialogue_choice := ""
+
+
+## Nome na caixa de fala, com os corações e, para quem casou, "sua esposa".
+func _speaker_for(npc: Npc) -> String:
+	var speaker := npc.display_name()
+	if GameState.spouse == npc.npc_id:
+		speaker += "  ·  sua esposa"
+	elif GameState.engaged == npc.npc_id:
+		speaker += "  ·  noiva"
+	if GameState.hearts(npc.npc_id) > 0:
+		speaker += "  " + TradeScreen.hearts_text(npc.npc_id)
+	return speaker
+
+
+## Pingente na mão: pede em casamento (Pacote S). A resposta depende dos corações e da casa.
+func _propose_to(npc: Npc) -> void:
+	var result := GameState.propose(npc.npc_id)
+	var reason := String(result["reason"])
+	var line := String(GameData.PROPOSAL_LINES.get(reason, GameData.PROPOSAL_LINES["married"]))
+	if reason == "no_pendant":
+		line = npc.definition.line_for(1)
+	Sfx.play("conquista" if result["ok"] else "conversa")
+	_open_modal()
+	_dialogue_choice = ""
+	dialogue.open(_speaker_for(npc), [line] as Array[String], "fala", "")
+
+
+## "Presentear" (ou "Concurso", na festa) na conversa: troca a caixa pela tela, sem despausar no meio.
+func _on_dialogue_choice() -> void:
+	if _dialogue_choice == CONTEST_CHOICE:
+		trade.open(TradeScreen.Mode.CONTEST, "", _gift_npc)
+	else:
+		trade.open(TradeScreen.Mode.GIFT, "", _gift_npc)
+
+
+func _contest_done_line(festival: String) -> String:
+	var entry := GameState.contest_entry(festival)
+	return "Seu %s ficou em %dº lugar no %s. Aproveite a festa!" % [GameData.item_name(entry["item"]).to_lower(), entry["place"], GameData.FESTIVALS[festival]["contest"]]
+
+
+## TV da casa: começa desligada. Usar liga (chiado, tela de canais) e abre a janela de canais; escolher
+## um canal mostra o programa (GameState.tv_program) e, ao fim da fala, a TV desliga.
+func watch_tv() -> bool:
+	if _is_busy():
+		return false
+	_open_modal()
+	var tv := _tv_set()
+	if tv != null:
+		tv.turn_on()
+	tv_screen.open()
+	return true
+
+
+## Assiste ao canal (0 = Vale Vivo, 1 = Cozinha do Vale, 2 = Dicas da Roça). Fecha a janela de canais se
+## estiver aberta; abre a fala do programa (o jogo continua pausado até ela acabar).
+func watch_channel(channel: int) -> bool:
+	if tv_screen.is_open():
+		tv_screen.close()
+	elif _is_busy():
+		return false
+	else:
+		_open_modal()
+	var tv := _tv_set()
+	if tv != null:
+		tv.show_channel(channel)
+	var info: Dictionary = GameData.TV_CHANNELS[channel]
+	dialogue.open("TV · Canal %d · %s" % [channel + 1, info["name"]], GameState.tv_program(channel), "pagina")
+	if not dialogue.finished.is_connected(_tv_off):
+		dialogue.finished.connect(_tv_off, CONNECT_ONE_SHOT)
+	return true
+
+
+func _tv_set() -> TvSet:
+	var extras := current_map.get_node_or_null("HouseExtras") as HouseExtras if current_map != null else null
+	return extras.tv_set if extras != null else null
+
+
+func _tv_off() -> void:
+	var tv := _tv_set()
+	if tv != null:
+		tv.turn_off()
+
+
+## Receita nova (Pacote T): aviso no HUD. As da noite aparecem no resumo.
+func _on_recipe_learned(recipe_id: String) -> void:
+	if _sleeping:
+		return
+	var where := "fogão" if GameData.recipe_kind(recipe_id) == "cook" else "bancada"
+	hud.queue_message("Receita nova (%s): %s!" % [where, GameData.item_name(recipe_id)])
+	Sfx.play("conquista")
+
+
+## Conquista nova (Pacote Q): aviso no HUD e som. As da noite aparecem no resumo.
+func _on_achievement_unlocked(achievement_id: String) -> void:
+	if _sleeping:
+		return
+	hud.show_message("Conquista: %s" % GameData.achievement_title(achievement_id))
+	Sfx.play("conquista")
+
+
+## Empório fechado: em dia de festa a Dona Cida está na praça.
+func _shop_closed_text(prefix: String) -> String:
+	var festival := GameState.festival_today()
+	if festival != "":
+		return "%sHoje é %s: todo mundo está na praça." % [prefix, GameData.FESTIVALS[festival]["name"]]
+	return prefix + SHOP_CLOSED
+
+
+func _has_gift_items() -> bool:
+	for item_id: String in GameState.inventory:
+		if GameData.is_giftable(item_id) and GameState.item_count(item_id) > 0:
+			return true
+	return false
 
 
 ## Loja ou caixa de envio: pausa o jogo enquanto a tela está aberta.
@@ -292,10 +780,34 @@ func open_trade(mode: TradeScreen.Mode) -> void:
 
 ## Alguma tela, conversa, noite ou troca de mapa em andamento.
 func _is_busy() -> bool:
-	return _sleeping or _transitioning or day_end.is_open() or trade.is_open() or dialogue.is_open()
+	return _sleeping or _transitioning or day_end.is_open() or trade.is_open() or dialogue.is_open() \
+		or (inventory_screen != null and inventory_screen.is_open()) or (golem_screen != null and golem_screen.is_open()) \
+		or (map_screen != null and map_screen.is_open()) or (tv_screen != null and tv_screen.is_open())
+
+
+## Mochila (I / Y, ou pela pausa): pausa o jogo enquanto está aberta.
+func open_inventory() -> bool:
+	if _is_busy() or pause_menu.is_open() or fishing.is_active():
+		return false
+	_open_modal()
+	inventory_screen.open()
+	return true
+
+
+## Mapa (M / Back, ou pela pausa): pausa o jogo enquanto está aberto.
+func open_map() -> bool:
+	if _is_busy() or pause_menu.is_open() or fishing.is_active() or current_map == null:
+		return false
+	if build.is_active():
+		build.cancel()
+	target_indicator.visible = false # o mapa mostra o mundo ao vivo: sem o quadradinho de alvo
+	_open_modal()
+	map_screen.open()
+	return true
 
 
 func _open_modal() -> void:
+	player.motions.stop()
 	touch_controls.reset()
 	pause_menu.locked = true
 	get_tree().paused = true
@@ -304,6 +816,22 @@ func _open_modal() -> void:
 func _close_modal() -> void:
 	pause_menu.locked = false
 	get_tree().paused = false
+
+
+## Música do lugar, da hora e do clima (Pacote M).
+func _refresh_music() -> void:
+	if current_map == null:
+		return
+	Music.play(GameData.music_for(String(current_map.map_id), GameState.minutes, GameState.is_wet_today(), GameState.clock_enabled))
+
+
+## Avisos do relógio (Pacote K): meia-noite e 1h.
+func _on_time_changed(minutes: int) -> void:
+	_refresh_music()
+	if minutes == GameData.MIDNIGHT_MINUTES:
+		hud.show_message("Meia-noite! Vá dormir antes das 2h.")
+	elif minutes == GameData.MIDNIGHT_MINUTES + 60:
+		hud.show_message("1h da manhã: o corpo não aguenta muito mais.")
 
 
 # ---------------------------------------------------------------- fim do dia (plano §4.7)
@@ -321,12 +849,41 @@ func request_sleep() -> bool:
 ## acordar ao lado da cama, salvar o snapshot completo e só então mostrar se salvou.
 ## Se a gravação falhar, o resumo oferece tentar de novo; o dia nunca é refeito.
 func _on_sleep_confirmed() -> void:
+	await _end_the_day(false)
+
+
+## Às 2h acordado (Pacote K): desmaia onde estiver e acorda na cama, com metade da energia.
+## Mesmo caminho do dormir (resumo, save); retorna false se já houver uma noite em andamento.
+func faint(reason: String = "clock") -> bool:
+	if _sleeping or _transitioning:
+		return false
+	_open_modal()
+	_end_the_day(true, reason)
+	return true
+
+
+## Energia zerou numa ação: cai, desmaia e acorda na cama no dia seguinte. Espera a ação terminar
+## (mensagem e animação de uso) antes de cair.
+func _on_exhausted() -> void:
+	if _sleeping or _transitioning:
+		return
+	await get_tree().create_timer(0.35, true).timeout
+	if is_inside_tree() and GameState.energy == 0:
+		hud.show_message("Você não aguenta mais...")
+		faint("energy")
+
+
+func _end_the_day(fainted: bool, faint_reason: String = "clock") -> void:
 	if _sleeping:
 		return
+	_stop_fishing()
 	_sleeping = true
 	Sfx.play("dormir")
+	if fainted:
+		await player.motions.collapse(Player.SHEET_ROW[player.facing], day_end.fade_time * 2.4)
 	await day_end.fade_out()
-	var report := GameState.end_day()
+	player.motions.stop()
+	var report := GameState.end_day(fainted, faint_reason)
 	day_ended.emit()
 	_place_player_at_wake()
 	var result := _save_game()
@@ -363,6 +920,697 @@ func _on_save_requested() -> void:
 func _save_game() -> SaveManager.Result:
 	GameState.set_player_location(String(current_map.map_id), get_player_cell(), player.facing)
 	return SaveManager.save_game()
+
+
+# ---------------------------------------------------------------- craft (Pacote T)
+
+## Objeto posto no chão, lenha/mato, pôr objeto ou adubar na célula à frente. Retorna true se tratou.
+func _use_craft_things(target: Vector2i) -> bool:
+	var map_id := current_map.state_id()
+	var equipped := GameState.equipped
+	var thing := GameState.placed_at(map_id, target)
+	if thing != "":
+		if equipped == GameData.AXE or equipped == GameData.PICKAXE:
+			var held := GameState.artisan_at(map_id, target)
+			if GameState.pick_up(map_id, target) != "":
+				hud.show_message("Recolheu: %s." % GameData.item_name(thing) + ("" if held.is_empty() else " O que estava dentro foi para o baú."))
+				Sfx.play("colher")
+				_update_npc_grid(target)
+			else:
+				hud.show_message(GameData.FULL_BACKPACK)
+				Sfx.play("recusa")
+		elif thing == "wooden_chest":
+			open_trade(TradeScreen.Mode.CHEST)
+		elif GameData.is_artisan(thing):
+			use_artisan(target)
+		else:
+			hud.show_message("%s. Para recolher, use o machado ou a picareta." % GameData.item_name(thing))
+		return true
+	if debris_layer != null and debris_layer.has_debris(target):
+		var kind := GameState.debris_at(map_id, target)
+		if debris_layer.check(target, equipped) == DebrisLayer.Outcome.HIT and String(GameData.DEBRIS[kind]["tool"]) == GameData.AXE:
+			var layer := debris_layer
+			var impact := func() -> void:
+				if is_instance_valid(layer) and debris_layer == layer and get_target_cell() == target and GameState.equipped == GameData.AXE:
+					chop(target)
+			player.motions.swing_axe(Player.SHEET_ROW[player.facing], impact, func() -> void: Sfx.play("golpe_ar"))
+		else:
+			chop(target)
+		return true
+	if _use_tree_things(target):
+		return true
+	if GameData.is_placeable(equipped):
+		start_build(equipped)
+		return true
+	if equipped == GameData.FERTILIZER:
+		if current_map.get_farming() == null or not GameState.is_tilled(map_id, target):
+			hud.show_message("Use o adubo na terra arada da lavoura.")
+			Sfx.play("recusa")
+		elif GameState.get_tile(map_id, target).get("fertilized", false):
+			hud.show_message("Essa terra já está adubada.")
+			Sfx.play("recusa")
+		elif GameState.fertilize(map_id, target):
+			hud.show_message("Terra adubada: a planta daqui cresce mais rápido.")
+			Sfx.play("plantar")
+			player.motions.use(PlayerMotions.PICK, Player.SHEET_ROW[player.facing], 1, GameData.get_item(GameData.FERTILIZER).icon)
+		return true
+	if equipped == GameData.AXE:
+		hud.show_message("Machado: corte galhos, tocos e árvores.")
+		return true
+	return false
+
+
+## Árvore à frente: bolota se pega com Usar; broto, média e grande se cortam com o machado (o
+## golpe tem animação e o resultado chega no impacto). Bolota na mão: planta na grama livre.
+func _use_tree_things(target: Vector2i) -> bool:
+	var equipped := GameState.equipped
+	if tree_layer != null and tree_layer.has_tree(target):
+		var stage := tree_layer.stage(target)
+		if stage == "bolota":
+			if GameState.pick_acorn(current_map.state_id(), target):
+				hud.show_message("Pegou: Bolota.")
+				Sfx.play("colher")
+				player.motions.use(PlayerMotions.PICK, Player.SHEET_ROW[player.facing], 1, GameData.get_item(GameData.ACORN).icon)
+			else:
+				hud.show_message(GameData.FULL_BACKPACK)
+				Sfx.play("recusa")
+			return true
+		if equipped != GameData.AXE:
+			hud.show_message("%s. Para cortar, use o machado." % GameData.TREE_CUT[stage]["name"])
+			return true
+		var refusal := _tree_refusal(stage)
+		if refusal != "":
+			hud.show_message(refusal)
+			Sfx.play("recusa")
+			return true
+		var layer := tree_layer
+		var impact := func() -> void:
+			if is_instance_valid(layer) and tree_layer == layer and get_target_cell() == target and GameState.equipped == GameData.AXE:
+				chop_tree(target)
+		player.motions.swing_axe(Player.SHEET_ROW[player.facing], impact, func() -> void: Sfx.play("golpe_ar"))
+		return true
+	if equipped == GameData.ACORN:
+		var reason := tree_layer.plant_reason(target) if tree_layer != null else "Aqui não dá para plantar árvore."
+		if reason != "":
+			hud.show_message(reason)
+			Sfx.play("recusa")
+		elif GameState.item_count(GameData.ACORN) <= 0:
+			hud.show_message("Acabaram as bolotas.")
+			Sfx.play("recusa")
+		elif GameState.remove_item(GameData.ACORN, 1) and GameState.plant_tree(current_map.state_id(), target):
+			hud.show_message("Plantou uma bolota. Em %d dias nasce um broto (não precisa regar)." % GameData.TREE_STAGE_DAYS)
+			Sfx.play("plantar")
+			player.motions.use(PlayerMotions.PICK, Player.SHEET_ROW[player.facing], 1, GameData.get_item(GameData.ACORN).icon)
+			# A última bolota saiu da mão: o slot some e a seleção volta para o slot anterior.
+			if GameState.item_count(GameData.ACORN) == 0:
+				GameState.cycle_equipped(-1)
+		return true
+	return false
+
+
+## Por que o golpe não pode acontecer (sem energia, mochila cheia), ou "".
+func _tree_refusal(stage: String) -> String:
+	var d: Dictionary = GameData.TREE_CUT[stage]
+	if not GameState.has_energy(GameState.tool_cost(int(d["energy"]))):
+		return "Cansado demais para cortar."
+	if int(d["wood"]) > 0 and not GameState.has_room_for("wood"):
+		return GameData.FULL_BACKPACK
+	return ""
+
+
+## Um golpe de machado na árvore à frente (gasta energia). No último ela tomba e dá madeira e bolotas.
+func chop_tree(target: Vector2i) -> String:
+	if tree_layer == null or not tree_layer.has_tree(target):
+		return "none"
+	var stage := tree_layer.stage(target)
+	if not GameData.TREE_CUT.has(stage):
+		return "none"
+	var refusal := _tree_refusal(stage)
+	if refusal != "":
+		hud.show_message(refusal)
+		Sfx.play("recusa")
+		return "refused"
+	GameState.spend_energy(GameState.tool_cost(int(GameData.TREE_CUT[stage]["energy"])))
+	var result := tree_layer.strike(target, get_player_cell())
+	match String(result["outcome"]):
+		"hit":
+			hud.show_message("%s balançou (%d/%d)." % [GameData.TREE_CUT[stage]["name"], result["hits"], result["total"]])
+			Sfx.play("machado")
+			if int(result["hits"]) >= 2:
+				Sfx.play("madeira_racha")
+		"cut":
+			Sfx.play("machado")
+			Sfx.play("madeira_racha")
+			var parts: Array[String] = []
+			if int(result["wood"]) > 0:
+				parts.append("%d madeira%s" % [result["wood"], "s" if int(result["wood"]) > 1 else ""])
+			if int(result["acorns"]) > 0:
+				parts.append("%d bolota%s" % [result["acorns"], "s" if int(result["acorns"]) > 1 else ""])
+			if stage == "broto":
+				hud.show_message("Arrancou o broto.")
+			else:
+				hud.show_message("Derrubou a árvore: %s.%s" % [" e ".join(parts) if not parts.is_empty() else "nada para levar",
+					" Ficou o toco." if result["stump"] else ""])
+			_update_npc_grid(target)
+		"full":
+			hud.show_message(GameData.FULL_BACKPACK)
+			Sfx.play("recusa")
+	return String(result["outcome"])
+
+
+## Golpe (machado) ou puxão (mato) na lenha/mato à frente.
+func chop(target: Vector2i) -> DebrisLayer.Outcome:
+	if debris_layer == null:
+		return DebrisLayer.Outcome.NONE
+	var kind := GameState.debris_at(String(current_map.map_id), target)
+	var result := debris_layer.strike(target, GameState.equipped, get_player_cell())
+	match result["outcome"]:
+		DebrisLayer.Outcome.NEED_AXE:
+			hud.show_message("%s: precisa do machado (Empório)." % GameData.DEBRIS[kind]["name"])
+			Sfx.play("recusa")
+		DebrisLayer.Outcome.TIRED:
+			hud.show_message("Sem energia. Vá descansar.")
+			Sfx.play("recusa")
+		DebrisLayer.Outcome.FULL:
+			hud.show_message(GameData.FULL_BACKPACK)
+			Sfx.play("recusa")
+		DebrisLayer.Outcome.HIT:
+			hud.show_message("O toco rachou (%d/%d)." % [debris_layer.hits.get(target, 0), GameData.DEBRIS[kind]["hits"]])
+			Sfx.play("machado")
+			if int(result.get("hits", 1)) >= 2:
+				Sfx.play("madeira_racha")
+		DebrisLayer.Outcome.CLEARED:
+			hud.show_message("Pegou: %d %s." % [result["amount"], GameData.item_name(result["item_id"]).to_lower()])
+			if String(GameData.DEBRIS[kind]["tool"]) == "":
+				Sfx.play("mato")
+			else:
+				Sfx.play("machado")
+				Sfx.play("madeira_quebra")
+			if String(GameData.DEBRIS[kind]["tool"]) == "":
+				player.motions.use(PlayerMotions.PICK, Player.SHEET_ROW[player.facing], 1, GameData.get_item(result["item_id"]).icon)
+			_update_npc_grid(target)
+	return result["outcome"]
+
+
+## Por que o objeto não pode ir para esta célula ("" = pode).
+func _placeable_reason(item_id: String, target: Vector2i) -> String:
+	var map_id := current_map.state_id()
+	var allowed: Array = GameData.PLACEABLES.get(item_id, [])
+	if not allowed.has(GameData.base_map(map_id)):
+		var places := {"farm": "na fazenda", "house": "na casa", "mine": "na mina"}
+		var names := PackedStringArray()
+		for place: String in allowed:
+			names.append(places.get(place, place))
+		return "%s vai %s." % [GameData.item_name(item_id), " ou ".join(names)]
+	if not current_map.can_place_at(target) or GameState.is_tilled(map_id, target) or GameState.forage_at(map_id, target) != "" \
+			or GameState.placed_at(map_id, target) != "" or GameState.debris_at(map_id, target) != "" or GameState.has_tree(map_id, target) \
+			or _animal_at(target) != null or target == get_player_cell() or (current_map is FarmMap and not GameState.golem_at(target).is_empty()):
+		return "Não dá para pôr aqui. Escolha um chão livre."
+	return ""
+
+
+## Põe o objeto da mão na célula à frente. Retorna true se pôs.
+func place_equipped(target: Vector2i) -> bool:
+	var item_id := GameState.equipped
+	var map_id := current_map.state_id()
+	var name := GameData.item_name(item_id)
+	var why := _placeable_reason(item_id, target)
+	if why != "":
+		hud.show_message(why)
+		Sfx.play("recusa")
+		return false
+	if not GameState.place_item(map_id, target, item_id):
+		Sfx.play("recusa")
+		return false
+	hud.show_message("%s no lugar. Machado ou picareta na mão recolhem." % name)
+	Sfx.play("plantar")
+	_update_npc_grid(target)
+	return true
+
+
+## Máquina de produtos: pega o pronto, avisa quanto falta ou abre a tela para pôr o insumo.
+func use_artisan(target: Vector2i) -> void:
+	var map_id := current_map.state_id()
+	var work := GameState.artisan_at(map_id, target)
+	if work.is_empty():
+		trade.artisan_map = map_id
+		trade.artisan_cell = target
+		open_trade(TradeScreen.Mode.ARTISAN)
+		return
+	if not GameState.artisan_ready(map_id, target):
+		hud.show_message("%s: fazendo %s, falta %s." % [GameData.item_name(GameState.placed_at(map_id, target)),
+			GameData.item_name(GameData.base_of(work["output"])).to_lower(), GameData.duration_text(GameState.artisan_minutes_left(map_id, target))])
+		return
+	var output := GameState.artisan_collect(map_id, target)
+	if output == "":
+		hud.show_message(GameData.FULL_BACKPACK)
+		Sfx.play("recusa")
+		return
+	hud.show_message("Pegou: %s." % GameData.item_name(output))
+	Sfx.play("conquista" if GameData.quality_of(output) == "ouro" else "colher")
+	player.motions.use(PlayerMotions.PICK, Player.SHEET_ROW[player.facing], 1, GameData.get_item(output).icon)
+
+
+## Dica do Usar para as coisas do Pacote T ("" se nenhuma).
+func _craft_hint(target: Vector2i) -> String:
+	var map_id := current_map.state_id()
+	var equipped := GameState.equipped
+	var thing := GameState.placed_at(map_id, target)
+	if thing != "":
+		if equipped == GameData.AXE or equipped == GameData.PICKAXE:
+			return "Recolher " + GameData.item_name(thing)
+		if GameData.is_artisan(thing):
+			var work := GameState.artisan_at(map_id, target)
+			if work.is_empty():
+				return GameData.item_name(thing) + ": pôr"
+			if GameState.artisan_ready(map_id, target):
+				return "%s: pegar %s" % [GameData.item_name(thing), GameData.item_name(work["output"])]
+			return "%s: trabalhando (%s)" % [GameData.item_name(thing), GameData.duration_text(GameState.artisan_minutes_left(map_id, target))]
+		return GameData.item_name(thing) + (": abrir" if thing == "wooden_chest" else "")
+	var kind := GameState.debris_at(map_id, target)
+	if kind != "":
+		var d: Dictionary = GameData.DEBRIS[kind]
+		if String(d["tool"]) == "":
+			return "%s: arrancar" % d["name"]
+		return "%s: cortar" % d["name"] if equipped == GameData.AXE else "%s (precisa do machado)" % d["name"]
+	if tree_layer != null and tree_layer.has_tree(target):
+		var stage := tree_layer.stage(target)
+		if stage == "bolota":
+			return "Bolota: pegar"
+		var cut_name: String = GameData.TREE_CUT[stage]["name"]
+		return "%s: cortar" % cut_name if equipped == GameData.AXE else "%s (corte com o machado)" % cut_name
+	if equipped == GameData.ACORN:
+		return "Plantar bolota" if GameState.item_count(GameData.ACORN) > 0 and tree_layer != null and tree_layer.plant_reason(target) == "" else ""
+	if GameData.is_placeable(equipped):
+		return "Construir: " + GameData.item_name(equipped)
+	if equipped == GameData.FERTILIZER and GameState.is_tilled(map_id, target) and not GameState.get_tile(map_id, target).get("fertilized", false):
+		return "Adubo: adubar"
+	return ""
+
+
+## Os moradores desviam do que foi posto ou tirado do chão.
+func _update_npc_grid(cell: Vector2i) -> void:
+	if npc_director != null and is_instance_valid(npc_director):
+		npc_director.set_solid(cell, current_map.is_blocked(cell))
+
+
+# ---------------------------------------------------------------- construção (fantasma)
+
+## Entra no modo construção com o item (põe na mão). Retorna true se entrou.
+func start_build(item_id: String) -> bool:
+	if _is_busy() or fishing.is_active() or not BuildMode.is_buildable(item_id) or GameState.item_count(item_id) < 1:
+		return false
+	if GameState.equipped != item_id:
+		GameState.equip(item_id)
+	return build.start(item_id)
+
+
+## Por que o item não pode ir para a célula ("" = pode). Usado pelo fantasma a cada quadro.
+func build_check(item_id: String, target: Vector2i) -> String:
+	if GameState.item_count(item_id) < 1:
+		return "Acabou: não tem mais %s na mochila." % GameData.item_name(item_id).to_lower()
+	if item_id == GameData.GOLEM:
+		return _golem_reason(target)
+	if GameData.is_machine(item_id):
+		var mine := _mine()
+		if mine == null:
+			return "%s funciona dentro da mina." % GameData.item_name(item_id)
+		if not GameState.machine_at(mine.floor_number, target).is_empty() or target == get_player_cell():
+			return "Não dá para pôr aqui. Escolha um chão livre."
+		if item_id == "drill":
+			return "" if mine.is_deposit(target) else "A broca vai em cima de uma jazida (o monte de minério no chão)."
+		return "" if mine.can_build_at(target) else "Não dá para pôr aqui. Escolha um chão livre."
+	if GameData.is_placeable(item_id):
+		return _placeable_reason(item_id, target)
+	return "Isso não se constrói."
+
+
+## Põe o item na célula (já conferida), com a saída dir (máquinas). Retorna true se pôs.
+func build_place(item_id: String, target: Vector2i, dir: int) -> bool:
+	if item_id == GameData.GOLEM:
+		return place_golem(target)
+	if GameData.is_machine(item_id):
+		var mine := _mine()
+		var ore := ""
+		if item_id == "drill":
+			ore = GameData.MINE_DEPOSITS[mine.layout.deposits[target]]["drop"]
+		if not GameState.place_machine(mine.floor_number, target, item_id, dir, ore):
+			return false
+		if item_id == "drill":
+			hud.show_message("Broca na jazida de %s. Ponha um gerador perto (até %d células)." % [GameData.item_name(ore).to_lower(), GameData.GENERATOR_RADIUS])
+		else:
+			hud.show_message("%s no lugar. %s" % [GameData.item_name(item_id),
+				"Usar gira a esteira." if item_id == "conveyor" else "A saída fica para onde a seta apontava."])
+		Sfx.play("plantar")
+		return true
+	if GameState.equipped != item_id:
+		GameState.equip(item_id)
+	return place_equipped(target)
+
+
+# ---------------------------------------------------------------- golens (Pacote V)
+
+func _golem_here(target: Vector2i) -> Dictionary:
+	return GameState.golem_at(target) if current_map is FarmMap else {}
+
+
+func _use_golem_things(target: Vector2i) -> bool:
+	var g := _golem_here(target)
+	if not g.is_empty():
+		open_golem(int(g["id"]))
+		return true
+	if GameState.equipped != GameData.GOLEM:
+		return false
+	start_build(GameData.GOLEM)
+	return true
+
+
+## Por que o Golem não pode ficar aqui ("" = pode).
+func _golem_reason(target: Vector2i) -> String:
+	if not current_map is FarmMap:
+		return "O Golem trabalha na fazenda: ponha ele no gramado de lá."
+	if GameState.golems.size() >= GameState.golem_limit():
+		var next := GameData.GOLEM_FLOORS.filter(func(f: int) -> bool: return f > GameState.mine_deepest())
+		return "Já tem %d golem%s na fazenda.%s" % [GameState.golems.size(), "" if GameState.golems.size() == 1 else "s",
+			" Desça ao andar %d da mina para liberar outro." % next[0] if not next.is_empty() else ""]
+	var map_id := current_map.state_id()
+	if not current_map.can_place_at(target) or GameState.is_tilled(map_id, target) or current_map.is_plantable(target) \
+			or GameState.placed_at(map_id, target) != "" or GameState.forage_at(map_id, target) != "" or GameState.debris_at(map_id, target) != "" \
+			or _animal_at(target) != null or target == get_player_cell() or not GameState.golem_at(target).is_empty():
+		return "Ponha o Golem num chão livre do gramado (fora da lavoura)."
+	return ""
+
+
+## Põe o Golem da mão na célula à frente (gramado livre da fazenda).
+func place_golem(target: Vector2i) -> bool:
+	var why := _golem_reason(target)
+	if why != "":
+		hud.show_message(why)
+		Sfx.play("recusa")
+		return false
+	if not GameState.place_golem(target):
+		Sfx.play("recusa")
+		return false
+	hud.show_message("Golem no posto! Fale com ele para programar (e dê Pedra Luminosa).")
+	Sfx.play("conquista")
+	return true
+
+
+func open_golem(golem_id: int) -> void:
+	if _is_busy():
+		return
+	_open_modal()
+	golem_screen.open(golem_id)
+
+
+func _pick_up_golem(golem_id: int) -> void:
+	if GameState.pick_up_golem(golem_id):
+		golem_screen.close()
+		hud.show_message("Golem recolhido (o bolso dele foi para o baú de casa).")
+		Sfx.play("colher")
+	else:
+		hud.show_message(GameData.FULL_BACKPACK)
+		Sfx.play("recusa")
+
+
+func _golem_hint(target: Vector2i) -> String:
+	var g := _golem_here(target)
+	if not g.is_empty():
+		return "%s: programar" % g["name"]
+	if GameState.equipped == GameData.GOLEM:
+		return "Construir: Golem"
+	return ""
+
+
+# ---------------------------------------------------------------- mina e máquinas (Pacote U)
+
+func _mine() -> MineMap:
+	return current_map as MineMap
+
+
+## Vai para o andar (escada ou elevador); 0 = Pedreira.
+func go_to_mine_floor(floor_number: int) -> bool:
+	if floor_number <= 0:
+		return await change_map("quarry", "mina")
+	GameState.enter_mine_floor(floor_number)
+	return await change_map("mine", "chegada", true, true)
+
+
+## Lanterna na mina (escuro); fora dela, nada.
+func _update_lantern() -> void:
+	var lantern := player.get_node_or_null("Lanterna") as PointLight2D
+	if _mine() == null:
+		if lantern != null:
+			lantern.queue_free()
+		return
+	if lantern == null:
+		lantern = PointLight2D.new()
+		lantern.name = "Lanterna"
+		lantern.texture = MineMap.light_texture()
+		lantern.color = Color(1.0, 0.87, 0.71)
+		lantern.energy = 0.96
+		lantern.texture_scale = 3.2
+		lantern.position = Vector2(0, -16)
+		player.add_child(lantern)
+	# A escuridão e a névoa vêm do clima da mina; a lanterna só dá o tom quente perto do corpo.
+	lantern.energy = 0.35
+	lantern.texture_scale = 1.2
+	_mine().lighting.player = player
+
+
+## Rocha, jazida, máquina ou pôr máquina na mina. Retorna true se tratou.
+func _use_mine_things(target: Vector2i) -> bool:
+	var mine := _mine()
+	var equipped := GameState.equipped
+	if mine == null:
+		if GameData.is_machine(equipped):
+			hud.show_message("%s funciona dentro da mina." % GameData.item_name(equipped))
+			Sfx.play("recusa")
+			return true
+		return false
+	var floor_number := mine.floor_number
+	var m := GameState.machine_at(floor_number, target)
+	if not m.is_empty():
+		if equipped == GameData.PICKAXE:
+			var kind := GameState.pick_up_machine(floor_number, target)
+			if kind != "":
+				hud.show_message("Recolheu: %s (o que tinha dentro foi para o baú de casa)." % GameData.item_name(kind))
+				Sfx.play("colher")
+			else:
+				hud.show_message(GameData.FULL_BACKPACK)
+				Sfx.play("recusa")
+		elif m["type"] == "conveyor":
+			GameState.rotate_machine(floor_number, target)
+			Sfx.play("pagina")
+		else:
+			open_machine(target)
+		return true
+	if mine.is_rock(target):
+		if equipped != GameData.PICKAXE:
+			hud.show_message("Rocha. Para cavar, use a picareta." if not mine.layout.bedrock.has(target) else "Rocha dura demais: é a parede da mina.")
+			return true
+		if mine.check_dig(target) in [MineMap.Outcome.HIT, MineMap.Outcome.HARD]:
+			var impact := func() -> void:
+				if _mine() == mine and get_target_cell() == target:
+					dig(target)
+			player.motions.swing_pickaxe(Player.SHEET_ROW[player.facing], impact)
+		else:
+			dig(target)
+		return true
+	if mine.is_deposit(target):
+		if equipped == "drill" and GameState.machine_at(floor_number, target).is_empty():
+			start_build("drill")
+		else:
+			hud.show_message("Jazida de %s: ponha uma broca aqui." % GameData.item_name(GameData.MINE_DEPOSITS[mine.layout.deposits[target]]["drop"]).to_lower())
+		return true
+	if GameData.is_machine(equipped):
+		start_build(equipped)
+		return true
+	return false
+
+
+## Golpe de picareta na rocha da mina à frente.
+func dig(target: Vector2i) -> MineMap.Outcome:
+	var mine := _mine()
+	if mine == null:
+		return MineMap.Outcome.NONE
+	var result := mine.dig(target)
+	match result["outcome"]:
+		MineMap.Outcome.HARD:
+			hud.show_message("Rocha dura demais: é a parede da mina.")
+			Sfx.play("recusa")
+		MineMap.Outcome.TIRED:
+			hud.show_message("Sem energia. Vá descansar.")
+			Sfx.play("recusa")
+		MineMap.Outcome.FULL:
+			hud.show_message(GameData.FULL_BACKPACK)
+			Sfx.play("recusa")
+		MineMap.Outcome.HIT:
+			Sfx.play("picareta")
+		MineMap.Outcome.CLEARED:
+			Sfx.play("pedra_quebra")
+			if result["ladder"]:
+				hud.show_message("Achou a escada para o andar %d!" % (mine.floor_number + 1))
+				Sfx.play("conquista")
+			elif result["item_id"] != "" and result["item_id"] != "stone":
+				hud.show_message("Achou: %d %s!" % [result["amount"], GameData.item_name(result["item_id"]).to_lower()])
+			elif result["item_id"] == "stone":
+				hud.show_message("Pegou: 1 pedra.")
+			_update_npc_grid(target)
+	return result["outcome"]
+
+
+func open_machine(cell: Vector2i) -> void:
+	trade.machine_cell = cell
+	trade.machine_floor = _mine().floor_number
+	open_trade(TradeScreen.Mode.MACHINE)
+
+
+## Dica do Usar na mina ("" fora dela ou se nada a dizer).
+func _mine_hint(target: Vector2i) -> String:
+	var mine := _mine()
+	if mine == null:
+		return ""
+	var m := GameState.machine_at(mine.floor_number, target)
+	if not m.is_empty():
+		var name := String(GameData.MACHINES[m["type"]]["name"])
+		if GameState.equipped == GameData.PICKAXE:
+			return "Recolher " + name
+		return name + (": girar" if m["type"] == "conveyor" else ": abrir")
+	if mine.is_rock(target):
+		if mine.layout.bedrock.has(target):
+			return "Parede da mina"
+		var ore := mine.layout.ore_at(target)
+		var label := "Veio de " + GameData.item_name(GameData.MINE_ORES[ore]["drop"]).to_lower() if ore != "" else "Rocha"
+		var left := mine.rock_hits(target) - int(mine.hits.get(target, 0))
+		return "%s: cavar (%d golpe%s)" % [label, left, "" if left == 1 else "s"] if GameState.equipped == GameData.PICKAXE else label
+	if mine.is_deposit(target):
+		var drop := GameData.item_name(GameData.MINE_DEPOSITS[mine.layout.deposits[target]]["drop"]).to_lower()
+		return "Pôr a broca na jazida de %s" % drop if GameState.equipped == "drill" else "Jazida de " + drop
+	if GameData.is_machine(GameState.equipped):
+		return "Construir: " + GameData.item_name(GameState.equipped)
+	return ""
+
+
+# ---------------------------------------------------------------- mineração (Pacote L-08)
+
+func _mining() -> MiningLayer:
+	return (current_map as QuarryMap).mining if current_map is QuarryMap else null
+
+
+## Golpe de picareta na célula. Retorna o resultado do MiningLayer (NONE fora da Pedreira).
+func strike_rock(target: Vector2i) -> MiningLayer.Outcome:
+	var mining := _mining()
+	var result := mining.strike(target, get_player_cell()) if mining != null else {"outcome": MiningLayer.Outcome.NONE, "item_id": ""}
+	match result["outcome"]:
+		MiningLayer.Outcome.NONE:
+			hud.show_message("Não tem pedra aqui para quebrar." if mining != null else "As pedras boas ficam na Pedreira, a leste da fazenda.")
+			Sfx.play("recusa")
+		MiningLayer.Outcome.TIRED:
+			hud.show_message("Sem energia para minerar. Vá descansar.")
+			Sfx.play("recusa")
+		MiningLayer.Outcome.FULL:
+			hud.show_message(GameData.FULL_BACKPACK)
+			Sfx.play("recusa")
+		MiningLayer.Outcome.HIT:
+			var kind := GameState.rock_at(String(current_map.map_id), target)
+			hud.show_message("A pedra rachou (%d/%d)." % [mining.hits.get(target, 0), GameData.ROCKS[kind]["hits"]])
+			if int(mining.hits.get(target, 0)) >= 2:
+				Sfx.play("pedra_racha")
+			Sfx.play("picareta")
+		MiningLayer.Outcome.BROKEN:
+			hud.show_message("Pegou: %s." % GameData.item_name(result["item_id"]))
+			Sfx.play("pedra_quebra")
+	return result["outcome"]
+
+
+# ---------------------------------------------------------------- pesca (Pacote L)
+
+## Lança a boia na célula de água à frente. Gasta energia; o personagem fica parado até puxar.
+func start_fishing(target: Vector2i) -> bool:
+	if fishing.is_active():
+		return false
+	if not current_map.is_water(target):
+		hud.show_message("Mire na água da lagoa para pescar.")
+		Sfx.play("recusa")
+		return false
+	if GameState.free_slots() == 0 and not GameData.FISH.keys().any(func(f: String) -> bool: return GameState.item_count(f) > 0):
+		hud.show_message(GameData.FULL_BACKPACK)
+		Sfx.play("recusa")
+		return false
+	var cost := GameState.tool_cost(GameData.FISHING_ENERGY)
+	if not GameState.spend_energy(cost):
+		hud.show_message("Sem energia para pescar. Vá descansar.")
+		Sfx.play("recusa")
+		return false
+	player.motions.stop()
+	player.velocity = Vector2.ZERO
+	player.set_physics_process(false)
+	fishing.cast(current_map.cell_to_world(target))
+	Sfx.play("passo")
+	hud.show_message("Boia na água... Puxe quando ela afundar.")
+	return true
+
+
+func _on_fishing_finished(result: Dictionary) -> void:
+	player.set_physics_process(true)
+	hud.show_message(result["message"])
+	Sfx.play("colher" if result["ok"] else "recusa")
+
+
+func _stop_fishing() -> void:
+	if fishing.is_active():
+		fishing.cancel()
+		player.set_physics_process(true)
+
+
+# ---------------------------------------------------------------- salvar sozinho (Pacote J, §12.1)
+
+## Android pausou o app (foi para o fundo, tela apagou, ligação) ou a janela vai fechar.
+## Num aparelho o sistema pode encerrar um app pausado sem aviso: este é o último momento seguro.
+func _notification(what: int) -> void:
+	if not is_node_ready():
+		return
+	match what:
+		NOTIFICATION_APPLICATION_PAUSED:
+			on_app_suspended()
+		NOTIFICATION_WM_CLOSE_REQUEST:
+			autosave()
+
+
+## Salva sozinho só se a partida já está ligada ao save (carregada dele ou já salva uma vez).
+## Num jogo novo ainda não salvo, não grava: o save antigo continua intacto (opção 1 do §12.1).
+## Durante a troca de mapa (meio segundo) a posição do jogador está entre dois mapas: não salva.
+func autosave() -> SaveManager.Result:
+	if not SaveManager.session_linked or _transitioning:
+		return SaveManager.Result.NO_SAVE
+	return _save_game()
+
+
+## App foi para o fundo: solta o toque, salva (pela regra acima) e deixa o jogo pausado para
+## a volta — ninguém volta com o personagem andando sozinho. Telas abertas (loja, noite,
+## conversa) ficam como estavam; elas já pausam o jogo.
+func on_app_suspended() -> SaveManager.Result:
+	touch_controls.reset()
+	var result := autosave()
+	if not _is_busy() and not pause_menu.locked:
+		pause_menu.open()
+		pause_menu.show_status(_autosave_message(result))
+	return result
+
+
+func _autosave_message(result: SaveManager.Result) -> String:
+	if result == SaveManager.Result.OK:
+		return "Jogo salvo ao sair do app."
+	if not SaveManager.session_linked:
+		return UNSAVED_NOTE
+	return SaveManager.message_for(result)
+
+
+## Num jogo ainda sem save, o menu de pausa avisa que fechar o app não guarda nada.
+func _on_pause_opened() -> void:
+	if not SaveManager.session_linked:
+		pause_menu.show_status(UNSAVED_NOTE)
 
 
 func _on_load_requested() -> void:

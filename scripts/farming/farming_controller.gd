@@ -11,6 +11,7 @@ enum Outcome {
 	TILLED, PLANTED, WATERED, HARVESTED,
 	NOT_PLANTABLE, ALREADY_TILLED, NOT_TILLED, OCCUPIED, NO_SEED,
 	ALREADY_WATERED, ALREADY_MATURE, NOT_MATURE, NO_CROP, NO_ENERGY, NOTHING_EQUIPPED,
+	OUT_OF_SEASON, BACKPACK_FULL,
 }
 enum Action { NONE, TILL, PLANT, WATER, HARVEST }
 
@@ -19,17 +20,19 @@ const OUTCOME_MESSAGES := {
 	Outcome.PLANTED: "Semente plantada.",
 	Outcome.WATERED: "Terra regada.",
 	Outcome.HARVESTED: "Colheita feita!",
-	Outcome.NOT_PLANTABLE: "Não dá para arar aqui.",
+	Outcome.NOT_PLANTABLE: "Só dá para arar a terra marrom do campo.",
 	Outcome.ALREADY_TILLED: "Esta terra já está arada.",
 	Outcome.NOT_TILLED: "Esta terra precisa ser arada.",
 	Outcome.OCCUPIED: "Já tem uma planta aqui.",
-	Outcome.NO_SEED: "Sem sementes.",
+	Outcome.NO_SEED: "Sem sementes. Compre no Empório, na vila.",
 	Outcome.ALREADY_WATERED: "Já foi regada hoje.",
 	Outcome.ALREADY_MATURE: "Está pronta para colher.",
 	Outcome.NOT_MATURE: "Ainda não está madura.",
 	Outcome.NO_CROP: "Não há nada para colher aqui.",
-	Outcome.NO_ENERGY: "Sem energia.",
+	Outcome.NO_ENERGY: "Sem energia. Durma na cama de casa para recuperar.",
 	Outcome.NOTHING_EQUIPPED: "Escolha uma ferramenta ou semente.",
+	Outcome.OUT_OF_SEASON: "Não é época desta semente.",
+	Outcome.BACKPACK_FULL: GameData.FULL_BACKPACK,
 }
 const ACTION_NAMES := {
 	Action.NONE: "-",
@@ -56,6 +59,10 @@ const ACTION_NAMES := {
 
 ## Vector2i -> Sprite2D da planta. Só apresentação: é refeito a partir do GameState.
 var _crop_sprites := {}
+## Quantas células o último uso bem-sucedido atingiu (ferramentas melhoradas atingem várias).
+var last_count := 0
+## O que a última colheita deu (com a qualidade: "turnip", "turnip@ouro"...).
+var last_harvest := ""
 
 
 func _ready() -> void:
@@ -79,25 +86,74 @@ func get_action(cell: Vector2i, item_id: String = "") -> Action:
 		Action.WATER:
 			return Action.WATER if tilled and not tile["watered_today"] else Action.NONE
 		Action.PLANT:
-			var can_plant := tilled and not tile.has("crop_id") and GameState.item_count(item_id) > 0
+			var can_plant := tilled and not tile.has("crop_id") and GameState.item_count(item_id) > 0 \
+				and GameState.crop_in_season(GameData.crop_for_seed(item_id))
 			return Action.PLANT if can_plant else Action.NONE
 	return Action.NONE
 
 
 ## Executa Usar com o item (padrão: o equipado); recusado, retorna o motivo.
-func try_use(cell: Vector2i, item_id: String = "") -> Outcome:
+## direction: para onde o jogador olha; enxada e regador melhorados (Pacote H) agem nas células em
+## linha a partir de cell, gastando a energia de um uso só.
+func try_use(cell: Vector2i, item_id: String = "", direction: Vector2i = Vector2i.ZERO) -> Outcome:
 	if item_id == "":
 		item_id = GameState.equipped
+	last_count = 0
 	if _is_mature(GameState.get_tile(_map_id(), cell)):
-		return try_harvest(cell)
+		return _counted(try_harvest(cell))
+	var reach := GameState.tool_reach(item_id) if direction != Vector2i.ZERO else 1
 	match action_for_item(item_id):
 		Action.TILL:
-			return try_till(cell)
+			return try_till_line(cell, direction, reach) if reach > 1 else _counted(try_till(cell))
 		Action.WATER:
-			return try_water(cell)
+			return try_water_line(cell, direction, reach) if reach > 1 else _counted(try_water(cell))
 		Action.PLANT:
-			return try_plant(cell, GameData.crop_for_seed(item_id))
+			return _counted(try_plant(cell, GameData.crop_for_seed(item_id)))
 	return Outcome.NOTHING_EQUIPPED
+
+
+func _counted(outcome: Outcome) -> Outcome:
+	last_count = 1 if is_success(outcome) else 0
+	return outcome
+
+
+## Células em linha a partir de cell (cell incluída).
+static func line_cells(cell: Vector2i, direction: Vector2i, reach: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for i in reach:
+		out.append(cell + direction * i)
+	return out
+
+
+## Enxada melhorada: ara as células aráveis da linha por um custo só. Sem nenhuma arável, o motivo é o da primeira.
+func try_till_line(cell: Vector2i, direction: Vector2i, reach: int) -> Outcome:
+	var cells := line_cells(cell, direction, reach).filter(func(c: Vector2i) -> bool:
+		return farm.is_plantable(c) and not GameState.is_tilled(_map_id(), c))
+	if cells.is_empty():
+		return try_till(cell)
+	if not GameState.spend_energy(_cost(till_energy_cost)):
+		return Outcome.NO_ENERGY
+	for c: Vector2i in cells:
+		GameState.set_tilled(_map_id(), c)
+		action_performed.emit(c, Outcome.TILLED, "")
+	last_count = cells.size()
+	return Outcome.TILLED
+
+
+## Regador melhorado: rega as células da linha que aceitam rega por um custo só.
+func try_water_line(cell: Vector2i, direction: Vector2i, reach: int) -> Outcome:
+	var cells := line_cells(cell, direction, reach).filter(func(c: Vector2i) -> bool:
+		var tile := GameState.get_tile(_map_id(), c)
+		return tile.get("tilled", false) and not tile["watered_today"] and not _is_mature(tile))
+	if cells.is_empty():
+		return try_water(cell)
+	if not GameState.spend_energy(_cost(water_energy_cost)):
+		return Outcome.NO_ENERGY
+	for c: Vector2i in cells:
+		GameState.set_watered(_map_id(), c)
+		action_performed.emit(c, Outcome.WATERED, String(GameState.get_tile(_map_id(), c).get("crop_id", "")))
+	last_count = cells.size()
+	return Outcome.WATERED
 
 
 ## Ação que o item faz: enxada ara, regador rega, semente planta.
@@ -110,6 +166,12 @@ static func action_for_item(item_id: String) -> Action:
 	return Action.PLANT if GameData.crop_for_seed(item_id) != "" else Action.NONE
 
 
+## Custo de energia da ação; na tempestade, trabalhar ao ar livre cansa mais (+1).
+## Tempestade +1, comida e anel (Pacote T) descontam: ver GameState.tool_cost.
+func _cost(base: int) -> int:
+	return GameState.tool_cost(base)
+
+
 static func _is_mature(tile: Dictionary) -> bool:
 	return tile.has("crop_id") and GameData.get_crop(tile["crop_id"]).is_mature(tile["growth_days"])
 
@@ -120,7 +182,7 @@ func try_till(cell: Vector2i) -> Outcome:
 		return Outcome.NOT_PLANTABLE
 	if GameState.is_tilled(_map_id(), cell):
 		return Outcome.ALREADY_TILLED
-	if not GameState.spend_energy(till_energy_cost):
+	if not GameState.spend_energy(_cost(till_energy_cost)):
 		return Outcome.NO_ENERGY
 	GameState.set_tilled(_map_id(), cell)
 	action_performed.emit(cell, Outcome.TILLED, "")
@@ -136,7 +198,9 @@ func try_plant(cell: Vector2i, crop_id: String) -> Outcome:
 	var crop := GameData.get_crop(crop_id)
 	if crop == null or GameState.item_count(crop.seed_item_id) < 1:
 		return Outcome.NO_SEED
-	if not GameState.spend_energy(plant_energy_cost):
+	if not crop.grows_in(GameState.season()):
+		return Outcome.OUT_OF_SEASON
+	if not GameState.spend_energy(_cost(plant_energy_cost)):
 		return Outcome.NO_ENERGY
 	GameState.remove_item(crop.seed_item_id, 1)
 	GameState.plant_crop(_map_id(), cell, crop_id)
@@ -152,7 +216,7 @@ func try_water(cell: Vector2i) -> Outcome:
 		return Outcome.ALREADY_WATERED
 	if tile.has("crop_id") and GameData.get_crop(tile["crop_id"]).is_mature(tile["growth_days"]):
 		return Outcome.ALREADY_MATURE
-	if not GameState.spend_energy(water_energy_cost):
+	if not GameState.spend_energy(_cost(water_energy_cost)):
 		return Outcome.NO_ENERGY
 	GameState.set_watered(_map_id(), cell)
 	action_performed.emit(cell, Outcome.WATERED, String(tile.get("crop_id", "")))
@@ -166,10 +230,19 @@ func try_harvest(cell: Vector2i) -> Outcome:
 	var crop := GameData.get_crop(tile["crop_id"])
 	if not crop.is_mature(tile["growth_days"]):
 		return Outcome.NOT_MATURE
-	if not GameState.spend_energy(harvest_energy_cost):
+	# Qualidade (prata, ouro): sorteada na hora, melhor com adubo.
+	var produce := GameData.with_quality(crop.harvest_item_id, GameState.roll_crop_quality(_map_id(), cell))
+	if not GameState.has_room_for(produce):
+		return Outcome.BACKPACK_FULL
+	if not GameState.spend_energy(_cost(harvest_energy_cost)):
 		return Outcome.NO_ENERGY
-	GameState.add_item(crop.harvest_item_id, crop.harvest_quantity)
-	GameState.clear_crop(_map_id(), cell)
+	GameState.add_item(produce, crop.harvest_quantity)
+	last_harvest = produce
+	GameState.record("harvested", crop.harvest_item_id, crop.harvest_quantity)
+	if crop.regrow_days > 0:
+		GameState.regrow_crop(_map_id(), cell)
+	else:
+		GameState.clear_crop(_map_id(), cell)
 	action_performed.emit(cell, Outcome.HARVESTED, crop.id)
 	return Outcome.HARVESTED
 
@@ -180,6 +253,30 @@ static func is_success(outcome: Outcome) -> bool:
 
 static func message_for(outcome: Outcome) -> String:
 	return OUTCOME_MESSAGES.get(outcome, "")
+
+
+## Mensagem para o jogador, com o contexto da célula (F5-03): numa planta crescendo, diz quantos
+## dias regados faltam; em terra não arada, se é campo (use a enxada) ou não é lugar de cultivo.
+func message_at(cell: Vector2i, outcome: Outcome) -> String:
+	var tile := GameState.get_tile(_map_id(), cell)
+	if tile.has("crop_id") and outcome in [Outcome.ALREADY_TILLED, Outcome.OCCUPIED, Outcome.ALREADY_WATERED, Outcome.NOT_MATURE]:
+		var crop := GameData.get_crop(tile["crop_id"])
+		var left: int = crop.growth_days_required - int(tile["growth_days"])
+		if left > 0:
+			var when := "regada hoje" if tile["watered_today"] else "regue hoje"
+			return "%s crescendo: falta%s %d dia%s regado%s (%s)." % [
+				crop.display_name, "" if left == 1 else "m", left, "" if left == 1 else "s", "" if left == 1 else "s", when]
+	if outcome == Outcome.OUT_OF_SEASON:
+		var seed_crop := GameData.get_crop(GameData.crop_for_seed(GameState.equipped))
+		if seed_crop != null:
+			return "%s só cresce %s." % [seed_crop.display_name, GameData.seasons_text(seed_crop.seasons)]
+	if outcome == Outcome.NOT_TILLED:
+		return "Use a enxada aqui antes." if farm.is_plantable(cell) else "Aqui não é terra de cultivo."
+	if outcome == Outcome.HARVESTED and GameData.quality_of(last_harvest) != "":
+		return "Colheita %s: %s!" % ["de ouro" if GameData.quality_of(last_harvest) == "ouro" else "de prata", GameData.item_name(last_harvest)]
+	if last_count > 1 and outcome in [Outcome.TILLED, Outcome.WATERED]:
+		return "%s (%d células)" % [message_for(outcome).trim_suffix("."), last_count]
+	return message_for(outcome)
 
 
 func get_crop_sprite(cell: Vector2i) -> Sprite2D:

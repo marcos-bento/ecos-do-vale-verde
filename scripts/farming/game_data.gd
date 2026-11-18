@@ -7,6 +7,14 @@ const CROPS := {
 	"turnip": preload("res://data/crops/turnip.tres"),
 	"potato": preload("res://data/crops/potato.tres"),
 	"carrot": preload("res://data/crops/carrot.tres"),
+	"strawberry": preload("res://data/crops/strawberry.tres"),
+	"tomato": preload("res://data/crops/tomato.tres"),
+	"corn": preload("res://data/crops/corn.tres"),
+	"watermelon": preload("res://data/crops/watermelon.tres"),
+	"pumpkin": preload("res://data/crops/pumpkin.tres"),
+	"sweet_potato": preload("res://data/crops/sweet_potato.tres"),
+	"kale": preload("res://data/crops/kale.tres"),
+	"spinach": preload("res://data/crops/spinach.tres"),
 }
 const ITEMS := {
 	"hoe": preload("res://data/items/hoe.tres"),
@@ -14,24 +22,1029 @@ const ITEMS := {
 	"turnip_seed": preload("res://data/items/turnip_seed.tres"),
 	"potato_seed": preload("res://data/items/potato_seed.tres"),
 	"carrot_seed": preload("res://data/items/carrot_seed.tres"),
+	"strawberry_seed": preload("res://data/items/strawberry_seed.tres"),
+	"tomato_seed": preload("res://data/items/tomato_seed.tres"),
+	"corn_seed": preload("res://data/items/corn_seed.tres"),
+	"watermelon_seed": preload("res://data/items/watermelon_seed.tres"),
+	"pumpkin_seed": preload("res://data/items/pumpkin_seed.tres"),
+	"sweet_potato_seed": preload("res://data/items/sweet_potato_seed.tres"),
+	"kale_seed": preload("res://data/items/kale_seed.tres"),
+	"spinach_seed": preload("res://data/items/spinach_seed.tres"),
+	"feed": preload("res://data/items/feed.tres"),
 	"turnip": preload("res://data/items/turnip.tres"),
 	"potato": preload("res://data/items/potato.tres"),
 	"carrot": preload("res://data/items/carrot.tres"),
+	"strawberry": preload("res://data/items/strawberry.tres"),
+	"tomato": preload("res://data/items/tomato.tres"),
+	"corn": preload("res://data/items/corn.tres"),
+	"watermelon": preload("res://data/items/watermelon.tres"),
+	"pumpkin": preload("res://data/items/pumpkin.tres"),
+	"sweet_potato": preload("res://data/items/sweet_potato.tres"),
+	"kale": preload("res://data/items/kale.tres"),
+	"spinach": preload("res://data/items/spinach.tres"),
+	"egg": preload("res://data/items/egg.tres"),
+	"egg_large": preload("res://data/items/egg_large.tres"),
+	"milk": preload("res://data/items/milk.tres"),
+	"milk_large": preload("res://data/items/milk_large.tres"),
+	"herbal_tea": preload("res://data/items/herbal_tea.tres"),
+	"fishing_rod": preload("res://data/items/fishing_rod.tres"),
+	"lambari": preload("res://data/items/lambari.tres"),
+	"tilapia": preload("res://data/items/tilapia.tres"),
+	"carpa": preload("res://data/items/carpa.tres"),
+	"traira": preload("res://data/items/traira.tres"),
+	"bagre": preload("res://data/items/bagre.tres"),
+	"tucunare": preload("res://data/items/tucunare.tres"),
+	"blackberry": preload("res://data/items/blackberry.tres"),
+	"dandelion": preload("res://data/items/dandelion.tres"),
+	"pitanga": preload("res://data/items/pitanga.tres"),
+	"guava": preload("res://data/items/guava.tres"),
+	"mushroom": preload("res://data/items/mushroom.tres"),
+	"pinhao": preload("res://data/items/pinhao.tres"),
+	"lemon_balm": preload("res://data/items/lemon_balm.tres"),
+	"pickaxe": preload("res://data/items/pickaxe.tres"),
+	"stone": preload("res://data/items/stone.tres"),
+	"copper_ore": preload("res://data/items/copper_ore.tres"),
+	"iron_ore": preload("res://data/items/iron_ore.tres"),
+	"quartz": preload("res://data/items/quartz.tres"),
+	"quartz_pendant": preload("res://data/items/quartz_pendant.tres"),
+	# Pratos do fogão (Fase 7, Pacote R).
+	"sopa_de_nabo": preload("res://data/items/sopa_de_nabo.tres"),
+	"omelete": preload("res://data/items/omelete.tres"),
+	"pure_de_batata": preload("res://data/items/pure_de_batata.tres"),
+	"salada": preload("res://data/items/salada.tres"),
+	"pamonha": preload("res://data/items/pamonha.tres"),
+	"doce_de_abobora": preload("res://data/items/doce_de_abobora.tres"),
+	"peixe_assado": preload("res://data/items/peixe_assado.tres"),
+	"pinhao_cozido": preload("res://data/items/pinhao_cozido.tres"),
+	# Pacote T: pratos novos, machado, madeira e fibra, e o que sai da bancada.
+	"suco_de_pitanga": preload("res://data/items/suco_de_pitanga.tres"),
+	"torta_de_morango": preload("res://data/items/torta_de_morango.tres"),
+	"caldo_de_peixe": preload("res://data/items/caldo_de_peixe.tres"),
+	"refogado_de_couve": preload("res://data/items/refogado_de_couve.tres"),
+	"doce_de_goiaba": preload("res://data/items/doce_de_goiaba.tres"),
+	"bolo_de_milho": preload("res://data/items/bolo_de_milho.tres"),
+	"sopa_de_cogumelo": preload("res://data/items/sopa_de_cogumelo.tres"),
+	"moqueca": preload("res://data/items/moqueca.tres"),
+	"axe": preload("res://data/items/axe.tres"),
+	"wood": preload("res://data/items/wood.tres"),
+	"fiber": preload("res://data/items/fiber.tres"),
+	"fertilizer": preload("res://data/items/fertilizer.tres"),
+	"sprinkler": preload("res://data/items/sprinkler.tres"),
+	# Máquinas de produtos e o que elas fazem.
+	"cheese_press": preload("res://data/items/cheese_press.tres"),
+	"mayo_machine": preload("res://data/items/mayo_machine.tres"),
+	"jelly_pot": preload("res://data/items/jelly_pot.tres"),
+	"pickle_barrel": preload("res://data/items/pickle_barrel.tres"),
+	"queijo": preload("res://data/items/queijo.tres"),
+	"maionese": preload("res://data/items/maionese.tres"),
+	"geleia": preload("res://data/items/geleia.tres"),
+	"conserva": preload("res://data/items/conserva.tres"),
+	"scarecrow": preload("res://data/items/scarecrow.tres"),
+	"fence": preload("res://data/items/fence.tres"),
+	"bait": preload("res://data/items/bait.tres"),
+	"copper_ring": preload("res://data/items/copper_ring.tres"),
+	"quartz_amulet": preload("res://data/items/quartz_amulet.tres"),
+	"chair": preload("res://data/items/chair.tres"),
+	"small_table": preload("res://data/items/small_table.tres"),
+	"flower_pot": preload("res://data/items/flower_pot.tres"),
+	"wooden_chest": preload("res://data/items/wooden_chest.tres"),
+	# Pacote U: mina (minérios, gemas, Pedra Luminosa), processamento e máquinas.
+	"glow_stone": preload("res://data/items/glow_stone.tres"),
+	"gold_ore": preload("res://data/items/gold_ore.tres"),
+	"geode": preload("res://data/items/geode.tres"),
+	"amethyst": preload("res://data/items/amethyst.tres"),
+	"emerald": preload("res://data/items/emerald.tres"),
+	"ruby": preload("res://data/items/ruby.tres"),
+	"diamond": preload("res://data/items/diamond.tres"),
+	"copper_crushed": preload("res://data/items/copper_crushed.tres"),
+	"iron_crushed": preload("res://data/items/iron_crushed.tres"),
+	"gold_crushed": preload("res://data/items/gold_crushed.tres"),
+	"copper_concentrate": preload("res://data/items/copper_concentrate.tres"),
+	"iron_concentrate": preload("res://data/items/iron_concentrate.tres"),
+	"gold_concentrate": preload("res://data/items/gold_concentrate.tres"),
+	"copper_ingot": preload("res://data/items/copper_ingot.tres"),
+	"iron_ingot": preload("res://data/items/iron_ingot.tres"),
+	"gold_ingot": preload("res://data/items/gold_ingot.tres"),
+	"generator": preload("res://data/items/generator.tres"),
+	"drill": preload("res://data/items/drill.tres"),
+	"conveyor": preload("res://data/items/conveyor.tres"),
+	"crusher": preload("res://data/items/crusher.tres"),
+	"washer": preload("res://data/items/washer.tres"),
+	"smelter": preload("res://data/items/smelter.tres"),
+	# Pacote V: o Golem de pedra (guardado na mochila; posto na fazenda vira um ajudante).
+	"golem": preload("res://data/items/golem.tres"),
+	# Árvores: bolota (planta uma árvore; cai das grandes).
+	"acorn": preload("res://data/items/acorn.tres"),
 }
+## Calendário (Pacote I): 4 estações de 28 dias, como em Harvest Moon.
+const SEASONS: Array[String] = ["spring", "summer", "autumn", "winter"]
+const SEASON_NAMES := {"spring": "Primavera", "summer": "Verão", "autumn": "Outono", "winter": "Inverno"}
+const DAYS_PER_SEASON := 28
+## Clima do dia: "sol", "nublado", "chuva", "tempestade", "neve". Chuva, tempestade e neve regam a lavoura.
+const WEATHER_NAMES := {"sol": "Sol", "nublado": "Nublado", "chuva": "Chuva", "tempestade": "Tempestade", "neve": "Neve"}
+const WET_WEATHER: Array[String] = ["chuva", "tempestade", "neve"]
+## Chance de cada clima por estação (o resto é sol).
+const WEATHER_ODDS := {
+	"spring": {"chuva": 0.30, "nublado": 0.15},
+	"summer": {"chuva": 0.12, "tempestade": 0.08, "nublado": 0.10},
+	"autumn": {"chuva": 0.22, "tempestade": 0.05, "nublado": 0.20},
+	"winter": {"neve": 0.30, "nublado": 0.25},
+}
+
+## Animais à venda no Empório (Pacote G). Ficam no pasto da fazenda.
+const ANIMALS := {
+	"chicken": preload("res://data/animals/chicken.tres"),
+	"cow": preload("res://data/animals/cow.tres"),
+}
+## Quantos animais cabem no pasto (sem a melhoria), e o carinho máximo (corações).
+const PASTURE_CAPACITY := 6
+const MAX_AFFECTION := 5
+## Melhorias do Empório (Pacote H). Cada uma leva o alvo ao nível dela e precisa do nível anterior.
+## A ordem é a de exibição.
+## Melhorias do Empório. Fase 7, Pacote O (ofícios): além das moedas, pedem minérios da Pedreira
+## ("materials": item -> quantidade), que saem da mochila na compra.
+const UPGRADES := {
+	"hoe_2": {"target": "hoe", "level": 2, "price": 500, "name": "Enxada de ferro", "info": "ara 3 células em linha",
+		"materials": {"iron_ore": 3}},
+	"hoe_3": {"target": "hoe", "level": 3, "price": 1500, "name": "Enxada de ouro", "info": "ara 5 células em linha",
+		"materials": {"iron_ore": 5, "quartz": 2}},
+	"watering_can_2": {"target": "watering_can", "level": 2, "price": 400, "name": "Regador grande", "info": "rega 3 células em linha",
+		"materials": {"copper_ore": 5}},
+	"watering_can_3": {"target": "watering_can", "level": 3, "price": 1200, "name": "Regador de ouro", "info": "rega 5 células em linha",
+		"materials": {"iron_ore": 5, "quartz": 2}},
+	"field_2": {"target": "field", "level": 2, "price": 1200, "name": "Lavoura ampliada", "info": "campo novo abaixo do pasto",
+		"materials": {"stone": 20}},
+	"pasture_2": {"target": "pasture", "level": 2, "price": 800, "name": "Pasto maior", "info": "cabem 10 animais",
+		"materials": {"stone": 15}},
+	# Fase 7, Pacote R: ampliações da casa (o Tião faz a obra; compra-se no Empório).
+	"house_2": {"target": "house", "level": 2, "price": 2500, "name": "Cozinha", "info": "fogão a lenha para cozinhar",
+		"materials": {"stone": 30, "copper_ore": 10}},
+	"house_3": {"target": "house", "level": 3, "price": 6000, "name": "Quarto ampliado", "info": "energia máxima +30",
+		"materials": {"iron_ore": 10, "quartz": 3}},
+	# Mochila (pedido do desenvolvedor): mais espaços, costurada pela Dona Cida (só moedas).
+	"backpack_2": {"target": "backpack", "level": 2, "price": 800, "name": "Mochila média", "info": "18 espaços"},
+	"backpack_3": {"target": "backpack", "level": 3, "price": 2500, "name": "Mochila grande", "info": "24 espaços"},
+	"backpack_4": {"target": "backpack", "level": 4, "price": 6000, "name": "Mochila de couro", "info": "30 espaços"},
+	# Pacote U: picaretas melhores cavam a mina mais rápido (um golpe a menos por nível). Só com a picareta.
+	"pickaxe_2": {"target": "pickaxe", "level": 2, "price": 1000, "name": "Picareta de ferro", "info": "um golpe a menos em cada rocha",
+		"materials": {"iron_ingot": 5}},
+	"pickaxe_3": {"target": "pickaxe", "level": 3, "price": 3000, "name": "Picareta de ouro", "info": "dois golpes a menos em cada rocha",
+		"materials": {"gold_ingot": 5, "iron_ingot": 5}},
+}
+## Mochila limitada: cada tipo de item ocupa um espaço (a pilha não tem limite); ferramentas não
+## ocupam. Cresce com as compras no Empório. O baú de casa guarda o que não cabe (sem limite).
+const BACKPACK_SLOTS := {1: 12, 2: 18, 3: 24, 4: 30}
+const FULL_BACKPACK := "Mochila cheia! Venda, guarde no baú de casa ou compre uma mochila maior."
+const HOUSE_CHEST_CELL := Vector2i(8, 2)
+## Casa (Pacote R): fogão no nível 2; estante e +30 de energia máxima no nível 3.
+const HOUSE_STOVE_CELL := Vector2i(5, 2)
+const HOUSE_SHELF_CELLS: Array[Vector2i] = [Vector2i(2, 2), Vector2i(3, 2)]
+const HOUSE_ENERGY_BONUS := 30
+## Receitas do fogão: prato -> ingredientes, energia ao comer e efeitos ("buffs", valem até dormir;
+## ver BUFFS). O prato vende (preço no .tres) e pode virar presente. Cozinhar não gasta energia.
+## Pacote T: só se cozinha o que já aprendeu (ver RECIPE_SOURCES).
+const RECIPES := {
+	"sopa_de_nabo": {"ingredients": {"turnip": 2}, "energy": 20, "buffs": []},
+	"omelete": {"ingredients": {"egg": 2}, "energy": 25, "buffs": ["tool"]},
+	"salada": {"ingredients": {"carrot": 1, "tomato": 1}, "energy": 30, "buffs": ["speed"]},
+	"pure_de_batata": {"ingredients": {"potato": 2, "milk": 1}, "energy": 35, "buffs": ["max_energy"]},
+	"pamonha": {"ingredients": {"corn": 2, "milk": 1}, "energy": 40, "buffs": ["max_energy", "tool"]},
+	"doce_de_abobora": {"ingredients": {"pumpkin": 1, "milk": 1}, "energy": 45, "buffs": ["affinity"]},
+	"peixe_assado": {"ingredients": {"tilapia": 1}, "energy": 30, "buffs": ["luck"]},
+	"pinhao_cozido": {"ingredients": {"pinhao": 3}, "energy": 30, "buffs": ["cure"]},
+	"suco_de_pitanga": {"ingredients": {"pitanga": 2}, "energy": 15, "buffs": ["speed"]},
+	"torta_de_morango": {"ingredients": {"strawberry": 2, "egg": 1, "milk": 1}, "energy": 40, "buffs": ["charisma"]},
+	"caldo_de_peixe": {"ingredients": {"lambari": 2, "potato": 1}, "energy": 35, "buffs": ["luck"]},
+	"refogado_de_couve": {"ingredients": {"kale": 2, "spinach": 1}, "energy": 30, "buffs": ["tool"]},
+	"doce_de_goiaba": {"ingredients": {"guava": 2, "milk": 1}, "energy": 30, "buffs": ["affinity"]},
+	"bolo_de_milho": {"ingredients": {"corn": 2, "egg": 1, "milk": 1}, "energy": 45, "buffs": ["max_energy", "speed"]},
+	"sopa_de_cogumelo": {"ingredients": {"mushroom": 2, "milk": 1}, "energy": 30, "buffs": ["cure"]},
+	"moqueca": {"ingredients": {"traira": 1, "tomato": 1, "milk": 1}, "energy": 60, "buffs": ["luck", "charisma"]},
+}
+## Efeitos das comidas (Pacote T). Valem até o fim do dia (dormir ou desmaiar); comer de novo o
+## mesmo efeito não soma. "cure" age na hora (cura a gripe) e não fica na lista.
+const BUFFS := {
+	"speed": {"name": "Pé ligeiro", "info": "anda 25% mais rápido"},
+	"tool": {"name": "Braço forte", "info": "ferramentas gastam metade da energia"},
+	"luck": {"name": "Sortudo", "info": "mais sorte na pesca, na Pedreira, no mato e na lenha"},
+	"max_energy": {"name": "Disposição", "info": "+30 de energia máxima hoje"},
+	"cure": {"name": "Saúde", "info": "cura a gripe"},
+	"affinity": {"name": "Simpatia", "info": "amizade sobe 50% mais rápido"},
+	"charisma": {"name": "Lábia", "info": "10% de desconto no Empório"},
+}
+const BUFF_SPEED := 1.25
+const BUFF_MAX_ENERGY := 30
+const BUFF_AFFINITY := 1.5
+const BUFF_DISCOUNT := 0.9
+## Sorte: chance de vir um a mais (minério, coleta, lenha) e peso dobrado dos peixes raros.
+const LUCK_EXTRA_CHANCE := 0.3
+const RARE_FISH_WEIGHT := 15
+
+## Bancada (Pacote T): o que se fabrica, com os materiais e quantos saem de uma vez.
+const CRAFT_RECIPES := {
+	"fence": {"materials": {"wood": 2}, "amount": 2},
+	"fertilizer": {"materials": {"fiber": 3}, "amount": 2},
+	"bait": {"materials": {"fiber": 1}, "amount": 3},
+	"scarecrow": {"materials": {"wood": 5, "fiber": 5}, "amount": 1},
+	"sprinkler": {"materials": {"copper_ore": 2, "iron_ore": 1, "wood": 2}, "amount": 1},
+	"copper_ring": {"materials": {"copper_ore": 5, "fiber": 2}, "amount": 1},
+	"quartz_amulet": {"materials": {"quartz": 2, "iron_ore": 2, "fiber": 2}, "amount": 1},
+	"chair": {"materials": {"wood": 6}, "amount": 1},
+	"small_table": {"materials": {"wood": 8, "stone": 2}, "amount": 1},
+	"flower_pot": {"materials": {"stone": 4, "fiber": 2}, "amount": 1},
+	"wooden_chest": {"materials": {"wood": 15, "copper_ore": 2}, "amount": 1},
+	# Máquinas de produtos (livros no Empório).
+	"jelly_pot": {"materials": {"wood": 10, "stone": 15}, "amount": 1},
+	"pickle_barrel": {"materials": {"wood": 25, "fiber": 10}, "amount": 1},
+	"mayo_machine": {"materials": {"wood": 10, "stone": 10, "copper_ore": 3}, "amount": 1},
+	"cheese_press": {"materials": {"wood": 20, "stone": 20, "copper_ore": 5}, "amount": 1},
+	# Pacote U: máquinas da mina.
+	"generator": {"materials": {"iron_ore": 5, "copper_ore": 5, "glow_stone": 3}, "amount": 1},
+	"conveyor": {"materials": {"copper_ore": 2, "stone": 4}, "amount": 4},
+	"drill": {"materials": {"iron_ore": 8, "copper_ore": 4, "glow_stone": 2}, "amount": 1},
+	"crusher": {"materials": {"stone": 20, "iron_ore": 6}, "amount": 1},
+	"washer": {"materials": {"iron_ore": 6, "copper_ore": 6, "wood": 10}, "amount": 1},
+	"smelter": {"materials": {"stone": 30, "iron_ore": 10, "glow_stone": 5}, "amount": 1},
+	# Pacote V: o Golem (lingotes das máquinas, núcleo de Pedra Luminosa e uma ametista de olho).
+	"golem": {"materials": {"stone": 30, "iron_ingot": 4, "copper_ingot": 4, "glow_stone": 5, "amethyst": 1}, "amount": 1},
+}
+## Para que serve cada coisa da bancada (inventário e bancada).
+const CRAFT_INFO := {
+	"fence": "Cerca de madeira para enfeitar ou fechar um canto da fazenda.",
+	"fertilizer": "Use na terra arada: a planta cresce mais rápido até a colheita.",
+	"bait": "Na mochila, o peixe morde mais rápido e vem peixe melhor. Gasta uma por peixe.",
+	"scarecrow": "Ponha na fazenda: os corvos não chegam a %d células dele.",
+	"sprinkler": "Ponha na fazenda: rega sozinho as 8 células em volta toda manhã.",
+	"copper_ring": "Na mochila: as ferramentas gastam 1 de energia a menos.",
+	"quartz_amulet": "Na mochila: mais sorte na pesca, na Pedreira, no mato e na lenha.",
+	"chair": "Móvel para a casa ou a fazenda.",
+	"small_table": "Móvel para a casa ou a fazenda.",
+	"flower_pot": "Enfeite para a casa ou a fazenda.",
+	"jelly_pot": "Ponha na fazenda ou em casa: frutas viram geleia (rende mais que vender a fruta).",
+	"pickle_barrel": "Ponha na fazenda ou em casa: legumes viram conserva (rende mais que vender o legume).",
+	"mayo_machine": "Ponha na fazenda ou em casa: ovo vira maionese caseira (ovo grande dá maionese de ouro).",
+	"cheese_press": "Ponha na fazenda ou em casa: leite vira queijo minas (leite especial dá queijo de ouro).",
+	"wooden_chest": "Baú para pôr na casa, na fazenda ou na mina: abre o mesmo baú de casa (e recebe o que as máquinas mandam).",
+	"generator": "Máquina da mina: queima Pedra Luminosa e dá energia às máquinas a até %d células.",
+	"conveyor": "Esteira da mina: leva um item por vez na direção da seta. Usar gira; picareta recolhe.",
+	"drill": "Máquina da mina: em cima de uma jazida, tira minério sozinha (precisa de energia).",
+	"crusher": "Máquina da mina: mói minério (e abre geodos). Precisa de energia.",
+	"washer": "Máquina da mina: lava o minério moído e vira concentrado. Precisa de energia.",
+	"smelter": "Máquina da mina: funde o concentrado em lingote. Precisa de energia.",
+	"golem": "Ajudante da fazenda: ponha no gramado e programe com blocos (arar, plantar, regar, colher, cuidar dos bichos). Trabalha com Pedra Luminosa.",
+}
+## Objetos que se põem no chão (segure e Usar numa célula livre à frente): onde podem ficar.
+## Machado ou picareta na mão, Usar no objeto o devolve para a mochila.
+const PLACEABLES := {
+	"fence": ["farm"], "scarecrow": ["farm"], "sprinkler": ["farm"],
+	"chair": ["house", "farm"], "small_table": ["house", "farm"], "flower_pot": ["house", "farm"],
+	"wooden_chest": ["house", "farm", "mine"],
+	"cheese_press": ["farm", "house"], "mayo_machine": ["farm", "house"], "jelly_pot": ["farm", "house"], "pickle_barrel": ["farm", "house"],
+}
+const PLACED_TEXTURES := {
+	"fence": preload("res://assets/craft/fence.png"), "scarecrow": preload("res://assets/craft/scarecrow.png"),
+	"sprinkler": preload("res://assets/craft/sprinkler.png"), "chair": preload("res://assets/craft/chair.png"),
+	"small_table": preload("res://assets/craft/small_table.png"), "flower_pot": preload("res://assets/craft/flower_pot.png"),
+	"wooden_chest": preload("res://assets/interior/bau.png"),
+	"cheese_press": preload("res://assets/craft/cheese_press.png"), "mayo_machine": preload("res://assets/craft/mayo_machine.png"),
+	"jelly_pot": preload("res://assets/craft/jelly_pot.png"), "pickle_barrel": preload("res://assets/craft/pickle_barrel.png"),
+}
+
+## Máquinas de produtos (passo 2 do plano): postas no chão, recebem o insumo e, depois de "minutes"
+## de jogo, o produto fica pronto para pegar. "inputs": insumo -> [quantidade, qualidade forçada ("" =
+## a do insumo)]. "value": nas que aceitam vários insumos, a quantidade é a que soma esse valor de
+## venda (preço normal), no mínimo 1 — legume barato precisa de mais, abóbora de um só.
+const ARTISAN := {
+	"cheese_press": {"output": "queijo", "minutes": 360, "inputs": {"milk": [1, ""], "milk_large": [1, "ouro"]}},
+	"mayo_machine": {"output": "maionese", "minutes": 180, "inputs": {"egg": [1, ""], "egg_large": [1, "ouro"]}},
+	"jelly_pot": {"output": "geleia", "minutes": 960, "value": 100,
+		"inputs": {"strawberry": [0, ""], "watermelon": [0, ""], "blackberry": [0, ""], "pitanga": [0, ""], "guava": [0, ""]}},
+	"pickle_barrel": {"output": "conserva", "minutes": 1440, "value": 120,
+		"inputs": {"turnip": [0, ""], "potato": [0, ""], "carrot": [0, ""], "tomato": [0, ""], "corn": [0, ""], "pumpkin": [0, ""],
+			"sweet_potato": [0, ""], "kale": [0, ""], "spinach": [0, ""]}},
+}
+## Produtos das máquinas (têm qualidade).
+const ARTISAN_PRODUCTS := ["queijo", "maionese", "geleia", "conserva"]
+
+
+static func is_artisan(item_id: String) -> bool:
+	return ARTISAN.has(item_id)
+
+
+## Quanto do insumo (qualquer qualidade) a máquina pede de uma vez (0 = não aceita).
+static func artisan_amount(machine: String, item_id: String) -> int:
+	var spec: Dictionary = ARTISAN.get(machine, {})
+	var base := base_of(item_id)
+	if not spec.get("inputs", {}).has(base):
+		return 0
+	var fixed := int(spec["inputs"][base][0])
+	if fixed > 0:
+		return fixed
+	return maxi(1, ceili(float(spec["value"]) / float(get_item(base).sell_price)))
+
+
+## Qualidade do produto feito com o insumo.
+static func artisan_quality(machine: String, item_id: String) -> String:
+	var forced := String(ARTISAN[machine]["inputs"][base_of(item_id)][1])
+	return forced if forced != "" else quality_of(item_id)
+
+
+## "aceita: leite, leite grande" (para a tela da máquina e o livro).
+static func artisan_inputs_text(machine: String) -> String:
+	var names := PackedStringArray()
+	for item_id: String in ARTISAN[machine]["inputs"]:
+		names.append(item_name(item_id).to_lower())
+	return "aceita: " + ", ".join(names)
+
+
+## Duração curta: "45 min", "3h", "1 dia e 2h".
+static func duration_text(minutes: int) -> String:
+	if minutes < 60:
+		return "%d min" % maxi(1, minutes)
+	var days := minutes / 1440
+	var hours := ceili((minutes % 1440) / 60.0)
+	if hours == 24:
+		days += 1
+		hours = 0
+	if days == 0:
+		return "%dh" % hours
+	var day_part := "1 dia" if days == 1 else "%d dias" % days
+	return day_part if hours == 0 else "%s e %dh" % [day_part, hours]
+const FERTILIZER := "fertilizer"
+const BAIT := "bait"
+const BAIT_WAIT := 0.5
+const SPRINKLER := "sprinkler"
+const SCARECROW := "scarecrow"
+const SCARECROW_RADIUS := 4
+## Corvos: com CROW_MIN_CROPS ou mais plantas sem espantalho por perto, à noite um corvo pode
+## comer uma (chance CROW_CHANCE).
+const CROW_MIN_CROPS := 10
+const CROW_CHANCE := 0.5
+## Acessórios: valem enquanto estão na mochila (um basta).
+const RING := "copper_ring"
+const AMULET := "quartz_amulet"
+const WORKBENCH_CELL := Vector2i(24, 4)
+
+## Como se aprende cada receita (fogão e bancada). "type":
+##   start: já se sabe; tv: programa "Cozinha do Vale" na TV aos domingos (na ordem de TV_RECIPES);
+##   friend: o morador ensina na conversa ao chegar aos corações; milestone: ao completar uma marca
+##   do diário (categoria, total, item opcional); book: livro à venda no Empório.
+const RECIPE_SOURCES := {
+	"sopa_de_nabo": {"type": "start"}, "omelete": {"type": "start"}, "salada": {"type": "start"},
+	"fence": {"type": "start"}, "fertilizer": {"type": "start"},
+	"pure_de_batata": {"type": "tv"}, "pamonha": {"type": "tv"}, "caldo_de_peixe": {"type": "tv"},
+	"doce_de_abobora": {"type": "tv"}, "bolo_de_milho": {"type": "tv"},
+	"torta_de_morango": {"type": "friend", "npc": "cida", "hearts": 2,
+		"line": "Você é de casa já, então lá vai: a receita da minha torta de morango. Não espalha, hein?"},
+	"suco_de_pitanga": {"type": "friend", "npc": "lina", "hearts": 2,
+		"line": "O vovô me ensinou a fazer suco de pitanga! Toma, eu escrevi a receita pra você. Com letra bonita!"},
+	"sprinkler": {"type": "friend", "npc": "tiao", "hearts": 3,
+		"line": "No meu tempo eu fiz um irrigador com cano de cobre que molhava a horta sozinho. Anota aí como se faz."},
+	"doce_de_goiaba": {"type": "friend", "npc": "helena", "hearts": 2,
+		"line": "Trouxe da cidade a receita de doce de goiaba da minha avó. Quero que fique com você."},
+	"sopa_de_cogumelo": {"type": "friend", "npc": "helena", "hearts": 4,
+		"line": "Sopa de cogumelo com leite: é o que eu faço quando alguém pega gripe. Guarda essa receita."},
+	"bait": {"type": "milestone", "category": "caught", "target": 1},
+	"peixe_assado": {"type": "milestone", "category": "caught", "target": 5},
+	"scarecrow": {"type": "milestone", "category": "harvested", "target": 15},
+	"pinhao_cozido": {"type": "milestone", "category": "foraged", "target": 5},
+	"copper_ring": {"type": "milestone", "category": "mined", "target": 15},
+	"quartz_amulet": {"type": "milestone", "category": "mined", "item": "quartz", "target": 1},
+	"refogado_de_couve": {"type": "milestone", "category": "cooked", "target": 3},
+	"chair": {"type": "book", "price": 150}, "small_table": {"type": "book", "price": 200},
+	"flower_pot": {"type": "book", "price": 120}, "wooden_chest": {"type": "book", "price": 400},
+	"moqueca": {"type": "book", "price": 600},
+	# Máquinas de produtos.
+	"jelly_pot": {"type": "book", "price": 300}, "pickle_barrel": {"type": "book", "price": 350},
+	"mayo_machine": {"type": "book", "price": 400}, "cheese_press": {"type": "book", "price": 600},
+	# Pacote U: as máquinas se aprendem descendo a mina.
+	"generator": {"type": "milestone", "category": "mined", "item": "glow_stone", "target": 1},
+	"conveyor": {"type": "milestone", "category": "mine_floor", "target": 3},
+	"drill": {"type": "milestone", "category": "mine_floor", "target": 5},
+	"crusher": {"type": "milestone", "category": "mine_floor", "target": 5},
+	"washer": {"type": "milestone", "category": "mine_floor", "target": 8},
+	"smelter": {"type": "milestone", "category": "mine_floor", "target": 10},
+	# Pacote V: o Golem se aprende no fundo da mina (mais golens nos andares de GOLEM_FLOORS).
+	"golem": {"type": "milestone", "category": "mine_floor", "target": 12},
+}
+const TV_RECIPES: Array[String] = ["pure_de_batata", "pamonha", "caldo_de_peixe", "doce_de_abobora", "bolo_de_milho"]
+const TV_COOKING_SHOW := "Cozinha do Vale"
+## Dia da semana do programa: dias 7, 14, 21, 28... (domingo).
+const TV_COOKING_WEEKDAY := 0
+## Dica das marcas: [uma vez, várias (%d)].
+const MILESTONE_TEXT := {"caught": ["pesque o primeiro peixe", "pesque %d peixes"], "harvested": ["colha algo", "colha %d vezes"],
+	"foraged": ["colete algo no mato", "colete %d coisas no mato"], "mined": ["quebre uma pedra", "quebre %d pedras na Pedreira"],
+	"cooked": ["cozinhe um prato", "cozinhe %d pratos"], "mine_floor": ["chegue ao andar 1 da mina", "chegue ao andar %d da mina"]}
+
+## Lenha e mato da fazenda (Pacote T): nascem no gramado todo dia e ficam até alguém tirar.
+## "tool": "" = com qualquer coisa na mão; "axe" = só com o machado. Cada golpe gasta "energy".
+const AXE := "axe"
+const DEBRIS := {
+	"weeds": {"name": "Mato", "tool": "", "hits": 1, "drop": "fiber", "amount": 1, "energy": 1, "weight": 50, "frame": 0},
+	"branch": {"name": "Galho", "tool": "axe", "hits": 1, "drop": "wood", "amount": 2, "energy": 2, "weight": 35, "frame": 1},
+	"stump": {"name": "Toco", "tool": "axe", "hits": 3, "drop": "wood", "amount": 5, "energy": 3, "weight": 15, "frame": 2},
+}
+const DEBRIS_MAPS := ["farm"]
+## Árvores (todas as do cenário e as plantadas): ciclo de vida e corte com o machado.
+## Uma bolota no chão (caída de uma árvore grande ou plantada pelo jogador; não precisa regar) vira
+## broto em TREE_STAGE_DAYS dias, árvore média em mais TREE_STAGE_DAYS e árvore grande em mais
+## TREE_STAGE_DAYS. Estágios: "bolota" (pega com Usar), "broto", "media" e "grande" (as duas últimas
+## bloqueiam a passagem). As árvores do cenário já nascem prontas (grande ou média, conforme o desenho)
+## e não mudam; as plantadas crescem.
+## Corte: "hits" golpes de machado (cada um gasta "energy"), dá "wood" madeiras e de acorns[0] a
+## acorns[1] bolotas. A grande cortada na fazenda deixa um toco (lenha, DEBRIS "stump").
+const ACORN := "acorn"
+const TREE_MAPS := ["farm", "village", "quarry", "road"]
+## Onde se planta bolota e onde a árvore grande solta bolota sozinha (a vila tem a agenda dos moradores:
+## lá a árvore do cenário cortada só volta como bolota no mesmo lugar).
+const TREE_PLANT_MAPS := ["farm", "quarry", "road"]
+const TREE_STAGE_DAYS := 2
+const TREE_STAGES := ["bolota", "broto", "media", "grande"]
+const TREE_CUT := {
+	"broto": {"name": "Broto", "hits": 1, "energy": 1, "wood": 0, "acorns": [0, 0]},
+	"media": {"name": "Árvore média", "hits": 3, "energy": 2, "wood": 3, "acorns": [0, 1]},
+	"grande": {"name": "Árvore grande", "hits": 5, "energy": 3, "wood": 7, "acorns": [1, 2]},
+}
+## Bolota que cai sozinha: chance por árvore grande por dia, até TREE_SEED_RADIUS células dela;
+## no máximo TREE_WILD_MAX árvores nascidas sozinhas por mapa.
+const TREE_SEED_CHANCE := 0.15
+const TREE_SEED_RADIUS := 3
+const TREE_WILD_MAX := 8
+
+
+## Estágio de uma árvore plantada pela idade em dias.
+static func tree_stage_for_age(age: int) -> String:
+	return TREE_STAGES[clampi(age / TREE_STAGE_DAYS, 0, TREE_STAGES.size() - 1)]
+const DEBRIS_FIRST_DAY := 8
+const DEBRIS_PER_DAY := 3
+const DEBRIS_MAX := 14
+## Nível máximo de cada alvo de melhoria.
+const UPGRADE_MAX := {"hoe": 3, "watering_can": 3, "pasture": 2, "field": 2, "house": 3, "backpack": 4, "pickaxe": 3}
+## Melhorias que só aparecem com a ferramenta comprada (flag).
+const UPGRADE_NEEDS_FLAG := {"pickaxe": "pickaxe"}
+## Lavoura ampliada (Pacote H-06): campo novo a sudeste, no gramado abaixo do pasto (o lado direito
+## do campo original é a estrada). Viram campo as células sem obstáculo, caminho ou água.
+const FIELD_EXPANSION := Rect2i(18, 13, 8, 4)
+## Células em linha que a enxada/regador alcançam por nível (a energia é a de um uso só).
+const TOOL_REACH := {1: 1, 2: 3, 3: 5}
+const PASTURE_CAPACITY_BY_LEVEL := {1: 6, 2: 10}
 const NPCS := {
 	"tiao": preload("res://data/npcs/tiao.tres"),
 	"lina": preload("res://data/npcs/lina.tres"),
 	"cida": preload("res://data/npcs/cida.tres"),
+	"helena": preload("res://data/npcs/helena.tres"),
 }
+## TV da casa: começa desligada; Usar liga e pergunta o canal (TvScreen). Cada canal dá algo que
+## vale a pena: 1 natureza (previsão de amanhã e um segredo da lagoa, do mato ou da roça), 2 receitas
+## (receita nova aos domingos; nos outros dias, como aprender uma que falta), 3 dicas (uma dica do
+## jogo e a "cotação do dia", que revela o preço de venda de um item da mochila ainda não vendido).
+const TV_CELL := Vector2i(4, 2)
+const TV_CHANNEL := "Jornal do Vale"
+const TV_CHANNELS := [
+	{"name": "Vale Vivo", "topic": "Natureza e previsão do tempo", "host": "Repórter Jacu"},
+	{"name": "Cozinha do Vale", "topic": "Receitas", "host": "Chef Dona Zélia"},
+	{"name": "Dicas da Roça", "topic": "Dicas e cotação do dia", "host": "Professor Joca"},
+]
+## Dicas do canal 3, uma por dia (na ordem, pelo dia).
+const TV_TIPS: Array[String] = [
+	"Chuva, tempestade e neve regam a lavoura sozinhas. Dia de chuva é dia de ir pescar!",
+	"Plantas fora da estação morrem na virada. Antes do dia 28, colha tudo ou plante só o que fica pronto a tempo.",
+	"Morango e tomate rebrotam: depois da colheita, produzem de novo a cada 3 dias regados.",
+	"Dormir com a energia zerada faz acordar gripado, com metade da energia. Descanse antes de esgotar!",
+	"Às 2h da manhã quem ainda está na rua desmaia e acorda em casa com metade da energia. Durma cedo!",
+	"Carinho todo dia nos animais: com carinho 5, a galinha dá ovo caipira grande e a vaca, leite especial.",
+	"Mochila cheia não perde nada: a colheita espera no pé e a coleta fica no chão até ter espaço.",
+	"O preço de cada coisa só aparece depois que você vende uma vez. Mande um de cada na caixa de envio!",
+	"No concurso das festas, a nota é o preço de venda do que você inscreve. Guarde o seu melhor!",
+	"As árvores grandes soltam bolotas sozinhas. Plante uma bolota: em 6 dias vira árvore grande.",
+	"O Empório abre das 9h às 18h. Em dia de festa, a Dona Cida fecha a loja e vai para a praça.",
+	"Comida de panela dá energia e, às vezes, um efeito bom. Leve um prato quando for para a mina!",
+	"O coreto da praça tem um livro de restauração: doe coleções e o vale ganha chafariz, feira e postes acesos.",
+]
+const TV_FORECAST := {
+	"sol": "Amanhã faz sol o dia inteiro. Dia bom para cuidar da roça!",
+	"nublado": "Amanhã o céu fica nublado, mas sem chuva. Não esqueça de regar.",
+	"chuva": "Amanhã chove no Vale Verde. A lavoura se rega sozinha!",
+	"tempestade": "Alerta: amanhã tem tempestade! Trabalhar lá fora cansa mais.",
+	"neve": "Amanhã cai neve. Agasalhe-se, e a terra fica molhada.",
+}
+
+
+## Segredo da natureza do dia (canal 1), tirado dos dados do jogo: alterna peixe da estação (horário e
+## raridade), coleta da estação e o que se planta na estação.
+static func tv_nature_tip(day: int) -> String:
+	var season := season_of(day)
+	match day % 3:
+		0:
+			var fish_ids: Array[String] = []
+			for fish_id: String in FISH:
+				if (FISH[fish_id]["seasons"] as Array).has(season):
+					fish_ids.append(fish_id)
+			var fish_id := fish_ids[(day / 3) % fish_ids.size()]
+			var f: Dictionary = FISH[fish_id]
+			var rarity: String = FISH_RARITY[int(f["rarity"])]["name"]
+			var wet := " Em dia de chuva ele morde mais!" if int(f["wet"]) > 0 else ""
+			return "Segredo da lagoa: %s (%s) morde %s, das %dh às %dh.%s" % [item_name(fish_id).to_lower(), rarity.to_lower(),
+				seasons_text(PackedStringArray(f["seasons"])), int(f["from"]) / 60, (int(f["to"]) / 60) % 24, wet]
+		1:
+			var names := PackedStringArray()
+			for item_id: String in FORAGE[season]:
+				names.append(item_name(item_id).to_lower())
+			return "No mato: nesta estação nascem %s na fazenda, na vila e na Estrada do Vale. Quem procura cedo acha mais!" % " e ".join(names)
+	var crops := PackedStringArray()
+	for crop_id: String in CROPS:
+		if (CROPS[crop_id] as CropDefinition).grows_in(season):
+			crops.append((CROPS[crop_id] as CropDefinition).display_name.to_lower())
+	return "Na roça: nesta estação dá para plantar %s. O Empório só vende as sementes da estação." % ", ".join(crops)
+
+
+## Falas da TV: previsão de amanhã, e se amanhã muda a estação, tem festa ou tem o programa de
+## culinária (Pacote T).
+static func tv_lines(weather_tomorrow: String, today: int) -> Array[String]:
+	var lines: Array[String] = ["Boa noite, Vale Verde! Agora, a previsão do tempo.", String(TV_FORECAST.get(weather_tomorrow, TV_FORECAST["sol"]))]
+	if is_tv_cooking_day(today + 1):
+		lines.append("E amanhã é domingo: não perca o programa %s, com receita nova!" % TV_COOKING_SHOW)
+	if season_of(today + 1) != season_of(today):
+		lines.append("E amanhã começa %s%s!" % ["a " if season_of(today + 1) == "spring" else "o ", String(SEASON_NAMES[season_of(today + 1)]).to_lower()])
+	var festival := festival_on(today + 1)
+	if festival != "":
+		lines.append("Não perca amanhã: %s, na praça da vila!" % FESTIVALS[festival]["name"])
+	var birthday := birthday_on(today + 1)
+	if birthday != "":
+		lines.append("E amanhã é aniversário de %s. Que tal levar um presente?" % get_npc(birthday).display_name)
+	return lines
+
+
+## Relógio do dia (Pacote K, estilo Harvest Moon): acorda às 6h; à meia-noite o HUD avisa;
+## às 2h o personagem desmaia e acorda em casa com metade da energia. A hora anda de 10 em
+## 10 minutos, um passo a cada CLOCK_SECONDS_PER_STEP segundos de jogo (parada em menus e telas).
+const DAY_START_MINUTES := 6 * 60
+const MIDNIGHT_MINUTES := 24 * 60
+const DAY_END_MINUTES := 26 * 60
+const CLOCK_STEP_MINUTES := 10
+const CLOCK_SECONDS_PER_STEP := 7.0
+
+## Agenda dos moradores (Pacote K). Cada linha: [a partir de que minuto, mapa, célula, direção];
+## (células da vila no mapa ampliado: a vila antiga foi deslocada de (8, 6))
+## mapa "" = em casa (fora dos mapas do jogo). "wet": dias de chuva, tempestade ou neve.
+## "doors": onde o morador aparece/some em cada mapa, pela origem/destino ("*" = qualquer, "" = casa).
+## O Empório abre quando a Dona Cida está no balcão (9h–18h).
+const NPC_SCHEDULES := {
+	"tiao": {
+		"dry": [[360, ""], [480, "village", Vector2i(18, 14), Vector2i.DOWN], [720, ""],
+			[840, "village", Vector2i(29, 15), Vector2i.LEFT], [1080, "village", Vector2i(18, 14), Vector2i.DOWN], [1200, ""]],
+		"wet": [[360, ""], [600, "shop", Vector2i(7, 5), Vector2i.LEFT], [720, ""]],
+		"doors": {"village": {"": Vector2i(26, 13), "shop": Vector2i(12, 13)}, "shop": {"*": Vector2i(4, 6)}},
+	},
+	"lina": {
+		"dry": [[360, ""], [540, "village", Vector2i(16, 17), Vector2i.RIGHT], [720, ""],
+			[900, "farm", Vector2i(14, 12), Vector2i.UP], [1020, ""]],
+		"wet": [[360, ""]],
+		"doors": {"village": {"": Vector2i(26, 13), "farm": Vector2i(20, 1)}, "farm": {"*": Vector2i(15, 18)}},
+	},
+	"cida": {
+		"dry": [[360, ""], [540, "shop", Vector2i(4, 2), Vector2i.DOWN], [1080, "village", Vector2i(20, 15), Vector2i.DOWN], [1200, ""]],
+		"wet": [[360, ""], [540, "shop", Vector2i(4, 2), Vector2i.DOWN], [1080, ""]],
+		# Mora com a Helena na casa a oeste do Empório e atravessa a rua para abrir a loja.
+		"doors": {"village": {"": Vector2i(5, 13), "shop": Vector2i(12, 13)}, "shop": {"*": Vector2i(4, 6)}},
+	},
+	# Pacote S: Helena mora com a Dona Cida (casa a oeste do Empório); de manhã cuida das flores da
+	# praça, à tarde fica na beira da lagoa da fazenda, à noitinha volta à praça. Com chuva, em casa.
+	"helena": {
+		"dry": [[360, ""], [540, "village", Vector2i(23, 17), Vector2i.UP], [780, ""],
+			[900, "farm", Vector2i(10, 14), Vector2i.LEFT], [1080, "village", Vector2i(22, 15), Vector2i.DOWN], [1200, ""]],
+		"wet": [[360, ""]],
+		"doors": {"village": {"": Vector2i(5, 13), "farm": Vector2i(20, 1)}, "farm": {"*": Vector2i(15, 18)}},
+	},
+}
+## Depois do casamento (Pacote S), quem casou mora na casa do jogador: de manhã em casa, à tarde
+## na beira da lagoa, à noite em casa de novo. Com chuva fica em casa o dia todo.
+const SPOUSE_SCHEDULE := {
+	"dry": [[360, "house", Vector2i(3, 4), Vector2i.DOWN], [600, "farm", Vector2i(10, 14), Vector2i.LEFT],
+		[1020, "house", Vector2i(6, 4), Vector2i.DOWN]],
+	"wet": [[360, "house", Vector2i(3, 4), Vector2i.DOWN], [1020, "house", Vector2i(6, 4), Vector2i.DOWN]],
+	"doors": {"house": {"*": Vector2i(4, 6)}, "farm": {"*": Vector2i(21, 4)}, "village": {"*": Vector2i(20, 1)}},
+}
+
+## Relacionamento e casamento (Fase 7, Pacote S). Pretendente: Helena. Para pedir em casamento:
+## 8 corações, a casa com o Quarto ampliado e o Pingente de quartzo (Empório, aparece com 6
+## corações) na mão ao falar com ela. Aceito o pedido, o casamento é na manhã seguinte.
+const MARRIAGE_CANDIDATES := ["helena"]
+const PROPOSAL_HEARTS := 8
+const PROPOSAL_HOUSE_LEVEL := 3
+const PENDANT := "quartz_pendant"
+const PENDANT_SHOP_HEARTS := 6
+const PROPOSAL_LINES := {
+	"accept": "...Isso é um pedido? Sim! Mil vezes sim! Amanhã cedo, na praça, com o Seu Tião celebrando. Eu levo as flores.",
+	"hearts": "Que pingente lindo... Mas acho que a gente ainda precisa se conhecer melhor. Guarda ele com você, tá?",
+	"house": "Eu adoraria! Mas... onde a gente ia morar? Sua casa mal cabe você e a enxada. Que tal ampliar o quarto primeiro?",
+	"married": "Você já me deu o pingente mais bonito do vale. Eu uso todo dia, viu?",
+}
+## Falas especiais que aparecem uma vez, na primeira conversa do dia em que os corações chegam lá.
+const HEART_EVENTS := {
+	"helena": {
+		2: "Sabe que você é a primeira pessoa que pergunta das minhas ervas sem rir? Obrigada por isso.",
+		4: "Hoje acordei pensando na lagoa da sua fazenda... e em quem cuida dela. Bobagem minha.",
+		6: "Quando eu vim da cidade, achei que ia ficar só um verão. Agora não consigo imaginar ir embora. Acho que a culpa é sua.",
+		8: "Eu gosto muito de você. Pronto, falei. Não precisa responder agora... mas a tia vende uns pingentes de quartzo lindos, sabia?",
+	},
+}
+## Resumo da manhã do casamento: linhas curtas (o resumo não quebra linha).
+const WEDDING_LINES := ["Hoje foi o casamento com %s, na praça da vila!", "O Seu Tião celebrou, a Lina jogou pétalas e a Dona Cida chorou.", "Agora vocês moram juntos na fazenda."]
+const SPOUSE_LINES := [
+	"Bom dia! Já olhei as plantas: tão bonitas como você deixou ontem.",
+	"Não esquece de comer, hein? Roça com fome não rende.",
+	"Fiquei pensando na nossa lagoa hoje. Acho que tem peixe grande lá.",
+	"A tia mandou dizer que o Empório recebeu sementes novas.",
+	"Às vezes ainda acho engraçado: eu, da cidade, casada com quem cuida da terra. Melhor coisa que eu fiz.",
+]
+## De manhã (até as 12h), na primeira conversa do dia, quem casou entrega uma marmita.
+const SPOUSE_GIFT_UNTIL := 720
+const SPOUSE_GIFTS := ["sopa_de_nabo", "omelete", "salada", "pure_de_batata", "peixe_assado"]
+## Amizade (Pacote K): 0–1000 pontos, um coração a cada 100. Conversar conta uma vez por dia;
+## presente, um por dia por morador.
+const FRIENDSHIP_MAX := 1000
+const POINTS_PER_HEART := 100
+const TALK_POINTS := 10
+const GIFT_POINTS := {"love": 80, "like": 45, "neutral": 20, "dislike": -30}
+const REQUEST_POINTS := 100
+## Aniversários: [estação, dia]. Longe das festas (primavera 12, verão 20, outono 14, inverno 24). No
+## dia, o presente vale BIRTHDAY_MULTIPLIER vezes (para o bem e para o mal) e o morador comenta.
+const BIRTHDAYS := {"lina": ["spring", 9], "tiao": ["summer", 16], "cida": ["autumn", 6], "helena": ["winter", 10]}
+const BIRTHDAY_MULTIPLIER := 2
+## Fala do aniversariante (conversa do dia, até ganhar presente).
+const BIRTHDAY_LINES := {
+	"lina": "Hoje é meu aniversário! O vovô prometeu bolo de fubá com cobertura!",
+	"tiao": "Mais um aniversário, menino. Na minha idade a gente conta as primaveras... e eu nasci foi no verão!",
+	"cida": "Hoje é meu aniversário, sabia? Fechei a conta do mês e ganhei uma cocada de mim mesma.",
+	"helena": "É meu aniversário hoje. Primeiro longe da cidade... e o primeiro em que eu me sinto em casa.",
+}
+## Agradecimento do presente no aniversário (gostou ou amou).
+const BIRTHDAY_THANKS := {
+	"lina": "Você lembrou do meu aniversário! É o melhor presente de todos!",
+	"tiao": "Lembrou do meu aniversário? Ô, rapaz... assim você me deixa emocionado.",
+	"cida": "Presente de aniversário! Ai, que gentileza. Vou guardar com carinho.",
+	"helena": "Você lembrou... Obrigada. Esse aniversário eu não vou esquecer.",
+}
+
+## Quadro de avisos da vila: toda semana (dias 1, 8, 15 e 22 da estação) BOARD_PER_WEEK moradores
+## pregam um pedido (um item da estação ou do que você já consegue juntar, numa quantidade). Entrega-se
+## no quadro ou conversando com quem pediu, até o fim da semana; paga BOARD_PAY vezes o valor de venda
+## mais BOARD_BONUS (arredondado de 10 em 10) e dá BOARD_POINTS de amizade.
+const BOARD_PER_WEEK := 3
+const BOARD_PAY := 1.6
+const BOARD_BONUS := 40
+const BOARD_POINTS := 60
+## Recado de cada morador no papel do quadro (%s = "5 nabos").
+const BOARD_NOTES := {
+	"tiao": ["Preciso de %s. Pago bem, palavra de Tião.", "Quem me arruma %s? O velho aqui agradece."],
+	"lina": ["PROCURA-SE: %s!!! Recompensa da minha cofrinha.", "Alguém me traz %s? É segredo pra quê. Assinado: Lina"],
+	"cida": ["Empório compra %s. Entrega no quadro ou no balcão.", "Encomenda: %s. Pagamento à vista."],
+	"helena": ["Estou precisando de %s para um projeto. Obrigada!", "Alguém teria %s? Fico devendo um chá."],
+}
+
+
+## Morador que faz aniversário no dia ("" se ninguém).
+static func birthday_on(day: int) -> String:
+	for npc_id: String in BIRTHDAYS:
+		if BIRTHDAYS[npc_id][0] == season_of(day) and int(BIRTHDAYS[npc_id][1]) == day_of_season(day):
+			return npc_id
+	return ""
+
+
+## Retratos dos moradores (assets/ui/retratos.png, 32x32 cada, nesta ordem;
+## tools/generate_calendar_placeholders.py).
+const PORTRAIT_ORDER := ["lina", "tiao", "cida", "helena"]
+
+
+static func npc_portrait(npc_id: String) -> Texture2D:
+	var index := PORTRAIT_ORDER.find(npc_id)
+	if index < 0:
+		return null
+	var frame := AtlasTexture.new()
+	frame.atlas = preload("res://assets/ui/retratos.png")
+	frame.region = Rect2(index * 32, 0, 32, 32)
+	return frame
+
+
+## "9 de primavera".
+static func birthday_text(npc_id: String) -> String:
+	return "%d de %s" % [int(BIRTHDAYS[npc_id][1]), String(SEASON_NAMES[BIRTHDAYS[npc_id][0]]).to_lower()]
+
+
+## Semana do quadro de avisos (0 = a primeira do jogo) e o primeiro e o último dia dela.
+static func board_week(day: int) -> int:
+	return (day - 1) / 7
+
+
+static func board_week_end(week: int) -> int:
+	return week * 7 + 7
+
+
+# ---------------------------------------------------------------- restaurar o vale (coleções)
+
+## Projetos de restauração, na ordem do livro do coreto. Cada um tem 3 coleções; completar as 3
+## restaura o lugar na manhã seguinte. "items": {item (qualquer qualidade): quantidade}; a chave
+## RESTORE_ANY_GOLD pede colheitas de ouro de qualquer tipo. "reward": [item ou "coins", quantidade].
+const RESTORE_ANY_GOLD := "@ouro"
+const RESTORE_PROJECTS := {
+	"chafariz": {"name": "Chafariz da praça", "perk": "O chafariz volta a jorrar e nasce mais coleta no vale (+1 por dia em cada mapa).",
+		"collections": {
+			"coleta_quente": {"name": "Coleta do sol", "items": {"blackberry": 1, "dandelion": 1, "pitanga": 1, "guava": 1}, "reward": ["fertilizer", 10]},
+			"coleta_fria": {"name": "Coleta do frio", "items": {"mushroom": 1, "pinhao": 1, "lemon_balm": 1}, "reward": ["herbal_tea", 3]},
+			"rio": {"name": "Peixes do rio", "items": {"lambari": 1, "tilapia": 1, "traira": 1, "bagre": 1}, "reward": ["bait", 20]},
+		}},
+	"feira": {"name": "Feira da vila", "perk": "As barracas da feira abrem aos sábados, com raridades que mudam toda semana.",
+		"collections": {
+			"horta": {"name": "Cesta da horta", "items": {"turnip": 2, "potato": 2, "carrot": 2, "tomato": 2, "corn": 2, "pumpkin": 2}, "reward": ["coins", 800]},
+			"cozinha": {"name": "Cesta da cozinha", "items": {"queijo": 1, "maionese": 1, "geleia": 1, "conserva": 1}, "reward": ["coins", 1000]},
+			"ouro": {"name": "Cesta de ouro", "items": {"@ouro": 5}, "reward": ["sprinkler", 2]},
+		}},
+	"luz": {"name": "Postes acesos", "perk": "Os postes da vila e da Estrada acendem à noite.",
+		"collections": {
+			"pedreira": {"name": "Pedras da pedreira", "items": {"stone": 50, "copper_ore": 10, "iron_ore": 5}, "reward": ["coins", 600]},
+			"mata": {"name": "Coisas da mata", "items": {"wood": 50, "fiber": 20, "acorn": 5}, "reward": ["fertilizer", 10]},
+			"brilho": {"name": "Brilho da mina", "items": {"quartz": 2, "glow_stone": 3, "amethyst": 1}, "reward": ["coins", 1200]},
+		}},
+}
+## Com os 3 projetos restaurados, o coreto é reformado na manhã seguinte.
+const RESTORE_FINAL := "coreto"
+const RESTORE_FINAL_NAME := "Coreto da praça"
+const RESTORE_FINAL_PERK := "O coreto é reformado, ganha luzes e a banda do vale toca nos fins de tarde."
+const RESTORE_FINAL_REWARD := 5000
+## Linhas do resumo da manhã quando um lugar fica pronto.
+const RESTORE_DONE_LINES := {
+	"chafariz": "O chafariz da praça voltou a jorrar! A nascente trouxe mais coleta para o vale.",
+	"feira": "As barracas da feira foram consertadas. A feira abre aos sábados!",
+	"luz": "Os postes da vila e da Estrada ganharam lampiões novos. À noite eles acendem.",
+	"coreto": "O coreto foi reformado! O vale está restaurado. A associação deixou %d moedas de agradecimento.",
+}
+
+## Feira de sábado (com a feira restaurada): 4 raridades da semana, sorteadas desta lista
+## [item, preço]. Cada uma pode ser comprada FAIR_LIMIT vezes por feira.
+const FAIR_WEEKDAY := 6
+const FAIR_PER_WEEK := 4
+const FAIR_LIMIT := 5
+const FAIR_POOL := [["geode", 120], ["glow_stone", 150], ["quartz", 400], ["amethyst", 350], ["gold_ore", 300], ["iron_ore", 160],
+	["egg_large", 120], ["milk_large", 250], ["fertilizer", 40], ["bait", 20], ["acorn", 30], ["emerald", 900], ["ruby", 1200]]
+
+
+static func restore_collections() -> Array[String]:
+	var out: Array[String] = []
+	for project_id: String in RESTORE_PROJECTS:
+		for collection_id: String in RESTORE_PROJECTS[project_id]["collections"]:
+			out.append(collection_id)
+	return out
+
+
+static func restore_collection(collection_id: String) -> Dictionary:
+	for project_id: String in RESTORE_PROJECTS:
+		var collections: Dictionary = RESTORE_PROJECTS[project_id]["collections"]
+		if collections.has(collection_id):
+			return collections[collection_id]
+	return {}
+
+
+static func restore_project_of(collection_id: String) -> String:
+	for project_id: String in RESTORE_PROJECTS:
+		if RESTORE_PROJECTS[project_id]["collections"].has(collection_id):
+			return project_id
+	return ""
+
+
+## O item serve para a chave da coleção? (a base, em qualquer qualidade; ou colheita de ouro)
+static func restore_accepts(key: String, item_id: String) -> bool:
+	if key == RESTORE_ANY_GOLD:
+		var item: ItemDefinition = ITEMS.get(base_of(item_id))
+		return quality_of(item_id) == "ouro" and item != null and item.kind == ItemDefinition.Kind.CROP
+	return base_of(item_id) == key
+
+
+static func restore_key_name(key: String) -> String:
+	return "Colheita de ouro (qualquer)" if key == RESTORE_ANY_GOLD else item_name(key)
+
+
+static func restore_reward_text(reward: Array) -> String:
+	if String(reward[0]) == "coins":
+		return "%d moedas" % int(reward[1])
+	return "%s ×%d" % [item_name(reward[0]), int(reward[1])]
+
+
+## Raridades da feira na semana (semente fixa pela semana).
+static func fair_stock(day: int) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("feira_%d" % board_week(day))
+	var pool := FAIR_POOL.duplicate()
+	var out := []
+	for i in mini(FAIR_PER_WEEK, pool.size()):
+		out.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
+	return out
+
+
+## Chá de ervas (remédio do Empório): cura a gripe e devolve energia.
+const MEDICINE_ENERGY := 30
+
+## Pedidos dos moradores (Pacote K): um por morador, abre com os corações pedidos (e depois da
+## primeira conversa); entrega-se com Usar no morador com o item na mão.
+const REQUESTS := {
+	"tiao_sopa": {"npc": "tiao", "hearts": 0, "item": "turnip", "quantity": 5, "reward": 250,
+		"ask": "Me faz um favor? A Lina anda magrinha e eu queria fazer uma sopa de nabo. Me traz 5 nabos?",
+		"thanks": "Cinco nabos dos bons! Hoje tem sopa lá em casa. Tome, pelo trabalho."},
+	"lina_ovos": {"npc": "lina", "hearts": 2, "item": "egg", "quantity": 2, "reward": 150,
+		"ask": "O vovô disse que ovo de galinha feliz é mais gostoso. Você me traz 2 ovos? Pra eu provar!",
+		"thanks": "Eles são quentinhos! Vou guardar pro café. Toma, é da minha cofrinha!"},
+	"helena_peixe": {"npc": "helena", "hearts": 1, "item": "tilapia", "quantity": 1, "reward": 200,
+		"ask": "Prometi à tia um jantar especial e ela adora tilápia. Você pesca uma pra mim na sua lagoa?",
+		"thanks": "Uma tilápia linda! A tia vai ficar boba. Toma, e obrigada de coração."},
+	"cida_leite": {"npc": "cida", "hearts": 3, "item": "milk", "quantity": 2, "reward": 300,
+		"ask": "Quero fazer doce de leite pra vender no Empório. Me consegue 2 litros de leite fresco?",
+		"thanks": "Leite fresquinho! O doce vai sair uma beleza. Aqui, pagamento justo, como sempre."},
+}
+
+## Pesca (Pacote L): vara do Empório; Usar mirando a água da lagoa lança a boia. O peixe morde
+## depois de um tempo e é preciso puxar (Usar de novo) antes que ele fuja.
+const FISHING_ROD := "fishing_rod"
+const FISHING_ROD_PRICE := 300
+## Ferramentas extras do Empório (uma de cada; viram flag ao comprar), na ordem da hotbar.
+const SHOP_TOOLS := {"fishing_rod": {"price": 300, "info": "pesca na lagoa da fazenda"},
+	"pickaxe": {"price": 500, "info": "quebra as pedras da Pedreira"},
+	"axe": {"price": 400, "info": "corta galhos e tocos da fazenda (madeira)"}}
+
+## Mineração (Pacote L-08): na Pedreira nascem pedras quebráveis todo dia (o que sobrou some).
+## Picareta na mão, Usar na pedra: cada golpe gasta energia; a pedra quebra com "hits" golpes e
+## dá o minério. Sorteio por peso.
+const PICKAXE := "pickaxe"
+const MINING_ENERGY := 4
+const ROCKS_PER_DAY := 14
+const ROCKS := {
+	"stone": {"hits": 1, "drop": "stone", "weight": 60, "frame": 0},
+	"copper": {"hits": 2, "drop": "copper_ore", "weight": 25, "frame": 1},
+	"iron": {"hits": 3, "drop": "iron_ore", "weight": 12, "frame": 2},
+	"quartz": {"hits": 3, "drop": "quartz", "weight": 3, "frame": 3},
+}
+const MINING_MAPS := ["quarry"]
+const FISHING_ENERGY := 3
+const FISH_WAIT_MIN := 1.5
+const FISH_WAIT_MAX := 4.5
+const FISH_BITE_WINDOW := 0.9
+## Peixes de lagoa brasileira: estações, faixa de horário (minutos), peso no sorteio e bônus
+## em dia molhado. A lagoa tem sempre ao menos o lambari.
+## Briga no anzol (minijogo da pesca): raridade (FISH_RARITY), tamanho em cm (mín, máx), dificuldade
+## (0 = manso, 1 = brabo: zona verde menor, peixe mais rápido) e jeito de nadar:
+##   "calmo"    sobe e desce devagar;  "misto" passeia e às vezes dá um tranco;
+##   "fundo"    puxa para baixo e fica lá; "saltador" dá arrancadas para cima e para baixo.
+const FISH := {
+	"lambari": {"seasons": ["spring", "summer", "autumn", "winter"], "from": 360, "to": 1560, "weight": 40, "wet": 0,
+		"rarity": 0, "size": [6, 14], "difficulty": 0.15, "motion": "calmo"},
+	"tilapia": {"seasons": ["spring", "summer", "autumn"], "from": 360, "to": 1080, "weight": 25, "wet": 0,
+		"rarity": 0, "size": [15, 35], "difficulty": 0.3, "motion": "misto"},
+	"carpa": {"seasons": ["spring", "summer", "autumn", "winter"], "from": 360, "to": 1560, "weight": 15, "wet": 15,
+		"rarity": 1, "size": [30, 70], "difficulty": 0.45, "motion": "fundo"},
+	"traira": {"seasons": ["summer", "autumn"], "from": 1020, "to": 1560, "weight": 15, "wet": 0,
+		"rarity": 1, "size": [25, 55], "difficulty": 0.55, "motion": "saltador"},
+	"bagre": {"seasons": ["spring", "summer", "autumn", "winter"], "from": 1080, "to": 1560, "weight": 15, "wet": 10,
+		"rarity": 1, "size": [25, 60], "difficulty": 0.4, "motion": "fundo"},
+	"tucunare": {"seasons": ["summer"], "from": 360, "to": 1080, "weight": 4, "wet": 0,
+		"rarity": 2, "size": [30, 75], "difficulty": 0.75, "motion": "saltador"},
+}
+## Raridade: nome e cor (HUD da pesca).
+const FISH_RARITY := [
+	{"name": "Comum", "color": Color(0.78, 0.8, 0.76)},
+	{"name": "Incomum", "color": Color(0.45, 0.85, 0.5)},
+	{"name": "Raro", "color": Color(1.0, 0.78, 0.3)},
+]
+## Minijogo (barra vertical, posições de 0 = fundo a 1 = topo): a zona verde sobe enquanto Usar está
+## apertado e cai sozinha; peixe dentro da zona enche o medidor, fora dele esvazia.
+const FISH_BAR_START := 0.3
+const FISH_BAR_FILL := 0.2
+const FISH_BAR_DRAIN := 0.14
+## Tamanho da zona verde: do peixe mais manso ao mais brabo.
+const FISH_ZONE_EASY := 0.32
+const FISH_ZONE_HARD := 0.2
+const FISH_ZONE_LIFT := 2.4
+const FISH_ZONE_GRAVITY := 1.8
+const FISH_ZONE_DRAG := 2.0
+const FISH_ZONE_MAX_SPEED := 1.0
+
+## Coleta (Pacote L): o que nasce no mato de cada estação, na fazenda e na vila. Cada mapa ganha
+## FORAGE_PER_DAY itens por dia, até FORAGE_MAX no chão; o que é de outra estação murcha.
+const FORAGE := {
+	"spring": ["blackberry", "dandelion"],
+	"summer": ["pitanga", "guava"],
+	"autumn": ["mushroom", "pinhao"],
+	"winter": ["pinhao", "lemon_balm"],
+}
+const FORAGE_MAPS := ["farm", "village", "road"]
+const FORAGE_FIRST_DAY := 3
+const FORAGE_PER_DAY := 2
+const FORAGE_MAX := 5
+
+## Festivais das estações (Fase 7, Pacote P): um dia por estação, na praça da vila, das 10h às
+## 18h, com chuva ou sol. Nesse dia os moradores vão todos para a festa e o Empório não abre.
+## O Seu Tião apresenta o concurso: o jogador inscreve um item do tipo pedido (uma vez por festa)
+## e a nota é o preço de venda do item: "first" ou mais = 1º lugar, "second" ou mais = 2º, senão 3º.
+const FESTIVAL_START_MINUTES := 600
+const FESTIVAL_END_MINUTES := 1080
+const FESTIVAL_HOST := "tiao"
+const FESTIVAL_TALK_BONUS := 20
+const FESTIVAL_PRIZES := {1: 500, 2: 250, 3: 80}
+const FESTIVALS := {
+	"primavera": {"season": "spring", "day": 12, "name": "Festa da Primavera",
+		"contest": "Concurso da Horta", "kinds": ["CROP"], "first": 70, "second": 40,
+		"invite": "o concurso da horta: traga a melhor colheita da sua roça",
+		"lines": {"tiao": "Hoje é a Festa da Primavera! Tem concurso da horta. Quer inscrever alguma colheita?",
+			"lina": "Olha as bandeirinhas! Eu ajudei a pendurar as azuis!",
+			"cida": "Fechei o Empório hoje: festa é festa. Prove o bolo de fubá!"}},
+	"lagoa": {"season": "summer", "day": 20, "name": "Festa da Lagoa",
+		"contest": "Concurso de Pesca", "kinds": ["FISH"], "first": 100, "second": 60,
+		"invite": "o concurso de pesca: traga o melhor peixe da lagoa",
+		"lines": {"tiao": "Festa da Lagoa! No meu tempo eu tirava cada tucunaré... Quer inscrever um peixe?",
+			"lina": "O vovô diz que já pescou um peixe do meu tamanho. Eu não acredito!",
+			"cida": "Calor bom pra festa. Trouxe limonada pra todo mundo."}},
+	"colheita": {"season": "autumn", "day": 14, "name": "Festa da Colheita",
+		"contest": "Concurso da Colheita", "kinds": ["CROP"], "first": 160, "second": 85,
+		"invite": "o concurso da colheita: traga o maior orgulho da sua lavoura",
+		"lines": {"tiao": "A Festa da Colheita é a mais antiga do vale. Vai inscrever o quê esse ano?",
+			"lina": "Teve abóbora maior que eu no ano passado!",
+			"cida": "Época de fartura! Quem colhe bem, vende bem."}},
+	"pinhao": {"season": "winter", "day": 24, "name": "Festa do Pinhão",
+		"contest": "Concurso de Quitutes", "kinds": ["PRODUCT"], "first": 100, "second": 50,
+		"invite": "o concurso de quitutes: traga o melhor ovo ou leite do seu sítio",
+		"lines": {"tiao": "Pinhão na chapa e fogueira acesa! Tem concurso de quitutes da fazenda. Quer inscrever?",
+			"lina": "Pinhão quentinho é a melhor coisa do inverno!",
+			"cida": "Quentão sem álcool pra criançada, e pra quem vai dirigir a carroça!"}},
+}
+## Onde cada morador fica na festa (praça da vila).
+const FESTIVAL_SPOTS := {
+	"helena": [Vector2i(22, 15), Vector2i.DOWN],
+	"tiao": [Vector2i(18, 14), Vector2i.DOWN],
+	"lina": [Vector2i(16, 17), Vector2i.RIGHT],
+	"cida": [Vector2i(20, 15), Vector2i.DOWN],
+}
+
+## Diário (Fase 7, Pacote Q): o que o jogador já colheu, pescou, coletou e minerou (contagem
+## por item) e quanto já ganhou com a caixa de envio.
+const JOURNAL_CATEGORIES := ["harvested", "caught", "foraged", "mined", "cooked"]
+const JOURNAL_TITLES := {"harvested": "Colheitas", "caught": "Peixes", "foraged": "Coleta", "mined": "Minérios", "cooked": "Receitas"}
+## Conquistas: "type" diz o que conta.
+##   count: total na categoria (ou de um "item"); collection: um de cada item da categoria;
+##   earned: moedas ganhas na caixa; hearts: corações com "npcs" moradores (0 = todos);
+##   festival_win: um 1º lugar; animals: animais no pasto; upgrades_max: tudo no nível máximo.
+const ACHIEVEMENTS := {
+	"primeira_colheita": {"name": "Primeira colheita", "info": "Colha qualquer coisa da lavoura.", "type": "count", "category": "harvested", "target": 1},
+	"mao_na_terra": {"name": "Mão na terra", "info": "Colha 200 vezes.", "type": "count", "category": "harvested", "target": 200},
+	"horta_completa": {"name": "Horta completa", "info": "Colha cada uma das culturas do vale.", "type": "collection", "category": "harvested"},
+	"primeiro_peixe": {"name": "Fisgou!", "info": "Pesque um peixe.", "type": "count", "category": "caught", "target": 1},
+	"lagoa_inteira": {"name": "Conhece a lagoa", "info": "Pesque cada peixe da lagoa.", "type": "collection", "category": "caught"},
+	"mateiro": {"name": "Mateiro", "info": "Colete cada coisa que nasce no mato.", "type": "collection", "category": "foraged"},
+	"pedra_sobre_pedra": {"name": "Pedra sobre pedra", "info": "Quebre 50 pedras na Pedreira.", "type": "count", "category": "mined", "target": 50},
+	"brilho_quartzo": {"name": "Brilho do quartzo", "info": "Ache um quartzo.", "type": "count", "category": "mined", "item": "quartz", "target": 1},
+	"pe_de_meia": {"name": "Pé-de-meia", "info": "Ganhe 10.000 moedas com a caixa de envio.", "type": "earned", "target": 10000},
+	"amigo_do_vale": {"name": "Amigo do vale", "info": "Chegue a 5 corações com um morador.", "type": "hearts", "npcs": 1, "target": 5},
+	"querido_por_todos": {"name": "Querido por todos", "info": "Chegue a 5 corações com todos os moradores.", "type": "hearts", "npcs": 0, "target": 5},
+	"campeao_da_festa": {"name": "Campeão da festa", "info": "Ganhe o 1º lugar num concurso de festival.", "type": "festival_win", "target": 1},
+	"granja_cheia": {"name": "Granja cheia", "info": "Tenha 10 animais no pasto.", "type": "animals", "target": 10},
+	"cozinheiro": {"name": "Cozinha de vó", "info": "Cozinhe cada receita do fogão.", "type": "collection", "category": "cooked"},
+	"casamento": {"name": "Laço de fita", "info": "Case-se no vale.", "type": "married", "target": 1},
+	"tudo_de_ouro": {"name": "Tudo de ouro", "info": "Compre todas as melhorias do Empório.", "type": "upgrades_max", "target": 1},
+	"bom_vizinho": {"name": "Bom vizinho", "info": "Entregue 10 pedidos do quadro de avisos.", "type": "board", "target": 10},
+	"vale_restaurado": {"name": "Vale restaurado", "info": "Complete as coleções do livro do coreto e reforme o coreto.", "type": "restore", "target": 4},
+}
+
+const SHOP_OPEN_MINUTES := 540
+const SHOP_CLOSE_MINUTES := 1080
+
 ## Mapas por ID estável (o save guarda o ID do mapa onde o jogador está).
+
 const MAPS := {
 	"farm": "res://scenes/maps/farm.tscn",
 	"house": "res://scenes/maps/house.tscn",
 	"village": "res://scenes/maps/village.tscn",
+	# Estrada do Vale (atualização dos mapas): liga a fazenda, a vila e a Pedreira.
+	"road": "res://scenes/maps/road.tscn",
 	"shop": "res://scenes/maps/shop.tscn",
+	"quarry": "res://scenes/maps/quarry.tscn",
+	# Pacote U: a mina (um mapa só; o andar vem de GameState.mine_floor e é gerado por código).
+	"mine": "res://scenes/maps/mine.tscn",
+	# Só em builds de depuração (alçapão na casa); ver DebugTools e DebugRoom.
+	"debug_room": "res://scenes/maps/debug_room.tscn",
 }
 ## Música de cada mapa (faixas do Autoload Music).
-const MAP_MUSIC := {"farm": "fazenda", "house": "casa", "village": "vila", "shop": "emporio"}
+const MAP_MUSIC := {"farm": "fazenda", "house": "casa", "village": "vila", "shop": "emporio", "quarry": "vila", "road": "fazenda", "debug_room": "casa", "mine": "casa"}
+## Pacote M: ao ar livre a música muda à noite (a partir das 19h) e nos dias de chuva.
+const OUTDOOR_MUSIC := ["farm", "village", "quarry", "road"]
+const NIGHT_MUSIC_FROM := 1140
+
+
+static func music_for(map_id: String, minutes: int, wet: bool, clock_on: bool) -> String:
+	var base: String = MAP_MUSIC.get(map_id, "")
+	if not OUTDOOR_MUSIC.has(map_id):
+		return base
+	if clock_on and minutes >= NIGHT_MUSIC_FROM:
+		return "noite"
+	if wet:
+		return "chuva"
+	return base
 ## Ferramentas que o jogador sempre tem: primeiros slots da hotbar, nunca no inventário.
 const TOOLS: Array[String] = ["hoe", "watering_can"]
 ## Quantidade temporária de balanceamento; o resto se compra na barraca.
@@ -43,12 +1056,319 @@ static func get_crop(crop_id: String) -> CropDefinition:
 	return CROPS.get(crop_id)
 
 
+static func get_animal(kind: String) -> AnimalDefinition:
+	return ANIMALS.get(kind)
+
+
+## Melhoria que leva o alvo ao próximo nível ("" se já está no máximo).
+## Minérios que a melhoria pede (item -> quantidade); {} se não pedir nada.
+static func upgrade_materials(upgrade_id: String) -> Dictionary:
+	return UPGRADES.get(upgrade_id, {}).get("materials", {})
+
+
+## "3 minério de ferro + 2 quartzo" (sem as quantidades que já tem).
+static func materials_text(materials: Dictionary) -> String:
+	var parts := PackedStringArray()
+	for item_id: String in materials:
+		parts.append("%d %s" % [materials[item_id], item_name(item_id).to_lower()])
+	return " + ".join(parts)
+
+
+static func next_upgrade(target: String, current_level: int) -> String:
+	for upgrade_id: String in UPGRADES:
+		if UPGRADES[upgrade_id]["target"] == target and int(UPGRADES[upgrade_id]["level"]) == current_level + 1:
+			return upgrade_id
+	return ""
+
+
+## Estação de um dia do calendário (dia 1 = 1º da primavera do ano 1).
+## Onde o morador está nesse minuto: {at, map, cell, facing}; map "" = em casa. Sem agenda: {}.
+## festival: dia de festa (Pacote P) — todos na praça das 10h às 18h, com chuva ou sol.
+static func npc_slot(npc_id: String, minutes: int, wet: bool, festival: bool = false) -> Dictionary:
+	var rows := _schedule_rows(npc_id, wet, festival)
+	if rows.is_empty():
+		return {}
+	var index := 0
+	for i in rows.size():
+		if int(rows[i][0]) <= minutes:
+			index = i
+	return _slot_from(rows[index])
+
+
+## Onde estava antes do trecho atual (para saber por qual porta chega). Antes do primeiro: em casa.
+static func npc_previous_slot(npc_id: String, minutes: int, wet: bool, festival: bool = false) -> Dictionary:
+	var rows := _schedule_rows(npc_id, wet, festival)
+	var index := -1
+	for i in rows.size():
+		if int(rows[i][0]) <= minutes:
+			index = i
+	return _slot_from(rows[index - 1]) if index >= 1 else {"at": 0, "map": "", "cell": Vector2i.ZERO, "facing": Vector2i.DOWN}
+
+
+## Célula por onde o morador entra/sai de map_id vindo de (ou indo para) other_map; (-1,-1) se não houver.
+static func npc_door(npc_id: String, map_id: String, other_map: String) -> Vector2i:
+	var doors: Dictionary = _schedule_of(npc_id).get("doors", {}).get(map_id, {})
+	for key in [other_map, "*", ""]:
+		if doors.has(key):
+			return doors[key]
+	return Vector2i(-1, -1)
+
+
+static func _schedule_rows(npc_id: String, wet: bool, festival: bool = false) -> Array:
+	var schedule := _schedule_of(npc_id)
+	if festival and FESTIVAL_SPOTS.has(npc_id) and not schedule.is_empty():
+		var spot: Array = FESTIVAL_SPOTS[npc_id]
+		if schedule == SPOUSE_SCHEDULE:
+			# Casados vão à festa saindo de casa e voltam para casa.
+			return [schedule["dry"][0], [FESTIVAL_START_MINUTES, "village", spot[0], spot[1]], schedule["dry"][-1]]
+		return [[DAY_START_MINUTES, ""], [FESTIVAL_START_MINUTES, "village", spot[0], spot[1]], [FESTIVAL_END_MINUTES, ""]]
+	return schedule.get("wet" if wet else "dry", [])
+
+
+## Agenda do morador: a de casado (SPOUSE_SCHEDULE) para quem casou com o jogador.
+static func _schedule_of(npc_id: String) -> Dictionary:
+	if GameState.spouse == npc_id and npc_id != "":
+		return SPOUSE_SCHEDULE
+	return NPC_SCHEDULES.get(npc_id, {})
+
+
+static func _slot_from(row: Array) -> Dictionary:
+	return {"at": int(row[0]), "map": String(row[1]),
+		"cell": row[2] if row.size() > 2 else Vector2i.ZERO, "facing": row[3] if row.size() > 3 else Vector2i.DOWN}
+
+
+## "6:00", "13:40", "0:10" (depois da meia-noite volta a 0).
+static func clock_text(minutes: int) -> String:
+	return "%d:%02d" % [(minutes / 60) % 24, minutes % 60]
+
+
+static func season_of(day: int) -> String:
+	return SEASONS[((day - 1) / DAYS_PER_SEASON) % SEASONS.size()]
+
+
+static func day_of_season(day: int) -> int:
+	return (day - 1) % DAYS_PER_SEASON + 1
+
+
+static func year_of(day: int) -> int:
+	return (day - 1) / (DAYS_PER_SEASON * SEASONS.size()) + 1
+
+
+## "Fisgou!", "Pé-de-meia!" (nome com exclamação, sem dobrar).
+static func achievement_title(achievement_id: String) -> String:
+	var title := String(ACHIEVEMENTS[achievement_id]["name"])
+	return title if title.ends_with("!") else title + "!"
+
+
+## Itens de uma categoria do diário, na ordem do catálogo (para a coleção e a tela).
+static func journal_items(category: String) -> Array[String]:
+	var out: Array[String] = []
+	match category:
+		"harvested":
+			for item_id: String in ITEMS:
+				if get_item(item_id).kind == ItemDefinition.Kind.CROP:
+					out.append(item_id)
+		"caught":
+			for fish_id: String in FISH:
+				out.append(fish_id)
+		"foraged":
+			for season: String in SEASONS:
+				for item_id: String in FORAGE[season]:
+					if not out.has(item_id):
+						out.append(item_id)
+		"cooked":
+			for dish_id: String in RECIPES:
+				out.append(dish_id)
+		"mined":
+			for rock: Dictionary in ROCKS.values():
+				if not out.has(rock["drop"]):
+					out.append(rock["drop"])
+			for item_id: String in MINE_FINDS:
+				if not out.has(item_id):
+					out.append(item_id)
+	return out
+
+
+## ID do festival desse dia do calendário, ou "".
+static func festival_on(day: int) -> String:
+	for festival_id: String in FESTIVALS:
+		var f: Dictionary = FESTIVALS[festival_id]
+		if f["season"] == season_of(day) and int(f["day"]) == day_of_season(day):
+			return festival_id
+	return ""
+
+
+## O item vale para o concurso do festival (pelo tipo).
+static func contest_accepts(festival_id: String, item_id: String) -> bool:
+	var item := get_item(item_id)
+	if item == null or not FESTIVALS.has(festival_id):
+		return false
+	return FESTIVALS[festival_id]["kinds"].has(ItemDefinition.Kind.keys()[item.kind])
+
+
+## Colocação (1, 2 ou 3) de um item no concurso: pela nota (preço de venda).
+static func contest_place(festival_id: String, item_id: String) -> int:
+	var f: Dictionary = FESTIVALS[festival_id]
+	var score := get_item(item_id).sell_price
+	if score >= int(f["first"]):
+		return 1
+	if score >= int(f["second"]):
+		return 2
+	return 3
+
+
+## Com artigo, para frases: "na primavera e no outono".
+static func seasons_text(seasons: PackedStringArray) -> String:
+	var parts := PackedStringArray()
+	for season: String in seasons:
+		parts.append(("na " if season == "spring" else "no ") + String(SEASON_NAMES[season]).to_lower())
+	if parts.size() <= 1:
+		return "".join(parts)
+	return ", ".join(parts.slice(0, parts.size() - 1)) + " e " + parts[parts.size() - 1]
+
+
 static func get_npc(npc_id: String) -> NpcDefinition:
 	return NPCS.get(npc_id)
 
 
 static func get_item(item_id: String) -> ItemDefinition:
+	if item_id.contains(QUALITY_SEP):
+		return _quality_item(item_id)
 	return ITEMS.get(item_id)
+
+
+# ---------------------------------------------------------------- qualidade (prata e ouro)
+
+## Colheitas (e produtos das máquinas) têm qualidade: normal, prata e ouro. Cada qualidade é uma pilha
+## própria, com id "base@prata" / "base@ouro": vale QUALITY_PRICE vezes mais, ganha uma estrelinha no
+## ícone e conta mais no concurso e no presente. Receitas, pedidos e máquinas aceitam qualquer qualidade
+## (GameState.count_any / remove_any, gastando a pior primeiro).
+const QUALITY_SEP := "@"
+const QUALITIES: Array[String] = ["prata", "ouro"]
+const QUALITY_NAMES := {"prata": "de prata", "ouro": "de ouro"}
+const QUALITY_PRICE := {"prata": 1.25, "ouro": 1.5}
+## Presente de qualidade: pontos de amizade a mais.
+const QUALITY_GIFT := {"prata": 1.25, "ouro": 1.5}
+## Chance de prata e de ouro na colheita: [prata, ouro], sem e com adubo. Sortudo soma QUALITY_LUCK.
+const QUALITY_CHANCE := {"plain": [0.18, 0.04], "fertilized": [0.35, 0.15]}
+const QUALITY_LUCK := 0.08
+const QUALITY_STAR_COLORS := {"prata": [Color("#e6ecf2"), Color("#8c98a6")], "ouro": [Color("#ffd84a"), Color("#c47f12")]}
+static var _quality_cache := {}
+
+
+## O item pode ter qualidade? (colheitas da lavoura e produtos das máquinas)
+static func has_quality(item_id: String) -> bool:
+	var item: ItemDefinition = ITEMS.get(base_of(item_id))
+	return item != null and (item.kind == ItemDefinition.Kind.CROP or ARTISAN_PRODUCTS.has(item.id))
+
+
+static func base_of(item_id: String) -> String:
+	return item_id.get_slice(QUALITY_SEP, 0)
+
+
+## "" (normal), "prata" ou "ouro".
+static func quality_of(item_id: String) -> String:
+	return item_id.get_slice(QUALITY_SEP, 1) if item_id.contains(QUALITY_SEP) else ""
+
+
+static func with_quality(item_id: String, quality: String) -> String:
+	var base := base_of(item_id)
+	return base if quality == "" or not has_quality(base) else base + QUALITY_SEP + quality
+
+
+## O item e as qualidades dele, da pior para a melhor.
+static func quality_variants(item_id: String) -> Array[String]:
+	var base := base_of(item_id)
+	var out: Array[String] = [base]
+	if has_quality(base):
+		for q: String in QUALITIES:
+			out.append(base + QUALITY_SEP + q)
+	return out
+
+
+## Todos os ids de item na ordem do catálogo, com as qualidades logo depois de cada um (para as listas).
+static func all_item_ids() -> Array[String]:
+	var out: Array[String] = []
+	for item_id: String in ITEMS:
+		out.append_array(quality_variants(item_id))
+	return out
+
+
+static func _quality_item(item_id: String) -> ItemDefinition:
+	if _quality_cache.has(item_id):
+		return _quality_cache[item_id]
+	var base: ItemDefinition = ITEMS.get(base_of(item_id))
+	var quality := quality_of(item_id)
+	if base == null or not QUALITIES.has(quality) or not has_quality(base.id):
+		return null
+	var item := base.duplicate() as ItemDefinition
+	item.id = item_id
+	item.display_name = "%s %s" % [base.display_name, QUALITY_NAMES[quality]]
+	item.sell_price = int(round(base.sell_price * float(QUALITY_PRICE[quality])))
+	item.buy_price = 0
+	item.icon = _starred_icon(base.icon, quality)
+	_quality_cache[item_id] = item
+	return item
+
+
+## Ícone com a estrelinha da qualidade no canto de baixo à esquerda.
+static func _starred_icon(icon: Texture2D, quality: String) -> Texture2D:
+	if icon == null:
+		return null
+	var image := icon.get_image()
+	if image == null:
+		return icon
+	image = image.duplicate()
+	image.decompress()
+	image.convert(Image.FORMAT_RGBA8)
+	var unit := maxi(1, image.get_width() / 16)
+	var star := ["..#..", ".###.", "#####", ".###.", "#.#.#"]
+	var fill: Color = QUALITY_STAR_COLORS[quality][0]
+	var edge: Color = QUALITY_STAR_COLORS[quality][1]
+	var top := image.get_height() - 6 * unit
+	for y in star.size():
+		for x in 5:
+			if star[y][x] != "#":
+				continue
+			for dy in unit:
+				for dx in unit:
+					image.set_pixel(unit + x * unit + dx, top + y * unit + dy, fill if y < 4 else edge)
+	# Contorno escuro em volta da estrela.
+	var outline := Color(0.12, 0.08, 0.06)
+	for y in range(-1, 6):
+		for x in range(-1, 6):
+			var inside: bool = y >= 0 and y < 5 and x >= 0 and x < 5 and star[y][x] == "#"
+			if inside:
+				continue
+			var near := false
+			for n: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var ny := y + n.y
+				var nx := x + n.x
+				if ny >= 0 and ny < 5 and nx >= 0 and nx < 5 and star[ny][nx] == "#":
+					near = true
+			if near:
+				for dy in unit:
+					for dx in unit:
+						var px := unit + x * unit + dx
+						var py := top + y * unit + dy
+						if px >= 0 and py >= 0 and px < image.get_width() and py < image.get_height():
+							image.set_pixel(px, py, outline)
+	return ImageTexture.create_from_image(image)
+
+
+const TOOL_ICONS := {
+	"hoe": [preload("res://assets/items/hoe_2.png"), preload("res://assets/items/hoe_3.png")],
+	"watering_can": [preload("res://assets/items/watering_can_2.png"), preload("res://assets/items/watering_can_3.png")],
+	"pickaxe": [preload("res://assets/items/pickaxe_2.png"), preload("res://assets/items/pickaxe_3.png")],
+}
+
+
+static func item_icon(item_id: String, level: int = 1) -> Texture2D:
+	var variants: Array = TOOL_ICONS.get(item_id, [])
+	if level >= 2 and level - 2 < variants.size():
+		return variants[level - 2]
+	var item := get_item(item_id)
+	return item.icon if item != null else null
 
 
 static func item_name(item_id: String) -> String:
@@ -57,7 +1377,7 @@ static func item_name(item_id: String) -> String:
 
 
 static func is_tool_item(item_id: String) -> bool:
-	return TOOLS.has(item_id)
+	return TOOLS.has(item_id) or SHOP_TOOLS.has(item_id)
 
 
 ## Cultura plantada por esta semente ("" se o item não for semente).
@@ -68,6 +1388,341 @@ static func crop_for_seed(item_id: String) -> String:
 	return ""
 
 
+## Colheitas, produtos dos animais, peixes e coleta podem ser presente (sementes, ração, remédio e
+## ferramentas não).
+static func is_giftable(item_id: String) -> bool:
+	var item := get_item(item_id)
+	return item != null and item.kind in [ItemDefinition.Kind.CROP, ItemDefinition.Kind.PRODUCT,
+		ItemDefinition.Kind.FISH, ItemDefinition.Kind.FORAGE, ItemDefinition.Kind.MINERAL, ItemDefinition.Kind.DISH]
+
+
+## Peixes que podem morder agora (estação e hora), com o peso de cada um no sorteio.
+static func fish_weights(season: String, minutes: int, wet: bool) -> Dictionary:
+	var out := {}
+	for fish_id: String in FISH:
+		var f: Dictionary = FISH[fish_id]
+		if f["seasons"].has(season) and minutes >= int(f["from"]) and minutes < int(f["to"]):
+			out[fish_id] = int(f["weight"]) + (int(f["wet"]) if wet else 0)
+	if out.is_empty():
+		out["lambari"] = 1
+	return out
+
+
+## Lembrança (Pacote S, pingente): vai para a mão, não se vende nem vira presente comum.
+static func is_keepsake(item_id: String) -> bool:
+	var item := get_item(item_id)
+	return item != null and item.kind == ItemDefinition.Kind.KEEPSAKE
+
+
+## Prato do fogão (Pacote R): come pela hotbar.
+static func is_food(item_id: String) -> bool:
+	var item := get_item(item_id)
+	return item != null and item.kind == ItemDefinition.Kind.DISH
+
+
+## "2 nabo + 1 leite" (ingredientes da receita).
+static func ingredients_text(dish_id: String) -> String:
+	return materials_text(RECIPES[dish_id]["ingredients"])
+
+
+static func is_medicine(item_id: String) -> bool:
+	var item := get_item(item_id)
+	return item != null and item.kind == ItemDefinition.Kind.MEDICINE
+
+
+## Pedido de um morador ("" se não houver).
+static func request_for(npc_id: String) -> String:
+	for request_id: String in REQUESTS:
+		if REQUESTS[request_id]["npc"] == npc_id:
+			return request_id
+	return ""
+
+
 ## Itens que se pode guardar no inventário (ferramentas não).
 static func is_storable(item_id: String) -> bool:
-	return ITEMS.has(item_id) and not is_tool_item(item_id)
+	return get_item(item_id) != null and not is_tool_item(item_id)
+
+
+# ---------------------------------------------------------------- craft e receitas (Pacote T)
+
+## Dia da semana: 1 = segunda ... 6 = sábado, 0 = domingo (o dia 1 do jogo é segunda).
+static func weekday(day: int) -> int:
+	return day % 7
+
+
+const WEEKDAY_NAMES := ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
+
+
+static func is_tv_cooking_day(day: int) -> bool:
+	return weekday(day) == TV_COOKING_WEEKDAY
+
+
+## "cook" (fogão) ou "craft" (bancada); "" se não for receita.
+static func recipe_kind(recipe_id: String) -> String:
+	if RECIPES.has(recipe_id):
+		return "cook"
+	if CRAFT_RECIPES.has(recipe_id):
+		return "craft"
+	return ""
+
+
+static func is_placeable(item_id: String) -> bool:
+	return PLACEABLES.has(item_id)
+
+
+## Vai para a hotbar (segura na mão): sementes, chá, pratos, pingente, adubo e o que se põe no chão.
+static func is_hand_item(item_id: String) -> bool:
+	return crop_for_seed(item_id) != "" or is_medicine(item_id) or is_food(item_id) or is_keepsake(item_id) \
+		or is_placeable(item_id) or item_id == FERTILIZER or is_machine(item_id) or item_id == GOLEM or item_id == ACORN
+
+
+## Efeitos do prato ("Pé ligeiro, Sortudo"); "" se não tiver.
+static func buffs_text(dish_id: String) -> String:
+	var names := PackedStringArray()
+	for buff: String in RECIPES.get(dish_id, {}).get("buffs", []):
+		names.append(BUFFS[buff]["name"])
+	return ", ".join(names)
+
+
+## Como aprender a receita, para a lista do fogão/bancada ("TV aos domingos", "Dona Cida, 2 ♥"...).
+static func recipe_hint(recipe_id: String) -> String:
+	var source: Dictionary = RECIPE_SOURCES.get(recipe_id, {})
+	match String(source.get("type", "")):
+		"tv":
+			return "programa %s, na TV aos domingos" % TV_COOKING_SHOW
+		"friend":
+			var npc := get_npc(source["npc"])
+			return "%s ensina com %d ♥" % [npc.display_name if npc != null else source["npc"], source["hearts"]]
+		"milestone":
+			if source.has("item"):
+				return "ache %s %s" % [item_name(source["item"]).to_lower(), "na mina" if source["item"] == "glow_stone" else "na Pedreira"]
+			var texts: Array = MILESTONE_TEXT.get(source["category"], ["", "%d"])
+			return String(texts[0]) if int(source["target"]) == 1 else String(texts[1]) % int(source["target"])
+		"book":
+			return "livro no Empório"
+	return ""
+
+
+## Receitas que o Empório vende como livro, na ordem do catálogo.
+static func book_recipes() -> Array[String]:
+	var out: Array[String] = []
+	for recipe_id: String in RECIPE_SOURCES:
+		if String(RECIPE_SOURCES[recipe_id]["type"]) == "book":
+			out.append(recipe_id)
+	return out
+
+
+## Para que serve um item da bancada, ou "".
+static func craft_info(item_id: String) -> String:
+	var info := String(CRAFT_INFO.get(item_id, ""))
+	if item_id == SCARECROW:
+		return info % SCARECROW_RADIUS
+	return info % GENERATOR_RADIUS if item_id == "generator" else info
+
+
+# ---------------------------------------------------------------- mina (Pacote U)
+
+## Cada andar é um salão aberto cercado de rocha maciça para cavar (MineMap). Sem fundo: quanto
+## mais fundo, rocha mais dura e veios mais ricos. Gerado pela semente da partida e pelo andar; o que
+## foi cavado fica salvo (GameState.mine).
+const MINE_SIZE := Vector2i(30, 20)
+const MINE_ARRIVAL := Vector2i(4, 10)
+const MINE_LADDER_UP := Vector2i(2, 9)
+const MINE_ELEVATOR := Vector2i(2, 11)
+## Elevador: andar 1 e cada múltiplo deste já alcançado.
+const MINE_ELEVATOR_STEP := 5
+## Golpes: rocha comum 1 + andar / MINE_HARDNESS_FLOORS (até MINE_MAX_HITS); veio +1; picareta
+## melhor tira 1 por nível. Energia: rocha 1, veio MINING_ENERGY (descontos de tool_cost).
+const MINE_HARDNESS_FLOORS := 8
+const MINE_MAX_HITS := 5
+const MINE_STONE_CHANCE := 0.25
+## Fração da rocha que tem veio: começa em 10% e cresce até 22%.
+const MINE_ORE_DENSITY := 0.10
+const MINE_ORE_DENSITY_MAX := 0.22
+## Veios: item, andar mínimo, peso e quadro do tile (linha 2 do mina_tiles.png).
+const MINE_ORES := {
+	"copper": {"drop": "copper_ore", "from": 1, "weight": 40, "frame": 0},
+	"iron": {"drop": "iron_ore", "from": 4, "weight": 25, "frame": 1},
+	"gold": {"drop": "gold_ore", "from": 10, "weight": 15, "frame": 2},
+	"glow": {"drop": "glow_stone", "from": 3, "weight": 14, "frame": 8},
+	"geode": {"drop": "geode", "from": 2, "weight": 7, "frame": 4},
+	"amethyst": {"drop": "amethyst", "from": 5, "weight": 3, "frame": 5},
+	"emerald": {"drop": "emerald", "from": 12, "weight": 2, "frame": 6},
+	"ruby": {"drop": "ruby", "from": 20, "weight": 1.5, "frame": 7},
+	"diamond": {"drop": "diamond", "from": 30, "weight": 1, "frame": 5, "row": 1},
+}
+## Jazidas (no chão do salão): a broca posta em cima tira o minério sem acabar.
+const MINE_DEPOSITS := {
+	"copper": {"drop": "copper_ore", "from": 1, "frame": 0},
+	"iron": {"drop": "iron_ore", "from": 4, "frame": 1},
+	"gold": {"drop": "gold_ore", "from": 10, "frame": 2},
+	"glow": {"drop": "glow_stone", "from": 3, "frame": 3},
+}
+const MINE_DEPOSITS_PER_FLOOR := 2
+## O que a mina dá (coleção do diário).
+const MINE_FINDS := ["glow_stone", "gold_ore", "geode", "amethyst", "emerald", "ruby", "diamond"]
+## Cor da rocha por faixa de andares (a cada 10 andares escurece/muda).
+const MINE_ROCK_TINTS := [Color(1, 0.96, 0.9), Color(0.86, 0.9, 1.0), Color(0.86, 0.78, 0.96), Color(1.0, 0.78, 0.74)]
+const MINE_DARK := Color(0.82, 0.8, 0.88) # o escuro de verdade vem da escuridão da mina (MineLighting)
+
+
+static func mine_rock_hits(floor_number: int, is_ore: bool, pickaxe_level: int) -> int:
+	var hits := 1 + floor_number / MINE_HARDNESS_FLOORS + (1 if is_ore else 0)
+	return maxi(1, mini(hits, MINE_MAX_HITS) - (pickaxe_level - 1))
+
+
+static func mine_ore_density(floor_number: int) -> float:
+	return minf(MINE_ORE_DENSITY + floor_number * 0.003, MINE_ORE_DENSITY_MAX)
+
+
+static func elevator_floors(deepest: int) -> Array[int]:
+	var out: Array[int] = []
+	if deepest >= 1:
+		out.append(1)
+	for f in range(MINE_ELEVATOR_STEP, deepest + 1, MINE_ELEVATOR_STEP):
+		out.append(f)
+	return out
+
+
+# ---------------------------------------------------------------- automação (Pacote U)
+
+## Máquinas da mina (ficam no GameState.factory, por andar). Postas como os objetos (segurar e Usar
+## numa célula livre); a frente (saída) é para onde o jogador está olhando. Picareta recolhe.
+## "power": precisa de energia de um gerador perto; "minutes": tempo de um item; "cap": limite.
+const MACHINES := {
+	"generator": {"name": "Gerador luminoso", "power": false},
+	"conveyor": {"name": "Esteira", "power": false},
+	"drill": {"name": "Broca", "power": true, "minutes": 60, "cap": 10},
+	"crusher": {"name": "Britador", "power": true, "cap": 20},
+	"washer": {"name": "Lavadora", "power": true, "cap": 20},
+	"smelter": {"name": "Fundição", "power": true, "cap": 20},
+}
+## Entrada -> [saída, minutos]. O geodo vira um sorteio de GEODE_LOOT.
+const MACHINE_RECIPES := {
+	"crusher": {"copper_ore": ["copper_crushed", 30], "iron_ore": ["iron_crushed", 30], "gold_ore": ["gold_crushed", 40],
+		"geode": ["?", 20]},
+	"washer": {"copper_crushed": ["copper_concentrate", 30], "iron_crushed": ["iron_concentrate", 30],
+		"gold_crushed": ["gold_concentrate", 40]},
+	"smelter": {"copper_concentrate": ["copper_ingot", 60], "iron_concentrate": ["iron_ingot", 60],
+		"gold_concentrate": ["gold_ingot", 80]},
+}
+const GEODE_LOOT := {"quartz": 30, "amethyst": 25, "glow_stone": 15, "iron_ore": 15, "emerald": 8, "ruby": 5, "diamond": 2}
+## Gerador: cada Pedra Luminosa dá GENERATOR_CHARGE passos de 10 min de uma máquina trabalhando;
+## guarda até GENERATOR_FUEL_CAP pedras; alcança GENERATOR_RADIUS células (em qualquer direção).
+const GENERATOR_CHARGE := 24
+const GENERATOR_FUEL_CAP := 20
+const GENERATOR_RADIUS := 5
+## A fábrica anda em passos de 10 minutos de jogo (com o relógio e durante a noite).
+const FACTORY_STEP := 10
+## Direções (índice salvo): direita, baixo, esquerda, cima. Girar = próximo índice.
+const DIRS: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]
+
+
+static func is_machine(item_id: String) -> bool:
+	return MACHINES.has(item_id)
+
+
+static func dir_index(dir: Vector2i) -> int:
+	return maxi(0, DIRS.find(dir))
+
+
+## O que a máquina aceita (para a tela e para as esteiras).
+static func machine_accepts(kind: String, item_id: String) -> bool:
+	if kind == "generator":
+		return item_id == "glow_stone"
+	return MACHINE_RECIPES.get(kind, {}).has(item_id)
+
+
+## "mine_7" -> "mine"; os outros mapas ficam iguais (chave do estado por andar).
+static func base_map(state_id: String) -> String:
+	return "mine" if state_id.begins_with("mine_") else state_id
+
+
+# ---------------------------------------------------------------- golens (Pacote V)
+
+## O Golem de pedra: um ajudante da fazenda programado com blocos (como no Scratch). Cada golem
+## tem uma memória de GOLEM_MEMORY blocos, gasta energia por ação (como o jogador) até o limite do
+## dia e só trabalha com carga de Pedra Luminosa.
+const GOLEM := "golem"
+## Andares da mina que liberam cada golem: o 1º (e a receita) no 12, o 2º no 18 e o 3º no 25.
+const GOLEM_FLOORS: Array[int] = [12, 18, 25]
+const GOLEM_MEMORY := 16
+## Blocos dentro de blocos: no máximo GOLEM_MAX_DEPTH níveis.
+const GOLEM_MAX_DEPTH := 5
+## Carga (bateria): cada Pedra Luminosa dá GOLEM_STONE_CHARGE, até GOLEM_CHARGE_MAX.
+const GOLEM_CHARGE_MAX := 120
+const GOLEM_STONE_CHARGE := 30
+## Energia que o golem aguenta gastar num dia (renova toda manhã, como a do jogador).
+const GOLEM_DAILY := 60
+## Bolso do golem (colheitas e produtos até guardar no baú ou pôr na caixa de envio).
+const GOLEM_BAG := 40
+## Ritmo: o golem pensa em passos de meio minuto de jogo; andar uma célula é 1 passo, cada ação 2.
+const GOLEM_TICKS_PER_MINUTE := 2
+const GOLEM_ACTION_TICKS := 2
+## Quanto custa cada ação (como as ferramentas do jogador).
+const GOLEM_COSTS := {"till": 2, "plant": 1, "water": 1, "harvest": 1, "feed": 1, "pet": 1, "collect": 1, "store": 0, "ship": 0}
+## Horários em que o golem começa o programa do dia.
+const GOLEM_START_TIMES: Array[int] = [360, 480, 720, 1080]
+## Onde o golem para para usar o baú/caixa (frente da casa) e para cuidar dos bichos (no pasto, ao lado do cocho).
+const GOLEM_YARD_SPOT := Vector2i(21, 4)
+const GOLEM_PASTURE_SPOT := Vector2i(23, 6)
+const GOLEM_REPEAT_MAX := 9
+## Tamanho da fazenda em células (o mapa da área no editor e o limite do bloco "Na área").
+const GOLEM_FARM_SIZE := Vector2i(30, 20)
+## Blocos: categoria (cor da paleta), texto e se tem blocos dentro.
+const GOLEM_BLOCKS := {
+	"till": {"cat": "acao", "name": "Arar"},
+	"plant": {"cat": "acao", "name": "Plantar"},
+	"water": {"cat": "acao", "name": "Regar"},
+	"harvest": {"cat": "acao", "name": "Colher"},
+	"feed": {"cat": "bicho", "name": "Alimentar os bichos"},
+	"pet": {"cat": "bicho", "name": "Fazer carinho"},
+	"collect": {"cat": "bicho", "name": "Recolher produtos"},
+	"store": {"cat": "bicho", "name": "Guardar no baú"},
+	"ship": {"cat": "bicho", "name": "Pôr na caixa de envio"},
+	"area": {"cat": "area", "name": "Na área", "body": true},
+	"each": {"cat": "laco", "name": "Para cada canteiro", "body": true},
+	"repeat": {"cat": "laco", "name": "Repetir", "body": true},
+	"if": {"cat": "cond", "name": "Se", "body": true},
+}
+## Ordem da paleta.
+const GOLEM_PALETTE: Array[String] = ["area", "each", "repeat", "if", "till", "plant", "water", "harvest",
+	"feed", "pet", "collect", "store", "ship"]
+const GOLEM_CATEGORY_COLORS := {
+	"acao": Color(0.36, 0.62, 0.3), "bicho": Color(0.78, 0.5, 0.22), "area": Color(0.26, 0.5, 0.74),
+	"laco": Color(0.82, 0.66, 0.16), "cond": Color(0.6, 0.36, 0.7),
+}
+## Ações que agem nos canteiros (na área, ou no canteiro do "Para cada").
+const GOLEM_CELL_ACTIONS: Array[String] = ["till", "plant", "water", "harvest"]
+## Condições do "Se" ([texto, texto com "não"]): as de canteiro olham o canteiro do "Para cada" (fora dele, algum da área).
+const GOLEM_CONDS := {
+	"mature": ["o canteiro estiver maduro", "o canteiro não estiver maduro"],
+	"dry": ["o canteiro estiver seco", "o canteiro não estiver seco"],
+	"empty": ["o canteiro estiver vazio", "o canteiro não estiver vazio"],
+	"untilled": ["a terra estiver sem arar", "a terra já estiver arada"],
+	"rain": ["estiver chovendo", "não estiver chovendo"],
+	"bag_full": ["o bolso estiver cheio", "o bolso não estiver cheio"],
+	"hungry": ["algum bicho estiver com fome", "nenhum bicho estiver com fome"],
+	"product": ["algum bicho tiver produto", "nenhum bicho tiver produto"],
+}
+const GOLEM_CELL_CONDS: Array[String] = ["mature", "dry", "empty", "untilled"]
+const GOLEM_STATUS := {"idle": "Parado", "waiting": "Esperando a hora", "working": "Trabalhando", "returning": "Voltando para o posto",
+	"done": "Terminou o programa de hoje", "tired": "Cansou: chegou ao limite do dia", "no_charge": "Sem carga: precisa de Pedra Luminosa",
+	"empty": "Sem programa"}
+
+
+## Quantos golens os andares já alcançados permitem.
+static func golem_limit(deepest_floor: int) -> int:
+	return GOLEM_FLOORS.filter(func(f: int) -> bool: return deepest_floor >= f).size()
+
+
+static func golem_start_text(minutes: int) -> String:
+	return "%dh" % (minutes / 60) if minutes % 60 == 0 else "%dh%02d" % [minutes / 60, minutes % 60]
+
+
+## Sementes, na ordem das plantas do jogo (para o bloco Plantar).
+static func seed_ids() -> Array[String]:
+	var out: Array[String] = []
+	for crop_id: String in CROPS:
+		out.append((CROPS[crop_id] as CropDefinition).seed_item_id)
+	return out

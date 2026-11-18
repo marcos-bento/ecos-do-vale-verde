@@ -1,89 +1,153 @@
 [gd_scene format=4]
 
-[ext_resource type="Script" path="res://scripts/maps/game_map.gd" id="1_11lnh"]
-[ext_resource type="TileSet" path="res://assets/tilesets/interior_tileset.tres" id="2_kq7ht"]
-[ext_resource type="Texture2D" path="res://assets/interior/estante.png" id="3_0adoa"]
-[ext_resource type="Texture2D" path="res://assets/interior/vaso.png" id="4_f7yac"]
-[ext_resource type="PackedScene" path="res://scenes/npc/npc.tscn" id="5_acmm1"]
-[ext_resource type="Script" path="res://scripts/npc/npc.gd" id="6_7imlj"]
-[ext_resource type="Script" path="res://scripts/maps/interactable.gd" id="7_d3u4o"]
-[ext_resource type="Texture2D" path="res://assets/interior/balcao.png" id="8_uw6gw"]
+[ext_resource type="Script" path="res://scripts/maps/game_map.gd" id="1_kq7ht"]
+[ext_resource type="TileSet" path="res://assets/tilesets/interior_tileset.tres" id="2_0adoa"]
+[ext_resource type="Texture2D" path="res://assets/interior/mercadorias.png" id="3_f7yac"]
+[ext_resource type="Texture2D" path="res://assets/interior/estante.png" id="4_acmm1"]
+[ext_resource type="Texture2D" path="res://assets/interior/vaso.png" id="5_7imlj"]
+[ext_resource type="Texture2D" path="res://assets/interior/balcao.png" id="6_d3u4o"]
+[ext_resource type="PackedScene" path="res://scenes/npc/npc.tscn" id="7_uw6gw"]
+[ext_resource type="Script" path="res://scripts/npc/npc.gd" id="8_klco8"]
+[ext_resource type="Script" path="res://scripts/maps/interactable.gd" id="9_bw7wb"]
+[ext_resource type="Texture2D" path="res://assets/interior/fundo_emporio.png" id="bg_interior"]
 
-[node name="Shop" type="Node2D" unique_id=141225365]
-script = ExtResource("1_11lnh")
+[ext_resource type="ShaderMaterial" path="res://assets/interior/vaso_luz.tres" id="vaso_luz"]
+
+[ext_resource type="PackedScene" path="res://assets/interior/luz_janela.tscn" id="janela_luz"]
+
+[node name="Shop" type="Node2D" unique_id=1499702685]
+script = ExtResource("1_kq7ht")
 map_id = &"shop"
 display_name = "Empório"
 
-[node name="Ground" type="TileMapLayer" parent="." unique_id=1443090855]
-tile_map_data = PackedByteArray("AAAAAAAAAAACAAEAAAABAAAAAAACAAEAAAACAAAAAAACAAEAAAADAAAAAAACAAEAAAAEAAAAAAACAAEAAAAFAAAAAAACAAEAAAAGAAAAAAACAAEAAAAHAAAAAAACAAEAAAAIAAAAAAACAAEAAAAJAAAAAAACAAEAAAAAAAEAAAACAAEAAAABAAEAAAAAAAEAAAACAAEAAAAAAAEAAAADAAEAAAAAAAEAAAAEAAEAAAABAAEAAAAFAAEAAAABAAEAAAAGAAEAAAAAAAEAAAAHAAEAAAAAAAEAAAAIAAEAAAAAAAEAAAAJAAEAAAACAAEAAAAAAAIAAAACAAEAAAABAAIAAAADAAAAAAACAAIAAAACAAAAAAADAAIAAAAAAAAAAAAEAAIAAAADAAAAAAAFAAIAAAACAAAAAAAGAAIAAAAAAAAAAAAHAAIAAAABAAAAAAAIAAIAAAACAAAAAAAJAAIAAAACAAEAAAAAAAMAAAACAAEAAAABAAMAAAADAAAAAAACAAMAAAAAAAAAAAADAAMAAAABAAAAAAAEAAMAAAAAAAAAAAAFAAMAAAACAAAAAAAGAAMAAAABAAAAAAAHAAMAAAAAAAAAAAAIAAMAAAABAAAAAAAJAAMAAAACAAEAAAAAAAQAAAACAAEAAAABAAQAAAAAAAAAAAACAAQAAAACAAAAAAADAAQAAAADAAAAAAAEAAQAAAAAAAAAAAAFAAQAAAADAAAAAAAGAAQAAAABAAAAAAAHAAQAAAACAAAAAAAIAAQAAAADAAAAAAAJAAQAAAACAAEAAAAAAAUAAAACAAEAAAABAAUAAAACAAAAAAACAAUAAAABAAAAAAADAAUAAAADAAAAAAAEAAUAAAABAAAAAAAFAAUAAAACAAAAAAAGAAUAAAADAAAAAAAHAAUAAAABAAAAAAAIAAUAAAACAAAAAAAJAAUAAAACAAEAAAAAAAYAAAACAAEAAAABAAYAAAABAAAAAAACAAYAAAACAAAAAAADAAYAAAAAAAAAAAAEAAYAAAABAAAAAAAFAAYAAAADAAAAAAAGAAYAAAAAAAAAAAAHAAYAAAADAAAAAAAIAAYAAAABAAAAAAAJAAYAAAACAAEAAAAAAAcAAAACAAEAAAABAAcAAAACAAEAAAACAAcAAAACAAEAAAADAAcAAAACAAEAAAAEAAcAAAADAAEAAAAFAAcAAAACAAEAAAAGAAcAAAACAAEAAAAHAAcAAAACAAEAAAAIAAcAAAACAAEAAAAJAAcAAAACAAEAAAA=")
-tile_set = ExtResource("2_kq7ht")
+[node name="Ground" type="TileMapLayer" parent="." unique_id=513832903]
+tile_map_data = PackedByteArray("AAAAAAAAAAACAAEAAAABAAAAAAAAAAMAAAACAAAAAAAAAAMAAAADAAAAAAAAAAMAAAAEAAAAAAABAAMAAAAFAAAAAAABAAMAAAAGAAAAAAAAAAMAAAAHAAAAAAAAAAMAAAAIAAAAAAAAAAMAAAAJAAAAAAACAAEAAAAAAAEAAAACAAEAAAABAAEAAAAAAAEAAAACAAEAAAAAAAEAAAADAAEAAAAAAAEAAAAEAAEAAAABAAEAAAAFAAEAAAABAAEAAAAGAAEAAAAAAAEAAAAHAAEAAAAAAAEAAAAIAAEAAAAAAAEAAAAJAAEAAAACAAEAAAAAAAIAAAACAAEAAAABAAIAAAADAAAAAAACAAIAAAAAAAAAAAADAAIAAAABAAAAAAAEAAIAAAACAAAAAAAFAAIAAAADAAAAAAAGAAIAAAAAAAAAAAAHAAIAAAABAAAAAAAIAAIAAAACAAAAAAAJAAIAAAACAAEAAAAAAAMAAAACAAEAAAABAAMAAAACAAAAAAACAAMAAAADAAAAAAADAAMAAAAAAAAAAAAEAAMAAAABAAAAAAAFAAMAAAACAAAAAAAGAAMAAAADAAAAAAAHAAMAAAAAAAAAAAAIAAMAAAABAAAAAAAJAAMAAAACAAEAAAAAAAQAAAACAAEAAAABAAQAAAABAAAAAAACAAQAAAACAAAAAAADAAQAAAADAAAAAAAEAAQAAAAAAAAAAAAFAAQAAAABAAAAAAAGAAQAAAACAAAAAAAHAAQAAAADAAAAAAAIAAQAAAAAAAAAAAAJAAQAAAACAAEAAAAAAAUAAAACAAEAAAABAAUAAAAAAAAAAAACAAUAAAABAAAAAAADAAUAAAACAAAAAAAEAAUAAAADAAAAAAAFAAUAAAAAAAAAAAAGAAUAAAABAAAAAAAHAAUAAAACAAAAAAAIAAUAAAADAAAAAAAJAAUAAAACAAEAAAAAAAYAAAACAAEAAAABAAYAAAADAAAAAAACAAYAAAAAAAAAAAADAAYAAAABAAAAAAAEAAYAAAACAAAAAAAFAAYAAAADAAAAAAAGAAYAAAAAAAAAAAAHAAYAAAABAAAAAAAIAAYAAAACAAAAAAAJAAYAAAACAAEAAAAAAAcAAAACAAEAAAABAAcAAAACAAEAAAACAAcAAAACAAEAAAADAAcAAAACAAEAAAAEAAcAAAADAAEAAAAFAAcAAAACAAEAAAAGAAcAAAACAAEAAAAHAAcAAAACAAEAAAAIAAcAAAACAAEAAAAJAAcAAAACAAEAAAA=")
+tile_set = ExtResource("2_0adoa")
 collision_enabled = false
 
-[node name="Tapete" type="TileMapLayer" parent="." unique_id=1679669600]
+[node name="FundoEmporio" type="Sprite2D" parent="."]
+offset = Vector2(64, 16)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("bg_interior")
+centered = false
+
+[node name="Tapete" type="TileMapLayer" parent="." unique_id=1338194847]
+visible = false
 tile_map_data = PackedByteArray("AAADAAUAAAAAAAIAAAAEAAUAAAABAAIAAAAFAAUAAAABAAIAAAAGAAUAAAAAAAIAABADAAYAAAAAAAIAACAEAAYAAAABAAIAACAFAAYAAAABAAIAACAGAAYAAAAAAAIAADA=")
-tile_set = ExtResource("2_kq7ht")
+tile_set = ExtResource("2_0adoa")
 collision_enabled = false
 
-[node name="Props" type="Node2D" parent="." unique_id=500575290]
+[node name="LuzDasJanelas" type="TileMapLayer" parent="." unique_id=1855222763]
+tile_map_data = PackedByteArray("AAAEAAIAAAACAAMAAAAFAAIAAAACAAMAAAA=")
+tile_set = ExtResource("2_0adoa")
+collision_enabled = false
 
-[node name="Estante" type="Sprite2D" parent="Props" unique_id=1701760531]
+[node name="Janela4" parent="LuzDasJanelas" instance=ExtResource("janela_luz")]
+position = Vector2(144, 74)
+
+[node name="Janela5" parent="LuzDasJanelas" instance=ExtResource("janela_luz")]
+position = Vector2(176, 74)
+
+[node name="SombrasDosMoveis" type="Node2D" parent="." unique_id=2021737249]
+
+[node name="@Sprite2D@8" type="Sprite2D" parent="SombrasDosMoveis" unique_id=1649458581]
+modulate = Color(0.23, 0.19, 0.18, 0.38)
+position = Vector2(33, 93)
+scale = Vector2(0.5, 0.25)
+texture = ExtResource("3_f7yac")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 100, 126, 12)
+
+[node name="@Sprite2D@9" type="Sprite2D" parent="SombrasDosMoveis" unique_id=1632745055]
+modulate = Color(0.23, 0.19, 0.18, 0.38)
+position = Vector2(225, 93)
+scale = Vector2(0.5, 0.25)
+texture = ExtResource("4_acmm1")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 100, 128, 12)
+
+
+
+[node name="@Sprite2D@13" type="Sprite2D" parent="SombrasDosMoveis" unique_id=329750082]
+modulate = Color(0.23, 0.19, 0.18, 0.38)
+position = Vector2(97, 125)
+scale = Vector2(0.5, 0.25)
+texture = ExtResource("6_d3u4o")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 68, 192, 12)
+
+[node name="Props" type="Node2D" parent="." unique_id=1480329258]
+
+[node name="Mercadorias" type="Sprite2D" parent="Props" unique_id=1907284279]
 position = Vector2(64, 94)
-texture = ExtResource("3_0adoa")
+texture = ExtResource("3_f7yac")
+scale = Vector2(0.5, 0.5)
 centered = false
-offset = Vector2(-32, -56)
+offset = Vector2(-64, -112)
 
-[node name="@Sprite2D@3" type="Sprite2D" parent="Props" unique_id=1721072168]
+[node name="Estante" type="Sprite2D" parent="Props" unique_id=1306773390]
 position = Vector2(256, 94)
-texture = ExtResource("3_0adoa")
+texture = ExtResource("4_acmm1")
+scale = Vector2(0.5, 0.5)
 centered = false
-offset = Vector2(-32, -56)
+offset = Vector2(-64, -112)
 
-[node name="Vaso" type="Sprite2D" parent="Props" unique_id=45285131]
+[node name="Vaso" type="Sprite2D" parent="Props" unique_id=811945683]
 position = Vector2(48, 222)
-texture = ExtResource("4_f7yac")
+texture = ExtResource("5_7imlj")
+material = ExtResource("vaso_luz")
+instance_shader_parameters/window_side = 1.0
 centered = false
-offset = Vector2(-10, -30)
+scale = Vector2(0.5, 0.5)
+offset = Vector2(-20, -60)
 
-[node name="@Sprite2D@4" type="Sprite2D" parent="Props" unique_id=1476973063]
+[node name="@Sprite2D@11" type="Sprite2D" parent="Props" unique_id=877585562]
 position = Vector2(272, 222)
-texture = ExtResource("4_f7yac")
+texture = ExtResource("5_7imlj")
+material = ExtResource("vaso_luz")
+instance_shader_parameters/window_side = -1.0
 centered = false
-offset = Vector2(-10, -30)
+scale = Vector2(0.5, 0.5)
+offset = Vector2(-20, -60)
 
-[node name="NPCs" type="Node2D" parent="." unique_id=630840708]
+[node name="NPCs" type="Node2D" parent="." unique_id=1900772359]
 
-[node name="Cida" type="Node2D" parent="NPCs" unique_id=1329551242 instance=ExtResource("5_acmm1")]
+[node name="Cida" type="Node2D" parent="NPCs" unique_id=1565088680 instance=ExtResource("7_uw6gw")]
 position = Vector2(144, 80)
-script = ExtResource("6_7imlj")
+script = ExtResource("8_klco8")
 npc_id = "cida"
 
-[node name="Interactables" type="Node2D" parent="." unique_id=1455131486]
+[node name="Interactables" type="Node2D" parent="." unique_id=2073214777]
 
-[node name="Balcão" type="Node2D" parent="Interactables" unique_id=1697629249]
-script = ExtResource("7_d3u4o")
+[node name="Balcão" type="Node2D" parent="Interactables" unique_id=1412517009]
+script = ExtResource("9_bw7wb")
 kind = 3
 display_name = "Balcão"
 cells = Array[Vector2i]([Vector2i(3, 3), Vector2i(4, 3), Vector2i(5, 3)])
 
-[node name="Balcao" type="Sprite2D" parent="Interactables/Balcão" unique_id=48348047]
+[node name="Balcao" type="Sprite2D" parent="Interactables/Balcão" unique_id=1807188721]
 position = Vector2(144, 126)
-texture = ExtResource("8_uw6gw")
+texture = ExtResource("6_d3u4o")
+scale = Vector2(0.5, 0.5)
 centered = false
-offset = Vector2(-48, -40)
+offset = Vector2(-96, -80)
 
-[node name="Porta" type="Node2D" parent="Interactables" unique_id=2114131675]
-script = ExtResource("7_d3u4o")
+[node name="Porta" type="Node2D" parent="Interactables" unique_id=1843309313]
+script = ExtResource("9_bw7wb")
 display_name = "Porta"
 cells = Array[Vector2i]([Vector2i(4, 7)])
 target_map = "village"
 target_entry = "porta_loja"
 
-[node name="Obstacles" type="TileMapLayer" parent="." unique_id=1667395055]
+[node name="Obstacles" type="TileMapLayer" parent="." unique_id=1387852949]
 visible = false
 tile_map_data = PackedByteArray("AAAAAAAAAAADAAIAAAABAAAAAAADAAIAAAACAAAAAAADAAIAAAADAAAAAAADAAIAAAAEAAAAAAADAAIAAAAFAAAAAAADAAIAAAAGAAAAAAADAAIAAAAHAAAAAAADAAIAAAAIAAAAAAADAAIAAAAJAAAAAAADAAIAAAAAAAEAAAADAAIAAAABAAEAAAADAAIAAAACAAEAAAADAAIAAAADAAEAAAADAAIAAAAEAAEAAAADAAIAAAAFAAEAAAADAAIAAAAGAAEAAAADAAIAAAAHAAEAAAADAAIAAAAIAAEAAAADAAIAAAAJAAEAAAADAAIAAAAAAAIAAAADAAIAAAAJAAIAAAADAAIAAAAAAAMAAAADAAIAAAAJAAMAAAADAAIAAAAAAAQAAAADAAIAAAAJAAQAAAADAAIAAAAAAAUAAAADAAIAAAAJAAUAAAADAAIAAAAAAAYAAAADAAIAAAAJAAYAAAADAAIAAAAAAAcAAAADAAIAAAABAAcAAAADAAIAAAACAAcAAAADAAIAAAADAAcAAAADAAIAAAAEAAcAAAADAAIAAAAFAAcAAAADAAIAAAAGAAcAAAADAAIAAAAHAAcAAAADAAIAAAAIAAcAAAADAAIAAAAJAAcAAAADAAIAAAABAAIAAAADAAIAAAACAAIAAAADAAIAAAAHAAIAAAADAAIAAAAIAAIAAAADAAIAAAABAAYAAAADAAIAAAAIAAYAAAADAAIAAAADAAMAAAADAAIAAAAEAAMAAAADAAIAAAAFAAMAAAADAAIAAAA=")
-tile_set = ExtResource("2_kq7ht")
+tile_set = ExtResource("2_0adoa")
 
-[node name="Entries" type="Node2D" parent="." unique_id=1138675007]
+[node name="Entries" type="Node2D" parent="." unique_id=975125280]
 
-[node name="porta" type="Marker2D" parent="Entries" unique_id=1061709667]
+[node name="porta" type="Marker2D" parent="Entries" unique_id=664599966]
 position = Vector2(144, 208)

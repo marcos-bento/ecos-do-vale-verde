@@ -292,5 +292,27 @@
    24,
    7
   ]
+ },
+ {
+  "name": "taboa",
+  "kind": "margem",
+  "solid": false,
+  "rect": [
+   166,
+   201,
+   24,
+   23
+  ]
+ },
+ {
+  "name": "vitoria_regia",
+  "kind": "margem",
+  "solid": false,
+  "rect": [
+   192,
+   201,
+   24,
+   15
+  ]
  }
 ]

@@ -45,10 +45,10 @@ func _test_tracks() -> void:
 func _test_map_music() -> void:
 	GameState.new_game()
 	_check(Music.current == "fazenda", "Fazenda toca Morning-on-the-Farm")
-	for pair: Array in [["house", "porta", "casa"], ["farm", "porta_casa", "fazenda"], ["village", "saida_fazenda", "vila"], ["shop", "porta", "emporio"]]:
+	for pair: Array in [["house", "porta", "casa"], ["farm", "porta_casa", "fazenda"], ["village", "saida_estrada", "vila"], ["shop", "porta", "emporio"]]:
 		_main.change_map(pair[0], pair[1])
 		_check(Music.current == pair[2], "%s toca a faixa '%s'" % [pair[0], pair[2]])
-	_main.change_map("farm", "saida_vila")
+	_main.change_map("farm", "saida_estrada")
 
 
 func _test_music_toggle() -> void:
@@ -88,6 +88,9 @@ func _test_road_and_door_sounds() -> void:
 	_player.global_position = farm.cell_to_world(road.cells[0])
 	_main._process(0.0)
 	_check(Sfx.history.has("passo") and not Sfx.history.has("porta"), "Estrada: passos, sem porta")
+	var to_village: Warp = _main.current_map.get_node("Warps/ParaVila")
+	_player.global_position = _main.current_map.cell_to_world(to_village.cells[0])
+	_main._process(0.0)
 	Sfx.history.clear()
 	var store_door: Interactable = _main.current_map.get_node("Interactables/Emporio")
 	_player.global_position = _main.current_map.cell_to_world(store_door.cells[0] + Vector2i.DOWN)
@@ -114,7 +117,21 @@ func _test_boot_requests() -> void:
 func _test_main_menu() -> void:
 	_clear_saves()
 	var menu := _menu()
-	_check(not menu.continue_button.visible and Music.current == "menu", "Sem save: sem Continuar; toca a música do menu")
+	_check(menu.continue_button.disabled and not menu.save_badge.visible and Music.current == "menu", "Sem save: Continuar apagado, sem selo; toca a música do menu")
+	_check(menu.new_game_button.has_focus(), "Sem save: o foco começa em Novo jogo")
+	_check(menu.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST and menu.wind_particles.emitting and menu.wind_particles.texture != null, "Menu: filtro pixelado e brisa")
+	var winds: Array[float] = []
+	var view_bottom: float = menu.get_viewport().get_visible_rect().size.y
+	var grass_ok := true
+	for layer: TextureRect in menu.grass_layers:
+		var material := layer.material as ShaderMaterial
+		grass_ok = grass_ok and material != null and material.shader.resource_path.ends_with("wind_grass.gdshader")
+		grass_ok = grass_ok and layer.texture_repeat == CanvasItem.TEXTURE_REPEAT_ENABLED and absf(layer.position.y + layer.size.y * layer.scale.y - view_bottom) < 1.0
+		winds.append(float(material.get_shader_parameter("speed")))
+	_check(grass_ok and winds[0] != winds[1] and winds[1] != winds[2], "Gramado: 3 faixas com vento, presas ao pé da tela, cada uma no seu ritmo")
+
+	_check(menu.version_label.text.begins_with("v"), "Versão no canto")
+	_test_menu_art()
 	var modes: Array = []
 	menu.started.connect(func(mode: String) -> void: modes.append(mode))
 	menu.new_game_button.pressed.emit()
@@ -129,7 +146,25 @@ func _test_main_menu() -> void:
 	menu = _menu()
 	modes = []
 	menu.started.connect(func(mode: String) -> void: modes.append(mode))
-	_check(menu.continue_button.visible and menu.continue_info.text == "Dia 3  ·  345 moedas", "Com save: Continuar mostra dia e moedas")
+	_check(not menu.continue_button.disabled and menu.continue_button.has_focus() and menu.save_badge_text() == "Dia 3 • 345 moedas", "Com save: Continuar em foco; selo mostra dia e moedas")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var leaf_rect: Rect2 = menu.leaf_cursor.get_global_rect()
+	var button_rect: Rect2 = menu.continue_button.get_global_rect()
+	_check(leaf_rect.end.x <= button_rect.position.x and absf(leaf_rect.get_center().y - button_rect.get_center().y) < 3.0, "Folha à esquerda do botão em foco")
+	var down: Node = menu.continue_button.get_node(menu.continue_button.focus_neighbor_bottom)
+	var up: Node = menu.continue_button.get_node(menu.continue_button.focus_neighbor_top)
+	var last: Button = menu.quit_button if menu.quit_button.visible else menu.new_game_button
+	_check(down == menu.new_game_button and up == last, "Navegação: baixo vai a Novo jogo, cima dá a volta")
+	_check(menu.continue_button.get_node(menu.continue_button.focus_neighbor_right) == menu.sound_button, "Navegação: direita vai ao som")
+	menu.new_game_button.grab_focus()
+	await get_tree().create_timer(0.2).timeout
+	_check(menu.new_game_button.scale.x > 1.02 and is_equal_approx(menu.continue_button.scale.x, 1.0), "Em foco o botão cresce um pouco")
+	_check(absf(menu.leaf_cursor.get_global_rect().get_center().y - menu.new_game_button.get_global_rect().get_center().y) < 3.0, "Folha segue o foco")
+	var was_muted := Sfx.muted
+	menu.sound_button.pressed.emit()
+	_check(Sfx.muted != was_muted and menu.sound_button.tooltip_text == ("Som: não" if Sfx.muted else "Som: sim"), "Botão de som alterna")
+	menu.sound_button.pressed.emit()
 	menu.new_game_button.pressed.emit()
 	_check(modes.is_empty() and menu.new_game_button.text == "Começar outro jogo?", "Com save: Novo jogo pede confirmação")
 	menu.new_game_button.pressed.emit()
@@ -181,7 +216,7 @@ func _spawn_main() -> void:
 	await get_tree().process_frame
 	_main.screen_fade.fade_time = 0.0
 	_main.day_end.fade_time = 0.0
-	_player = _main.get_node("Player")
+	_player = _main.player
 
 
 func _respawn() -> void:
@@ -201,3 +236,24 @@ func _check(cond: bool, label: String) -> void:
 	else:
 		_failures += 1
 		printerr("  FALHA ", label)
+
+
+## Arte procedural do fundo (usada quando falta o PNG): grama transparente em cima, chão cheio embaixo,
+## emenda dos lados e folhas em pelo menos três verdes.
+func _test_menu_art() -> void:
+	for layer in MainMenuArt.grass_count():
+		var image := MainMenuArt.grass(layer)
+		var w := image.get_width()
+		var h := image.get_height()
+		var greens := {}
+		for x in range(0, w, 3):
+			for y in h:
+				var c := image.get_pixel(x, y)
+				if c.a > 0.0 and c.g > c.r and c.g > c.b:
+					greens[c.to_html()] = true
+		var bottom_left := image.get_pixel(0, h - 1)
+		var bottom_right := image.get_pixel(w - 1, h - 1)
+		_check(image.get_pixel(0, 0).a == 0.0 and bottom_left.a == 1.0 and bottom_right.a == 1.0 and greens.size() >= 3,
+			"Arte: %s com topo transparente, base cheia e %d verdes" % [MainMenuArt.grass_name(layer), greens.size()])
+	var sky_image := MainMenuArt.sky()
+	_check(sky_image.get_size() == Vector2i(320, 180) and sky_image.get_pixel(0, 0).a == 1.0, "Arte: céu 320x180 opaco")

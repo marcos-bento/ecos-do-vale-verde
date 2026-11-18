@@ -1,0 +1,138 @@
+## Pedreira (Pacote L-08): mapa ao ar livre a leste da fazenda, com chão de terra batida onde nascem
+## pedras quebráveis todo dia. O desenho vem do tools/build_farm.gd (-- --force --only=quarry); as
+## pedras são do código (MiningLayer).
+class_name QuarryMap
+extends GameMap
+
+## Onde as pedras podem nascer (chão de terra da pedreira).
+@export var mine_area := Rect2i(6, 3, 15, 10)
+
+var mining: MiningLayer
+var gate := Sprite2D.new()
+var locked_door: Interactable
+
+
+## Boca da mina (Pacote U), no paredão norte: pisar entra no 1º andar.
+const MINE_ENTRANCE: Array[Vector2i] = [Vector2i(14, 1), Vector2i(15, 1)]
+const MINE_ENTRY := Vector2i(14, 2)
+
+
+func _ready() -> void:
+	_build_mine_entrance()
+	super._ready()
+	_sync_gate()
+	GameState.inventory_changed.connect(_sync_gate)
+	GameState.state_replaced.connect(_sync_gate)
+	_refine_border()
+	mining = MiningLayer.new()
+	mining.name = "Mining"
+	mining.y_sort_enabled = true
+	mining.map = self
+	add_child(mining)
+	move_child(mining, get_node("Props").get_index() + 1)
+
+
+## Células livres da área de mineração (sem obstáculo fixo, entrada ou saída, nem colada nelas).
+func rock_cells() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var reserved := {}
+	for entry in _children_of("Entries"):
+		var cell := world_to_cell((entry as Node2D).global_position)
+		for d in [Vector2i.ZERO, Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			reserved[cell + d] = true
+	for x in range(mine_area.position.x, mine_area.end.x):
+		for y in range(mine_area.position.y, mine_area.end.y):
+			var cell := Vector2i(x, y)
+			if is_inside(cell) and not mining_blocked(cell) and not reserved.has(cell) and get_warp(cell) == null:
+				out.append(cell)
+	return out
+
+
+## Obstáculo fixo do mapa (as pedras quebráveis também ocupam o Obstacles, mas não contam aqui).
+func mining_blocked(cell: Vector2i) -> bool:
+	if mining != null and mining.has_rock(cell):
+		return false
+	return is_blocked(cell)
+
+
+## O paredão ocupa espaço acima da grade jogável. A câmera pode mostrar o topo
+## sem deslocar a chegada, a lavoura de pedras ou as posições dos saves.
+const CLIFF_TOP := 128.0
+
+func get_world_rect() -> Rect2:
+	return super.get_world_rect().grow_side(SIDE_TOP, CLIFF_TOP)
+
+
+func _build_mine_entrance() -> void:
+	var cliff := Sprite2D.new()
+	cliff.name = "ParedaoNorte"
+	cliff.texture = preload("res://assets/mining/paredao_norte.png")
+	cliff.centered = false
+	cliff.scale = Vector2(0.5, 0.5)
+	# A soleira pintada fica sobre as duas células da passagem.
+	cliff.position = Vector2(0, (MINE_ENTRANCE[0].y + 1) * ground.tile_set.tile_size.y)
+	cliff.offset = Vector2(0, -cliff.texture.get_height())
+	get_node("Props").add_child(cliff)
+	gate.name = "PortaFechada"
+	gate.texture = preload("res://assets/mining/porta_lavrada.png")
+	gate.centered = false
+	gate.position = cliff.offset + Vector2(885, 188)
+	cliff.add_child(gate)
+	var bounds := ground.get_used_rect()
+	var solid := obstacles.get_used_cells()[0]
+	for x in range(bounds.position.x, bounds.end.x):
+		var cell := Vector2i(x, MINE_ENTRANCE[0].y)
+		obstacles.set_cell(cell, obstacles.get_cell_source_id(solid), obstacles.get_cell_atlas_coords(solid), obstacles.get_cell_alternative_tile(solid))
+	for cell in MINE_ENTRANCE:
+		obstacles.erase_cell(cell)
+	var warp := Warp.new()
+	warp.name = "ParaMina"
+	warp.cells.assign(MINE_ENTRANCE)
+	warp.target_map = "mine"
+	warp.target_entry = "chegada"
+	get_node("Warps").add_child(warp)
+	var entry := Marker2D.new()
+	entry.name = "mina"
+	entry.position = ground.map_to_local(MINE_ENTRY)
+	get_node("Entries").add_child(entry)
+
+## A compra da picareta libera o acesso. Quem já visitou a mina em um save
+## anterior conserva a passagem, inclusive se entrou antes de comprar a ferramenta.
+func _sync_gate() -> void:
+	var locked := not GameState.has_shop_tool(GameData.PICKAXE) and GameState.mine_deepest() == 0
+	gate.visible = locked
+	if locked and locked_door == null:
+		locked_door = Interactable.new()
+		locked_door.kind = Interactable.Kind.DOOR
+		locked_door.display_name = "Portão da mina"
+		locked_door.locked_message = "Mina fechada. Compre uma picareta no Empório para liberar a entrada."
+		locked_door.cells.assign(MINE_ENTRANCE)
+		add_interactable(locked_door)
+		var wall := MINE_ENTRANCE[0] + Vector2i.LEFT
+		for cell in MINE_ENTRANCE:
+			obstacles.set_cell(cell, obstacles.get_cell_source_id(wall), obstacles.get_cell_atlas_coords(wall), obstacles.get_cell_alternative_tile(wall))
+	elif not locked and locked_door != null:
+		remove_interactable(locked_door)
+		locked_door = null
+		for cell in MINE_ENTRANCE:
+			obstacles.erase_cell(cell)
+
+
+func get_warp(cell: Vector2i) -> Warp:
+	if gate.visible and cell in MINE_ENTRANCE:
+		return null
+	return super.get_warp(cell)
+
+
+## O atlas local segue o layout dos props comuns em densidade dupla. A copa já tem
+## o pivô de profundidade corrigido pelo GameMap antes desta troca.
+func _refine_border() -> void:
+	for group in [$Props, $Copas]:
+		for node in group.get_children():
+			var sprite := node as Sprite2D
+			if sprite == null or sprite.texture != preload("res://assets/tilesets/props_32.png"):
+				continue
+			sprite.texture = preload("res://assets/mining/borda_pedreira.png")
+			sprite.region_rect = Rect2(sprite.region_rect.position * 2, sprite.region_rect.size * 2)
+			sprite.offset *= 2
+			sprite.scale *= 0.5

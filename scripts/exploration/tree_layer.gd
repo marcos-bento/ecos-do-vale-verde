@@ -1,0 +1,453 @@
+## Árvores do mapa (fazenda, vila e pedreira): todas podem ser cortadas com o machado e as plantadas
+## crescem. O estado fica no GameState.trees; esta camada desenha, bloqueia a passagem e anima.
+##
+## Árvores do cenário: na primeira vez que o mapa abre, as árvores desenhadas no .tscn (tronco em
+## Props, copa em Copas, sombra em Sombras e as folhas caindo "Folhas_x_y") entram no estado. Enquanto
+## existirem no estado, o desenho original fica como está; cortadas, os nós somem e a célula abre.
+## Plantadas/nascidas sozinhas: bolota e broto (assets/farm/arvore_jovem.png, não bloqueiam), média
+## (arvore_pequena do props_32) e grande (arvore_grande_1/2), com tronco, copa balançando e sombra.
+##
+## Golpe: a árvore balança e solta folhas e lascas; o último derruba a árvore para o lado oposto ao
+## jogador (tomba, quica e some), com folhas, poeira, tremor e a madeira/bolotas saltando.
+class_name TreeLayer
+extends Node2D
+
+const PROPS := preload("res://assets/tilesets/props_32.png")
+const YOUNG := preload("res://assets/farm/arvore_jovem.png")
+## Regiões do props_32 (iguais às do props_32.json): [tronco+copa inteiros, altura da copa, sombra].
+const LOOKS := {
+	"g1": {"rect": Rect2(0, 60, 94, 94), "canopy": 71, "shadow": Rect2(43, 155, 94, 36)},
+	"g2": {"rect": Rect2(95, 60, 94, 94), "canopy": 72, "shadow": Rect2(138, 155, 94, 36)},
+	"m": {"rect": Rect2(190, 60, 64, 66), "canopy": 49, "shadow": Rect2(0, 201, 64, 24)},
+	"p": {"rect": Rect2(0, 155, 42, 45), "canopy": 32, "shadow": Rect2(65, 201, 42, 16)},
+}
+const CANOPY_SHADOW_SHIFT := 4
+
+var map: GameMap
+## Golpes já dados (Vector2i -> int); não são salvos (como na lenha).
+var hits := {}
+## Árvore do cenário: Vector2i -> {"kind", "nodes": [tronco, copa, sombra, folhas]}.
+var _scene := {}
+## Desenho das plantadas: Vector2i -> Node2D (com "Tronco", "Copa" e a sombra em _shadows).
+var _visuals := {}
+var _shadows := {}
+var _drawn_stage := {}
+var _blocked := {}
+var _obstacle_tile := []
+var _texture: Texture2D = PROPS
+var _texture_scale := 1.0
+var _wind: Material
+
+
+static func attach(game_map: GameMap) -> TreeLayer:
+	if not GameData.TREE_MAPS.has(String(game_map.map_id)):
+		return null
+	var layer := TreeLayer.new()
+	layer.name = "Trees"
+	layer.y_sort_enabled = true
+	layer.map = game_map
+	game_map.add_child(layer)
+	return layer
+
+
+func _ready() -> void:
+	var used := map.obstacles.get_used_cells()
+	if not used.is_empty():
+		_obstacle_tile = [map.obstacles.get_cell_source_id(used[0]), map.obstacles.get_cell_atlas_coords(used[0]),
+			map.obstacles.get_cell_alternative_tile(used[0])]
+	_scan_scene()
+	_ensure_registered()
+	GameState.trees_changed.connect(func(changed: String) -> void:
+		if changed == String(map.map_id):
+			_sync())
+	GameState.state_replaced.connect(func() -> void:
+		hits.clear()
+		_sync())
+	_sync()
+
+
+## O mapa ainda não está no estado (jogo novo, save antigo): as árvores do desenho entram agora.
+func _ensure_registered() -> void:
+	var map_id := String(map.map_id)
+	if not GameState.trees.has(map_id):
+		var found := {}
+		for cell: Vector2i in _scene:
+			found[GameState.cell_to_key(cell)] = _scene[cell]["kind"]
+		GameState.register_scene_trees(map_id, found)
+	if GameData.TREE_PLANT_MAPS.has(map_id) and (GameState.trees[map_id]["spots"] as Array).is_empty():
+		GameState.set_tree_spots(map_id, seed_spots())
+
+
+func has_tree(cell: Vector2i) -> bool:
+	return GameState.has_tree(String(map.map_id), cell)
+
+
+func stage(cell: Vector2i) -> String:
+	return GameState.tree_stage(String(map.map_id), cell)
+
+
+## Pode plantar bolota aqui? "" = pode; senão, o motivo.
+func plant_reason(cell: Vector2i) -> String:
+	var map_id := String(map.map_id)
+	if not GameData.TREE_PLANT_MAPS.has(map_id):
+		return "Aqui não dá para plantar árvore."
+	if not map.is_inside(cell) or map.is_blocked(cell) or map.is_water(cell) or map.is_plantable(cell) or map.is_road(cell):
+		return "A bolota precisa de chão de grama livre."
+	if map.get_interactable(cell) != null or map.get_warp(cell) != null:
+		return "A bolota precisa de chão de grama livre."
+	if has_tree(cell) or GameState.debris_at(map_id, cell) != "" or GameState.placed_at(map_id, cell) != "" or GameState.forage_at(map_id, cell) != "":
+		return "Já tem alguma coisa aí."
+	for dx in [-1, 0, 1]:
+		for dy in [-1, 0, 1]:
+			if (dx != 0 or dy != 0) and has_tree(cell + Vector2i(dx, dy)):
+				return "Muito perto de outra árvore: deixe uma casa livre em volta."
+	return ""
+
+
+## Onde a bolota cai sozinha: as células de coleta do mapa, fora da lavoura ampliada e das estradas,
+## longe das entradas e com as oito vizinhas livres (uma árvore ali não fecha passagem).
+func seed_spots() -> Array[Vector2i]:
+	var near := {}
+	for entry in map._children_of("Entries"):
+		var at := map.world_to_cell((entry as Node2D).global_position)
+		for dx in range(-2, 3):
+			for dy in range(-2, 3):
+				near[at + Vector2i(dx, dy)] = true
+	var out: Array[Vector2i] = []
+	for cell in map.forage_cells():
+		if near.has(cell) or GameData.FIELD_EXPANSION.has_point(cell) or map.is_road(cell):
+			continue
+		var open := true
+		for dx in [-1, 0, 1]:
+			for dy in [-1, 0, 1]:
+				var n := cell + Vector2i(dx, dy)
+				if not map.is_inside(n) or (map.is_blocked(n) and not _blocked.has(n) and not _scene.has(n)) or map.is_water(n):
+					open = false
+		if open:
+			out.append(cell)
+	return out
+
+
+## Base da árvore (pé do tronco) em coordenadas desta camada.
+func base_of(cell: Vector2i) -> Vector2:
+	return to_local(map.cell_to_world(cell)) + Vector2(0, map.ground.tile_set.tile_size.y / 2.0 - 2.0)
+
+
+# ---------------------------------------------------------------- golpes
+
+## Um golpe de machado. Retorna {"outcome": "hit"/"cut"/"none", "stage", "hits", "total"} e, no corte,
+## o que o GameState.cut_tree deu ("wood", "acorns", "stump", "replanted"). "full" = mochila cheia.
+func strike(cell: Vector2i, from: Variant = null) -> Dictionary:
+	var current := stage(cell)
+	if not GameData.TREE_CUT.has(current):
+		return {"outcome": "none"}
+	var d: Dictionary = GameData.TREE_CUT[current]
+	var toward := Vector2(from - cell) if from is Vector2i and from != cell else Vector2.DOWN
+	var at := base_of(cell) + Vector2(0, -8) + toward.normalized() * 6.0
+	hits[cell] = int(hits.get(cell, 0)) + 1
+	var total := int(d["hits"])
+	if int(hits[cell]) < total:
+		_shake(cell)
+		WoodFx.hit(self, at, toward, int(hits[cell]), "stump")
+		WoodFx.leaves(self, base_of(cell) + Vector2(0, -_height(cell) * 0.7), 3 if current == "grande" else 2)
+		return {"outcome": "hit", "stage": current, "hits": int(hits[cell]), "total": total}
+	var falling := _detach(cell)
+	var result := GameState.cut_tree(String(map.map_id), cell)
+	if result.is_empty():
+		_restore(cell, falling)
+		hits[cell] = total - 1
+		return {"outcome": "full", "stage": current}
+	hits.erase(cell)
+	_fall(cell, falling, toward, current, result)
+	result["outcome"] = "cut"
+	return result
+
+
+func _height(cell: Vector2i) -> float:
+	if _scene.has(cell) and has_tree(cell) and String(GameState.tree_at(String(map.map_id), cell)["scene"]) != "":
+		return LOOKS[_scene[cell]["kind"]]["rect"].size.y
+	match stage(cell):
+		"grande":
+			return 94.0
+		"media":
+			return 45.0
+	return 14.0
+
+
+## A árvore balança com o golpe (tronco e copa juntos, a copa um pouco mais).
+func _shake(cell: Vector2i) -> void:
+	var parts := _parts(cell)
+	for i in parts.size():
+		var node: Node2D = parts[i]
+		if not is_instance_valid(node):
+			continue
+		var base := node.position
+		var amount := 1.0 if i == 0 else 2.5
+		var tween := node.create_tween()
+		tween.tween_property(node, "position", base + Vector2(amount, 0), 0.04)
+		tween.tween_property(node, "position", base - Vector2(amount * 0.7, 0), 0.06)
+		tween.tween_property(node, "position", base + Vector2(amount * 0.3, 0), 0.06)
+		tween.tween_property(node, "position", base, 0.05)
+
+
+## Tronco e copa que se mexem juntos (cenário: os dois sprites; plantada: o nó da árvore).
+func _parts(cell: Vector2i) -> Array:
+	if _scene.has(cell) and _scene_alive(cell):
+		var nodes: Array = _scene[cell]["nodes"]
+		return [nodes[0], nodes[1]].filter(func(n: Variant) -> bool: return n != null and is_instance_valid(n))
+	if _visuals.has(cell):
+		return [_visuals[cell]]
+	return []
+
+
+func _scene_alive(cell: Vector2i) -> bool:
+	return String(GameState.tree_at(String(map.map_id), cell).get("scene", "")) != ""
+
+
+## Tira o desenho da árvore do mapa e devolve uma cópia (tronco + copa) para a queda.
+func _detach(cell: Vector2i) -> Node2D:
+	var pivot := Node2D.new()
+	pivot.name = "Caindo"
+	pivot.position = base_of(cell)
+	for part: Variant in _parts(cell):
+		var node := part as Node2D
+		for sprite: Sprite2D in ([node] if node is Sprite2D else node.get_children().filter(func(c: Node) -> bool: return c is Sprite2D)):
+			var copy := sprite.duplicate() as Sprite2D
+			copy.position = to_local(sprite.global_position) - pivot.position
+			copy.material = null
+			pivot.add_child(copy)
+	return pivot
+
+
+func _restore(_cell: Vector2i, falling: Node2D) -> void:
+	falling.queue_free()
+
+
+## Tomba para o lado oposto ao jogador (de frente: para a direita), acelerando; quica e some.
+func _fall(cell: Vector2i, pivot: Node2D, toward: Vector2, cut_stage: String, result: Dictionary) -> void:
+	var side := -signf(toward.x) if absf(toward.x) > 0.1 else 1.0
+	var at := base_of(cell)
+	if pivot.get_child_count() > 0:
+		add_child(pivot)
+		pivot.z_index = 1
+		# O som já traz o rangido e a copa varrendo o ar: o baque dele cai junto com o tombo.
+		if cut_stage != "broto":
+			var delay := get_tree().create_timer(0.1)
+			delay.timeout.connect(func() -> void: Sfx.play("arvore_tomba"))
+		var tween := pivot.create_tween()
+		var angle := side * (1.45 if cut_stage == "grande" else 1.35)
+		tween.tween_property(pivot, "rotation", angle * 0.08, 0.18).set_trans(Tween.TRANS_SINE)
+		tween.tween_property(pivot, "rotation", angle, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tween.tween_callback(func() -> void:
+			var reach := _height(cell) * 0.75 if cut_stage != "broto" else 6.0
+			var landing := at + Vector2(side * reach, -4)
+			WoodFx.leaves(self, landing + Vector2(0, -6), 8 if cut_stage == "grande" else 4)
+			StrikeFx.dust(self, landing)
+			StrikeFx.dust(self, at + Vector2(side * reach * 0.5, -2))
+			StrikeFx.shake(self, 3.5 if cut_stage == "grande" else 2.0, 0.25))
+		tween.tween_property(pivot, "rotation", angle * 0.94, 0.07)
+		tween.tween_property(pivot, "rotation", angle, 0.09)
+		tween.tween_interval(0.2)
+		tween.tween_property(pivot, "modulate:a", 0.0, 0.3)
+		tween.tween_callback(pivot.queue_free)
+	else:
+		pivot.queue_free()
+	WoodFx.hit(self, at + Vector2(0, -6), toward, 3, "stump")
+	var wood_icon := GameData.item_icon("wood")
+	if int(result.get("wood", 0)) > 0:
+		WoodFx.pop_items(self, at + Vector2(0, -8), toward.normalized(), wood_icon, mini(int(result["wood"]), 4))
+	if int(result.get("acorns", 0)) > 0:
+		WoodFx.pop_items(self, at + Vector2(side * 6, -10), toward.normalized(), GameData.item_icon(GameData.ACORN), int(result["acorns"]))
+
+
+# ---------------------------------------------------------------- desenho
+
+## Acha as árvores desenhadas no .tscn pelas regiões do props_32 (na pedreira, a borda refeita em 2x).
+func _scan_scene() -> void:
+	var props := map.get_node_or_null("Props")
+	if props == null:
+		return
+	var canopies := map.get_node_or_null("Copas")
+	var shadows := map.get_node_or_null("Sombras")
+	for node in props.get_children():
+		var trunk := node as Sprite2D
+		if trunk == null or not trunk.region_enabled:
+			continue
+		var kind := _kind_of(trunk, true)
+		if kind == "":
+			continue
+		if _texture == PROPS and trunk.texture != PROPS:
+			_texture = trunk.texture
+			_texture_scale = trunk.scale.x
+		var width: float = LOOKS[kind]["rect"].size.x
+		var cell := map.world_to_cell(trunk.global_position + Vector2(width / 2.0, -4))
+		var crown: Sprite2D = null
+		if canopies != null:
+			for c in canopies.get_children():
+				var s := c as Sprite2D
+				if s != null and s.region_enabled and _kind_of(s, false) == kind and absf(s.global_position.x - trunk.global_position.x) < 1.0 \
+						and absf(s.global_position.y - trunk.global_position.y) < 80.0:
+					crown = s
+					if _wind == null:
+						_wind = s.material
+					break
+		var shade: Sprite2D = null
+		if shadows != null:
+			var wanted: Rect2 = LOOKS[kind]["shadow"]
+			for c in shadows.get_children():
+				var s := c as Sprite2D
+				if s != null and s.region_enabled and _norm(s).size == wanted.size and _norm(s).position == wanted.position \
+						and absf(s.global_position.x + wanted.size.x / 2.0 - (trunk.global_position.x + width / 2.0 + CANOPY_SHADOW_SHIFT)) < 3.0 \
+						and absf(s.global_position.y - trunk.global_position.y) < 40.0:
+					shade = s
+					break
+		var leaves: Node = canopies.get_node_or_null("Folhas_%d_%d" % [cell.x, cell.y]) if canopies != null else null
+		_scene[cell] = {"kind": kind, "nodes": [trunk, crown, shade, leaves]}
+
+
+func _norm(sprite: Sprite2D) -> Rect2:
+	var k := sprite.scale.x
+	return Rect2((sprite.region_rect.position * k).round(), (sprite.region_rect.size * k).round())
+
+
+## "g1"/"g2"/"m"/"p" se o sprite é o tronco (trunk) ou a copa de uma árvore do props_32.
+func _kind_of(sprite: Sprite2D, trunk: bool) -> String:
+	var r := _norm(sprite)
+	for kind: String in LOOKS:
+		var look: Rect2 = LOOKS[kind]["rect"]
+		var split: int = LOOKS[kind]["canopy"]
+		var want := Rect2(look.position.x, look.position.y + split, look.size.x, look.size.y - split) if trunk \
+			else Rect2(look.position.x, look.position.y, look.size.x, split)
+		if r == want:
+			return kind
+	return ""
+
+
+func _sync() -> void:
+	var map_id := String(map.map_id)
+	if not GameState.trees.has(map_id):
+		_ensure_registered()
+		return # register_scene_trees avisa (trees_changed) e chama de novo
+	var cells: Dictionary = GameState.trees.get(map_id, {}).get("cells", {})
+	# Árvores do desenho: aparecem enquanto o estado diz que são do cenário (escondidas, não apagadas:
+	# carregar um save pode trazer de volta).
+	for cell: Vector2i in _scene.keys():
+		var rec: Dictionary = cells.get(GameState.cell_to_key(cell), {})
+		var alive := String(rec.get("scene", "")) != ""
+		for node: Variant in _scene[cell]["nodes"]:
+			if node != null and is_instance_valid(node):
+				(node as CanvasItem).visible = alive
+				if node is CPUParticles2D:
+					(node as CPUParticles2D).emitting = alive
+		var obstacle := map.obstacles.get_cell_source_id(cell) != -1
+		if not alive and obstacle and not _blocked.has(cell) and GameState.debris_at(map_id, cell) == "":
+			map.obstacles.erase_cell(cell)
+		elif alive and not obstacle and not _obstacle_tile.is_empty():
+			map.obstacles.set_cell(cell, _obstacle_tile[0], _obstacle_tile[1], _obstacle_tile[2])
+	# Plantadas: desenho pelo estágio; média e grande bloqueiam.
+	var wanted := {}
+	for key: String in cells:
+		var rec: Dictionary = cells[key]
+		if String(rec["scene"]) != "":
+			continue
+		var cell := GameState.key_to_cell(key)
+		wanted[cell] = GameState.stage_of(rec)
+	for cell: Vector2i in _visuals.keys():
+		if not wanted.has(cell) or _drawn_stage.get(cell, "") != wanted[cell]:
+			_remove_visual(cell)
+	for cell: Vector2i in wanted:
+		if not _visuals.has(cell):
+			_make_visual(cell, wanted[cell], int(cells[GameState.cell_to_key(cell)]["look"]))
+		var solid: bool = wanted[cell] == "media" or wanted[cell] == "grande"
+		if solid and not _blocked.has(cell) and not _obstacle_tile.is_empty() and map.obstacles.get_cell_source_id(cell) == -1:
+			map.obstacles.set_cell(cell, _obstacle_tile[0], _obstacle_tile[1], _obstacle_tile[2])
+			_blocked[cell] = true
+		elif not solid and _blocked.has(cell):
+			map.obstacles.erase_cell(cell)
+			_blocked.erase(cell)
+	for cell: Vector2i in _blocked.keys():
+		if not wanted.has(cell):
+			map.obstacles.erase_cell(cell)
+			_blocked.erase(cell)
+	for cell: Vector2i in hits.keys():
+		if not cells.has(GameState.cell_to_key(cell)):
+			hits.erase(cell)
+
+
+func _remove_visual(cell: Vector2i) -> void:
+	if _visuals.has(cell) and is_instance_valid(_visuals[cell]):
+		(_visuals[cell] as Node).queue_free()
+	if _shadows.has(cell) and is_instance_valid(_shadows[cell]):
+		(_shadows[cell] as Node).queue_free()
+	_visuals.erase(cell)
+	_shadows.erase(cell)
+	_drawn_stage.erase(cell)
+
+
+func _make_visual(cell: Vector2i, tree_stage: String, look: int) -> void:
+	var root := Node2D.new()
+	root.name = "Arvore_%d_%d" % [cell.x, cell.y]
+	root.position = base_of(cell)
+	root.y_sort_enabled = false
+	add_child(root)
+	_visuals[cell] = root
+	_drawn_stage[cell] = tree_stage
+	if tree_stage == "bolota" or tree_stage == "broto":
+		var sprite := Sprite2D.new()
+		sprite.name = "Tronco"
+		sprite.texture = YOUNG
+		sprite.hframes = 2
+		sprite.frame = 0 if tree_stage == "bolota" else 1
+		sprite.centered = false
+		sprite.offset = Vector2(-16, -30)
+		root.add_child(sprite)
+		if tree_stage == "broto":
+			sprite.material = _wind
+		return
+	var kind := "p" if tree_stage == "media" else ("g1" if look % 2 == 0 else "g2")
+	var look_data: Dictionary = LOOKS[kind]
+	var rect: Rect2 = look_data["rect"]
+	var split: int = look_data["canopy"]
+	var trunk := _region_sprite(Rect2(rect.position.x, rect.position.y + split, rect.size.x, rect.size.y - split))
+	trunk.name = "Tronco"
+	trunk.offset = Vector2(-rect.size.x / 2.0, -(rect.size.y - split)).round() / _texture_scale
+	root.add_child(trunk)
+	var crown := _region_sprite(Rect2(rect.position, Vector2(rect.size.x, split)))
+	crown.name = "Copa"
+	crown.offset = Vector2(-rect.size.x / 2.0, -rect.size.y).round() / _texture_scale
+	crown.material = _wind
+	root.add_child(crown)
+	var shadow_rect: Rect2 = look_data["shadow"]
+	var shade := _region_sprite(shadow_rect)
+	shade.name = "Sombra_%d_%d" % [cell.x, cell.y]
+	shade.offset = Vector2(-shadow_rect.size.x / 2.0 + CANOPY_SHADOW_SHIFT, -shadow_rect.size.y / 2.0).round() / _texture_scale
+	shade.position = root.position
+	var holder := map.get_node_or_null("Sombras") as Node2D
+	if holder != null:
+		shade.position = holder.to_local(to_global(root.position))
+		holder.add_child(shade)
+	else:
+		shade.z_index = -1
+		add_child(shade)
+	_shadows[cell] = shade
+
+
+## Sprite com região do props_32 (na pedreira, da borda refeita em 2x, como o desenho do mapa).
+func _region_sprite(region: Rect2) -> Sprite2D:
+	var sprite := Sprite2D.new()
+	sprite.texture = _texture
+	sprite.centered = false
+	sprite.region_enabled = true
+	var k := 1.0 / _texture_scale
+	sprite.region_rect = Rect2(region.position * k, region.size * k)
+	sprite.scale = Vector2.ONE * _texture_scale
+	return sprite
+
+
+## Para os testes e o editor: a árvore desenhada na célula (cenário ou plantada).
+func visual_at(cell: Vector2i) -> Node:
+	if _visuals.has(cell):
+		return _visuals[cell]
+	if _scene.has(cell) and _scene_alive(cell):
+		return _scene[cell]["nodes"][0]
+	return null

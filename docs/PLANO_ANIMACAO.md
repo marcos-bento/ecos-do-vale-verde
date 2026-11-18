@@ -39,6 +39,11 @@ O personagem é o único item que exige muitos quadros desenhados (ver Pacote D)
 
 **Como ficou (08/11/2026):** um shader só, sem quadros desenhados.
 
+> **Atualização 09/11/2026:** com o terreno curvo a água virou duas camadas, `Agua` (rasa, `agua_rasa_32.png` +
+> `agua_rasa_miolo.png`) e `AguaFunda` (`agua_profunda_32.png` + `agua_profunda_miolo.png`, mais lenta), cada uma com
+> o seu material. A margem parada agora vem marcada com **alfa 252** na própria arte; o shader continua o mesmo
+> (anima só alfa 255). Os itens abaixo descrevem a versão de 08/11.
+
 - `gerar_arte.py` salva também `agua_miolo.png` (o bloco de 128 px da água, que repete sem emenda) e
   marca no `agua_32.png` os pixels de barranco/mato com **alfa 254** (invisível; a importação sem
   compressão preserva). Água vinda do anel conta como miolo, para não sobrar moldura parada.

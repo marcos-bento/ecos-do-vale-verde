@@ -2,7 +2,7 @@
 ## a última) e um volume. Várias vozes para sons sobrepostos; funciona com o jogo pausado (telas).
 ## Ligar/desligar fica em user://settings.cfg, separado do save do jogo.
 ## Arquivos em assets/audio/sfx: .ogg adicionados pelo desenvolvedor (ver assets/CREDITS.md) e dois .wav
-## sintetizados por tools/audio/gerar_sons.py (regar, dormir), que não têm equivalente no pacote.
+## sintetizados por tools/audio/gerar_sons.py (regar, dormir, picareta, pedra rachando e quebrando, machado, madeira rachando e quebrando, golpe no ar, mato, árvore tombando, TV ligando/trocando de canal/desligando), que não têm equivalente no pacote.
 extends Node
 
 const DIR := "res://assets/audio/sfx/"
@@ -13,6 +13,24 @@ const TABLE := {
 	"plantar": [-4.0, "cloth1.ogg", "cloth2.ogg", "cloth3.ogg", "cloth4.ogg"],
 	"regar": [0.0, "regar.wav"],
 	"colher": [0.0, "pluck_001.ogg", "pluck_002.ogg"],
+	# Picareta na pedra e a pedra se partindo (sintetizados: tools/audio/gerar_sons.py).
+	"picareta": [-3.0, "picareta_1.wav", "picareta_2.wav", "picareta_3.wav"],
+	"pedra_quebra": [-2.0, "pedra_quebra_1.wav", "pedra_quebra_2.wav"],
+	# A pedra rachando (do 2º golpe em diante, junto com a picareta).
+	"pedra_racha": [-7.0, "pedra_racha_1.wav", "pedra_racha_2.wav"],
+	# Machado: o golpe cortando o ar, o fio na madeira, a madeira rachando (2º golpe em diante) e o toco
+	# se partindo; o mato arrancado (sintetizados: tools/audio/gerar_sons.py).
+	"golpe_ar": [-12.0, "golpe_ar_1.wav", "golpe_ar_2.wav"],
+	"machado": [-3.0, "machado_1.wav", "machado_2.wav", "machado_3.wav"],
+	"madeira_racha": [-7.0, "madeira_racha_1.wav", "madeira_racha_2.wav"],
+	"madeira_quebra": [-2.0, "madeira_quebra_1.wav", "madeira_quebra_2.wav"],
+	"mato": [-6.0, "mato_1.wav", "mato_2.wav"],
+	# Árvore tombando no chão depois do último golpe.
+	"arvore_tomba": [-2.0, "arvore_tomba_1.wav"],
+	# TV de tubo: ligando, trocando de canal e desligando (sintetizados).
+	"tv_liga": [-9.0, "tv_liga.wav"],
+	"tv_canal": [-9.0, "tv_canal.wav"],
+	"tv_desliga": [-9.0, "tv_desliga.wav"],
 	"recusa": [-6.0, "error_001.ogg", "error_002.ogg", "error_003.ogg", "error_004.ogg"],
 	# Economia
 	"comprar": [-3.0, "handleCoins.ogg", "handleCoins2.ogg"],
@@ -35,6 +53,7 @@ const TABLE := {
 	"fechar": [-6.0, "close_001.ogg", "close_002.ogg", "close_003.ogg", "close_004.ogg"],
 	"confirmar": [-5.0, "confirmation_001.ogg", "confirmation_002.ogg", "confirmation_003.ogg", "confirmation_004.ogg"],
 	"voltar": [-6.0, "back_001.ogg", "back_002.ogg", "back_003.ogg", "back_004.ogg"],
+	"conquista": [-4.0, "maximize_006.ogg"],
 }
 const VOICES := 8
 ## Variação leve de altura para repetições não soarem idênticas.

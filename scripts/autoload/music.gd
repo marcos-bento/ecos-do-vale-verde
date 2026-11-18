@@ -9,6 +9,9 @@ const TRACKS := {
 	"casa": preload("res://assets/audio/bgm/Night-on-the-Farm.ogg"),
 	"vila": preload("res://assets/audio/bgm/Village.ogg"),
 	"emporio": preload("res://assets/audio/bgm/Cozy-Rainy-Day.ogg"),
+	# Pacote M: lá fora à noite e nos dias de chuva.
+	"noite": preload("res://assets/audio/bgm/Night-on-the-Farm.ogg"),
+	"chuva": preload("res://assets/audio/bgm/Cozy-Rainy-Day.ogg"),
 }
 const VOLUME_DB := -8.0
 const SILENT_DB := -60.0

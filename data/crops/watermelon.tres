@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CropDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/farming/crop_definition.gd" id="1_crop"]
+[ext_resource type="Texture2D" path="res://assets/crops/watermelon_stages.png" id="2_stages"]
+
+[resource]
+script = ExtResource("1_crop")
+id = "watermelon"
+display_name = "Melancia"
+growth_days_required = 8
+seed_item_id = "watermelon_seed"
+harvest_item_id = "watermelon"
+harvest_quantity = 1
+stages_texture = ExtResource("2_stages")
+stage_count = 4
+seasons = PackedStringArray("summer")
+regrow_days = 0

@@ -23,6 +23,10 @@ const AXIS_HYSTERESIS := 1.25
 
 ## Controles de outra camada (ex.: hotbar) que recebem o toque em vez do analógico/botão.
 var blockers: Array[Control] = []
+## Pacote J: margens da área segura (recorte, cantos, barra de gestos); o analógico em repouso
+## e o botão Usar recuam para dentro dela.
+var safe_area: SafeAreaFitter
+var safe_insets: Dictionary = SafeArea.ZERO.duplicate()
 
 var _stick_index := -1
 var _stick_origin := Vector2.ZERO
@@ -33,6 +37,9 @@ var _button_index := -1
 
 func _ready() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
+	safe_area = SafeAreaFitter.attach(self, [])
+	safe_area.changed.connect(set_safe_insets)
+	set_safe_insets(safe_area.insets)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	visible = should_show()
 	if _forced_by_cmdline():
@@ -81,12 +88,18 @@ func reset() -> void:
 	queue_redraw()
 
 
+func set_safe_insets(insets: Dictionary) -> void:
+	safe_insets = insets.duplicate()
+	queue_redraw()
+
+
 func get_action_button_center() -> Vector2:
-	return size - action_button_margin
+	return size - action_button_margin - Vector2(safe_insets.get("right", 0.0), safe_insets.get("bottom", 0.0))
 
 
 func get_stick_rest_center() -> Vector2:
-	return Vector2(stick_rest_margin.x, size.y - stick_rest_margin.y)
+	return Vector2(stick_rest_margin.x + float(safe_insets.get("left", 0.0)),
+		size.y - stick_rest_margin.y - float(safe_insets.get("bottom", 0.0)))
 
 
 func _on_touch(event: InputEventScreenTouch) -> bool:

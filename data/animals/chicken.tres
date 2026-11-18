@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AnimalDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/animals/animal_definition.gd" id="1_animal"]
+[ext_resource type="Texture2D" path="res://assets/animals/galinha.png" id="2_sheet"]
+
+[resource]
+script = ExtResource("1_animal")
+id = "chicken"
+display_name = "Galinha"
+buy_price = 200
+feed_per_day = 1
+product_item_id = "egg"
+special_product_item_id = "egg_large"
+sheet = ExtResource("2_sheet")
+names = PackedStringArray("Pintada", "Carijó", "Penosa", "Cocó", "Zica", "Bolota", "Garnisé", "Pipoca", "Quindim", "Farofa")
+sound = "toque"

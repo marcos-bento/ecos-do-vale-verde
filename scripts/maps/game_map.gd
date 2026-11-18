@@ -16,7 +16,15 @@ var _interactables := {}
 var _warps := {}
 
 
+## Grupos desenhados por profundidade junto com o jogador (y-sort): quem está mais abaixo na tela
+## fica na frente. Assim o jogador some atrás de casas, troncos, copas, móveis e moradores.
+const DEPTH_GROUPS := ["Props", "Interactables", "NPCs", "Copas", "CropsVisual", "Animals", "ForageLayer", "Mining", "Factory", "Golems"]
+## Prédios mais altos que isto (em células) só bloqueiam a linha da base: dá para passar atrás.
+const TALL_BUILDING_TILES := 2.0
+
+
 func _ready() -> void:
+	_setup_depth()
 	for child in _children_of("Interactables"):
 		if child is Interactable:
 			for cell: Vector2i in (child as Interactable).cells:
@@ -25,6 +33,102 @@ func _ready() -> void:
 		if child is Warp:
 			for cell: Vector2i in (child as Warp).cells:
 				_warps[cell] = child
+
+
+## Objeto de Usar criado por código depois do _ready (ex.: fogão da casa, Pacote R).
+func add_interactable(interactable: Interactable) -> void:
+	var holder := get_node_or_null("Interactables")
+	if holder == null:
+		holder = Node2D.new()
+		holder.name = "Interactables"
+		add_child(holder)
+	holder.add_child(interactable)
+	interactable.y_sort_enabled = true
+	for cell: Vector2i in interactable.cells:
+		_interactables[cell] = interactable
+
+
+func remove_interactable(interactable: Interactable) -> void:
+	for cell: Vector2i in interactable.cells:
+		if _interactables.get(cell) == interactable:
+			_interactables.erase(cell)
+	interactable.queue_free()
+
+
+## Liga o y-sort do mapa e dos grupos de coisas "em pé" e libera a passagem atrás dos prédios.
+func _setup_depth() -> void:
+	y_sort_enabled = true
+	for group: String in DEPTH_GROUPS:
+		var node := get_node_or_null(group) as Node2D
+		if node != null:
+			enable_depth(node)
+	for child in _children_of("Interactables"):
+		if child is Node2D:
+			(child as Node2D).y_sort_enabled = true
+	_fix_canopies()
+	_open_behind_buildings()
+
+
+## Grupo criado depois (camadas de coleta, pedras, animais...): entra na ordenação por profundidade.
+func enable_depth(node: Node2D) -> void:
+	node.y_sort_enabled = true
+	if node.name == "Copas":
+		node.z_index = 0 # antes ficava sempre por cima; agora entra na ordem
+
+
+## A copa é desenhada a partir do topo do tronco; para ordenar pela base da árvore, a posição desce
+## até a base do tronco (o desenho não muda de lugar).
+func _fix_canopies() -> void:
+	var canopies := get_node_or_null("Copas")
+	var props := get_node_or_null("Props")
+	if canopies == null or props == null:
+		return
+	var trunks: Array[Sprite2D] = []
+	for prop in props.get_children():
+		if prop is Sprite2D:
+			trunks.append(prop)
+	for canopy in canopies.get_children():
+		if not (canopy is Sprite2D):
+			continue
+		var crown := canopy as Sprite2D
+		for trunk in trunks:
+			var drop := trunk.position.y - crown.position.y
+			if is_equal_approx(trunk.position.x, crown.position.x) and drop > 0.0 and drop <= 64.0:
+				crown.position.y += drop
+				crown.offset.y -= drop
+				break
+
+
+## Ao ar livre, casas altas só bloqueiam a linha da base (porta e parede da frente): o telhado
+## deixa passar por trás, e o y-sort esconde o jogador atrás do prédio.
+func _open_behind_buildings() -> void:
+	if not GameData.OUTDOOR_MUSIC.has(String(map_id)):
+		return
+	var tile := Vector2(ground.tile_set.tile_size)
+	var bounds := ground.get_used_rect()
+	for child in _children_of("Interactables"):
+		if not (child is Interactable):
+			continue
+		var building := child as Interactable
+		for sprite in building.get_children():
+			if not (sprite is Sprite2D) or (sprite as Sprite2D).texture == null:
+				continue
+			var art := sprite as Sprite2D
+			var height := art.texture.get_height()
+			if height < tile.y * TALL_BUILDING_TILES:
+				continue
+			var base := art.global_position
+			var left := base.x + art.offset.x
+			var top := base.y + art.offset.y
+			var base_row := world_to_cell(base - Vector2(0, 1)).y
+			var first := world_to_cell(Vector2(left + 1, top + 1))
+			var last := world_to_cell(Vector2(left + art.texture.get_width() - 1, base.y - 1))
+			for y in range(first.y, base_row):
+				for x in range(first.x, last.x + 1):
+					var cell := Vector2i(x, y)
+					var border := x <= bounds.position.x or y <= bounds.position.y or x >= bounds.end.x - 1 or y >= bounds.end.y - 1
+					if not border and not building.cells.has(cell):
+						obstacles.erase_cell(cell)
 
 
 func _children_of(holder_name: String) -> Array[Node]:
@@ -100,5 +204,89 @@ func find_npc(npc_id: String) -> Npc:
 
 
 ## Lavoura do mapa (só a fazenda tem).
+## Água de lagoa (camadas "Agua"/"AguaFunda" da arte do mapa), onde se pesca (Pacote L).
+func is_water(cell: Vector2i) -> bool:
+	for layer_name in ["Agua", "AguaFunda"]:
+		var layer := get_node_or_null(layer_name) as TileMapLayer
+		if layer != null and layer.get_cell_source_id(cell) != -1:
+			return true
+	return false
+
+
+## Células onde a coleta pode nascer (Pacote L): chão livre, fora de caminho de pedra, água,
+## terra de cultivo, portas, saídas e dos lugares da agenda dos moradores.
+func forage_cells() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var path := get_node_or_null("Caminho") as TileMapLayer
+	var reserved := _reserved_cells(GameData.NPC_SCHEDULES.values())
+	var used := ground.get_used_rect()
+	for x in range(used.position.x, used.end.x):
+		for y in range(used.position.y, used.end.y):
+			var cell := Vector2i(x, y)
+			if not is_inside(cell) or is_blocked(cell) or is_water(cell) or is_plantable(cell) or reserved.has(cell):
+				continue
+			if get_interactable(cell) != null or get_warp(cell) != null or _next_to_interactable(cell):
+				continue
+			if path != null and path.get_cell_source_id(cell) != -1:
+				continue
+			out.append(cell)
+	return out
+
+
+## Chave do estado do mapa (objetos postos): o id do mapa; a mina usa "mine_<andar>" (MineMap).
+func state_id() -> String:
+	return String(map_id)
+
+
+## Caminho por onde se anda (camada "Caminho"); a fazenda tem a estrada desenhada (ver FarmMap).
+func is_road(cell: Vector2i) -> bool:
+	var path := get_node_or_null("Caminho") as TileMapLayer
+	return path != null and path.get_cell_source_id(cell) != -1
+
+
+## Células onde os moradores param ou entram/saem (na agenda deles), neste mapa.
+func _reserved_cells(schedules: Array) -> Dictionary:
+	var reserved := {}
+	for schedule: Dictionary in schedules:
+		for key in ["dry", "wet"]:
+			for row: Array in schedule[key]:
+				if row.size() > 2 and String(row[1]) == String(map_id):
+					reserved[row[2]] = true
+		for door: Vector2i in schedule["doors"].get(String(map_id), {}).values():
+			reserved[door] = true
+	return reserved
+
+
+## Dá para pôr um objeto (Pacote T) nesta célula: chão livre, fora de água, caminho de pedra,
+## portas, saídas, entradas e dos lugares dos moradores (e de quem casou).
+func can_place_at(cell: Vector2i) -> bool:
+	if not is_inside(cell) or is_blocked(cell) or is_water(cell) or get_interactable(cell) != null or get_warp(cell) != null:
+		return false
+	if is_road(cell):
+		return false
+	for entry in _children_of("Entries"):
+		if world_to_cell((entry as Node2D).global_position) == cell:
+			return false
+	var schedules: Array = GameData.NPC_SCHEDULES.values()
+	schedules.append(GameData.SPOUSE_SCHEDULE)
+	if _reserved_cells(schedules).has(cell) or get_npc(cell) != null:
+		return false
+	if String(map_id) == "house" and (cell == GameData.HOUSE_STOVE_CELL or GameData.HOUSE_SHELF_CELLS.has(cell)):
+		return false # lugares da cozinha e da estante (aparecem com as ampliações)
+	return true
+
+
+func _next_to_interactable(cell: Vector2i) -> bool:
+	for d in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+		if get_interactable(cell + d) != null or get_warp(cell + d) != null:
+			return true
+	return false
+
+
 func get_farming() -> FarmingController:
+	return null
+
+
+## Pasto com animais (só a fazenda tem).
+func get_animals() -> AnimalController:
 	return null

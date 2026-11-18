@@ -1,5 +1,10 @@
 """Converte a arte-fonte (art_source/) nos atlas de 32 px usados pelo jogo (assets/tilesets/).
 
+DESDE 09/11: o chão e props_32.png são arte pronta (terreno curvo, ver art_source/terreno_curvo/uso.md).
+    python tools/arte/gerar_arte.py            só folhas.png, borboleta.png e sombra_jogador.png
+    python tools/arte/gerar_arte.py --legado   conversão antiga abaixo (SOBRESCREVE grama_32, caminho_32,
+                                               props_32 e nuvem; os nomes de solo/água já não são os do jogo)
+
 Uso (na raiz do projeto, precisa de Pillow e numpy):
     python tools/arte/gerar_arte.py
 
@@ -748,9 +753,11 @@ def fx_cloud(seed=7, w=160, h=80):
 CLOUD_ALPHA = 34
 
 
-def build_fx():
+def build_fx(skip=()):
     os.makedirs(FX_DIR, exist_ok=True)
     for name, img in (("folhas.png", fx_leaves()), ("borboleta.png", fx_butterfly()), ("nuvem.png", fx_cloud())):
+        if name in skip:
+            continue
         Image.fromarray(img, "RGBA").save(os.path.join(FX_DIR, name))
         print(f"  fx/{name}: {img.shape[1]}x{img.shape[0]}")
 
@@ -951,7 +958,21 @@ def save(arr, name):
     print(f"  {name}: {arr.shape[1]}x{arr.shape[0]}")
 
 
+## Desde 09/11 o chão (terreno curvo: grama, terras, caminho, águas) e props_32.png chegam prontos em
+## assets/tilesets/ (referência em art_source/terreno_curvo/), e fx/nuvem.png foi redesenhada à mão.
+## Sem --legado, este script só gera os efeitos que continuam procedurais, sem tocar nesses arquivos.
+LEGACY_FLAG = "--legado"
+KEEP_FX = ("nuvem.png",)
+
+
 def main():
+    if LEGACY_FLAG not in sys.argv:
+        print("Gerando só efeitos (chão, props e nuvem são arte pronta; use --legado para a conversão antiga)")
+        build_fx(skip=KEEP_FX)
+        name, w, h = PLAYER_SHADOW
+        Image.fromarray(ellipse_shadow(w, h), "RGBA").save(os.path.join(ROOT, "assets", "characters", name))
+        print(f"  {name}: {w}x{h}")
+        return 0
     print("Gerando atlas em", OUT)
     # Prioridade: arte nativa > chão do GPT (gpt_*.png) > conversão antiga (tile_grama_*, solo_02)
     gpt = gpt_terrain()

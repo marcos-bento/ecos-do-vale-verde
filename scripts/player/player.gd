@@ -14,23 +14,34 @@ const SHEET_ROW := {
 	Vector2i.UP: 3,
 }
 
+const WALK_START := 2
+const WALK_POSES := 4
+const IDLE_PERIOD := 2.4
+
 @export var speed: float = 90.0
+@export_range(1.0, 2.0, 0.05) var run_multiplier := 1.30
 @export var step_interval: float = 0.18
 
 var facing: Vector2i = Vector2i.DOWN
 var _step_time := 0.0
+var _idle_time := 0.0
 
 @onready var sprite: Sprite2D = $Sprite2D
+@onready var motions: PlayerMotions = $Motions
 @onready var camera: Camera2D = $Camera2D
 
 
 func _physics_process(delta: float) -> void:
+	if motions.playing_gesture():
+		velocity = Vector2.ZERO
+		return
 	var dir := _read_direction()
+	var pace := run_multiplier if Input.is_action_pressed("run") else 1.0
 	if dir != Vector2i.ZERO:
 		facing = dir
-	velocity = Vector2(dir) * speed
+	velocity = Vector2(dir) * speed * pace * GameState.speed_multiplier()
 	move_and_slide()
-	_update_animation(dir != Vector2i.ZERO, delta)
+	_update_animation(not get_position_delta().is_zero_approx(), delta, pace)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -48,16 +59,28 @@ func _read_direction() -> Vector2i:
 	return Vector2i(x, y)
 
 
-func _update_animation(moving: bool, delta: float) -> void:
-	var column := 0
+func _update_animation(moving: bool, delta: float, pace: float) -> void:
+	var column: int
 	if moving:
-		_step_time += delta
-		column = int(_step_time / step_interval) % 2
-		if column == 1 and sprite.frame_coords.x == 0:
+		_idle_time = 0.0
+		var stride := step_interval * WALK_POSES
+		var previous := int(_step_time / step_interval)
+		_step_time = fmod(_step_time + delta * pace, stride)
+		var pose := int(_step_time / step_interval)
+		if previous != pose and pose % 2 == 0:
 			stepped.emit()
+		column = WALK_START + pose
+		if pace > 1.0:
+			motions.running(SHEET_ROW[facing], pose)
+			return
 	else:
 		_step_time = 0.0
+		_idle_time = fmod(_idle_time + delta, IDLE_PERIOD)
+		column = 1 if _idle_time >= IDLE_PERIOD * 0.65 else 0
+	if motions.visible:
+		motions.stop()
 	sprite.frame_coords = Vector2i(column, SHEET_ROW[facing])
+
 
 
 ## Limites da câmera no mapa. Mapa menor que a tela (interiores) fica centralizado em vez de colado num canto.

@@ -71,10 +71,11 @@ func _test_till_invalid() -> void:
 # T20 (parcial: enxada)
 func _test_no_energy() -> void:
 	var saved_energy := GameState.energy
-	GameState.energy = 1
+	# Regra nova: com pouca energia a ação acontece e zera; recusa só com a barra já vazia.
+	GameState.energy = 0
 	var outcome := _farm.farming.try_till(Vector2i(3, 4))
-	_check(outcome == FarmingController.Outcome.NO_ENERGY and GameState.energy == 1
-		and not GameState.is_tilled("farm", Vector2i(3, 4)), "T20 energia 1 < 2: recusa sem alterar nada")
+	_check(outcome == FarmingController.Outcome.NO_ENERGY and GameState.energy == 0
+		and not GameState.is_tilled("farm", Vector2i(3, 4)), "T20 energia 0: recusa sem alterar nada")
 	GameState.energy = saved_energy
 
 
@@ -202,7 +203,7 @@ func _spawn_main() -> void:
 	add_child(_main)
 	await get_tree().process_frame
 	_farm = _main.get_node("World/Farm")
-	_player = _main.get_node("Player")
+	_player = _main.player
 
 
 func _soil() -> TileMapLayer:

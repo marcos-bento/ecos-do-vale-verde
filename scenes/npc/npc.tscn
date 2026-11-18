@@ -15,7 +15,7 @@ centered = false
 offset = Vector2(-7, -1)
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
-position = Vector2(0, -14)
+position = Vector2(0, -18)
 hframes = 2
 vframes = 4
 

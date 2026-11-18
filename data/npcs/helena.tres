@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="NpcDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc_definition.gd" id="1_npc"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_helena.png" id="2_sheet"]
+
+[resource]
+script = ExtResource("1_npc")
+id = "helena"
+display_name = "Helena"
+sheet = ExtResource("2_sheet")
+sprite_scale = 0.5
+greeting = "Oi! Você é quem assumiu a fazenda velha? Eu sou a Helena, sobrinha da Dona Cida. Vim da cidade cuidar das ervas do chá dela."
+lines = Array[String](["Eu moro nos fundos do Empório. A tia diz que é provisório, mas já faz dois anos.", "De tarde eu gosto de ficar na beira da sua lagoa. A água acalma a cabeça.", "O chá de ervas que a tia vende sou eu que preparo. Erva-cidreira, capim-santo e paciência.", "Na cidade ninguém sabe o nome de ninguém. Aqui até as galinhas têm nome.", "Se um dia você precisar de ajuda na roça, é só falar. Eu levo jeito com planta."])
+loves = PackedStringArray("lemon_balm", "peixe_assado", "salada")
+likes = PackedStringArray("dandelion", "tomato", "herbal_tea", "strawberry", "pitanga")
+dislikes = PackedStringArray("stone", "copper_ore", "iron_ore")
+love_line = "%s? Como você adivinhou? Isso me deixou feliz o dia inteiro."
+like_line = "Que gentileza, %s! Obrigada."
+neutral_line = "%s. Obrigada por lembrar de mim."
+dislike_line = "%s...? Hum, vou achar alguma utilidade. Obrigada."

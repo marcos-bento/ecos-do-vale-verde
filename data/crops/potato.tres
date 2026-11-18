@@ -13,3 +13,5 @@ harvest_item_id = "potato"
 harvest_quantity = 1
 stages_texture = ExtResource("2_stages")
 stage_count = 4
+seasons = PackedStringArray("spring")
+regrow_days = 0

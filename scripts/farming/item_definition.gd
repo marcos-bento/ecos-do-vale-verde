@@ -2,8 +2,10 @@
 class_name ItemDefinition
 extends Resource
 
-## Ferramentas não ficam no inventário (o jogador sempre as tem); sementes e colheitas sim.
-enum Kind { TOOL, SEED, CROP }
+## Ferramentas não ficam no inventário (o jogador sempre as tem); sementes, colheitas, produtos
+## dos animais, ração, remédio (Pacote K), peixes, coleta e minérios (Pacote L) sim. Valores novos só no fim (o .tres guarda o número).
+## Pacote T: MATERIAL (madeira e fibra) e CRAFTED (o que sai da bancada).
+enum Kind { TOOL, SEED, CROP, PRODUCT, FEED, MEDICINE, FISH, FORAGE, MINERAL, DISH, KEEPSAKE, MATERIAL, CRAFTED }
 
 @export var id: String
 @export var display_name: String

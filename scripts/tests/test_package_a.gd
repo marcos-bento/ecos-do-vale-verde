@@ -25,7 +25,7 @@ func run() -> int:
 	add_child(_main)
 	await get_tree().process_frame
 	_farm = _main.get_node("World/Farm")
-	_player = _main.get_node("Player")
+	_player = _main.player
 	_check(_farm != null and _player != null, "T01 Farm e Player existem")
 	_check(_farm.map_id == &"farm", "T01 map_id == farm")
 	_check(_farm.world_to_cell(_player.global_position) == Vector2i(18, 9), "T01 jogador nasce no spawn (18,9)")

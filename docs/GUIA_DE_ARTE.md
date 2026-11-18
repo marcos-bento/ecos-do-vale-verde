@@ -9,24 +9,26 @@ As imagens citadas estão em [`docs/guia_arte/`](guia_arte/).
 
 | Regra | Por quê |
 |---|---|
-| **Desenhe no tamanho final, 1 pixel = 1 pixel do jogo.** Nunca exporte ampliado (2x, 4x). | O jogo roda em 640x360 com filtro *Nearest*; imagem ampliada vira outra escala. |
-| **Tile = 32x32 px.** Toda grade de desenho é de 32. | O mapa é uma grade de células de 32x32. |
+| **Arte de cenário e personagens em densidade 2×.** Desenhe dois pixels de textura por unidade do mundo e exporte a 100%. | O jogador usa quadros de 80×80 a escala 0,5. Use detalhe nativo nessa densidade. |
+| **Célula lógica de 32×32 unidades.** | Um objeto que ocupa uma célula inteira usa 64×64 px de arte. Um objeto com o dobro da altura usa 64×128 px. A colisão acompanha a base. |
 | **PNG com transparência (RGBA).** Pixel é 100% visível ou 100% transparente. | Semitransparência vira borda borrada ou "halo". O script corta em 50% e avisa. |
 | **Sem anti-aliasing, sem desfoque, sem degradê suave.** | Pixel art lida pelo jogo é dura; o suavizado vira sujeira em 32 px. |
 | **Até ~32 cores por arquivo**, tiradas da paleta (seção 3). | Mantém o estilo único. Acima de 64 o script avisa. |
 | **Luz vindo de cima-esquerda; contorno de 1 px na cor mais escura do material** (não preto puro). | Mesmo sentido de sombra em tudo. |
 | **Nada de flor, pedra ou tufo desenhado dentro de terreno.** Detalhe é *prop* separado. | Detalhe preso no terreno se repete a cada 32 px e vira padrão. |
 
-**Ferramentas sugeridas:** Aseprite (pago), LibreSprite ou Pixelorama (grátis). Configure a grade em 32x32, exporte PNG em escala 100%.
+**Ferramentas sugeridas:** Aseprite (pago), LibreSprite ou Pixelorama (grátis). Para arte nova, configure a guia de célula em 64×64 px.
 
 ---
 
 ## 2. Escala e tamanhos
 
 - **Tela do jogo:** 640x360 = 20 x 11 tiles visíveis. Veja `exemplo_tela_640x360.png` (tamanho real) e `exemplo_tela_grade_2x.png` (com a grade).
-- **Personagem:** quadro de 32x32 (o corpo ocupa ~20x30). É a referência de escala de tudo.
+- **Personagem principal:** quadros de 80×80 px, exibidos em 40×40 unidades. Use os pés e a porta para conferir proporções. Os exemplos gráficos abaixo mostram a grade histórica.
 
 ![régua](guia_arte/regua_tamanhos.png)
+
+As medidas da tabela abaixo são em unidades do mundo. Multiplique por dois para definir o PNG de cenário novo. Os formatos de atlas, modelos e importadores legados das seções seguintes descrevem os arquivos existentes; adapte a leitura de cada atlas ao migrar sua arte.
 
 | O quê | Tamanho recomendado | Máximo | Colisão |
 |---|---|---|---|
@@ -126,7 +128,7 @@ Pode entregar só as linhas 0–3; o mapa usa o que existir. Altura sempre múlt
 
 | Arte | Formato | Onde |
 |---|---|---|
-| Personagem | **64x128**: 2 colunas (quadro A e B da caminhada) x 4 linhas (baixo, esquerda, direita, cima), quadros de 32x32. Pés na linha de baixo do quadro. | substitui `assets/characters/player_placeholder.png` (não rode mais `generate_placeholders.gd`, ele sobrescreve) |
+| Personagem principal | **480×320 px**, 6 colunas × 4 linhas, quadros de 80×80 px, escala 0,5. | assets/characters/jogador.png |
 | Plantação | **tira horizontal**, 1 quadro de 32x32 por estágio (2 a 16), o último é a planta madura; desenhada no centro da célula | ex.: `assets/crops/turnip_stages.png`; cultura nova precisa de um `.tres` em `data/crops/` (peça para criar) |
 
 Modelos: `guia_arte/modelo_personagem.png` e `guia_arte/modelo_plantacao.png`.
@@ -139,23 +141,26 @@ Modelos: `guia_arte/modelo_personagem.png` e `guia_arte/modelo_plantacao.png`.
 
 ## 8. Onde salvar e como colocar no jogo
 
+**Chão (desde 09/11/2026):** o terreno é arte pronta, direto em `assets/tilesets/`, com estes nomes:
+
 ```
-art_source/nativo/grama_32.png         grama principal (128 x 128..704)
-art_source/nativo/grama2_32.png        grama das manchas
-art_source/nativo/solo_32.png          terra (128x128)
-art_source/nativo/props/*.png          um prop por arquivo
+grama_32.png  terra_fertil_32.png  terra_arida_32.png  caminho_32.png  agua_rasa_32.png  agua_profunda_32.png
+terra_fertil.png  terra_arida.png  agua_rasa_miolo.png  agua_profunda_miolo.png      (blocos de miolo, 128x128)
+props_32.png                                                                          (mesmo layout do props_32.json)
 ```
 
-Arquivo em `art_source/nativo/` **tem prioridade** sobre a versão convertida da arte de IA. Depois rode (ou peça para rodar):
+Cada `*_32.png` é um atlas **por posição** de 512x512: 16 blocos de 128 (um por `(x%4, y%4)` da peça no mapa), cada
+um com as 16 peças do dual grid; a peça (0,3) de cada bloco fica vazia. Na água, alfa 252 = margem parada, 255 = água
+animada pelo shader. Detalhes e prévia em `art_source/terreno_curvo/`. Ao trocar o chão, rode (ou peça para rodar):
 
 ```bash
-python tools/arte/gerar_arte.py                                         # valida e monta os atlas
+python tools/arte/validar_terreno.py                                    # tamanho, máscaras, emendas, miolo sem costura
 "$G" --headless --path . --editor --quit                                # importa
 "$G" --headless --path . --script res://tools/build_farm.gd -- --force # remonta o mapa
 ```
 
-O script recusa com erro: grama fora de 128 de largura ou com a (2,1) incompleta; solo que não seja 128x128 opaco.
-Ele avisa (e segue): pixels semitransparentes (corrige), mais de 64 cores, prop com nome fora do padrão ou maior que 256.
+O `gerar_arte.py` (sem `--legado`) não toca no chão, nos props nem na nuvem. As regras abaixo de
+`art_source/nativo/` valem só para a conversão antiga (`--legado`).
 
 ### Arte gerada por IA
 
@@ -172,7 +177,7 @@ Continua aceita em `art_source/` (nomes atuais: `tile_grama_01.png`, `solo_02.pn
 
 ## 9. Checklist antes de entregar
 
-- [ ] Tamanho final, sem ampliação; grade de 32.
+- [ ] Conferir detalhe nativo em 2× e proporção no jogo ao lado do personagem.
 - [ ] Só pixels 100% opacos ou 100% transparentes.
 - [ ] Cores da paleta, até ~32 por arquivo, sem preto puro.
 - [ ] Terreno: grama cheia repete sem emenda; as 16 peças cortadas a partir dela; lados retos no pixel 16 nos 2 px da borda.

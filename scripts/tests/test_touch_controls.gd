@@ -20,7 +20,7 @@ func run() -> int:
 	add_child(_main)
 	await get_tree().process_frame
 	_farm = _main.get_node("World/Farm")
-	_player = _main.get_node("Player")
+	_player = _main.player
 	_touch = _main.get_node("TouchLayer/TouchControls")
 	_check(_touch != null, "TouchControls existe na cena principal")
 	_check(_touch.size.x > 0.0 and _touch.size.y > 0.0, "ocupa a tela (%s)" % _touch.size)

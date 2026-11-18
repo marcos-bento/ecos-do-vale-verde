@@ -1,151 +1,337 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="1_menu"]
-[ext_resource type="PackedScene" path="res://scenes/maps/village.tscn" id="2_village"]
+[ext_resource type="Shader" path="res://assets/ui/main_menu/wind_grass.gdshader" id="2_wind"]
+[ext_resource type="Shader" path="res://assets/ui/main_menu/wind_particles.gdshader" id="3_breeze"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-content_margin_left = 16.0
-content_margin_top = 12.0
-content_margin_right = 16.0
-content_margin_bottom = 12.0
-bg_color = Color(0.16, 0.12, 0.09, 0.9)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.55, 0.4, 0.25, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_back"]
+shader = ExtResource("2_wind")
+shader_parameter/amplitude = 2.0
+shader_parameter/speed = 1.1
+shader_parameter/frequency = 0.06
+shader_parameter/phase = 0.0
+shader_parameter/bend = 2.0
+shader_parameter/gust_strength = 1.5
+shader_parameter/gust_speed = 0.32
+shader_parameter/gust_width = 0.012
+shader_parameter/field_width = 700.0
+shader_parameter/root_line = 1.0
 
-[sub_resource type="LabelSettings" id="LabelSettings_title"]
-font_size = 30
-font_color = Color(1, 0.94, 0.75, 1)
-outline_size = 6
-outline_color = Color(0.2, 0.13, 0.07, 1)
-shadow_size = 0
-shadow_color = Color(0, 0, 0, 0.4)
-shadow_offset = Vector2(2, 2)
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_mid"]
+shader = ExtResource("2_wind")
+shader_parameter/amplitude = 3.0
+shader_parameter/speed = 1.4
+shader_parameter/frequency = 0.05
+shader_parameter/phase = 1.3
+shader_parameter/bend = 1.8
+shader_parameter/gust_strength = 2.5
+shader_parameter/gust_speed = 0.32
+shader_parameter/gust_width = 0.012
+shader_parameter/field_width = 700.0
+shader_parameter/root_line = 1.0
 
-[node name="MainMenu" type="Node"]
-script = ExtResource("1_menu")
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_front"]
+shader = ExtResource("2_wind")
+shader_parameter/amplitude = 4.0
+shader_parameter/speed = 1.75
+shader_parameter/frequency = 0.04
+shader_parameter/phase = 2.6
+shader_parameter/bend = 1.6
+shader_parameter/gust_strength = 3.5
+shader_parameter/gust_speed = 0.32
+shader_parameter/gust_width = 0.012
+shader_parameter/field_width = 700.0
+shader_parameter/root_line = 1.0
 
-[node name="Background" type="Node2D" parent="."]
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_wind"]
+particles_animation = true
+particles_anim_h_frames = 2
+particles_anim_v_frames = 1
+particles_anim_loop = false
 
-[node name="Village" parent="Background" instance=ExtResource("2_village")]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_breeze"]
+shader = ExtResource("3_breeze")
+shader_parameter/band = 70.0
+shader_parameter/speed_min = 16.0
+shader_parameter/speed_max = 32.0
+shader_parameter/bob = 6.0
+shader_parameter/bob_speed = 1.2
+shader_parameter/pixel_scale = 2.0
+shader_parameter/seed_ratio = 0.65
 
-[node name="Camera2D" type="Camera2D" parent="Background"]
-
-[node name="UI" type="CanvasLayer" parent="."]
-
-[node name="Dim" type="ColorRect" parent="UI"]
+[node name="MainMenu" type="Control"]
+texture_filter = 1
+layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.05, 0.04, 0.03, 0.35)
+script = ExtResource("1_menu")
 
-[node name="Center" type="CenterContainer" parent="UI"]
+[node name="Fundo" type="CanvasLayer" parent="."]
+layer = -1
+
+[node name="SkyBackground" type="TextureRect" parent="Fundo"]
+layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
 
-[node name="VBox" type="VBoxContainer" parent="UI/Center"]
-layout_mode = 2
-theme_override_constants/separation = 10
+[node name="GrassBack" type="TextureRect" parent="Fundo"]
+texture_repeat = 2
+material = SubResource("ShaderMaterial_back")
+offset_right = 320.0
+offset_bottom = 96.0
+scale = Vector2(2, 2)
+mouse_filter = 2
+stretch_mode = 1
 
-[node name="Title" type="Label" parent="UI/Center/VBox"]
-layout_mode = 2
-text = "Ecos do Vale Verde"
-label_settings = SubResource("LabelSettings_title")
-horizontal_alignment = 1
+[node name="GrassMid" type="TextureRect" parent="Fundo"]
+texture_repeat = 2
+material = SubResource("ShaderMaterial_mid")
+offset_right = 320.0
+offset_bottom = 96.0
+scale = Vector2(2, 2)
+mouse_filter = 2
+stretch_mode = 1
 
-[node name="Panel" type="PanelContainer" parent="UI/Center/VBox"]
+[node name="GrassFront" type="TextureRect" parent="Fundo"]
+texture_repeat = 2
+material = SubResource("ShaderMaterial_front")
+offset_right = 320.0
+offset_bottom = 96.0
+scale = Vector2(2, 2)
+mouse_filter = 2
+stretch_mode = 1
+
+[node name="WindParticles" type="GPUParticles2D" parent="Fundo"]
+unique_name_in_owner = true
+material = SubResource("CanvasItemMaterial_wind")
+position = Vector2(-8, 200)
+amount = 34
+lifetime = 28.0
+preprocess = 28.0
+process_material = SubResource("ShaderMaterial_breeze")
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="Content" type="Control" parent="UI"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Column" type="VBoxContainer" parent="UI/Content"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 12.0
+offset_bottom = 330.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="LogoPlaque" type="TextureRect" parent="UI/Content/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(248, 68)
 layout_mode = 2
 size_flags_horizontal = 4
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+mouse_filter = 2
+stretch_mode = 2
 
-[node name="Buttons" type="VBoxContainer" parent="UI/Center/VBox/Panel"]
-custom_minimum_size = Vector2(220, 0)
+[node name="LogoTitulo" type="TextureRect" parent="UI/Content/Column/LogoPlaque"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -112.0
+offset_top = -12.0
+offset_right = 112.0
+offset_bottom = 10.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+stretch_mode = 3
+
+[node name="LblTitulo" type="Label" parent="UI/Content/Column/LogoPlaque"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0.94, 0.78, 1)
+theme_override_colors/font_shadow_color = Color(0.16, 0.09, 0.04, 0.6)
+theme_override_colors/font_outline_color = Color(0.24, 0.14, 0.07, 1)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 22
+text = "Ecos do Vale Verde"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="MenuPanel" type="PanelContainer" parent="UI/Content/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(212, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="Buttons" type="VBoxContainer" parent="UI/Content/Column/MenuPanel"]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="ContinueButton" type="Button" parent="UI/Center/VBox/Panel/Buttons"]
+[node name="BtnContinuar" type="Button" parent="UI/Content/Column/MenuPanel/Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 36)
+custom_minimum_size = Vector2(0, 28)
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 15
 text = "Continuar"
 
-[node name="ContinueInfo" type="Label" parent="UI/Center/VBox/Panel/Buttons"]
+[node name="SaveInfoBadge" type="PanelContainer" parent="UI/Content/Column/MenuPanel/Buttons"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.86, 0.4, 1)
-theme_override_font_sizes/font_size = 10
-horizontal_alignment = 1
+size_flags_horizontal = 4
 
-[node name="NewGameButton" type="Button" parent="UI/Center/VBox/Panel/Buttons"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 36)
+[node name="Row" type="HBoxContainer" parent="UI/Content/Column/MenuPanel/Buttons/SaveInfoBadge"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
+theme_override_constants/separation = 4
+
+[node name="IconCalendario" type="TextureRect" parent="UI/Content/Column/MenuPanel/Buttons/SaveInfoBadge/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(12, 12)
+layout_mode = 2
+size_flags_vertical = 4
+stretch_mode = 3
+
+[node name="LblDia" type="Label" parent="UI/Content/Column/MenuPanel/Buttons/SaveInfoBadge/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.957, 0.894, 0.737, 1)
+theme_override_font_sizes/font_size = 11
+text = "Dia 1"
+
+[node name="LblSep" type="Label" parent="UI/Content/Column/MenuPanel/Buttons/SaveInfoBadge/Row"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.965, 0.784, 0.298, 1)
+theme_override_font_sizes/font_size = 11
+text = "•"
+
+[node name="IconMoeda" type="TextureRect" parent="UI/Content/Column/MenuPanel/Buttons/SaveInfoBadge/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(12, 12)
+layout_mode = 2
+size_flags_vertical = 4
+stretch_mode = 3
+
+[node name="LblMoedas" type="Label" parent="UI/Content/Column/MenuPanel/Buttons/SaveInfoBadge/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.965, 0.784, 0.298, 1)
+theme_override_font_sizes/font_size = 11
+text = "0 moedas"
+
+[node name="BtnNovoJogo" type="Button" parent="UI/Content/Column/MenuPanel/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
 text = "Novo jogo"
 
-[node name="AudioRow" type="HBoxContainer" parent="UI/Center/VBox/Panel/Buttons"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="SoundButton" type="Button" parent="UI/Center/VBox/Panel/Buttons/AudioRow"]
+[node name="BtnSair" type="Button" parent="UI/Content/Column/MenuPanel/Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 28)
 layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
-text = "Som: sim"
-
-[node name="MusicButton" type="Button" parent="UI/Center/VBox/Panel/Buttons/AudioRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 32)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
-text = "Música: sim"
-
-[node name="QuitButton" type="Button" parent="UI/Center/VBox/Panel/Buttons"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 32)
-layout_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 15
 text = "Sair"
 
-[node name="StatusLabel" type="Label" parent="UI/Center/VBox/Panel/Buttons"]
+[node name="StatusLabel" type="Label" parent="UI/Content/Column/MenuPanel/Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(220, 0)
+visible = false
+custom_minimum_size = Vector2(176, 0)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.85, 0.8, 0.7, 1)
+theme_override_colors/font_color = Color(0.957, 0.894, 0.737, 1)
+theme_override_colors/font_outline_color = Color(0.18, 0.1, 0.05, 1)
+theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 10
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="VersionLabel" type="Label" parent="UI"]
+[node name="LeafCursor" type="TextureRect" parent="UI"]
 unique_name_in_owner = true
+offset_right = 12.0
+offset_bottom = 12.0
+mouse_filter = 2
+stretch_mode = 3
+
+[node name="Corners" type="Control" parent="UI"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TopRightAudio" type="HBoxContainer" parent="UI/Corners"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -70.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = 36.0
+grow_horizontal = 0
+alignment = 2
+theme_override_constants/separation = 6
+
+[node name="BtnSom" type="Button" parent="UI/Corners/TopRightAudio"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+tooltip_text = "Som: sim"
+icon_alignment = 1
+
+[node name="BtnMusica" type="Button" parent="UI/Corners/TopRightAudio"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+tooltip_text = "Música: sim"
+icon_alignment = 1
+
+[node name="LblVersao" type="Label" parent="UI/Corners"]
+unique_name_in_owner = true
+layout_mode = 1
 anchors_preset = 3
 anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -60.0
-offset_top = -18.0
-offset_right = -6.0
-offset_bottom = -4.0
+offset_left = -80.0
+offset_top = -20.0
+offset_right = -8.0
+offset_bottom = -6.0
 grow_horizontal = 0
 grow_vertical = 0
-theme_override_colors/font_color = Color(1, 1, 1, 0.6)
-theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.957, 0.894, 0.737, 0.9)
+theme_override_colors/font_outline_color = Color(0.18, 0.1, 0.05, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 10
 text = "v0.1.0"
 horizontal_alignment = 2

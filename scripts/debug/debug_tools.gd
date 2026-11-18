@@ -1,0 +1,308 @@
+## Ações da sala de debug (painel): mexem direto no GameState para testar qualquer parte do jogo
+## sem jogar até lá. Só existem em builds de depuração (a sala some no export de release).
+## Cada ação é [rótulo do botão, Callable]; o painel (TradeScreen.Mode.DEBUG) monta uma linha por grupo.
+class_name DebugTools
+extends RefCounted
+
+## Sala de debug ligada: editor, testes e exports de depuração. Some no export de release.
+static func enabled() -> bool:
+	return OS.is_debug_build()
+
+
+## Grupos do painel: [título, detalhe, [[rótulo, Callable], ...]]. Os de "Ir para" são tratados
+## pela tela (pedem troca de mapa à cena principal).
+static func groups() -> Array:
+	return [
+		["Dinheiro", "moedas na carteira", [["+1.000", add_money.bind(1000)], ["+10.000", add_money.bind(10000)]]],
+		["Energia", "barra de energia", [["Encher", fill_energy], ["Quase zero", set_energy.bind(5)]]],
+		["Hora", "relógio do dia (liga o relógio)", [["6h", set_time.bind(360)], ["12h", set_time.bind(720)],
+			["18h", set_time.bind(1080)], ["0h", set_time.bind(1440)]]],
+		["Clima de hoje", "efeito imediato", [["Sol", set_weather.bind("sol")], ["Chuva", set_weather.bind("chuva")],
+			["Tempestade", set_weather.bind("tempestade")], ["Neve", set_weather.bind("neve")]]],
+		["Calendário", "dia, estação e festas", [["Dormir 1 dia", skip_day], ["Próx. estação", next_season],
+			["Dia de festa", next_festival]]],
+		["Lavoura", "campo da fazenda", [["Tudo maduro", ripen_all], ["Regar tudo", water_all]]],
+		["Moradores", "amizade com todos", [["10 corações", max_friendship], ["Zerar", reset_friendship]]],
+		["Casamento", "com a Helena", [["Casar", marry], ["Solteiro", unmarry]]],
+		["Melhorias", "ferramentas, pasto, casa, mochila", [["Tudo no máximo", max_upgrades], ["Tudo nível 1", reset_upgrades]]],
+		["Ferramentas", "vara de pescar, picareta e machado", [["Ganhar todas", give_shop_tools]]],
+		["Receitas", "fogão e bancada", [["Aprender todas", learn_all_recipes], ["Só as iniciais", reset_recipes]]],
+		["Comidas", "efeitos até dormir", [["Todos os efeitos", all_buffs], ["Tirar", clear_buffs]]],
+		["Lenha e mato", "fazenda (vale ao abrir o mapa)", [["Nascer mais", grow_debris], ["Limpar", clear_debris]]],
+		["Mina", "andares e máquinas", [["+5 andares", deeper_mine], ["Kit de máquinas", machine_kit], ["Ligar tudo", fuel_generators]]],
+		["Golens", "fazenda (Pacote V)", [["Kit de golens", golem_kit], ["Carregar todos", charge_golems]]],
+		["Animais", "no pasto (cabe o que o pasto deixar)", [["+ galinha", add_animal.bind("chicken")], ["+ vaca", add_animal.bind("cow")]]],
+		["Conquistas", "diário", [["Liberar todas", unlock_achievements], ["Zerar", reset_achievements]]],
+	]
+
+
+## Destinos de "Ir para": [rótulo, mapa, entrada].
+const WARPS := [["Fazenda", "farm", "porta_casa"], ["Estrada", "road", "saida_fazenda"], ["Vila", "village", "saida_estrada"], ["Empório", "shop", "porta"],
+	["Pedreira", "quarry", "saida_estrada"], ["Casa", "house", "alcapao"], ["Mina (mais fundo)", "mine", "chegada"]]
+
+
+static func add_money(amount: int) -> String:
+	GameState.earn_money(amount)
+	return "+%d moedas." % amount
+
+
+static func fill_energy() -> String:
+	return set_energy(GameState.max_energy)
+
+
+static func set_energy(value: int) -> String:
+	GameState.energy = clampi(value, 0, GameState.max_energy)
+	GameState.energy_changed.emit(GameState.energy, GameState.max_energy)
+	return "Energia %d/%d." % [GameState.energy, GameState.max_energy]
+
+
+static func set_time(minutes: int) -> String:
+	GameState.clock_enabled = true
+	GameState.set_minutes(minutes)
+	return "Agora são %s." % GameData.clock_text(minutes)
+
+
+static func set_weather(weather: String) -> String:
+	GameState.climate_enabled = true
+	GameState.weather_today = weather
+	GameState.weather_changed.emit()
+	return "Clima de hoje: %s." % GameData.WEATHER_NAMES.get(weather, weather)
+
+
+## Passa a noite como se tivesse dormido (crescimento, vendas, clima, casamento...).
+static func skip_day() -> String:
+	GameState.end_day()
+	return "Dormiu: dia %d, %s." % [GameState.day, GameData.SEASON_NAMES.get(GameState.season(), GameState.season())]
+
+
+static func next_season() -> String:
+	var into_season := (GameState.day - 1) % GameData.DAYS_PER_SEASON
+	GameState.day += GameData.DAYS_PER_SEASON - into_season
+	GameState.weather_changed.emit()
+	GameState.time_changed.emit(GameState.minutes)
+	return "Dia %d: começo de %s." % [GameState.day, GameData.SEASON_NAMES.get(GameState.season(), GameState.season())]
+
+
+## Vai para o próximo dia de festa (hoje conta), às 10h.
+static func next_festival() -> String:
+	for offset in GameData.DAYS_PER_SEASON * GameData.SEASONS.size():
+		var festival := GameData.festival_on(GameState.day + offset)
+		if festival != "":
+			GameState.day += offset
+			set_time(GameData.FESTIVAL_START_MINUTES)
+			GameState.weather_changed.emit()
+			return "Hoje é %s (dia %d), 10h." % [GameData.FESTIVALS[festival]["name"], GameState.day]
+	return "Nenhuma festa no calendário."
+
+
+static func ripen_all() -> String:
+	var count := 0
+	for map_id: String in GameState.farms:
+		for cell: Vector2i in GameState.farms[map_id]:
+			var tile: Dictionary = GameState.farms[map_id][cell]
+			if tile.has("crop_id"):
+				tile["growth_days"] = GameData.get_crop(tile["crop_id"]).growth_days_required
+				count += 1
+				GameState.farm_tile_changed.emit(map_id, cell)
+	return "%d planta(s) prontas para colher." % count
+
+
+static func water_all() -> String:
+	var count := 0
+	for map_id: String in GameState.farms:
+		for cell: Vector2i in GameState.farms[map_id]:
+			var tile: Dictionary = GameState.farms[map_id][cell]
+			if tile.get("tilled", false):
+				tile["watered_today"] = true
+				count += 1
+				GameState.farm_tile_changed.emit(map_id, cell)
+	return "%d célula(s) regadas." % count
+
+
+static func max_friendship() -> String:
+	for npc_id: String in GameData.NPCS:
+		GameState.add_friendship(npc_id, GameData.FRIENDSHIP_MAX)
+	return "Todos com 10 corações."
+
+
+static func reset_friendship() -> String:
+	GameState.friendship.clear()
+	for npc_id: String in GameData.NPCS:
+		GameState.friendship_changed.emit(npc_id)
+	return "Amizade zerada."
+
+
+static func marry() -> String:
+	GameState.engaged = ""
+	GameState.spouse = "helena"
+	GameState.married_day = GameState.day
+	GameState.relationship_changed.emit()
+	GameState.check_achievements()
+	return "Casado(a) com a Helena (ela aparece pela agenda de casada)."
+
+
+static func unmarry() -> String:
+	GameState.spouse = ""
+	GameState.engaged = ""
+	GameState.married_day = 0
+	GameState.relationship_changed.emit()
+	return "Solteiro(a) de novo."
+
+
+static func max_upgrades() -> String:
+	var had_room := GameState.upgrade_level("house") >= 3
+	for target: String in GameData.UPGRADE_MAX:
+		GameState.upgrades[target] = int(GameData.UPGRADE_MAX[target])
+	if not had_room:
+		GameState.max_energy = GameState.START_MAX_ENERGY + GameData.HOUSE_ENERGY_BONUS
+	GameState.upgrades_changed.emit()
+	GameState.animals_changed.emit()
+	GameState.energy_changed.emit(GameState.energy, GameState.max_energy)
+	GameState.check_achievements()
+	return "Todas as melhorias no máximo."
+
+
+static func reset_upgrades() -> String:
+	for target: String in GameData.UPGRADE_MAX:
+		GameState.upgrades[target] = 1
+	GameState.max_energy = GameState.START_MAX_ENERGY
+	GameState.energy = mini(GameState.energy, GameState.max_energy)
+	GameState.upgrades_changed.emit()
+	GameState.animals_changed.emit()
+	GameState.energy_changed.emit(GameState.energy, GameState.max_energy)
+	return "Tudo de volta ao nível 1."
+
+
+static func give_shop_tools() -> String:
+	for tool_id: String in GameData.SHOP_TOOLS:
+		GameState.set_flag(tool_id)
+	return "Vara de pescar, picareta e machado na hotbar."
+
+
+static func learn_all_recipes() -> String:
+	for recipe_id: String in GameData.RECIPE_SOURCES:
+		GameState.learn_recipe(recipe_id)
+	return "Todas as receitas aprendidas (%d)." % GameState.known_recipes.size()
+
+
+static func reset_recipes() -> String:
+	GameState.known_recipes.clear()
+	for recipe_id: String in GameData.RECIPE_SOURCES:
+		if String(GameData.RECIPE_SOURCES[recipe_id]["type"]) == "start":
+			GameState.known_recipes[recipe_id] = GameState.day
+	GameState.inventory_changed.emit()
+	return "Só as receitas iniciais."
+
+
+static func all_buffs() -> String:
+	for buff: String in GameData.BUFFS:
+		if buff != "cure":
+			GameState._apply_buff(buff)
+	return "Todos os efeitos das comidas, até dormir."
+
+
+static func clear_buffs() -> String:
+	if GameState.buffs.has("max_energy"):
+		GameState.max_energy -= GameData.BUFF_MAX_ENERGY
+		GameState.energy = mini(GameState.energy, GameState.max_energy)
+		GameState.energy_changed.emit(GameState.energy, GameState.max_energy)
+	GameState.buffs.clear()
+	GameState.buffs_changed.emit()
+	return "Sem efeitos de comida."
+
+
+## Lenha e mato: o próximo abrir da fazenda faz nascer de novo (como num dia novo).
+static func grow_debris() -> String:
+	for map_id: String in GameState.debris:
+		GameState.debris[map_id]["day"] = 0
+	return "Mais lenha e mato ao entrar na fazenda."
+
+
+static func clear_debris() -> String:
+	for map_id: String in GameState.debris:
+		GameState.debris[map_id]["cells"] = {}
+		GameState.debris_changed.emit(map_id)
+	return "Fazenda sem lenha nem mato."
+
+
+static func add_animal(kind: String) -> String:
+	if not GameState.pasture_has_room():
+		return "O pasto está cheio (%d)." % GameState.pasture_capacity()
+	GameState.earn_money(GameData.get_animal(kind).buy_price)
+	var animal := GameState.buy_animal(kind)
+	return "Chegou: %s." % animal.get("name", kind)
+
+
+static func unlock_achievements() -> String:
+	for achievement_id: String in GameData.ACHIEVEMENTS:
+		if not GameState.achievements.has(achievement_id):
+			GameState.achievements[achievement_id] = GameState.day
+	GameState.journal_changed.emit()
+	return "Todas as conquistas liberadas."
+
+
+static func reset_achievements() -> String:
+	GameState.achievements.clear()
+	GameState.journal_changed.emit()
+	return "Conquistas zeradas."
+
+
+
+## Mina: o mais fundo desce 5 (o elevador passa a parar lá) e libera as receitas das máquinas.
+static func deeper_mine() -> String:
+	GameState.mine["deepest"] = GameState.mine_deepest() + 5
+	GameState.check_recipe_milestones()
+	GameState.mine_changed.emit(GameState.mine_floor)
+	return "Mais fundo: andar %d (elevador e receitas)." % GameState.mine_deepest()
+
+
+## Duas de cada máquina, 20 esteiras, Pedra Luminosa e minério para testar a fábrica.
+static func machine_kit() -> String:
+	for kind: String in GameData.MACHINES:
+		GameState.learn_recipe(kind)
+		if GameState.has_room_for(kind):
+			GameState.add_item(kind, 20 if kind == "conveyor" else 2)
+	for item_id in ["glow_stone", "copper_ore", "iron_ore", "gold_ore", "geode"]:
+		if GameState.has_room_for(item_id):
+			GameState.add_item(item_id, 20)
+	GameState.set_flag("pickaxe")
+	return "Kit de máquinas na mochila (e a picareta)."
+
+
+## Golens: desce até o andar 25 (libera os 3), dá 3 golens, Pedra Luminosa, sementes e ração no baú.
+static func golem_kit() -> String:
+	GameState.mine["deepest"] = maxi(GameState.mine_deepest(), GameData.GOLEM_FLOORS[-1])
+	GameState.check_recipe_milestones()
+	GameState.learn_recipe(GameData.GOLEM)
+	if GameState.has_room_for(GameData.GOLEM):
+		GameState.add_item(GameData.GOLEM, GameData.GOLEM_FLOORS.size())
+	if GameState.has_room_for("glow_stone"):
+		GameState.add_item("glow_stone", 20)
+	for item_id in ["turnip_seed", "potato_seed", "feed"]:
+		GameState._chest_add(item_id, 30)
+	GameState.mine_changed.emit(GameState.mine_floor)
+	return "3 golens, Pedra Luminosa; sementes e ração no baú."
+
+
+## Golens com a carga cheia e a energia do dia renovada.
+static func charge_golems() -> String:
+	for g: Dictionary in GameState.golems:
+		g["charge"] = GameData.GOLEM_CHARGE_MAX
+		g["spent"] = 0
+		if String(g["status"]) in ["no_charge", "tired"]:
+			g["status"] = "idle"
+	GameState.golems_changed.emit()
+	return "%d golem(ns) carregado(s)." % GameState.golems.size()
+
+
+## Enche todos os geradores de Pedra Luminosa (todos os andares).
+static func fuel_generators() -> String:
+	var count := 0
+	for floor_key: String in GameState.factory:
+		for key: String in GameState.factory[floor_key]:
+			var m: Dictionary = GameState.factory[floor_key][key]
+			if m["type"] == "generator":
+				m["fuel"] = GameData.GENERATOR_FUEL_CAP
+				count += 1
+		GameState.factory_changed.emit(int(floor_key))
+	return "%d gerador(es) cheios." % count

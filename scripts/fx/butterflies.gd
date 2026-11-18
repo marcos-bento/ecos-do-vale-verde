@@ -33,6 +33,10 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	# Pacote M: borboleta é bicho do dia seco.
+	visible = DayNight.night_amount(DayNight.minutes_now()) < 0.3 and not GameState.is_wet_today()
+	if not visible:
+		return
 	for f: Dictionary in _flies:
 		var s: Sprite2D = f["sprite"]
 		f["phase"] += delta * 6.0

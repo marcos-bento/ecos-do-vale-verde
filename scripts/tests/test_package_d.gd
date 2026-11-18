@@ -51,12 +51,16 @@ func run() -> int:
 
 func _test_catalog() -> void:
 	var days := {}
-	for crop_id: String in GameData.CROPS:
+	for crop_id: String in ["turnip", "potato", "carrot"]:
 		days[crop_id] = GameData.get_crop(crop_id).growth_days_required
 	_check(days == {"turnip": 2, "potato": 3, "carrot": 4}, "Três culturas: nabo 2, batata 3, cenoura 4 dias (obtido %s)" % days)
 	for item_id: String in GameData.ITEMS:
 		var item := GameData.get_item(item_id)
-		_check(item.id == item_id and item.icon != null and item.icon.get_size() == Vector2(16, 16), "Item %s: ID estável e ícone 16x16" % item_id)
+		_check(item.id == item_id and item.icon != null and item.icon.get_size() == Vector2(32, 32), "Item %s: ID e dimensão do ícone" % item_id)
+	for tool_id: String in ["hoe", "watering_can"]:
+		for level in [2, 3]:
+			var icon := GameData.item_icon(tool_id, level)
+			_check(icon.resource_path == "res://assets/items/%s_%d.png" % [tool_id, level] and icon.get_size() == Vector2(32, 32), "Ícone da melhoria %s %d" % [tool_id, level])
 	for crop_id: String in GameData.CROPS:
 		var crop := GameData.get_crop(crop_id)
 		_check(GameData.crop_for_seed(crop.seed_item_id) == crop_id, "Semente de %s planta %s" % [crop_id, crop_id])
@@ -111,6 +115,8 @@ func _test_plant_each_crop() -> void:
 	for crop_id: String in GameData.CROPS:
 		GameState.new_game()
 		var crop := GameData.get_crop(crop_id)
+		# Pacote I: planta no primeiro dia da primeira estação da cultura.
+		GameState.day = GameData.SEASONS.find(crop.seasons[0]) * GameData.DAYS_PER_SEASON + 1
 		GameState.add_item(crop.seed_item_id, 1)
 		_farm.farming.try_till(FIELD_CELL)
 		GameState.equip(crop.seed_item_id)
@@ -122,6 +128,7 @@ func _test_plant_each_crop() -> void:
 		var sprite := _farm.farming.get_crop_sprite(FIELD_CELL)
 		_check(_farm.farming.get_action(FIELD_CELL) == Act.HARVEST and sprite.frame == crop.stage_count - 1, "%s madura após %d dias regados, último quadro" % [crop_id, crop.growth_days_required])
 		_check(_farm.farming.try_use(FIELD_CELL) == Out.HARVESTED and GameState.item_count(crop.harvest_item_id) == 1, "%s colhido vira item" % crop_id)
+	GameState.new_game()
 
 
 func _test_hud_hotbar() -> void:
@@ -139,9 +146,9 @@ func _test_hud_hotbar() -> void:
 	_check(selected.border_color != other.border_color, "Slot equipado tem destaque")
 	GameState.add_item("carrot_seed", 1)
 	_check(hud.get_hotbar_slots().size() == 4, "HUD acompanha semente nova")
-	_check(hud.day_label.text == "Dia 1" and hud.money_label.text == "200 moedas", "HUD mostra dia e moedas")
+	_check(hud.day_label.text == "1" and hud.season_label.text == "PRIMAVERA" and hud.money_label.text == "200" and hud.coin_icon.texture != null, "HUD mostra a folhinha (dia 1 da primavera) e as moedas com ícone")
 	GameState.spend_money(20)
-	_check(hud.money_label.text == "180 moedas", "HUD acompanha as moedas")
+	_check(hud.money_label.text == "180", "HUD acompanha as moedas")
 	GameState.spend_energy(30)
 	_check(int(hud.energy_bar.value) == 70, "Barra de energia acompanha")
 
@@ -372,16 +379,27 @@ func _test_shipping_screen() -> void:
 	_main.open_trade(TradeScreen.Mode.SHIPPING)
 	var trade: TradeScreen = _main.trade
 	_check(trade.is_open() and trade.mode == TradeScreen.Mode.SHIPPING, "Caixa de envio abre")
-	_check(trade.get_row_buttons("turnip").has("Enviar 1") and trade.get_row_buttons("turnip_seed").is_empty(), "Lista só itens vendáveis do inventário")
-	(trade.get_row_buttons("turnip")["Enviar 1"] as Button).pressed.emit()
 	await get_tree().process_frame
-	(trade.get_row_buttons("potato")["Tudo"] as Button).pressed.emit()
+	var seed_tile := trade.tile("left", "turnip_seed")
+	_check(trade.tile("left", "turnip") != null and (seed_tile == null or seed_tile.has_meta("unsellable")),
+		"Mochila à esquerda; o que não se vende fica apagado")
+	_check(trade.storage_box.visible and not trade.scroll.visible and trade.right_grid.get_child_count() >= TradeScreen.STORAGE_MIN_RIGHT, "Dois inventários de quadradinhos")
+	trade.move("left", "turnip", 1)
 	await get_tree().process_frame
-	_check(GameState.item_count("turnip") == 3 and GameState.shipped_count("turnip") == 1 and GameState.shipped_count("potato") == 1, "Enviar 1 e Tudo movem para a caixa")
-	_check(trade.get_row_buttons("potato").is_empty() and trade.get_row_buttons("caixa:potato").has("Devolver"), "Item enviado aparece na caixa, não no inventário")
-	(trade.get_row_buttons("caixa:turnip")["Devolver"] as Button).pressed.emit()
+	trade.tile("left", "potato").pressed.emit()
+	await get_tree().process_frame
+	_check(GameState.item_count("turnip") == 3 and GameState.shipped_count("turnip") == 1 and GameState.shipped_count("potato") == 1, "Enviar 1 e clicar (pilha toda) movem para a caixa")
+	_check(trade.tile("left", "potato") == null and trade.tile("right", "potato") != null, "Item enviado aparece na caixa, não na mochila")
+	trade.tile("right", "turnip").grab_focus()
+	await get_tree().process_frame
+	_check(trade.sel_side == "right" and trade.one_button.text == "Devolver 1" and trade.all_button.text == "Devolver tudo", "Foco na caixa: botões de devolver")
+	trade.all_button.pressed.emit()
 	await get_tree().process_frame
 	_check(GameState.item_count("turnip") == 4 and GameState.shipped_count("turnip") == 0, "Devolver traz de volta ao inventário")
+	_check(trade.wallet_label.text.begins_with("Na caixa: ?? moedas"), "Valor da caixa no alto: ?? enquanto o preço é desconhecido")
+	GameState.known_prices["potato"] = true
+	trade._rebuild()
+	_check(trade.wallet_label.text.begins_with("Na caixa: 50"), "Preço conhecido: valor da caixa no alto")
 	_check(GameState.shipping_value() == 50, "Valor da caixa atualizado")
 	trade.close()
 	_check(not get_tree().paused, "Fechar a caixa despausa")
@@ -426,7 +444,7 @@ func _test_three_cycles() -> void:
 		_check(GameState.item_count(crop.harvest_item_id) == 3, "%s: colheu 3" % crop_id)
 		_face(_farm.get_interactable_of_kind(Interactable.Kind.SHIPPING_BIN).cells[0])
 		_player.interact_requested.emit()
-		(_main.trade.get_row_buttons(crop.harvest_item_id)["Tudo"] as Button).pressed.emit()
+		_main.trade.tile("left", crop.harvest_item_id).pressed.emit()
 		await get_tree().process_frame
 		_main.trade.close_button.pressed.emit()
 		_sleep()
@@ -479,9 +497,11 @@ func _sleep() -> void:
 	_farm = _main.current_map
 
 
-## Fazenda → (estrada) → vila → (porta) → Empório → balcão → compra → e todo o caminho de volta.
+## Fazenda → Estrada do Vale → vila → (porta) → Empório → balcão → compra → e todo o caminho de volta.
 func _go_shopping(item_id: String, quantity: int) -> void:
 	_walk_onto_warp(_farm)
+	_check(_main.current_map.map_id == &"road", "Estrada da fazenda leva à Estrada do Vale")
+	_walk_onto_warp(_main.current_map, "ParaVila")
 	var village: GameMap = _main.current_map
 	_check(village.map_id == &"village", "Estrada da fazenda leva à vila")
 	var store_door: Interactable = village.get_node("Interactables/Emporio")
@@ -502,13 +522,14 @@ func _go_shopping(item_id: String, quantity: int) -> void:
 	_player.facing = Vector2i.DOWN
 	_player.interact_requested.emit()
 	_walk_onto_warp(_main.current_map)
+	_walk_onto_warp(_main.current_map, "ParaFazenda")
 	_farm = _main.current_map
-	_check(_farm.map_id == &"farm", "Estrada da vila volta à fazenda")
+	_check(_farm.map_id == &"farm", "Estrada da vila volta à fazenda (pela Estrada do Vale)")
 
 
-## Pisa na primeira célula de saída do mapa e deixa o main perceber.
-func _walk_onto_warp(map: GameMap) -> void:
-	var warp: Warp = map.get_node("Warps").get_child(0)
+## Pisa na primeira célula de uma saída do mapa (a primeira, ou a de nome dado) e deixa o main perceber.
+func _walk_onto_warp(map: GameMap, warp_name: String = "") -> void:
+	var warp: Warp = map.get_node("Warps").get_child(0) if warp_name == "" else map.get_node("Warps/" + warp_name)
 	_player.global_position = map.cell_to_world(warp.cells[0])
 	_main._process(0.0)
 
@@ -533,7 +554,7 @@ func _spawn_main() -> void:
 	add_child(_main)
 	await get_tree().process_frame
 	_farm = _main.get_node("World/Farm")
-	_player = _main.get_node("Player")
+	_player = _main.player
 
 
 func _with(base: Dictionary, path: Array, value) -> Dictionary:

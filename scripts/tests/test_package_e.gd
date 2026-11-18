@@ -173,10 +173,18 @@ func _test_village_route() -> void:
 	_check(not farm.is_blocked(road.cells[0]), "Saída da fazenda não é bloqueada pela borda")
 	_player.global_position = farm.cell_to_world(road.cells[0])
 	_main._process(0.0)
-	var village: GameMap = _main.current_map
-	_check(village.map_id == &"village" and _main.get_player_cell() == village.world_to_cell(village.get_entry("saida_fazenda").global_position), "Pisar na estrada leva à vila, na entrada certa")
+	var valley: GameMap = _main.current_map
+	_check(valley.map_id == &"road" and _main.get_player_cell() == valley.world_to_cell(valley.get_entry("saida_fazenda").global_position),
+		"Pisar na estrada da fazenda leva à Estrada do Vale, na entrada certa")
 	_main._process(0.0)
-	_check(_main.current_map == village, "Chegar não dispara a saída de volta")
+	_check(_main.current_map == valley, "Chegar não dispara a saída de volta")
+	var to_village: Warp = valley.get_node("Warps/ParaVila")
+	_player.global_position = valley.cell_to_world(to_village.cells[0])
+	_main._process(0.0)
+	var village: GameMap = _main.current_map
+	_check(village.map_id == &"village" and _main.get_player_cell() == village.world_to_cell(village.get_entry("saida_estrada").global_position), "Da Estrada, o braço sul leva à vila, na entrada certa")
+	_main._process(0.0)
+	_check(_main.current_map == village, "Chegar à vila não dispara a saída de volta")
 	var locked: Interactable = village.get_node("Interactables/CasaTiao")
 	_player.global_position = village.cell_to_world(locked.cells[0] + Vector2i.DOWN)
 	_player.facing = Vector2i.UP
@@ -196,12 +204,17 @@ func _test_village_route() -> void:
 	var back: Warp = village.get_node("Warps").get_child(0)
 	_player.global_position = village.cell_to_world(back.cells[0])
 	_main._process(0.0)
+	valley = _main.current_map
+	_check(valley.map_id == &"road" and _main.get_player_cell() == valley.world_to_cell(valley.get_entry("saida_vila").global_position), "Saída da vila volta à Estrada, ao pé da ponte")
+	var home: Warp = valley.get_node("Warps/ParaFazenda")
+	_player.global_position = valley.cell_to_world(home.cells[0])
+	_main._process(0.0)
 	farm = _main.current_map
-	_check(farm.map_id == &"farm" and _main.get_player_cell() == farm.world_to_cell(farm.get_entry("saida_vila").global_position), "Estrada da vila volta à fazenda, na entrada da estrada")
+	_check(farm.map_id == &"farm" and _main.get_player_cell() == farm.world_to_cell(farm.get_entry("saida_estrada").global_position), "Estrada do Vale volta à fazenda, na entrada da estrada")
 
 
 func _test_npc_data() -> void:
-	_check(GameData.NPCS.keys() == ["tiao", "lina", "cida"], "Três moradores no catálogo")
+	_check(GameData.NPCS.keys() == ["tiao", "lina", "cida", "helena"], "Quatro moradores no catálogo (Helena: Pacote S)")
 	for npc_id: String in GameData.NPCS:
 		var npc := GameData.get_npc(npc_id)
 		_check(npc.id == npc_id and npc.sheet != null and npc.greeting != "" and npc.lines.size() >= 3, "%s: folha, apresentação e ao menos 3 falas" % npc_id)
@@ -219,7 +232,7 @@ func _test_npc_data() -> void:
 
 func _test_talk() -> void:
 	GameState.new_game()
-	_main.change_map("village", "saida_fazenda")
+	_main.change_map("village", "saida_estrada")
 	var village: GameMap = _main.current_map
 	var tiao := village.find_npc("tiao")
 	var cell := village.world_to_cell(tiao.global_position)
@@ -234,7 +247,7 @@ func _test_talk() -> void:
 	_check(box.text_label.text == tiao.definition.greeting, "Primeira conversa: apresentação")
 	_check(tiao.facing == Vector2i.LEFT and GameState.energy == energy, "Morador vira para o jogador; conversar não gasta energia")
 	_check(not _main.request_sleep(), "Não dorme no meio da conversa")
-	_check(not _main.change_map("farm", "saida_vila") and _main.current_map == village, "Não troca de mapa no meio da conversa")
+	_check(not _main.change_map("farm", "saida_estrada") and _main.current_map == village, "Não troca de mapa no meio da conversa")
 	box.advance()
 	_check(not box.is_open() and not get_tree().paused and not _main.pause_menu.locked, "Avançar a última fala fecha e despausa")
 	_player.interact_requested.emit()
@@ -341,7 +354,7 @@ func _test_sound_triggers() -> void:
 	_main.trade.close()
 	GameState.add_item("turnip", 1)
 	_main.open_trade(TradeScreen.Mode.SHIPPING)
-	(_main.trade.get_row_buttons("turnip")["Enviar 1"] as Button).pressed.emit()
+	_main.trade.tile("left", "turnip").pressed.emit()
 	expect.call("enviar", "enviar")
 	_main.trade.close()
 	_main.change_map("village", "porta_loja")
@@ -437,9 +450,9 @@ func _test_hud_extras() -> void:
 	GameState.new_game()
 	GameState.spend_energy(13)
 	_check(_main.hud.energy_label.text == "87/100", "Número de energia ao lado da barra")
-	_main.change_map("village", "saida_fazenda")
+	_main.change_map("village", "saida_estrada")
 	_check(_main.hud.message_label.text == "Vale Verde", "Ao chegar, mostra o nome do lugar")
-	_main.change_map("farm", "saida_vila")
+	_main.change_map("farm", "saida_estrada")
 
 
 func _key(keycode: Key) -> InputEventKey:
@@ -456,7 +469,7 @@ func _spawn_main() -> void:
 	_main.show_intro = false
 	add_child(_main)
 	await get_tree().process_frame
-	_player = _main.get_node("Player")
+	_player = _main.player
 
 
 func _clear_saves() -> void:

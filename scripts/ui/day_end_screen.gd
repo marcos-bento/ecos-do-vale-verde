@@ -23,7 +23,11 @@ signal finished
 @onready var continue_button: Button = %ContinueButton
 
 
+## Pacote J: mantém os painéis fora do recorte da câmera e da barra de gestos.
+var safe_area: SafeAreaFitter
+
 func _ready() -> void:
+	safe_area = SafeAreaFitter.attach(self, [confirm_panel, summary_panel])
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	fade.color.a = 0.0
 	fade.visible = false
@@ -83,12 +87,98 @@ func show_summary(report: Dictionary, saved: bool, save_message: String) -> void
 	title_label.text = "Bom dia! Dia %d" % report["day"]
 	var lines := PackedStringArray()
 	for sale: Dictionary in report["sold"]:
-		lines.append("%d× %s: %d moedas" % [sale["quantity"], GameData.item_name(sale["item_id"]), sale["earned"]])
+		var line := "%d× %s: %d moedas" % [sale["quantity"], GameData.item_name(sale["item_id"]), sale["earned"]]
+		# Primeira venda do item: o preço aparece (antes era "??").
+		if bool(sale.get("discovered", false)):
+			line += "  ·  preço descoberto: %d cada!" % int(sale.get("price", 0))
+		lines.append(line)
 	if lines.is_empty():
-		sales_label.text = "Nada foi enviado para venda."
+		lines.append("Nada foi enviado para venda.")
 	else:
 		lines.append("Total: %d moedas" % report["earned"])
-		sales_label.text = "\n".join(lines)
+	# Pasto (Pacote G): o que os animais deixaram e quem ficou sem comer.
+	var pasture: Dictionary = report.get("animals", {})
+	if int(pasture.get("produced", 0)) > 0:
+		lines.append("No pasto: %d %s para pegar." % [pasture["produced"], "produto" if int(pasture["produced"]) == 1 else "produtos"])
+	var hungry: Array = pasture.get("hungry", [])
+	if not hungry.is_empty():
+		lines.append("Sem comer: %s (perdeu carinho)." % ", ".join(PackedStringArray(hungry)))
+	# Estação, clima e saúde (Pacote I).
+	if report.has("season"):
+		var change: Dictionary = report["season"]
+		var season_name := String(change["name"])
+		var died := int(change["died"])
+		var lost := "" if died == 0 else " %d %s de outra estação %s." % [died, "planta" if died == 1 else "plantas", "morreu" if died == 1 else "morreram"]
+		lines.append("Chegou %s %s!%s" % ["a" if season_name == "Primavera" else "o", season_name.to_lower(), lost])
+	if report.has("weather") and GameState.climate_enabled:
+		var today := String(GameData.WEATHER_NAMES[report["weather"]])
+		var wet := GameData.WET_WEATHER.has(report["weather"])
+		# A previsão de amanhã agora é na TV de casa (o resumo só diz o clima de hoje).
+		lines.append("Hoje: %s%s." % [today.to_lower(), " (a lavoura já está regada)" if wet else ""])
+		if report["weather"] == "tempestade":
+			lines.append("Na tempestade, cada trabalho na lavoura cansa 1 a mais.")
+	# Festivais (Pacote P): avisa no dia e na véspera.
+	var festival := String(report.get("festival", ""))
+	if festival != "":
+		var f: Dictionary = GameData.FESTIVALS[festival]
+		lines.append("Hoje é dia de %s na praça da vila, das 10h às 18h! O Empório fica fechado." % f["name"])
+	var next_festival := String(report.get("festival_tomorrow", ""))
+	if next_festival != "":
+		lines.append("Amanhã: %s na vila. Vai ter %s." % [GameData.FESTIVALS[next_festival]["name"], GameData.FESTIVALS[next_festival]["invite"]])
+	# Aniversário do dia e pedidos novos no quadro de avisos.
+	var birthday := String(report.get("birthday", ""))
+	if birthday != "":
+		lines.append("Hoje é aniversário de %s! Um presente hoje vale o dobro." % GameData.NPCS[birthday].display_name)
+	if report.get("board_new", false):
+		lines.append("Pedidos novos no quadro de avisos da vila.")
+	# Restaurar o vale: lugares que ficaram prontos esta manhã.
+	for project_id: String in report.get("restored", []):
+		var line: String = GameData.RESTORE_DONE_LINES[project_id]
+		lines.append(line % GameData.RESTORE_FINAL_REWARD if line.contains("%d") else line)
+	# Casamento (Pacote S).
+	if String(report.get("wedding", "")) != "":
+		for wedding_line: String in GameData.WEDDING_LINES:
+			lines.append(wedding_line % GameData.NPCS[report["wedding"]].display_name if wedding_line.contains("%s") else wedding_line)
+	# Pacote T: irrigadores, corvos, receitas aprendidas e o programa de domingo.
+	if int(report.get("sprinkled", 0)) > 0:
+		lines.append("Os irrigadores regaram %d %s." % [report["sprinkled"], "célula" if int(report["sprinkled"]) == 1 else "células"])
+	if String(report.get("crow", "")) != "":
+		lines.append("Um corvo comeu um pé de %s! Espantalhos protegem a lavoura." % String(report["crow"]).to_lower())
+	# Pacote U: o que as máquinas da mina fizeram desde ontem (os principais, numa linha).
+	var made: Dictionary = report.get("factory", {})
+	if not made.is_empty():
+		var ids: Array = made.keys()
+		ids.sort_custom(func(a: String, b: String) -> bool: return int(made[a]) > int(made[b]))
+		var parts := PackedStringArray()
+		for item_id: String in ids.slice(0, 3):
+			parts.append("%d %s" % [made[item_id], GameData.item_name(item_id).to_lower()])
+		lines.append("As máquinas da mina fizeram: %s%s." % [", ".join(parts), "..." if ids.size() > 3 else ""])
+	# Pacote V: o que os golens fizeram hoje na fazenda.
+	var golem_work: Dictionary = report.get("golems", {})
+	if not golem_work.is_empty():
+		var words := {"till": "arou %d", "plant": "plantou %d", "water": "regou %d", "harvest": "colheu %d", "feed": "alimentou %d bicho(s)",
+			"pet": "fez %d carinho(s)", "collect": "recolheu %d produto(s)"}
+		var parts := PackedStringArray()
+		for op: String in words:
+			if int(golem_work.get(op, 0)) > 0:
+				parts.append(String(words[op]) % int(golem_work[op]))
+		if not parts.is_empty():
+			lines.append("Os golens: %s." % ", ".join(parts))
+	for recipe_id: String in report.get("recipes", []):
+		lines.append("Receita nova: %s." % GameData.item_name(recipe_id))
+	if GameData.is_tv_cooking_day(int(report["day"])) and GameState.tv_recipe_today() != "":
+		lines.append("Domingo: tem o programa %s na TV, com receita nova." % GameData.TV_COOKING_SHOW)
+	# Conquistas da noite (Pacote Q), como as moedas que chegaram.
+	for achievement_id: String in report.get("achievements", []):
+		lines.append("Conquista: %s (veja no Diário)" % GameData.achievement_title(achievement_id))
+	if report.get("fainted", false):
+		if report.get("faint_reason", "clock") == "energy":
+			lines.insert(0, "Sua energia acabou e você desmaiou. Acordou em casa no dia seguinte, com metade da energia.")
+		else:
+			lines.insert(0, "Você desmaiou de cansaço às 2h e acordou em casa, com metade da energia.")
+	if report.get("sick", false):
+		lines.append("Você dormiu esgotado e acordou gripado: metade da energia hoje.")
+	sales_label.text = "\n".join(lines)
 	set_save_status(saved, save_message)
 	summary_panel.visible = true
 	if int(report["earned"]) > 0:
