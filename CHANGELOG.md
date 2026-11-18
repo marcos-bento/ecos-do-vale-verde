@@ -52,3 +52,9 @@ Histórico detalhado das versões anteriores: [`docs/NOTAS_DE_VERSAO.md`](docs/N
 - Mel no **barril de conserva** vira **hidromel** (320). O mel entra como produto de máquina (pode ser presente, vai à caixa e conta no diário).
 - Decisão: o mel sai sempre normal (sem prata/ouro), porque a flor não tem qualidade antes da colheita. Mudar em `GameState.honey_at` / `GameData.ARTISAN["beehive"]`.
 - O resumo da manhã avisa quantas colmeias têm mel. Debug: "Colmeia" (kit da colmeia, mel pronto). Teste: `test_colmeia`.
+
+### C2. Estufa
+- **Estufa** como melhoria do Empório (7.000 moedas + 60 pedras, 10 ferros, 4 quartzos). Escolhi comprar em vez de restaurar, porque um 4º projeto no livro do coreto mudaria o coreto final e a conquista "Vale restaurado". Mudar em `GameData.UPGRADES["greenhouse_2"]`.
+- O prédio aparece na hora no canto sudeste da fazenda (`data/places/estufa.tres`). A porta leva a um **interior próprio** (`scenes/maps/greenhouse.tscn`, `GreenhouseMap`), com a mesma transição das outras portas.
+- Dentro há 8×4 canteiros: **qualquer semente em qualquer estação**, nada morre na virada da estação, **a chuva de fora não rega** e a rega é sempre manual (`GameData.INDOOR_FIELDS`).
+- Save versão **30** (melhoria `greenhouse`). Debug: "Estufa" (erguer, sementes de verão) e "Ir para → Estufa". Teste: `test_estufa`.

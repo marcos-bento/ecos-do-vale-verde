@@ -52,7 +52,8 @@ const ACTION_NAMES := {
 ## Tile alternativo (mais escuro) do mesmo atlas para terra regada.
 @export var wet_alternative_tile: int = 1
 
-@onready var farm: FarmMap = get_parent()
+## A fazenda ou a estufa (C2): qualquer GameMap com SoilVisual, CropsVisual e is_plantable().
+@onready var farm: GameMap = get_parent()
 # Referência direta: o _ready do FarmMap (pai) roda depois do nosso.
 @onready var soil: TileMapLayer = farm.get_node("SoilVisual")
 @onready var crops_visual: Node2D = farm.get_node("CropsVisual")
@@ -87,7 +88,7 @@ func get_action(cell: Vector2i, item_id: String = "") -> Action:
 			return Action.WATER if tilled and not tile["watered_today"] else Action.NONE
 		Action.PLANT:
 			var can_plant := tilled and not tile.has("crop_id") and GameState.item_count(item_id) > 0 \
-				and GameState.crop_in_season(GameData.crop_for_seed(item_id))
+				and GameState.crop_in_season(GameData.crop_for_seed(item_id), _map_id())
 			return Action.PLANT if can_plant else Action.NONE
 	return Action.NONE
 
@@ -198,7 +199,7 @@ func try_plant(cell: Vector2i, crop_id: String) -> Outcome:
 	var crop := GameData.get_crop(crop_id)
 	if crop == null or GameState.item_count(crop.seed_item_id) < 1:
 		return Outcome.NO_SEED
-	if not crop.grows_in(GameState.season()):
+	if not GameState.crop_in_season(crop_id, _map_id()): # C2: na estufa, qualquer estação
 		return Outcome.OUT_OF_SEASON
 	if not GameState.spend_energy(_cost(plant_energy_cost)):
 		return Outcome.NO_ENERGY

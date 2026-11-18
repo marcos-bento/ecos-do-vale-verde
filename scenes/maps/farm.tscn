@@ -2133,6 +2133,9 @@ position = Vector2(688, 144)
 [node name="saida_estrada" type="Marker2D" parent="Entries" unique_id=157409801]
 position = Vector2(496, 592)
 
+[node name="porta_estufa" type="Marker2D" parent="Entries"]
+position = Vector2(880, 528)
+
 [node name="Warps" type="Node2D" parent="." unique_id=895433386]
 
 [node name="ParaEstrada" type="Node2D" parent="Warps" unique_id=956602723]

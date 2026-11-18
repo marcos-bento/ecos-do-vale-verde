@@ -35,6 +35,7 @@ static func groups() -> Array:
 		["Moradores novos", "B1: Zeca, Joana, Juca", [["Forja pronta amanhã", forge_tomorrow], ["Aniversário do Zeca", birthday_of.bind("zeca")],
 			["Aniversário do Juca", birthday_of.bind("juca")], ["Minérios", ore_kit]]],
 		["Feira", "B2: sábado, raridades da semana", [["Restaurar a feira", restore_fair], ["Próximo sábado", next_fair_day]]],
+		["Estufa", "C2: planta o ano todo", [["Erguer a estufa", build_greenhouse], ["Sementes de verão", summer_seeds]]],
 		["Colmeia", "C1: mel e flores", [["Kit da colmeia", hive_kit], ["Mel pronto", hives_ready]]],
 		["Correio", "B3: cartas da fazenda", [["Conferir gatilhos", check_mail], ["Uma de cada", all_letters]]],
 		["Jogo salvo", "slot em uso (A1)", [["Salvar agora", save_now], ["+1 h de jogo", add_play_time]]],
@@ -44,7 +45,7 @@ static func groups() -> Array:
 
 ## Destinos de "Ir para": [rótulo, mapa, entrada].
 const WARPS := [["Fazenda", "farm", "porta_casa"], ["Estrada", "road", "saida_fazenda"], ["Vila", "village", "saida_estrada"], ["Empório", "shop", "porta"],
-	["Pedreira", "quarry", "saida_estrada"], ["Rancho do Zeca", "road", "saida_vila"], ["Casa", "house", "alcapao"], ["Mina (mais fundo)", "mine", "chegada"]]
+	["Pedreira", "quarry", "saida_estrada"], ["Rancho do Zeca", "road", "saida_vila"], ["Estufa", "greenhouse", "porta"], ["Casa", "house", "alcapao"], ["Mina (mais fundo)", "mine", "chegada"]]
 
 
 ## B1: a encomenda da forja fica pronta na próxima manhã.
@@ -88,6 +89,18 @@ static func next_fair_day() -> String:
 	GameState.restore_changed.emit()
 	GameState.weather_changed.emit()
 	return "Sábado de feira: %s (saia e volte à vila para ver as barracas)." % GameState.calendar_text()
+
+
+static func build_greenhouse() -> String:
+	GameState.upgrades["greenhouse"] = 2
+	GameState.upgrades_changed.emit()
+	return "Estufa erguida no canto sudeste da fazenda."
+
+
+static func summer_seeds() -> String:
+	for seed_id: String in ["tomato_seed", "corn_seed", "watermelon_seed"]:
+		GameState.add_item(seed_id, 5)
+	return "+5 sementes de tomate, milho e melancia (plante na estufa em qualquer estação)."
 
 
 static func hive_kit() -> String:

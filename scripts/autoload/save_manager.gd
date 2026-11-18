@@ -5,7 +5,7 @@ extends Node
 
 enum Result { OK, NO_SAVE, READ_ERROR, PARSE_ERROR, INVALID, INCOMPATIBLE_VERSION, WRITE_ERROR }
 
-const SCHEMA_VERSION := 29
+const SCHEMA_VERSION := 30
 const DEFAULT_DIR := "user://saves/"
 ## Arquivo do slot 1. O save único de antes (A1) já se chamava assim: vira o slot 1 sem cópia.
 const SLOT_FILE := "slot_01.json"
@@ -298,6 +298,10 @@ func _validate_file(path: String) -> Dictionary:
 	if version <= 28:
 		# v29 (B3): correio vazio; as cartas de boas-vindas chegam na próxima manhã.
 		data["mail"] = {"inbox": [], "seen": {}}
+	if version <= 29:
+		# v30 (C2): estufa como melhoria (nível 1 = só o terreno).
+		if data.get("upgrades") is Dictionary:
+			data["upgrades"]["greenhouse"] = 1
 	if not validate_data(data):
 		return {"result": Result.INVALID, "data": {}}
 	return {"result": Result.OK, "data": data}

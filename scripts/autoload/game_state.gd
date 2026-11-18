@@ -767,7 +767,7 @@ func set_tilled(map_id: String, cell: Vector2i) -> void:
 		farms[map_id] = {}
 	var tiles: Dictionary = farms[map_id]
 	# Em dia de chuva a terra já nasce molhada.
-	tiles[cell] = {"tilled": true, "watered_today": is_wet_today()}
+	tiles[cell] = {"tilled": true, "watered_today": is_wet_today() and not GameData.INDOOR_FIELDS.has(map_id)}
 	farm_tile_changed.emit(map_id, cell)
 
 
@@ -1182,9 +1182,10 @@ func roll_weather(for_day: int) -> String:
 
 
 ## Planta pode ser semeada hoje?
-func crop_in_season(crop_id: String) -> bool:
+## Dá para plantar agora? Na estufa (C2), qualquer estação.
+func crop_in_season(crop_id: String, map_id: String = "") -> bool:
 	var crop := GameData.get_crop(crop_id)
-	return crop != null and crop.grows_in(season())
+	return crop != null and (GameData.INDOOR_FIELDS.has(map_id) or crop.grows_in(season()))
 
 
 ## Colheita de planta que rebrota: fica no lugar, voltando ao ponto de amadurecer de novo em regrow_days.
@@ -1274,6 +1275,8 @@ func end_day(fainted: bool = false, faint_reason: String = "clock") -> Dictionar
 	if GameData.day_of_season(day) == 1:
 		var died := 0
 		for map_id: String in farms:
+			if GameData.INDOOR_FIELDS.has(map_id):
+				continue # C2: na estufa nada morre na virada
 			var tiles: Dictionary = farms[map_id]
 			for cell: Vector2i in tiles:
 				var tile: Dictionary = tiles[cell]
@@ -1286,6 +1289,8 @@ func end_day(fainted: bool = false, faint_reason: String = "clock") -> Dictionar
 	weather_tomorrow = roll_weather(day + 1)
 	if is_wet_today():
 		for map_id: String in farms:
+			if GameData.INDOOR_FIELDS.has(map_id):
+				continue # C2: a chuva de fora não rega a estufa
 			var tiles: Dictionary = farms[map_id]
 			for cell: Vector2i in tiles:
 				if tiles[cell]["tilled"]:

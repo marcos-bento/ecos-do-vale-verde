@@ -207,6 +207,9 @@ const UPGRADES := {
 		"materials": {"iron_ingot": 5}},
 	"pickaxe_3": {"target": "pickaxe", "level": 3, "price": 3000, "name": "Picareta de ouro", "info": "dois golpes a menos em cada rocha",
 		"materials": {"gold_ingot": 5, "iron_ingot": 5}},
+	# C2: estufa (o Tião ergue na hora, no canto sudeste da fazenda). Nível 1 = só o terreno.
+	"greenhouse_2": {"target": "greenhouse", "level": 2, "price": 7000, "name": "Estufa", "info": "planta qualquer semente o ano todo",
+		"materials": {"stone": 60, "iron_ore": 10, "quartz": 4}},
 }
 ## Mochila limitada: cada tipo de item ocupa um espaço (a pilha não tem limite); ferramentas não
 ## ocupam. Cresce com as compras no Empório. O baú de casa guarda o que não cabe (sem limite).
@@ -529,7 +532,7 @@ const DEBRIS_FIRST_DAY := 8
 const DEBRIS_PER_DAY := 3
 const DEBRIS_MAX := 14
 ## Nível máximo de cada alvo de melhoria.
-const UPGRADE_MAX := {"hoe": 3, "watering_can": 3, "pasture": 2, "field": 2, "house": 3, "backpack": 4, "pickaxe": 3}
+const UPGRADE_MAX := {"hoe": 3, "watering_can": 3, "pasture": 2, "field": 2, "house": 3, "backpack": 4, "pickaxe": 3, "greenhouse": 2}
 ## Melhorias que só aparecem com a ferramenta comprada (flag).
 const UPGRADE_NEEDS_FLAG := {"pickaxe": "pickaxe"}
 ## Lavoura ampliada (Pacote H-06): campo novo a sudeste, no gramado abaixo do pasto (o lado direito
@@ -829,6 +832,7 @@ const PLACES := {
 	"ferraria": preload("res://data/places/ferraria.tres"),
 	"mascate": preload("res://data/places/mascate.tres"),
 	"correio": preload("res://data/places/correio.tres"),
+	"estufa": preload("res://data/places/estufa.tres"),
 }
 ## B3: cartas do correio (data/letters/cartas.tres).
 const LETTERS: LetterBook = preload("res://data/letters/cartas.tres")
@@ -1264,13 +1268,17 @@ const MAPS := {
 	"road": "res://scenes/maps/road.tscn",
 	"shop": "res://scenes/maps/shop.tscn",
 	"quarry": "res://scenes/maps/quarry.tscn",
+	# C2: a estufa por dentro (montada em código, GreenhouseMap).
+	"greenhouse": "res://scenes/maps/greenhouse.tscn",
 	# Pacote U: a mina (um mapa só; o andar vem de GameState.mine_floor e é gerado por código).
 	"mine": "res://scenes/maps/mine.tscn",
 	# Só em builds de depuração (alçapão na casa); ver DebugTools e DebugRoom.
 	"debug_room": "res://scenes/maps/debug_room.tscn",
 }
 ## Música de cada mapa (faixas do Autoload Music).
-const MAP_MUSIC := {"farm": "fazenda", "house": "casa", "village": "vila", "shop": "emporio", "quarry": "vila", "road": "fazenda", "debug_room": "casa", "mine": "casa"}
+## C2: lavouras de dentro (estufa): planta em qualquer estação, nada morre na virada, a chuva não rega.
+const INDOOR_FIELDS := ["greenhouse"]
+const MAP_MUSIC := {"greenhouse": "fazenda", "farm": "fazenda", "house": "casa", "village": "vila", "shop": "emporio", "quarry": "vila", "road": "fazenda", "debug_room": "casa", "mine": "casa"}
 ## Pacote M: ao ar livre a música muda à noite (a partir das 19h) e nos dias de chuva.
 const OUTDOOR_MUSIC := ["farm", "village", "quarry", "road"]
 const NIGHT_MUSIC_FROM := 1140

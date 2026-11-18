@@ -8,6 +8,7 @@ var map: GameMap
 var _nodes: Array[Interactable] = []
 var _blocked: Array[Vector2i] = []
 var _obstacle_tile := []
+var _entries: Array[Marker2D] = []
 
 
 static func attach(game_map: GameMap) -> MapPlaces:
@@ -33,6 +34,9 @@ static func _condition_ok(condition: String) -> bool:
 			return true
 		"fair_day":
 			return GameState.fair_day()
+	if condition.begins_with("upgrade:"):
+		var parts := condition.split(":")
+		return parts.size() == 3 and GameState.upgrade_level(parts[1]) >= int(parts[2])
 	return false
 
 
@@ -41,6 +45,7 @@ func _ready() -> void:
 	GameState.places_changed.connect(build)
 	GameState.restore_changed.connect(build)
 	GameState.mail_changed.connect(_refresh_indicators)
+	GameState.upgrades_changed.connect(build)
 
 
 const MAIL_FLAG := preload("res://assets/ui/aviso_carta.png")
@@ -69,6 +74,10 @@ func build() -> void:
 		if is_instance_valid(node):
 			map.remove_interactable(node)
 	_nodes.clear()
+	for marker in _entries:
+		if is_instance_valid(marker):
+			marker.queue_free()
+	_entries.clear()
 	for cell in _blocked:
 		map.obstacles.erase_cell(cell)
 	_blocked.clear()
@@ -101,6 +110,14 @@ func _make(place: PlaceDefinition) -> Interactable:
 		sprite.centered = false
 		sprite.offset = Vector2(-place.texture.get_width() / 2.0, -place.texture.get_height() + 1.0)
 		node.add_child(sprite)
+	if place.entry_id != "":
+		var holder := map.get_node_or_null("Entries")
+		if holder != null and holder.get_node_or_null(place.entry_id) == null:
+			var marker := Marker2D.new()
+			marker.name = place.entry_id
+			marker.position = map.ground.map_to_local(place.entry_cell)
+			holder.add_child(marker)
+			_entries.append(marker)
 	if place.indicator == "mail":
 		var flag := Sprite2D.new()
 		flag.name = "Aviso"

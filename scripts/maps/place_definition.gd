@@ -25,7 +25,11 @@ extends Resource
 @export var shop_id := ""
 ## Só aparece com esta flag (ex.: prédio construído); "" = sempre.
 @export var needs_flag := ""
-## Condição extra: "fair_day" (só em dia de feira, B2); "" = nenhuma.
+## Condição extra: "fair_day" (só em dia de feira, B2), "upgrade:<alvo>:<nível>" (melhoria comprada,
+## C2); "" = nenhuma.
 @export var condition := ""
 ## Aviso por cima do desenho: "mail" (bandeirinha de carta nova, B3); "" = nenhum.
 @export var indicator := ""
+## Entrada nomeada criada junto (porta de prédio novo: onde o jogador aparece ao sair dele).
+@export var entry_id := ""
+@export var entry_cell := Vector2i.ZERO

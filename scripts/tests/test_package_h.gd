@@ -215,7 +215,7 @@ func _test_migration_v5() -> void:
 	_write(SaveManager.get_save_path(), JSON.stringify(v5))
 	DirAccess.remove_absolute(SaveManager.get_backup_path())
 	GameState.upgrades["hoe"] = 3
-	_check(SaveManager.load_game() == SaveManager.Result.OK and GameState.upgrades == {"hoe": 1, "watering_can": 1, "pasture": 1, "field": 1, "house": 1, "backpack": 1, "pickaxe": 1}, "Save v5 migra: tudo no nível 1")
+	_check(SaveManager.load_game() == SaveManager.Result.OK and GameState.upgrades == {"hoe": 1, "watering_can": 1, "pasture": 1, "field": 1, "house": 1, "backpack": 1, "pickaxe": 1, "greenhouse": 1}, "Save v5 migra: tudo no nível 1")
 
 
 func _test_invalid_upgrades() -> void:

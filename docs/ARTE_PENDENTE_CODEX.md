@@ -224,3 +224,10 @@ Organização final por categoria: ver a seção "Roadmap A–F por categoria" (
 | `assets/items/beehive.png` | 32x32 | 1 | Inventário, bancada | Ícone da colmeia |
 | `assets/items/mel_silvestre.png`, `mel_margarida.png`, `mel_girassol.png`, `mel_cravo.png` | 32x32 | 1 | Inventário, bolha da colmeia pronta | Pote de vidro com tampa de pano; cor do mel diferente em cada (âmbar, claro, dourado, avermelhado) |
 | `assets/items/hidromel.png` | 32x32 | 1 | Inventário | Garrafa de hidromel com rolha e rótulo |
+
+### C2 — estufa
+
+| Arquivo | Tamanho | Frames | Onde | Descrição |
+|---|---|---|---|---|
+| `assets/buildings/estufa.png` | 96x80 | 1 | Fazenda, canto sudeste (base nas células 26–28, 15; porta na 27) | Estufa de estrutura branca e vidros esverdeados, telhado de duas águas, porta central, vasos floridos na frente |
+| (interior) | sala de 12x9 células | — | `scripts/maps/greenhouse_map.gd` monta com o tileset dos interiores | Hoje: piso de madeira, parede de janelas e canteiros em marrom translúcido. Arte final sugerida: `assets/interior/estufa_fundo.png` (384x288) com piso de pedra, bancadas e vidro; ao chegar, trocar os ColorRect "Vidro" e "Canteiros" por um Sprite2D com esse fundo |

@@ -39,6 +39,8 @@ func _initialize() -> void:
 	_save("res://assets/items/hidromel.png", _bottle(Color("d8a040")))
 	_save("res://assets/craft/beehive.png", _hive(48))
 	_save("res://assets/items/beehive.png", _hive(32))
+	# C2: estufa de vidro na fazenda.
+	_save("res://assets/buildings/estufa.png", _greenhouse())
 	print("Placeholders gravados: %d" % _written.size())
 	for path in _written:
 		print("  ", path)
@@ -242,4 +244,22 @@ func _hive(height: int) -> Image:
 	im.fill_rect(Rect2i(14, top + 26, 4, 2), OUTLINE) # entrada das abelhas
 	for b: Vector2i in [Vector2i(2, top + 12), Vector2i(28, top + 18)]:
 		im.fill_rect(Rect2i(b.x, b.y, 2, 2), Color("2a2a22"))
+	return im
+
+
+## Estufa (96x80): estrutura branca com vidros esverdeados, telhado de duas águas e porta no meio.
+func _greenhouse() -> Image:
+	var im := Image.create(96, 80, false, Image.FORMAT_RGBA8)
+	var frame := Color("e8ece4")
+	var glass := Color(0.62, 0.86, 0.76, 0.85)
+	_box(im, Rect2i(6, 34, 84, 44), glass, frame)
+	for i in 24:
+		im.fill_rect(Rect2i(6 + i * 2, 34 - i, 84 - i * 4, 1), glass.lightened(0.1) if i % 6 else frame)
+	for x in range(6, 91, 14):
+		im.fill_rect(Rect2i(x, 34, 2, 44), frame)
+	im.fill_rect(Rect2i(6, 54, 84, 2), frame)
+	_box(im, Rect2i(38, 50, 20, 28), Color(0.5, 0.75, 0.62, 0.95), frame)
+	for p: Vector2i in [Vector2i(14, 62), Vector2i(24, 66), Vector2i(70, 62), Vector2i(80, 66)]:
+		im.fill_rect(Rect2i(p.x, p.y, 4, 8), Color("4f9a3a"))
+		im.fill_rect(Rect2i(p.x - 1, p.y - 2, 6, 3), Color("e05a6a"))
 	return im
