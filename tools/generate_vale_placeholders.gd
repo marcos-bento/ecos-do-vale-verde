@@ -21,6 +21,8 @@ func _initialize() -> void:
 	_npc("juca", "res://assets/characters/npc_lina.png", {"shirt": 0.3, "hair": 0.0}, 1.0)
 	_save("res://assets/buildings/rancho_pesca.png", _shack())
 	_save("res://assets/buildings/ferraria.png", _forge())
+	# B2: barraca do mascate (metade esquerda da barraca da feira, toldo roxo).
+	_save("res://assets/village/barraca_mascate.png", _recolor(_load("res://assets/village/barraca.png").get_region(Rect2i(0, 0, 64, 64)), 0.8))
 	print("Placeholders gravados: %d" % _written.size())
 	for path in _written:
 		print("  ", path)
@@ -60,6 +62,16 @@ func _npc(npc_id: String, base: String, hues: Dictionary, value: float) -> void:
 			sheet.set_pixel(x, y, c)
 	_save(path, sheet)
 	_save("res://assets/ui/retrato_%s.png" % npc_id, _portrait(sheet))
+
+
+## Gira a matiz das cores saturadas (toldo, tecido) e mantém madeira e sombras.
+func _recolor(image: Image, hue_shift: float) -> Image:
+	for y in image.get_height():
+		for x in image.get_width():
+			var c := image.get_pixel(x, y)
+			if c.a > 0.05 and c.s > 0.4:
+				image.set_pixel(x, y, Color.from_hsv(fmod(c.h + hue_shift, 1.0), c.s, c.v, c.a))
+	return image
 
 
 static func _is_skin(c: Color) -> bool:

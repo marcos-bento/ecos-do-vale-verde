@@ -531,7 +531,11 @@ func _use_interactable(interactable: Interactable) -> void:
 			open_trade(TradeScreen.Mode.RESTORE)
 		Interactable.Kind.FAIR:
 			if GameState.fair_open():
-				open_trade(TradeScreen.Mode.FAIR)
+				# B2: cada barraca mostra as suas raridades (shop_id "" = as da feira restaurada).
+				if _is_busy():
+					return
+				_open_modal()
+				trade.open(TradeScreen.Mode.FAIR, "", "", interactable.shop_id if interactable.shop_id != "" else "feira")
 			else:
 				hud.show_message(ValleyRestoration.notice_text(interactable))
 		Interactable.Kind.BULLETIN:

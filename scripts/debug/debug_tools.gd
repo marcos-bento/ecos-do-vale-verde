@@ -34,6 +34,7 @@ static func groups() -> Array:
 		["Animais", "no pasto (cabe o que o pasto deixar)", [["+ galinha", add_animal.bind("chicken")], ["+ vaca", add_animal.bind("cow")]]],
 		["Moradores novos", "B1: Zeca, Joana, Juca", [["Forja pronta amanhã", forge_tomorrow], ["Aniversário do Zeca", birthday_of.bind("zeca")],
 			["Aniversário do Juca", birthday_of.bind("juca")], ["Minérios", ore_kit]]],
+		["Feira", "B2: sábado, raridades da semana", [["Restaurar a feira", restore_fair], ["Próximo sábado", next_fair_day]]],
 		["Jogo salvo", "slot em uso (A1)", [["Salvar agora", save_now], ["+1 h de jogo", add_play_time]]],
 		["Conquistas", "diário", [["Liberar todas", unlock_achievements], ["Zerar", reset_achievements]]],
 	]
@@ -66,6 +67,25 @@ static func ore_kit() -> String:
 	for item_id: String in ["copper_ore", "iron_ore", "gold_ore", "quartz"]:
 		GameState.add_item(item_id, 10)
 	return "+10 cobre, ferro, ouro e quartzo."
+
+
+static func restore_fair() -> String:
+	GameState.restore["restored"]["feira"] = GameState.day
+	GameState.restore_changed.emit()
+	return "Feira restaurada: abre aos sábados."
+
+
+## Pula para o próximo sábado de feira (sem festa), às 9h.
+static func next_fair_day() -> String:
+	var d := GameState.day + 1
+	while GameData.weekday(d) != GameData.FAIR_WEEKDAY or GameData.festival_on(d) != "":
+		d += 1
+	GameState.day = d
+	GameState.clock_enabled = true
+	GameState.set_minutes(GameData.SHOP_OPEN_MINUTES)
+	GameState.restore_changed.emit()
+	GameState.weather_changed.emit()
+	return "Sábado de feira: %s (saia e volte à vila para ver as barracas)." % GameState.calendar_text()
 
 
 static func save_now() -> String:

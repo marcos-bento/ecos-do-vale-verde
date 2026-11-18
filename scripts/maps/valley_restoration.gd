@@ -147,8 +147,10 @@ func _refresh_fair() -> void:
 		icon.queue_free()
 	if map == null or not GameState.fair_open():
 		return
-	var stock := GameData.fair_stock(GameState.day)
+	var stock := GameData.fair_stock(GameState.day, "feira")
 	for i in stock.size():
+		if GameData.get_item(stock[i][0]) == null:
+			continue
 		var barraca := map.get_node_or_null("Interactables/" + BARRACAS[i / 2]) as Node2D
 		if barraca == null:
 			continue

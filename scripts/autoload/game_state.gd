@@ -1387,11 +1387,19 @@ func fair_open() -> bool:
 	return not clock_enabled or (minutes >= GameData.SHOP_OPEN_MINUTES and minutes < 1080)
 
 
-## Quantos deste item ainda dá para comprar nesta feira.
+## Hoje é dia de feira (com a feira restaurada), a qualquer hora: as barracas ficam montadas.
+func fair_day() -> bool:
+	return is_restored("feira") and GameData.weekday(day) == GameData.FAIR_WEEKDAY and festival_today() == ""
+
+
+## Quantos deste item ainda dá para comprar nesta feira (receita: 1, e 0 se já sabe).
 func fair_left(item_id: String) -> int:
+	var limit := GameData.FAIR_LIMIT
+	if item_id.begins_with(GameData.FAIR_RECIPE):
+		limit = 0 if knows_recipe(item_id.trim_prefix(GameData.FAIR_RECIPE)) else 1
 	if int(restore.get("fair_week", -1)) != GameData.board_week(day):
-		return GameData.FAIR_LIMIT
-	return GameData.FAIR_LIMIT - int(restore["fair_bought"].get(item_id, 0))
+		return limit
+	return maxi(0, limit - int(restore["fair_bought"].get(item_id, 0)))
 
 
 ## Compra 1 raridade da feira. false sem mudar nada se não está à venda, acabou, falta dinheiro ou espaço.
@@ -1400,13 +1408,17 @@ func fair_buy(item_id: String) -> bool:
 	for entry: Array in GameData.fair_stock(day):
 		if entry[0] == item_id:
 			price = int(entry[1])
-	if price < 0 or not fair_open() or fair_left(item_id) <= 0 or not has_room_for(item_id) or not spend_money(price):
+	var recipe := item_id.begins_with(GameData.FAIR_RECIPE)
+	if price < 0 or not fair_open() or fair_left(item_id) <= 0 or (not recipe and not has_room_for(item_id)) or not spend_money(price):
 		return false
 	if int(restore.get("fair_week", -1)) != GameData.board_week(day):
 		restore["fair_week"] = GameData.board_week(day)
 		restore["fair_bought"] = {}
 	restore["fair_bought"][item_id] = int(restore["fair_bought"].get(item_id, 0)) + 1
-	add_item(item_id, 1)
+	if recipe:
+		learn_recipe(item_id.trim_prefix(GameData.FAIR_RECIPE))
+	else:
+		add_item(item_id, 1)
 	return true
 
 

@@ -22,14 +22,24 @@ static func attach(game_map: GameMap) -> MapPlaces:
 static func places_for(map_id: String) -> Array[PlaceDefinition]:
 	var out: Array[PlaceDefinition] = []
 	for place: PlaceDefinition in GameData.PLACES.values():
-		if place.map_id == map_id and (place.needs_flag == "" or GameState.has_flag(place.needs_flag)):
+		if place.map_id == map_id and (place.needs_flag == "" or GameState.has_flag(place.needs_flag)) and _condition_ok(place.condition):
 			out.append(place)
 	return out
+
+
+static func _condition_ok(condition: String) -> bool:
+	match condition:
+		"":
+			return true
+		"fair_day":
+			return GameState.fair_day()
+	return false
 
 
 func _ready() -> void:
 	GameState.state_replaced.connect(build)
 	GameState.places_changed.connect(build)
+	GameState.restore_changed.connect(build)
 
 
 func build() -> void:

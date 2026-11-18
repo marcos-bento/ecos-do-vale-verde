@@ -8,7 +8,7 @@
 extends Node
 
 const QA_DIR := "user://qa_saves/"
-const SHOTS := ["menu", "slots", "moradores", "farm", "pause", "shop", "shipping", "shipping_full", "pasture", "rain", "village", "mapas", "quadro", "house", "dialogue", "gift", "fishing", "times", "controls", "quarry", "day_end", "festival", "journal", "kitchen", "inventory", "chest", "marriage", "debug", "depth", "tv", "craft", "qualidade", "restauro", "mine", "golem", "golpe"]
+const SHOTS := ["menu", "slots", "moradores", "mascate", "farm", "pause", "shop", "shipping", "shipping_full", "pasture", "rain", "village", "mapas", "quadro", "house", "dialogue", "gift", "fishing", "times", "controls", "quarry", "day_end", "festival", "journal", "kitchen", "inventory", "chest", "marriage", "debug", "depth", "tv", "craft", "qualidade", "restauro", "mine", "golem", "golpe"]
 
 var _out := "user://qa_captures"
 var _size := Vector2i(1280, 720)
@@ -272,6 +272,25 @@ func _run() -> void:
 		_main.open_npc_shop("ferraria")
 		await _frames(5)
 		await _shot("ferraria_loja", tag)
+		_main.trade.close()
+		_main._close_modal()
+	if _wants("mascate"):
+		# B2: sábado de feira com a barraca do mascate e as raridades dela.
+		GameState.new_game()
+		GameState.restore["restored"]["feira"] = 1
+		var d := 1
+		while GameData.weekday(d) != GameData.FAIR_WEEKDAY or GameData.festival_on(d) != "":
+			d += 1
+		GameState.day = d
+		GameState.clock_enabled = true
+		GameState.set_minutes(600)
+		await _main.change_map("village", "saida_estrada")
+		_main.player.global_position = _main.current_map.cell_to_world(Vector2i(28, 19))
+		await _frames(30)
+		await _shot("mascate", tag)
+		_main._use_interactable(_main.current_map.get_interactable(Vector2i(27, 17)))
+		await _frames(5)
+		await _shot("mascate_loja", tag)
 		_main.trade.close()
 		_main._close_modal()
 	if _wants("quadro"):

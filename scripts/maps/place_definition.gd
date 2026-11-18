@@ -25,3 +25,5 @@ extends Resource
 @export var shop_id := ""
 ## Só aparece com esta flag (ex.: prédio construído); "" = sempre.
 @export var needs_flag := ""
+## Condição extra: "fair_day" (só em dia de feira, B2); "" = nenhuma.
+@export var condition := ""

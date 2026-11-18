@@ -28,3 +28,10 @@ Histórico detalhado das versões anteriores: [`docs/NOTAS_DE_VERSAO.md`](docs/N
 - Moradores, lojas (`data/shops/*.tres`, `ShopDefinition`) e lugares nos mapas (`data/places/*.tres`, `PlaceDefinition` + `MapPlaces`) agora são **dados**: a cena do mapa não muda.
 - Save versão **28** (`forge`). Debug: "Moradores novos" (forja pronta amanhã, aniversários, minérios) e "Ir para → Rancho do Zeca". Teste: `test_moradores`.
 - Painéis de loja: falas longas quebram linha (antes podiam sair da tela).
+
+### B2. Feira de verdade
+- A feira de sábado (já existia, liberada ao restaurar a feira no coreto) agora sorteia de uma **tabela de raridades em dados** (`data/fair/raridades.tres`, `FairTable`), por peso (comum, raro, muito raro).
+- **Barraca do Mascate** (nova, só em sábado de feira): sementes **fora da estação**, decoração (vaso, cadeira, mesinha, cerca) e **receitas** (ensinam na hora, uma por feira). As duas barracas restauradas: minérios, gemas, produtos grandes e peças das coleções do coreto (pinhão, cogumelo, erva-cidreira, traíra, bagre, tucunaré...).
+- Preços acima do normal; o sorteio usa a semana absoluta (ano + semana): não muda ao sair e voltar.
+- Entradas com `"year": 2` ficam guardadas para o D1.
+- Debug: "Feira" (restaurar a feira, próximo sábado). Teste: `test_feira`.

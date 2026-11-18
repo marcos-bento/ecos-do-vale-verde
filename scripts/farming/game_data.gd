@@ -777,6 +777,7 @@ const SHOPS := {
 const PLACES := {
 	"rancho": preload("res://data/places/rancho.tres"),
 	"ferraria": preload("res://data/places/ferraria.tres"),
+	"mascate": preload("res://data/places/mascate.tres"),
 }
 
 
@@ -892,13 +893,16 @@ const RESTORE_DONE_LINES := {
 	"coreto": "O coreto foi reformado! O vale está restaurado. A associação deixou %d moedas de agradecimento.",
 }
 
-## Feira de sábado (com a feira restaurada): 4 raridades da semana, sorteadas desta lista
-## [item, preço]. Cada uma pode ser comprada FAIR_LIMIT vezes por feira.
+## Feira de sábado (com a feira restaurada). B2: as raridades saem da tabela em dados
+## (data/fair/raridades.tres): as duas barracas da feira e a barraca do mascate, cada uma com as suas,
+## sorteadas por peso com semente fixa pela semana (não mudam ao recarregar).
 const FAIR_WEEKDAY := 6
-const FAIR_PER_WEEK := 4
+const FAIR_TABLE: FairTable = preload("res://data/fair/raridades.tres")
+## Total de raridades por feira (soma de FAIR_TABLE.per_stall).
+const FAIR_PER_WEEK := 7
 const FAIR_LIMIT := 5
-const FAIR_POOL := [["geode", 120], ["glow_stone", 150], ["quartz", 400], ["amethyst", 350], ["gold_ore", 300], ["iron_ore", 160],
-	["egg_large", 120], ["milk_large", 250], ["fertilizer", 40], ["bait", 20], ["acorn", 30], ["emerald", 900], ["ruby", 1200]]
+const FAIR_STALL_NAMES := {"feira": "Feira do vale", "mascate": "Barraca do Mascate"}
+const FAIR_RECIPE := "recipe:"
 
 
 static func restore_collections() -> Array[String]:
@@ -942,15 +946,53 @@ static func restore_reward_text(reward: Array) -> String:
 	return "%s ×%d" % [item_name(reward[0]), int(reward[1])]
 
 
-## Raridades da feira na semana (semente fixa pela semana).
-static func fair_stock(day: int) -> Array:
+## Raridades da feira na semana: [[chave, preço], ...] de uma barraca ("" = todas). A chave é o
+## item ou "recipe:<id>". Sementes "offseason" só entram fora da estação delas; "year" segura as
+## novidades do ano 2 (D1). Semente do sorteio: barraca + semana (o ano entra na semana absoluta).
+static func fair_stock(day: int, stall: String = "") -> Array:
+	if stall == "":
+		var all := []
+		for each: String in FAIR_TABLE.per_stall:
+			all.append_array(fair_stock(day, each))
+		return all
+	var pool: Array[Dictionary] = []
+	for entry: Dictionary in FAIR_TABLE.entries:
+		if String(entry.get("stall", "feira")) != stall or int(entry.get("year", 1)) > year_of(day):
+			continue
+		if entry.get("offseason", false):
+			var crop := get_crop(crop_for_seed(String(entry["id"])))
+			if crop == null or crop.grows_in(season_of(day)):
+				continue
+		pool.append(entry)
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash("feira_%d" % board_week(day))
-	var pool := FAIR_POOL.duplicate()
+	rng.seed = hash("feira_%s_%d" % [stall, board_week(day)])
 	var out := []
-	for i in mini(FAIR_PER_WEEK, pool.size()):
-		out.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
+	for i in mini(int(FAIR_TABLE.per_stall.get(stall, 0)), pool.size()):
+		var total := 0
+		for entry in pool:
+			total += maxi(1, int(entry.get("weight", 1)))
+		var roll := rng.randi_range(1, total)
+		var index := 0
+		while roll > maxi(1, int(pool[index].get("weight", 1))):
+			roll -= maxi(1, int(pool[index].get("weight", 1)))
+			index += 1
+		var pick: Dictionary = pool.pop_at(index)
+		out.append([String(pick["id"]), int(pick["price"])])
 	return out
+
+
+## Nome na barraca: o do item, ou "Receita: Moqueca".
+static func fair_name(key: String) -> String:
+	if key.begins_with(FAIR_RECIPE):
+		return "Receita: " + item_name(key.trim_prefix(FAIR_RECIPE))
+	return item_name(key)
+
+
+## A chave da feira existe (item do catálogo ou receita conhecida do jogo)?
+static func fair_key_valid(key: String) -> bool:
+	if key.begins_with(FAIR_RECIPE):
+		return recipe_kind(key.trim_prefix(FAIR_RECIPE)) != ""
+	return get_item(key) != null
 
 
 ## Chá de ervas (remédio do Empório): cura a gripe e devolve energia.

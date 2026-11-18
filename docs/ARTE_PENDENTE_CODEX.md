@@ -199,3 +199,9 @@ Organização final por categoria: ver a seção "Roadmap A–F por categoria" (
 | `assets/ui/retrato_zeca.png`, `retrato_joana.png`, `retrato_juca.png` | 32x32 | 1 | Calendário do quadro, cartas | Rosto no disco claro, como em `retratos.png` |
 | `assets/buildings/rancho_pesca.png` | 64x64 | 1 | Estrada, clareira do riacho (células 27–28, 13) | Casinha de tábuas com telhado de palha, balcão com baldes de isca, vara encostada |
 | `assets/buildings/ferraria.png` | 96x80 | 1 | Vila, nordeste (células 34–36, 7) | Oficina de pedra com chaminé, porta larga com a forja acesa, bigorna na frente |
+
+### B2 — feira
+
+| Arquivo | Tamanho | Frames | Onde | Descrição |
+|---|---|---|---|---|
+| `assets/village/barraca_mascate.png` | 64x64 | 1 | Vila, ao sul da rua das barracas (células 27–28, 17), só em sábado de feira | Barraca do mascate: toldo listrado roxo e branco, caixotes com sementes, livros de receita e miudezas; hoje é recolor da barraca da feira |

@@ -441,24 +441,32 @@ func _donate(collection_id: String, key: String) -> void:
 		Sfx.play("plantar")
 
 
-## Feira de sábado: as raridades da semana.
+## Feira de sábado: as raridades da semana da barraca (shop_id: "feira" ou "mascate").
 func _build_fair() -> void:
-	title_label.text = "Feira do vale"
+	var stall := shop_id if shop_id != "" else "feira"
+	title_label.text = String(GameData.FAIR_STALL_NAMES.get(stall, "Feira do vale"))
 	if not GameState.fair_open():
 		_note("A feira está fechada. Abre aos sábados, das 9h às 18h.")
 		return
-	for entry: Array in GameData.fair_stock(GameState.day):
-		var item_id: String = entry[0]
-		var left := GameState.fair_left(item_id)
-		var row := _row("feira:" + item_id, GameData.item_name(item_id), "%d moedas  ·  restam %d  ·  você tem %d" % [entry[1], left, GameState.item_count(item_id)])
+	for entry: Array in GameData.fair_stock(GameState.day, stall):
+		var key: String = entry[0]
+		var left := GameState.fair_left(key)
+		var recipe := key.begins_with(GameData.FAIR_RECIPE)
+		var sub := "%d moedas  ·  %s" % [entry[1], ("ensina a receita" if left > 0 else "você já sabe") if recipe else "restam %d  ·  você tem %d" % [left, GameState.item_count(key)]]
+		var crop := GameData.get_crop(GameData.crop_for_seed(key))
+		if crop != null and not crop.grows_in(GameState.season()):
+			sub += "  ·  fora da estação (estufa ou próxima época)"
+		var row := _row("feira:" + key.trim_prefix(GameData.FAIR_RECIPE), GameData.fair_name(key), sub)
+		row.set_meta("item_id", "feira:" + key)
 		_button(row, "Comprar", left > 0 and GameState.wallet >= int(entry[1])).pressed.connect(func() -> void:
-			if GameState.fair_buy(item_id):
-				status_label.text = "Comprou: %s." % GameData.item_name(item_id)
+			if GameState.fair_buy(key):
+				status_label.text = ("Aprendeu: %s." if recipe else "Comprou: %s.") % GameData.fair_name(key).trim_prefix("Receita: ")
 				Sfx.play("comprar")
 			else:
-				status_label.text = GameData.FULL_BACKPACK if not GameState.has_room_for(item_id) else "Não deu para comprar."
-				Sfx.play("recusa"))
-	_note("Raridades que mudam toda semana. Cada uma: até %d por feira." % GameData.FAIR_LIMIT)
+				status_label.text = GameData.FULL_BACKPACK if not recipe and not GameState.has_room_for(key) else "Não deu para comprar."
+				Sfx.play("recusa")
+			_refresh_if_open())
+	_note("Raridades que mudam toda semana. Cada uma: até %d por feira (receitas: uma)." % GameData.FAIR_LIMIT)
 
 
 ## Linha de um pedido do quadro: quem pediu, o recado, a recompensa e "Entregar" (ou "Entregue").

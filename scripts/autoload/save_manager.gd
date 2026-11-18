@@ -759,7 +759,7 @@ static func validate_data(data: Dictionary) -> bool:
 		if not (project_id is String) or not GameData.RESTORE_PROJECTS.has(project_id) or restore["restored"].has(project_id):
 			return false
 	for item_id in restore["fair_bought"]:
-		if not (item_id is String) or GameData.get_item(item_id) == null or not _is_int_at_least(restore["fair_bought"][item_id], 1):
+		if not (item_id is String) or not GameData.fair_key_valid(item_id) or not _is_int_at_least(restore["fair_bought"][item_id], 1):
 			return false
 	# Pacote Q: diário (contagem por item conhecido) e conquistas (id -> dia).
 	var journal = data.get("journal")
