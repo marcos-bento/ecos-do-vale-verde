@@ -38,6 +38,9 @@ var journal_button: Button
 var inventory_button: Button
 var map_button: Button
 var text_button: Button
+## A2: volume por barramento.
+var volume_screen: VolumeScreen
+var volume_button: Button
 ## Travado enquanto outra tela modal controla a pausa (fim do dia, loja, conversa): não abre nem fecha.
 var locked := false:
 	set(value):
@@ -84,7 +87,9 @@ func _build_access_row() -> void:
 	controls_button = _small_button("Controles", template)
 	text_button = _small_button(Controls.text_scale_label(), template)
 	journal_button = _small_button("Diário", template)
+	volume_button = _small_button("Volume", template)
 	row.add_child(journal_button)
+	row.add_child(volume_button)
 	row.add_child(controls_button)
 	row.add_child(text_button)
 	var box := menu_button.get_parent()
@@ -94,6 +99,13 @@ func _build_access_row() -> void:
 	controls_screen.name = "ControlsScreen"
 	add_child(controls_screen)
 	controls_screen.closed.connect(func() -> void: controls_button.grab_focus())
+	volume_screen = VolumeScreen.new()
+	volume_screen.name = "VolumeScreen"
+	add_child(volume_screen)
+	volume_screen.closed.connect(func() -> void: volume_button.grab_focus())
+	volume_button.pressed.connect(func() -> void:
+		Sfx.play("clique")
+		volume_screen.open())
 	journal_screen = JournalScreen.new()
 	journal_screen.name = "JournalScreen"
 	add_child(journal_screen)
@@ -155,6 +167,9 @@ func _notification(what: int) -> void:
 		# Com Controles ou Diário abertos, o voltar do Android fecha só a tela de cima.
 		if (controls_screen != null and controls_screen.is_open()) or (journal_screen != null and journal_screen.is_open()):
 			return
+		if volume_screen != null and volume_screen.is_open():
+			volume_screen.close()
+			return
 		toggle()
 
 
@@ -189,6 +204,8 @@ func close() -> void:
 		controls_screen.close()
 	if journal_screen != null and journal_screen.is_open():
 		journal_screen.close()
+	if volume_screen != null and volume_screen.is_open():
+		volume_screen.overlay.visible = false
 	if is_open():
 		Sfx.play("fechar")
 	overlay.visible = false

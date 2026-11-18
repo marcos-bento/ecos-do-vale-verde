@@ -1,6 +1,7 @@
 ## Som ambiente em loop (Pacote M), por baixo da música: pássaros de manhã, grilos à noite,
 ## chuva nos dias molhados (abafada dentro de casa) e vento no inverno. Troca com crossfade.
-## Segue o "Sons" do menu (Sfx.muted). Com relógio e clima desligados (suítes antigas), silêncio.
+## A2: toca no barramento Ambiente e para com o volume Ambiente em 0% (não segue mais o botão Som).
+## Com relógio e clima desligados (suítes antigas), silêncio.
 class_name Ambience
 extends Node
 
@@ -28,10 +29,13 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for i in 2:
 		var player := AudioStreamPlayer.new()
+		player.bus = &"Ambiente"
 		player.volume_db = SILENT_DB
 		add_child(player)
 		_players.append(player)
-	Sfx.muted_changed.connect(func(_m: bool) -> void: _switch(track_for(_map_id), true))
+	Volume.level_changed.connect(func(key: String, _l: float) -> void:
+		if key == "ambient":
+			_switch(track_for(_map_id), true))
 
 
 ## Trilha e volume para o lugar/hora/clima. Pura (testável): retorna [trilha, volume_db].
@@ -66,7 +70,7 @@ func _process(_delta: float) -> void:
 
 
 func _switch(choice: Array, force: bool) -> void:
-	var track: String = "" if Sfx.muted else choice[0]
+	var track: String = "" if Volume.level("ambient") <= 0.0 else choice[0]
 	if track == current and not force:
 		if track != "" and not is_equal_approx(choice[1], _target_db):
 			_target_db = choice[1] # mesma trilha, outro lugar (chuva lá fora → abafada em casa)

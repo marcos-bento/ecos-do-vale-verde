@@ -34,6 +34,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for i in 2:
 		var player := AudioStreamPlayer.new()
+		player.bus = &"Musica" # A2: barramento da música (default_bus_layout.tres)
 		player.volume_db = SILENT_DB
 		add_child(player)
 		_players.append(player)

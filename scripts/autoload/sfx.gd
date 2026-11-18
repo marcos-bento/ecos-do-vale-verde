@@ -86,6 +86,7 @@ func _ready() -> void:
 		sounds[sound] = streams
 	for i in VOICES:
 		var player := AudioStreamPlayer.new()
+		player.bus = &"Efeitos" # A2
 		add_child(player)
 		_players.append(player)
 	_load_settings()

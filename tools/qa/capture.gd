@@ -109,6 +109,9 @@ func _run() -> void:
 		_main.pause_menu.open()
 		await _frames(3)
 		await _shot("pausa", tag)
+		_main.pause_menu.volume_screen.open()
+		await _frames(3)
+		await _shot("volume", tag)
 		_main.pause_menu.close()
 	if _wants("shipping"):
 		_main.open_trade(TradeScreen.Mode.SHIPPING)

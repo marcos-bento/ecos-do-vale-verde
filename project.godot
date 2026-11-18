@@ -25,6 +25,7 @@ SaveManager="*res://scripts/autoload/save_manager.gd"
 Sfx="*res://scripts/autoload/sfx.gd"
 Music="*res://scripts/autoload/music.gd"
 Controls="*res://scripts/autoload/controls.gd"
+Volume="*res://scripts/autoload/volume.gd"
 
 [display]
 

@@ -281,7 +281,7 @@ func _play(stream: AudioStream, fallback: String) -> void:
 		return
 	if _sfx_player == null:
 		_sfx_player = AudioStreamPlayer.new()
-		_sfx_player.bus = &"Master"
+		_sfx_player.bus = &"Efeitos"
 		add_child(_sfx_player)
 	_sfx_player.stream = stream
 	_sfx_player.play()

@@ -142,17 +142,16 @@ func _test_ambience_in_game() -> void:
 	_at(420)
 	await _go("farm", "saida_estrada")
 	var ambience: Ambience = _main.ambience
-	var was_muted := Sfx.muted
-	Sfx.set_muted(false)
 	ambience._process(0.0)
 	_check(ambience.current == "passaros" and ambience.playing_track() == "passaros", "Fazenda às 7h: pássaros tocando")
 	_at(1290)
 	ambience._process(0.0)
 	_check(ambience.current == "grilos", "À noite troca para os grilos")
+	Volume.set_level("ambient", 0.0)
+	_check(ambience.current == "" and ambience.playing_track() == "", "Volume Ambiente em 0%: ambiente para")
 	Sfx.set_muted(true)
-	_check(ambience.current == "" and ambience.playing_track() == "", "Sons desligados: ambiente para")
-	Sfx.set_muted(false)
-	_check(ambience.current == "grilos", "Sons de volta: grilos de novo")
+	Volume.set_level("ambient", 1.0)
+	_check(ambience.current == "grilos", "Ambiente de volta (mesmo com Efeitos desligados): grilos de novo")
 	GameState.climate_enabled = true
 	GameState.weather_today = "chuva"
 	ambience._process(0.0)
@@ -161,7 +160,6 @@ func _test_ambience_in_game() -> void:
 	_check(ambience.current == "chuva" and ambience._target_db == Ambience.INDOOR_DB, "Em casa a chuva continua, abafada")
 	GameState.weather_today = "sol"
 	GameState.climate_enabled = false
-	Sfx.set_muted(was_muted)
 	_at(720)
 
 
