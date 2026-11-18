@@ -1,5 +1,7 @@
 # Arte pendente para o Codex
 
+> **Roadmap A–F (18/11/2026):** a arte nova está organizada por categoria no fim do arquivo, em "Roadmap A–F por categoria".
+
 Levantamento de 15/11/2026: comparei pixel a pixel cada PNG de `assets/` com o que os scripts
 `tools/generate_*` produzem. Os 83 arquivos abaixo **ainda são placeholders do Claude**, ou seja,
 iguais ao que o script gera. Todo o resto (chão, árvores grandes, casa, Empório, interior, moradores,
@@ -184,98 +186,88 @@ Prompts na §21.
 - No menu ainda há PNGs antigos que não são usados: `bg_clouds`, `bg_mountains`, `bg_valley`,
   `bg_foreground`, `particle_smoke` e `particle_pollen`. Não precisam de arte.
 
-## Novo em 18/11/2026: roadmap A–F (placeholders de `tools/generate_vale_placeholders.gd`)
+## Roadmap A–F por categoria (18/11/2026)
 
-O gerador nunca sobrescreve um PNG que já existe (use `-- --force` só para refazer placeholders).
-Organização final por categoria: ver a seção "Roadmap A–F por categoria" (F1).
+Todos estes arquivos já existem no **caminho e no tamanho finais**: são placeholders feitos por
+`tools/generate_vale_placeholders.gd` (Godot, sem Python), que **nunca sobrescreve** um PNG que já
+existe. Para trocar pela arte final basta substituir o arquivo (mesmo nome, mesmo tamanho, mesmos
+quadros), sem mexer no código. Só use `-- --force` para refazer placeholders de propósito.
+Status: **placeholder** = desenho provisório; **final** = arte definitiva entregue.
 
-### B1 — moradores novos e lojas
+### Personagens
 
-| Arquivo | Tamanho | Frames | Onde | Descrição |
-|---|---|---|---|---|
-| `assets/characters/npc_zeca.png` | 160x320 | 2x4 (parado/passo × baixo, esquerda, direita, cima), igual às outras folhas | Seu Zeca, pescador (Estrada e praça) | Senhor de chapéu de palha, colete azul de pescador, calça escura; hoje é recolor do Tião |
-| `assets/characters/npc_joana.png` | 160x320 | 2x4 | Joana, ferreira (vila) | Mulher forte, avental de couro, lenço no cabelo, braços à mostra; hoje é recolor da Cida |
-| `assets/characters/npc_juca.png` | 160x320 | 2x4 (desenhado em tamanho de criança; a escala no jogo é 0,42) | Juca, 8 anos, filho da Joana | Menino de bermuda e camiseta verde, boné; hoje é recolor da Lina |
-| `assets/ui/retrato_zeca.png`, `retrato_joana.png`, `retrato_juca.png` | 32x32 | 1 | Calendário do quadro, cartas | Rosto no disco claro, como em `retratos.png` |
-| `assets/buildings/rancho_pesca.png` | 64x64 | 1 | Estrada, clareira do riacho (células 27–28, 13) | Casinha de tábuas com telhado de palha, balcão com baldes de isca, vara encostada |
-| `assets/buildings/ferraria.png` | 96x80 | 1 | Vila, nordeste (células 34–36, 7) | Oficina de pedra com chaminé, porta larga com a forja acesa, bigorna na frente |
+| Arquivo esperado | Tamanho | Frames | Onde é usado | Status | Descrição |
+|---|---|---|---|---|---|
+| `assets/characters/npc_zeca.png` | 160x320 | 2x4 (parado/passo × baixo, esquerda, direita, cima) | Seu Zeca, pescador (rancho na Estrada, praça à tardinha) | placeholder | Senhor de chapéu de palha, colete azul de pescador, calça escura (hoje recolor do Tião) |
+| `assets/characters/npc_joana.png` | 160x320 | 2x4 | Joana, ferreira (ferraria da vila) | placeholder | Mulher forte, avental de couro, lenço no cabelo (hoje recolor da Cida) |
+| `assets/characters/npc_juca.png` | 160x320 | 2x4 (no jogo em escala 0,42) | Juca, 8 anos, filho da Joana (praça e riacho) | placeholder | Menino de bermuda, camiseta verde e boné (hoje recolor da Lina) |
+| `assets/characters/npc_rosa.png` | 160x320 | 2x4 | Professora Rosa (vila, chega no ano 2) | placeholder | Moça de vestido florido, coque, óculos redondos e cadernos (hoje recolor da Helena) |
+| `assets/characters/npc_tonho.png` | 160x320 | 2x4 | Tonho Violeiro (coreto no fim da tarde, ano 2) | placeholder | Violeiro de chapéu de couro, camisa xadrez, viola caipira nas costas (hoje recolor do Tião) |
 
-### B2 — feira
+### Animais
 
-| Arquivo | Tamanho | Frames | Onde | Descrição |
-|---|---|---|---|---|
-| `assets/village/barraca_mascate.png` | 64x64 | 1 | Vila, ao sul da rua das barracas (células 27–28, 17), só em sábado de feira | Barraca do mascate: toldo listrado roxo e branco, caixotes com sementes, livros de receita e miudezas; hoje é recolor da barraca da feira |
+| Arquivo esperado | Tamanho | Frames | Onde é usado | Status | Descrição |
+|---|---|---|---|---|---|
+| `assets/animals/porco.png` | 64x32 | 2 (parado, passo) olhando para a direita (o jogo espelha) | Pasto da fazenda | placeholder | Porco rosado, focinho achatado, rabinho enrolado |
+| `assets/animals/ovelha.png` | 64x32 | 2 | Pasto da fazenda | placeholder | Ovelha de lã branca fofa, cara e patas escuras |
+| `assets/animals/cao.png` | 64x32 | 2 | Terreiro da casa (pet) | placeholder | Vira-lata caramelo, orelha caída, rabo abanando |
+| `assets/animals/gato.png` | 64x32 | 2 | Terreiro da casa (pet) | placeholder | Gato laranja rajado, rabo alto |
+| `assets/animals/cavalo.png` | 64x32 | 2 | Cavalo parado no mapa e embaixo do jogador montado | placeholder | Cavalo baio, crina escura, sela de couro. Ideal no futuro: folha de montaria 2x4 própria |
 
-### B3 — correio
+### Prédios e lugares
 
-| Arquivo | Tamanho | Frames | Onde | Descrição |
-|---|---|---|---|---|
-| `assets/farm/caixa_correio.png` | 32x48 | 1 | Fazenda, à esquerda do caminho da casa (célula 16, 3) | Caixa de correio de madeira/lata vermelha num poste, bandeirinha lateral |
-| `assets/ui/aviso_carta.png` | 16x16 | 1 (o jogo faz o balanço) | Por cima da caixa quando há carta não lida | Envelope claro com selo vermelho |
+| Arquivo esperado | Tamanho | Frames | Onde é usado | Status | Descrição |
+|---|---|---|---|---|---|
+| `assets/buildings/rancho_pesca.png` | 64x64 | 1 | Estrada, clareira do riacho (células 27–28, 13) | placeholder | Casinha de tábuas com telhado de palha, balcão com baldes de isca e vara encostada |
+| `assets/buildings/ferraria.png` | 96x80 | 1 | Vila, nordeste (base 34–36, 7; porta na 35) | placeholder | Oficina de pedra com chaminé, porta larga com a forja acesa, bigorna na frente |
+| `assets/buildings/estufa.png` | 96x80 | 1 | Fazenda, canto sudeste (base 26–28, 15; porta na 27) | placeholder | Estufa de estrutura branca e vidros esverdeados, porta central, vasos floridos |
+| `assets/buildings/estabulo.png` | 96x80 | 1 | Fazenda, a leste do pasto (base 26–28, 8) | placeholder | Estábulo de madeira vermelha, porta dupla em X, fardo de feno |
+| `assets/village/barraca_mascate.png` | 64x64 | 1 | Vila, sul da rua das barracas (27–28, 17), só em sábado de feira | placeholder | Barraca do mascate: toldo roxo e branco, caixotes de sementes, livros de receita |
+| `assets/village/barraca_festa.png` | 64x64 | 1 | Vila (29–30, 17), só em dia de festa | placeholder | Barraca de prendas com bandeirinhas, prêmios e garrafas para as argolas |
+| `assets/farm/caixa_correio.png` | 32x48 | 1 | Fazenda, à esquerda do caminho da casa (16, 3) | placeholder | Caixa de correio vermelha num poste de madeira, bandeirinha lateral |
+| `assets/farm/tigela.png` | 64x32 | 2 (vazia, com água) | Fazenda, ao lado da casa (26, 3) | placeholder | Tigela de barro do pet |
+| `assets/craft/beehive.png` | 32x48 | 1 | Posta na fazenda | placeholder | Colmeia de caixas de madeira amarela num pé, abelhinhas |
+| `assets/craft/loom.png` | 32x48 | 1 | Posto na fazenda ou em casa | placeholder | Tear de madeira com fios esticados |
 
-### C1 — colmeia, flores e mel
+### Interiores
 
-| Arquivo | Tamanho | Frames | Onde | Descrição |
-|---|---|---|---|---|
-| `assets/crops/daisy_stages.png`, `sunflower_stages.png`, `carnation_stages.png` | 128x32 | 4 quadros de 32 (broto, folhas, botão, flor) | Lavoura | Margarida (branca), girassol (amarelo, alto) e cravo (vermelho) |
-| `assets/items/daisy.png`, `sunflower.png`, `carnation.png` | 32x32 | 1 | Inventário | A flor colhida |
-| `assets/items/daisy_seed.png`, `sunflower_seed.png`, `carnation_seed.png` | 32x32 | 1 | Inventário, Empório, mascate | Pacotinho de sementes com a flor desenhada (hoje recolor do de nabo) |
-| `assets/craft/beehive.png` | 32x48 | 1 | Posta na fazenda | Colmeia de caixas de madeira amarela num pé, abelhinhas em volta |
-| `assets/items/beehive.png` | 32x32 | 1 | Inventário, bancada | Ícone da colmeia |
-| `assets/items/mel_silvestre.png`, `mel_margarida.png`, `mel_girassol.png`, `mel_cravo.png` | 32x32 | 1 | Inventário, bolha da colmeia pronta | Pote de vidro com tampa de pano; cor do mel diferente em cada (âmbar, claro, dourado, avermelhado) |
-| `assets/items/hidromel.png` | 32x32 | 1 | Inventário | Garrafa de hidromel com rolha e rótulo |
+| Arquivo esperado | Tamanho | Frames | Onde é usado | Status | Descrição |
+|---|---|---|---|---|---|
+| (fundo da estufa) `assets/interior/estufa_fundo.png` | 384x288 | 1 | Estufa por dentro (12x9 células, `greenhouse_map.gd`) | pendente (hoje piso de madeira + véu verde e canteiros em ColorRect) | Piso de pedra, bancadas e vidro. Quando chegar, trocar os ColorRect "Vidro" e "Canteiros" por um Sprite2D |
+| (fundo) `assets/interior/fundo_casa_tiao.png` | 320x256 | 1 | Casa do Seu Tião (10x8, `home_map.gd`) | pendente (hoje móveis existentes no tileset dos interiores) | Casa de vô: parede de madeira, retrato antigo, rádio, cadeira de balanço; canto da Lina com desenhos |
+| (fundo) `assets/interior/fundo_casa_cida.png` | 320x256 | 1 | Casa da Dona Cida (10x8) | pendente | Cozinha caipira: azulejo, panelas penduradas, potes de doce; canto da Helena com ervas secando |
 
-### C2 — estufa
+### Itens (ícones 32x32 em `assets/items/`, 1 quadro, inventário/lojas/balões)
 
-| Arquivo | Tamanho | Frames | Onde | Descrição |
-|---|---|---|---|---|
-| `assets/buildings/estufa.png` | 96x80 | 1 | Fazenda, canto sudeste (base nas células 26–28, 15; porta na 27) | Estufa de estrutura branca e vidros esverdeados, telhado de duas águas, porta central, vasos floridos na frente |
-| (interior) | sala de 12x9 células | — | `scripts/maps/greenhouse_map.gd` monta com o tileset dos interiores | Hoje: piso de madeira, parede de janelas e canteiros em marrom translúcido. Arte final sugerida: `assets/interior/estufa_fundo.png` (384x288) com piso de pedra, bancadas e vidro; ao chegar, trocar os ColorRect "Vidro" e "Canteiros" por um Sprite2D com esse fundo |
+| Arquivo esperado | Tamanho | Frames | Onde é usado | Status | Descrição |
+|---|---|---|---|---|---|
+| `daisy.png`, `sunflower.png`, `carnation.png` | 32x32 | 1 | Colheita das flores | placeholder | Margarida branca, girassol amarelo, cravo vermelho |
+| `daisy_seed.png`, `sunflower_seed.png`, `carnation_seed.png` | 32x32 | 1 | Empório, mascate | placeholder | Pacotinhos de semente com a flor desenhada (hoje recolor do de nabo) |
+| `mel_silvestre.png`, `mel_margarida.png`, `mel_girassol.png`, `mel_cravo.png` | 32x32 | 1 | Colmeia, inventário | placeholder | Pote de vidro com tampa de pano; mel âmbar, claro, dourado e avermelhado |
+| `hidromel.png` | 32x32 | 1 | Barril de conserva | placeholder | Garrafa de hidromel com rolha e rótulo |
+| `beehive.png`, `loom.png` | 32x32 | 1 | Bancada, inventário | placeholder | Ícones da colmeia e do tear |
+| `trufa.png`, `trufa_negra.png` | 32x32 | 1 | Porco | placeholder | Trufa marrom irregular; a negra quase preta com brilho |
+| `la.png`, `la_fina.png`, `tecido.png` | 32x32 | 1 | Ovelha, tear | placeholder | Novelos de lã; rolo de tecido cru |
+| `isca_rara.png`, `isca_riacho.png` | 32x32 | 1 | Rancho do Zeca | placeholder | Pote de isca especial (tampa azul); lata de isca de riacho (tampa verde) |
+| (varas nível 2–4) | 32x32 | 1 | Hotbar | pendente (usam `fishing_rod.png`) | Se vier arte: `fishing_rod_2.png`... no esquema de `TOOL_ICONS` |
 
-### C3 — porco, ovelha, tear e pet
+### Lavoura (estágios das culturas)
 
-| Arquivo | Tamanho | Frames | Onde | Descrição |
-|---|---|---|---|---|
-| `assets/animals/porco.png` | 64x32 | 2 (parado, passo), olhando para a direita (o jogo espelha) | Pasto | Porco rosado, focinho achatado, rabinho enrolado (hoje recolor da vaca) |
-| `assets/animals/ovelha.png` | 64x32 | 2 | Pasto | Ovelha de lã branca fofa, cara e patas escuras (hoje recolor da vaca) |
-| `assets/animals/cao.png` | 64x32 | 2 | Terreiro da casa | Vira-lata caramelo, orelha caída, rabo abanando |
-| `assets/animals/gato.png` | 64x32 | 2 | Terreiro da casa | Gato laranja rajado, rabo alto |
-| `assets/farm/tigela.png` | 64x32 | 2 (vazia, com água) | Fazenda, ao lado da casa (célula 26, 3) | Tigela de barro no chão |
-| `assets/items/trufa.png`, `trufa_negra.png` | 32x32 | 1 | Inventário, balão do porco | Trufa marrom irregular; a negra quase preta com brilho |
-| `assets/items/la.png`, `la_fina.png` | 32x32 | 1 | Inventário, balão da ovelha | Novelo de lã; a fina mais branca e macia |
-| `assets/items/tecido.png` | 32x32 | 1 | Inventário | Rolo de tecido de algodão cru |
-| `assets/craft/loom.png` | 32x48 | 1 | Posto na fazenda ou em casa | Tear de madeira com fios esticados |
-| `assets/items/loom.png` | 32x32 | 1 | Inventário, bancada | Ícone do tear |
+| Arquivo esperado | Tamanho | Frames | Onde é usado | Status | Descrição |
+|---|---|---|---|---|---|
+| `assets/crops/daisy_stages.png`, `sunflower_stages.png`, `carnation_stages.png` | 128x32 | 4 quadros de 32 (broto, folhas, botão, flor) | Lavoura e estufa | placeholder | Margarida, girassol (alto) e cravo |
 
-### C4 — iscas
+### Interface
 
-| Arquivo | Tamanho | Frames | Onde | Descrição |
-|---|---|---|---|---|
-| `assets/items/isca_rara.png` | 32x32 | 1 | Inventário, rancho | Pote de isca especial (camarão/minhocão), tampa azul (hoje recolor da isca comum) |
-| `assets/items/isca_riacho.png` | 32x32 | 1 | Inventário, rancho | Lata de isca de riacho (larvas e folhas), tampa verde (hoje recolor) |
-| (varas) | — | — | Hotbar e loja | As varas de nível 2 a 4 usam hoje o mesmo ícone `fishing_rod.png`. Se vier arte, seguir o esquema de `TOOL_ICONS` (`fishing_rod_2.png`...) |
+| Arquivo esperado | Tamanho | Frames | Onde é usado | Status | Descrição |
+|---|---|---|---|---|---|
+| `assets/ui/retrato_zeca.png`, `retrato_joana.png`, `retrato_juca.png`, `retrato_rosa.png`, `retrato_tonho.png` | 32x32 | 1 | Calendário do quadro, correio | placeholder | Rosto de cada morador no disco claro, como em `retratos.png` |
+| `assets/ui/aviso_carta.png` | 16x16 | 1 (o jogo faz o balanço) | Em cima da caixa de correio com carta nova | placeholder | Envelope claro com selo vermelho |
+| (telas novas) | — | — | Jogos salvos, Volume, Correio, Pet, Nome do cavalo, Barraca da festa, Créditos | pendente | Montadas em código com StyleBoxFlat na paleta do jogo; aceitam 9-patch de pergaminho/madeira no estilo do menu principal se vier arte |
 
-### D1 — ano 2
+### Efeitos e áudio
 
-| Arquivo | Tamanho | Frames | Onde | Descrição |
-|---|---|---|---|---|
-| `assets/characters/npc_rosa.png` | 160x320 | 2x4 | Professora Rosa (vila, ano 2) | Moça de vestido florido e coque, óculos redondos, cadernos no braço (hoje recolor da Helena) |
-| `assets/characters/npc_tonho.png` | 160x320 | 2x4 | Tonho Violeiro (coreto, fim de tarde, ano 2) | Violeiro de chapéu de couro, camisa xadrez, viola caipira nas costas (hoje recolor do Tião) |
-| `assets/ui/retrato_rosa.png`, `retrato_tonho.png` | 32x32 | 1 | Calendário, cartas | Rostos no disco claro |
-| `assets/village/barraca_festa.png` | 64x64 | 1 | Vila, células 29–30, 17, só em dia de festa | Barraca de prendas com bandeirinhas, prateleira de prêmios e garrafas para as argolas (hoje recolor da barraca da feira) |
-
-### D2 — cavalo
-
-| Arquivo | Tamanho | Frames | Onde | Descrição |
-|---|---|---|---|---|
-| `assets/animals/cavalo.png` | 64x32 | 2 (parado, passo), olhando para a direita | Parado no mapa e embaixo do jogador montado | Cavalo baio de crina escura e sela de couro (hoje recolor da vaca). Ideal: uma folha própria de montaria 2x4 (`assets/characters/cavalo_montado.png`, 160x320) para o jogador montado nas 4 direções |
-| `assets/buildings/estabulo.png` | 96x80 | 1 | Fazenda, a leste do pasto (células 26–28, 8) | Estábulo de madeira vermelha com porta dupla em X e fardo de feno |
-
-### E1 — casas da vila por dentro
-
-As duas casas usam os móveis que já existem (`assets/interior/`: estante, cama, mesa, vaso, cômoda, fogão, baú) e o tileset dos interiores, montadas por `scripts/maps/home_map.gd` a partir de `GameData.HOMES`. Pendência de arte: um fundo próprio por casa, no estilo do `fundo_quarto.png`, para dar cara a cada uma.
-
-| Arquivo (sugerido) | Tamanho | Frames | Onde | Descrição |
-|---|---|---|---|---|
-| `assets/interior/fundo_casa_tiao.png` | 320x256 | 1 | Casa do Seu Tião (10x8 células) | Casa de vô: parede de madeira, retrato antigo, rádio, cadeira de balanço; canto da Lina com desenhos |
-| `assets/interior/fundo_casa_cida.png` | 320x256 | 1 | Casa da Dona Cida (10x8 células) | Cozinha caipira: azulejo, panelas penduradas, potes de doce; canto da Helena com ervas secando |
+| Arquivo esperado | Tamanho | Frames | Onde é usado | Status | Descrição |
+|---|---|---|---|---|---|
+| (luz dos postes) | — | — | Postes da vila e da Estrada | final (procedural) | Textura radial em código (`GradientTexture2D`); não precisa de arte |
+| (sons novos) | — | — | Correio, forja, cavalo, barraca da festa | pendente | Hoje reusam os sons existentes (`abrir`, `comprar`, `toque`, `passo`, `conquista`). Sugestões: relincho, martelada na bigorna, envelope, sininho de prenda |

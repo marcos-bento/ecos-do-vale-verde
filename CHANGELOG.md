@@ -111,3 +111,10 @@ Histórico detalhado das versões anteriores: [`docs/NOTAS_DE_VERSAO.md`](docs/N
 
   Sem queda perceptível. Em celulares fracos a conta é a mesma: no máximo 10 luzes por quadro.
 - Teste: `test_postes`.
+
+## Fase F — Pendências
+
+### F1. Arte do Codex
+- `docs/ARTE_PENDENTE_CODEX.md` ganhou a seção **"Roadmap A–F por categoria"**: personagens, animais, prédios e lugares, interiores, itens, lavoura, interface, efeitos e áudio. Cada tabela tem arquivo esperado, tamanho, frames, onde é usado, status (placeholder, final ou pendente) e descrição. As listas por item que eu vinha anotando em cada etapa foram fundidas nela.
+- Todo placeholder do roadmap já está **no caminho e no tamanho da arte final**: trocar a arte é só substituir o PNG. Conferi por script que todos os arquivos listados existem. O gerador (`tools/generate_vale_placeholders.gd`) não sobrescreve arte existente.
+- Pendências sem arquivo ainda (fundos da estufa e das casas da vila, ícones das varas 2–4, sons novos) estão marcadas como **pendente**, com o nome sugerido.
