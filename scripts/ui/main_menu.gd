@@ -1,7 +1,8 @@
 ## Menu principal em pixel art: um campo de gramado alto ao entardecer, em três faixas que balançam ao
 ## vento (wind_grass.gdshader, cada faixa no seu ritmo, com rajadas passando) e sementes de dente-de-leão
 ## e folhinhas cruzando a tela; a placa de madeira com o título; o painel de carvalho com Continuar (e o selo com o
-## dia e as moedas do save), Novo jogo (confirma se já houver save) e Sair (só no PC); som e música no canto.
+## dia e as moedas do save), Jogos salvos (A1: 3 slots, com Novo jogo, Continuar e Apagar em cada) e Sair
+## (só no PC); som e música no canto. Continuar abre o último slot jogado.
 ## A folhinha verde acompanha o botão em foco. Diz à cena principal o que fazer por GameState.boot_request.
 ##
 ## A arte fica em res://assets/ui/main_menu/ (interface: tools/generate_main_menu_placeholders.py; céu e
@@ -56,10 +57,12 @@ const HOVER_TIME := 0.08
 @onready var version_label: Label = %LblVersao
 
 var save_info: Dictionary = {}
+## A1: tela dos 3 jogos salvos.
+var slot_screen: SlotScreen
+var _parchment: Dictionary = {}
 ## Pacote J: mantém os painéis fora do recorte da câmera e da barra de gestos.
 var safe_area: SafeAreaFitter
 
-var _confirming_new := false
 var _starting := false
 var _time := 0.0
 var _focused: Control
@@ -81,8 +84,20 @@ func _ready() -> void:
 	var version := str(ProjectSettings.get_setting("application/config/version", "v0.1.0"))
 	version_label.text = version if version.begins_with("v") else "v" + version
 	quit_button.visible = not (OS.has_feature("mobile") or OS.has_feature("web"))
-	continue_button.pressed.connect(func() -> void: start("continue"))
-	new_game_button.pressed.connect(_on_new_game_pressed)
+	continue_button.pressed.connect(func() -> void:
+		if not _starting:
+			SaveManager.select_slot(SaveManager.slot)
+		start("continue"))
+	new_game_button.text = "Jogos salvos"
+	new_game_button.pressed.connect(open_slots)
+	slot_screen = SlotScreen.create(_skin_parchment)
+	slot_screen.visible = false
+	$UI/Content.add_child(slot_screen)
+	slot_screen.slot_chosen.connect(start_slot)
+	slot_screen.closed.connect(func() -> void:
+		%MenuPanel.get_parent().visible = true
+		leaf_cursor.visible = true
+		refresh_save_info())
 	quit_button.pressed.connect(func() -> void:
 		_click()
 		get_tree().quit())
@@ -117,12 +132,22 @@ func _process(delta: float) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		get_tree().quit()
+		if slot_screen != null and slot_screen.is_open():
+			slot_screen.handle_back()
+		else:
+			get_tree().quit()
 
 
 ## Lê o save sem aplicar: com save, Continuar fica ativo e o selo mostra o dia e as moedas; sem save,
 ## Continuar fica apagado, o selo some e o foco vai para Novo jogo.
 func refresh_save_info() -> void:
+	# A1: Continuar = último slot jogado; se ele estiver vazio, o primeiro que tiver jogo.
+	SaveManager.slot = SaveManager.last_slot()
+	if SaveManager.peek_slot(SaveManager.slot).is_empty():
+		for n in range(1, SaveManager.SLOT_COUNT + 1):
+			if not SaveManager.peek_slot(n).is_empty():
+				SaveManager.slot = n
+				break
 	save_info = SaveManager.peek_save()
 	var has_save := not save_info.is_empty()
 	continue_button.disabled = not has_save
@@ -140,18 +165,24 @@ func save_badge_text() -> String:
 	return "%s • %s" % [day_label.text, coins_label.text] if save_badge.visible else ""
 
 
-func _on_new_game_pressed() -> void:
-	if save_info.is_empty() or _confirming_new:
-		start("new")
+## A1: abre a tela dos jogos salvos no lugar do painel.
+func open_slots() -> void:
+	if _starting:
 		return
-	_confirming_new = true
 	_click()
-	new_game_button.text = "Começar outro jogo?"
-	status_label.text = "O jogo salvo (dia %d) só é substituído quando o novo jogo for salvo." % int(save_info["day"])
-	status_label.visible = true
+	%MenuPanel.get_parent().visible = false
+	leaf_cursor.visible = false
+	slot_screen.open()
 
 
-## "continue" ou "new": anota o pedido e abre o jogo.
+## Escolha da tela de jogos salvos: fixa o slot e abre o jogo (novo, com os nomes; ou continuar).
+func start_slot(slot: int, mode: String, names: Dictionary) -> void:
+	SaveManager.select_slot(slot)
+	GameState.boot_names = names.duplicate()
+	start(mode)
+
+
+## "continue" ou "new": anota o pedido e abre o jogo (no slot em uso, SaveManager.slot).
 func start(mode: String) -> void:
 	if _starting:
 		return
@@ -313,14 +344,9 @@ func _apply_art() -> void:
 		"pressed": _nine("btn_parchment_pressed", Vector2i(48, 20), 6, PARCHMENT.darkened(0.15), Vector4(10, 5, 10, 5)),
 		"disabled": _nine("btn_parchment_disabled", Vector2i(48, 20), 6, Color(0.77, 0.73, 0.64), Vector4(10, 4, 10, 6)),
 	}
+	_parchment = parchment
 	for button: Button in [continue_button, new_game_button, quit_button]:
-		_skin_button(button, parchment)
-		button.add_theme_color_override("font_color", INK)
-		button.add_theme_color_override("font_hover_color", INK)
-		button.add_theme_color_override("font_focus_color", INK)
-		button.add_theme_color_override("font_pressed_color", INK.darkened(0.3))
-		button.add_theme_color_override("font_hover_pressed_color", INK.darkened(0.3))
-		button.add_theme_color_override("font_disabled_color", Color(0.45, 0.4, 0.34))
+		_skin_parchment(button)
 	var square := {
 		"normal": _nine("btn_square", Vector2i(24, 24), 6, WOOD, Vector4(5, 5, 5, 5)),
 		"hover": _nine("btn_square_hover", Vector2i(24, 24), 6, WOOD.lightened(0.15), Vector4(5, 5, 5, 5)),
@@ -333,6 +359,19 @@ func _apply_art() -> void:
 		button.add_theme_color_override("icon_focus_color", Color.WHITE)
 		button.add_theme_color_override("icon_hover_color", Color.WHITE)
 		button.add_theme_color_override("icon_pressed_color", Color(0.85, 0.85, 0.85))
+
+
+## Botão de pergaminho (painel e tela de jogos salvos).
+func _skin_parchment(button: Button) -> void:
+	if _parchment.is_empty():
+		return
+	_skin_button(button, _parchment)
+	button.add_theme_color_override("font_color", INK)
+	button.add_theme_color_override("font_hover_color", INK)
+	button.add_theme_color_override("font_focus_color", INK)
+	button.add_theme_color_override("font_pressed_color", INK.darkened(0.3))
+	button.add_theme_color_override("font_hover_pressed_color", INK.darkened(0.3))
+	button.add_theme_color_override("font_disabled_color", Color(0.45, 0.4, 0.34))
 
 
 ## Botão com os quatro estados; em foco (teclado/controle) ele usa o desenho do "hover".

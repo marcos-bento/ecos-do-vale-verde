@@ -135,8 +135,18 @@ func _test_main_menu() -> void:
 	var modes: Array = []
 	menu.started.connect(func(mode: String) -> void: modes.append(mode))
 	menu.new_game_button.pressed.emit()
-	_check(modes == ["new"] and GameState.boot_request == "new", "Sem save: Novo jogo começa direto")
+	var slots: SlotScreen = menu.slot_screen
+	_check(modes.is_empty() and slots.is_open() and menu.new_game_button.text == "Jogos salvos", "A1: Jogos salvos abre a tela dos slots")
+	_check(not (slots.rows[1]["continue"] as Button).visible and (slots.rows[1]["new"] as Button).visible, "A1: slot vazio só tem Novo jogo")
+	(slots.rows[2]["new"] as Button).pressed.emit()
+	_check(slots.form.visible and modes.is_empty(), "A1: slot vazio vai direto ao formulário de nomes")
+	slots.farm_edit.text = "  Sítio Ipê  "
+	slots.player_edit.text = "Ana"
+	slots.start_button.pressed.emit()
+	_check(modes == ["new"] and GameState.boot_request == "new" and SaveManager.slot == 2 and GameState.boot_names.get("farm") == "  Sítio Ipê  ", "A1: Começar abre o jogo novo no slot escolhido, com os nomes")
 	menu.free()
+	GameState.boot_names = {}
+	SaveManager.slot = 1
 	GameState.boot_request = ""
 
 	GameState.new_game()
@@ -166,9 +176,13 @@ func _test_main_menu() -> void:
 	_check(Sfx.muted != was_muted and menu.sound_button.tooltip_text == ("Som: não" if Sfx.muted else "Som: sim"), "Botão de som alterna")
 	menu.sound_button.pressed.emit()
 	menu.new_game_button.pressed.emit()
-	_check(modes.is_empty() and menu.new_game_button.text == "Começar outro jogo?", "Com save: Novo jogo pede confirmação")
-	menu.new_game_button.pressed.emit()
+	var row: Dictionary = menu.slot_screen.rows[1]
+	(row["new"] as Button).pressed.emit()
+	_check(modes.is_empty() and (row["new"] as Button).text == SlotScreen.REPLACE_CONFIRM, "Com save: Novo jogo no slot pede confirmação")
+	(row["new"] as Button).pressed.emit()
+	menu.slot_screen.start_button.pressed.emit()
 	_check(modes == ["new"], "Confirmado: começa o jogo novo")
+	GameState.boot_names = {}
 	menu.free()
 	menu = _menu()
 	modes = []

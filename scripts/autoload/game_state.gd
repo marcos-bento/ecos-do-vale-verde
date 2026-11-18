@@ -56,8 +56,15 @@ const START_DAY := 1
 const START_MAX_ENERGY := 100
 const START_WALLET := 200
 const START_MAP_ID := "farm"
+## A1: nome padrão da fazenda (saves antigos e quem deixar em branco).
+const DEFAULT_FARM_NAME := "Sítio Vale Verde"
+const NAME_MAX_LENGTH := 18
 
 var day: int
+## A1: perfil do jogo salvo (aparece na tela de jogos salvos).
+var farm_name := DEFAULT_FARM_NAME
+var player_name := ""
+var play_seconds := 0.0
 var energy: int
 var max_energy: int
 var wallet: int
@@ -81,6 +88,8 @@ var flags: Dictionary
 ## Pedido do menu principal para a cena do jogo: "continue", "new" ou "" (automático: continua se houver save).
 ## Não vai para o save e não é limpo pelo Novo Jogo.
 var boot_request := ""
+## A1: nomes do Novo jogo ({"farm", "player"}), usados uma vez pela cena principal.
+var boot_names: Dictionary = {}
 
 ## Animais do pasto: [{id, kind, name, affection, fed_today, petted_today, product}], na ordem da compra.
 ## product: item_id esperando para ser pego ("" se nada).
@@ -182,11 +191,20 @@ func _init() -> void:
 	_reset()
 
 
-## Começa uma sessão limpa. Não apaga o save em disco.
-func new_game() -> void:
+## Começa uma sessão limpa. Não apaga o save em disco. Nomes em branco ficam com o padrão.
+func new_game(new_farm_name: String = "", new_player_name: String = "") -> void:
 	_reset()
+	farm_name = clean_name(new_farm_name, DEFAULT_FARM_NAME)
+	player_name = clean_name(new_player_name, "")
 	refresh_board()
 	_emit_all()
+
+
+## Nome digitado: sem espaços nas pontas, sem quebras de linha e no máximo NAME_MAX_LENGTH letras.
+static func clean_name(text: String, fallback: String) -> String:
+	var out := text.replace("
+", " ").replace("	", " ").strip_edges().left(NAME_MAX_LENGTH).strip_edges()
+	return out if out != "" else fallback
 
 
 func _emit_all() -> void:
@@ -206,6 +224,9 @@ func _emit_all() -> void:
 
 func _reset() -> void:
 	day = START_DAY
+	farm_name = DEFAULT_FARM_NAME
+	player_name = ""
+	play_seconds = 0.0
 	max_energy = START_MAX_ENERGY
 	energy = max_energy
 	wallet = START_WALLET
@@ -956,8 +977,7 @@ func year() -> int:
 
 ## "Primavera, dia 3" (com o ano a partir do segundo).
 func calendar_text() -> String:
-	var text := "%s, dia %d" % [GameData.SEASON_NAMES[season()], day_of_season()]
-	return text + (" · ano %d" % year() if year() > 1 else "")
+	return GameData.calendar_text(day)
 
 
 func is_wet_today() -> bool:
@@ -2945,6 +2965,7 @@ func to_dict() -> Dictionary:
 	if has_player_cell:
 		player["cell"] = {"x": player_cell.x, "y": player_cell.y}
 	return {
+		"profile": {"farm_name": farm_name, "player_name": player_name, "play_seconds": play_seconds},
 		"golems": golems.duplicate(true),
 		"next_golem_id": next_golem_id,
 		"fish_records": fish_records.duplicate(),
@@ -2993,6 +3014,9 @@ func to_dict() -> Dictionary:
 func apply_dict(data: Dictionary) -> void:
 	_reset()
 	day = int(data["day"])
+	farm_name = String(data["profile"]["farm_name"])
+	player_name = String(data["profile"]["player_name"])
+	play_seconds = float(data["profile"]["play_seconds"])
 	var player: Dictionary = data["player"]
 	max_energy = int(player["max_energy"])
 	energy = int(player["energy"])

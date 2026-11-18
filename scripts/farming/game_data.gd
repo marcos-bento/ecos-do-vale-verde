@@ -1154,6 +1154,20 @@ static func year_of(day: int) -> int:
 	return (day - 1) / (DAYS_PER_SEASON * SEASONS.size()) + 1
 
 
+## "Primavera, dia 3" (com o ano a partir do segundo).
+static func calendar_text(day: int) -> String:
+	var text := "%s, dia %d" % [SEASON_NAMES[season_of(day)], day_of_season(day)]
+	return text + (" · ano %d" % year_of(day) if year_of(day) > 1 else "")
+
+
+## Tempo de jogo: "45 min", "3 h 05 min".
+static func play_time_text(seconds: float) -> String:
+	var total_minutes := int(seconds) / 60
+	if total_minutes < 60:
+		return "%d min" % total_minutes
+	return "%d h %02d min" % [total_minutes / 60, total_minutes % 60]
+
+
 ## "Fisgou!", "Pé-de-meia!" (nome com exclamação, sem dobrar).
 static func achievement_title(achievement_id: String) -> String:
 	var title := String(ACHIEVEMENTS[achievement_id]["name"])

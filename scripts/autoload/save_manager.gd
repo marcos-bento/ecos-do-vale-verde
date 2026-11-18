@@ -5,9 +5,12 @@ extends Node
 
 enum Result { OK, NO_SAVE, READ_ERROR, PARSE_ERROR, INVALID, INCOMPATIBLE_VERSION, WRITE_ERROR }
 
-const SCHEMA_VERSION := 26
+const SCHEMA_VERSION := 27
 const DEFAULT_DIR := "user://saves/"
+## Arquivo do slot 1. O save único de antes (A1) já se chamava assim: vira o slot 1 sem cópia.
 const SLOT_FILE := "slot_01.json"
+## A1: quantos jogos salvos cabem (cada um no seu arquivo slot_NN.json, com .bak próprio).
+const SLOT_COUNT := 3
 
 const RESULT_MESSAGES := {
 	Result.OK: "Jogo salvo.",
@@ -26,10 +29,82 @@ var last_load_used_backup := false
 ## ou já salvou uma vez (menu ou dormindo). Só então salvar sozinho (app pausado/fechado) é
 ## permitido; um Novo jogo nunca substitui o save antigo sem o jogador salvar.
 var session_linked := false
+## A1: slot em uso (1..SLOT_COUNT). Salvar, carregar e salvar sozinho usam só ele.
+var slot := 1
+## Onde fica o último slot jogado (os testes apontam para outro arquivo).
+var settings_path := "user://settings.cfg"
+
+
+func _ready() -> void:
+	slot = last_slot()
+
+
+static func slot_file(n: int) -> String:
+	return "slot_%02d.json" % n
 
 
 func get_save_path() -> String:
-	return save_dir.path_join(SLOT_FILE)
+	return slot_path(slot)
+
+
+func slot_path(n: int) -> String:
+	return save_dir.path_join(slot_file(n))
+
+
+## Troca o slot em uso (não carrega nada). Lembrado em settings.cfg para o Continuar do menu.
+func select_slot(n: int) -> void:
+	slot = clampi(n, 1, SLOT_COUNT)
+	session_linked = false
+	Settings.save_value(settings_path, "saves", "last_slot", slot)
+
+
+## Último slot jogado (1 se nunca escolheu).
+func last_slot() -> int:
+	return clampi(int(Settings.load_value(settings_path, "saves", "last_slot", 1)), 1, SLOT_COUNT)
+
+
+func slot_has_save(n: int) -> bool:
+	var path := slot_path(n)
+	return FileAccess.file_exists(path) or FileAccess.file_exists(path + ".bak")
+
+
+## Lê o save de um slot sem aplicar (principal ou .bak). {} se vazio ou ilegível.
+func peek_slot(n: int) -> Dictionary:
+	var path := slot_path(n)
+	var main := _validate_file(path)
+	if main.result == Result.OK:
+		return main.data
+	var fallback := _validate_file(path + ".bak")
+	return fallback.data if fallback.result == Result.OK else {}
+
+
+## Resumo para a tela de jogos salvos: {} se vazio; senão nomes, calendário, moedas e tempo.
+func slot_summary(n: int) -> Dictionary:
+	var data := peek_slot(n)
+	if data.is_empty():
+		return {"empty": true, "broken": slot_has_save(n)}
+	var profile: Dictionary = data.get("profile", {})
+	var day := int(data["day"])
+	return {
+		"empty": false,
+		"farm_name": String(profile.get("farm_name", GameState.DEFAULT_FARM_NAME)),
+		"player_name": String(profile.get("player_name", "")),
+		"day": day,
+		"calendar": GameData.calendar_text(day),
+		"wallet": int(data["wallet"]),
+		"play_time": GameData.play_time_text(float(profile.get("play_seconds", 0.0))),
+	}
+
+
+## Apaga o jogo do slot (principal, backup, temporário e corrompido). Se era o slot em uso, a
+## partida em memória perde o vínculo e não salva sozinha por cima.
+func delete_slot(n: int) -> void:
+	var path := slot_path(n)
+	for suffix in ["", ".bak", ".tmp", ".corrupt"]:
+		if FileAccess.file_exists(path + suffix):
+			DirAccess.remove_absolute(path + suffix)
+	if n == slot:
+		session_linked = false
 
 
 func get_backup_path() -> String:
@@ -214,6 +289,9 @@ func _validate_file(path: String) -> Dictionary:
 	if version <= 25:
 		# v26: restaurar o vale (livro de coleções do coreto) e a feira de sábado.
 		data["restore"] = {"donated": {}, "done": {}, "restored": {}, "pending": [], "fair_week": -1, "fair_bought": {}}
+	if version <= 26:
+		# v27 (A1): vários slots; o save ganha nome da fazenda, do jogador e tempo de jogo.
+		data["profile"] = {"farm_name": GameState.DEFAULT_FARM_NAME, "player_name": "", "play_seconds": 0.0}
 	if not validate_data(data):
 		return {"result": Result.INVALID, "data": {}}
 	return {"result": Result.OK, "data": data}
@@ -522,6 +600,9 @@ static func _is_valid_machine(m) -> bool:
 ## Checa tipos e faixas de todos os campos usados por GameState.apply_dict().
 static func validate_data(data: Dictionary) -> bool:
 	if not _is_int_at_least(data.get("day"), 1):
+		return false
+	var profile = data.get("profile")
+	if not (profile is Dictionary) or not (profile.get("farm_name") is String) or not (profile.get("player_name") is String) 			or not _is_number(profile.get("play_seconds")) or float(profile["play_seconds"]) < 0.0:
 		return false
 	if not _is_int_at_least(data.get("wallet"), 0):
 		return false

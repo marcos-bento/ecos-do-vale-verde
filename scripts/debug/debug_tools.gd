@@ -32,6 +32,7 @@ static func groups() -> Array:
 		["Mina", "andares e máquinas", [["+5 andares", deeper_mine], ["Kit de máquinas", machine_kit], ["Ligar tudo", fuel_generators]]],
 		["Golens", "fazenda (Pacote V)", [["Kit de golens", golem_kit], ["Carregar todos", charge_golems]]],
 		["Animais", "no pasto (cabe o que o pasto deixar)", [["+ galinha", add_animal.bind("chicken")], ["+ vaca", add_animal.bind("cow")]]],
+		["Jogo salvo", "slot em uso (A1)", [["Salvar agora", save_now], ["+1 h de jogo", add_play_time]]],
 		["Conquistas", "diário", [["Liberar todas", unlock_achievements], ["Zerar", reset_achievements]]],
 	]
 
@@ -39,6 +40,16 @@ static func groups() -> Array:
 ## Destinos de "Ir para": [rótulo, mapa, entrada].
 const WARPS := [["Fazenda", "farm", "porta_casa"], ["Estrada", "road", "saida_fazenda"], ["Vila", "village", "saida_estrada"], ["Empório", "shop", "porta"],
 	["Pedreira", "quarry", "saida_estrada"], ["Casa", "house", "alcapao"], ["Mina (mais fundo)", "mine", "chegada"]]
+
+
+static func save_now() -> String:
+	var result := SaveManager.save_game()
+	return "Salvo no jogo %d." % SaveManager.slot if result == SaveManager.Result.OK else SaveManager.message_for(result)
+
+
+static func add_play_time() -> String:
+	GameState.play_seconds += 3600.0
+	return "Tempo de jogo: %s." % GameData.play_time_text(GameState.play_seconds)
 
 
 static func add_money(amount: int) -> String:

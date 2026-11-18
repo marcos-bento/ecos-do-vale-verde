@@ -181,7 +181,9 @@ func _boot() -> void:
 	GameState.boot_request = ""
 	if request == "new" or not SaveManager.has_save():
 		SaveManager.begin_unsaved_session()
-		GameState.new_game()
+		# A1: nomes digitados na tela de jogos salvos (vazios = padrão).
+		GameState.new_game(String(GameState.boot_names.get("farm", "")), String(GameState.boot_names.get("player", "")))
+		GameState.boot_names = {}
 		hud.show_message("Novo jogo.")
 		if show_intro:
 			tutorial.show_letter_if_new()
@@ -196,7 +198,8 @@ func _boot() -> void:
 		hud.show_message("%s Começando um jogo novo." % SaveManager.message_for(result))
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	GameState.play_seconds += delta # A1: tempo de jogo (só corre sem pausa)
 	var cell := get_player_cell()
 	var target := get_target_cell()
 	var plantable := current_map.is_plantable(target)
@@ -245,7 +248,7 @@ func _process(_delta: float) -> void:
 			return
 		# Relógio (Pacote K): só anda com o jogo rolando — menus, telas, conversas e a troca
 		# de mapa param a hora. Às 2h o personagem desmaia.
-		if not _is_busy() and GameState.advance_clock(_delta):
+		if not _is_busy() and GameState.advance_clock(delta):
 			faint()
 
 
