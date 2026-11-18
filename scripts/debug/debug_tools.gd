@@ -35,6 +35,7 @@ static func groups() -> Array:
 		["Moradores novos", "B1: Zeca, Joana, Juca", [["Forja pronta amanhã", forge_tomorrow], ["Aniversário do Zeca", birthday_of.bind("zeca")],
 			["Aniversário do Juca", birthday_of.bind("juca")], ["Minérios", ore_kit]]],
 		["Feira", "B2: sábado, raridades da semana", [["Restaurar a feira", restore_fair], ["Próximo sábado", next_fair_day]]],
+		["Colmeia", "C1: mel e flores", [["Kit da colmeia", hive_kit], ["Mel pronto", hives_ready]]],
 		["Correio", "B3: cartas da fazenda", [["Conferir gatilhos", check_mail], ["Uma de cada", all_letters]]],
 		["Jogo salvo", "slot em uso (A1)", [["Salvar agora", save_now], ["+1 h de jogo", add_play_time]]],
 		["Conquistas", "diário", [["Liberar todas", unlock_achievements], ["Zerar", reset_achievements]]],
@@ -87,6 +88,25 @@ static func next_fair_day() -> String:
 	GameState.restore_changed.emit()
 	GameState.weather_changed.emit()
 	return "Sábado de feira: %s (saia e volte à vila para ver as barracas)." % GameState.calendar_text()
+
+
+static func hive_kit() -> String:
+	GameState.add_item("beehive", 2)
+	for flower: String in GameData.HONEY_FLOWERS:
+		GameState.add_item(flower + "_seed", 5)
+	return "+2 colmeias e 5 sementes de cada flor (plante na estação; a flor madura muda o mel)."
+
+
+static func hives_ready() -> String:
+	var count := 0
+	for map_id: String in GameState.artisan:
+		for key: String in GameState.artisan[map_id]:
+			if GameData.ARTISAN.get(GameState.placed_at(map_id, GameState.key_to_cell(key)), {}).get("auto", false):
+				GameState.artisan[map_id][key]["ready_at"] = GameState.absolute_minutes()
+				GameState.artisan[map_id][key]["output"] = GameState.honey_at(map_id, GameState.key_to_cell(key))
+				count += 1
+		GameState.artisan_changed.emit(map_id)
+	return "%d colmeias com mel pronto." % count
 
 
 static func check_mail() -> String:

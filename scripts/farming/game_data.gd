@@ -15,6 +15,10 @@ const CROPS := {
 	"sweet_potato": preload("res://data/crops/sweet_potato.tres"),
 	"kale": preload("res://data/crops/kale.tres"),
 	"spinach": preload("res://data/crops/spinach.tres"),
+	# C1: flores para as abelhas (também se vendem e se dão de presente).
+	"daisy": preload("res://data/crops/daisy.tres"),
+	"sunflower": preload("res://data/crops/sunflower.tres"),
+	"carnation": preload("res://data/crops/carnation.tres"),
 }
 const ITEMS := {
 	"hoe": preload("res://data/items/hoe.tres"),
@@ -30,6 +34,9 @@ const ITEMS := {
 	"sweet_potato_seed": preload("res://data/items/sweet_potato_seed.tres"),
 	"kale_seed": preload("res://data/items/kale_seed.tres"),
 	"spinach_seed": preload("res://data/items/spinach_seed.tres"),
+	"daisy_seed": preload("res://data/items/daisy_seed.tres"),
+	"sunflower_seed": preload("res://data/items/sunflower_seed.tres"),
+	"carnation_seed": preload("res://data/items/carnation_seed.tres"),
 	"feed": preload("res://data/items/feed.tres"),
 	"turnip": preload("res://data/items/turnip.tres"),
 	"potato": preload("res://data/items/potato.tres"),
@@ -99,6 +106,16 @@ const ITEMS := {
 	"maionese": preload("res://data/items/maionese.tres"),
 	"geleia": preload("res://data/items/geleia.tres"),
 	"conserva": preload("res://data/items/conserva.tres"),
+	# C1: flores, colmeia, méis e hidromel.
+	"daisy": preload("res://data/items/daisy.tres"),
+	"sunflower": preload("res://data/items/sunflower.tres"),
+	"carnation": preload("res://data/items/carnation.tres"),
+	"beehive": preload("res://data/items/beehive.tres"),
+	"mel_silvestre": preload("res://data/items/mel_silvestre.tres"),
+	"mel_margarida": preload("res://data/items/mel_margarida.tres"),
+	"mel_girassol": preload("res://data/items/mel_girassol.tres"),
+	"mel_cravo": preload("res://data/items/mel_cravo.tres"),
+	"hidromel": preload("res://data/items/hidromel.tres"),
 	"scarecrow": preload("res://data/items/scarecrow.tres"),
 	"fence": preload("res://data/items/fence.tres"),
 	"bait": preload("res://data/items/bait.tres"),
@@ -255,6 +272,8 @@ const CRAFT_RECIPES := {
 	"wooden_chest": {"materials": {"wood": 15, "copper_ore": 2}, "amount": 1},
 	# Máquinas de produtos (livros no Empório).
 	"jelly_pot": {"materials": {"wood": 10, "stone": 15}, "amount": 1},
+	# C1: colmeia (livro no Empório; também vendida pronta).
+	"beehive": {"materials": {"wood": 20, "fiber": 10, "copper_ore": 2}, "amount": 1},
 	"pickle_barrel": {"materials": {"wood": 25, "fiber": 10}, "amount": 1},
 	"mayo_machine": {"materials": {"wood": 10, "stone": 10, "copper_ore": 3}, "amount": 1},
 	"cheese_press": {"materials": {"wood": 20, "stone": 20, "copper_ore": 5}, "amount": 1},
@@ -270,6 +289,7 @@ const CRAFT_RECIPES := {
 }
 ## Para que serve cada coisa da bancada (inventário e bancada).
 const CRAFT_INFO := {
+	"beehive": "Ponha na fazenda: dá mel a cada 3 dias (menos no inverno). Flores maduras a até 3 células mudam o mel.",
 	"fence": "Cerca de madeira para enfeitar ou fechar um canto da fazenda.",
 	"fertilizer": "Use na terra arada: a planta cresce mais rápido até a colheita.",
 	"bait": "Na mochila, o peixe morde mais rápido e vem peixe melhor. Gasta uma por peixe.",
@@ -300,6 +320,7 @@ const PLACEABLES := {
 	"chair": ["house", "farm"], "small_table": ["house", "farm"], "flower_pot": ["house", "farm"],
 	"wooden_chest": ["house", "farm", "mine"],
 	"cheese_press": ["farm", "house"], "mayo_machine": ["farm", "house"], "jelly_pot": ["farm", "house"], "pickle_barrel": ["farm", "house"],
+	"beehive": ["farm"],
 }
 const PLACED_TEXTURES := {
 	"fence": preload("res://assets/craft/fence.png"), "scarecrow": preload("res://assets/craft/scarecrow.png"),
@@ -308,6 +329,7 @@ const PLACED_TEXTURES := {
 	"wooden_chest": preload("res://assets/interior/bau.png"),
 	"cheese_press": preload("res://assets/craft/cheese_press.png"), "mayo_machine": preload("res://assets/craft/mayo_machine.png"),
 	"jelly_pot": preload("res://assets/craft/jelly_pot.png"), "pickle_barrel": preload("res://assets/craft/pickle_barrel.png"),
+	"beehive": preload("res://assets/craft/beehive.png"),
 }
 
 ## Máquinas de produtos (passo 2 do plano): postas no chão, recebem o insumo e, depois de "minutes"
@@ -321,10 +343,36 @@ const ARTISAN := {
 		"inputs": {"strawberry": [0, ""], "watermelon": [0, ""], "blackberry": [0, ""], "pitanga": [0, ""], "guava": [0, ""]}},
 	"pickle_barrel": {"output": "conserva", "minutes": 1440, "value": 120,
 		"inputs": {"turnip": [0, ""], "potato": [0, ""], "carrot": [0, ""], "tomato": [0, ""], "corn": [0, ""], "pumpkin": [0, ""],
-			"sweet_potato": [0, ""], "kale": [0, ""], "spinach": [0, ""]}},
+			"sweet_potato": [0, ""], "kale": [0, ""], "spinach": [0, ""],
+			"mel_silvestre": [1, ""], "mel_margarida": [1, ""], "mel_girassol": [1, ""], "mel_cravo": [1, ""]},
+		# C1: mel no barril vira hidromel (o resto, conserva).
+		"outputs": {"mel_silvestre": "hidromel", "mel_margarida": "hidromel", "mel_girassol": "hidromel", "mel_cravo": "hidromel"}},
+	# C1: colmeia. Sem insumo ("auto"): trabalha sozinha e recomeça ao pegar o mel; para no inverno.
+	# O mel sai da flor madura mais próxima (HONEY_FLOWERS, até HIVE_RADIUS células), conferida toda manhã.
+	"beehive": {"output": "mel_silvestre", "minutes": 3 * 1440, "inputs": {}, "auto": true},
 }
 ## Produtos das máquinas (têm qualidade).
-const ARTISAN_PRODUCTS := ["queijo", "maionese", "geleia", "conserva"]
+const ARTISAN_PRODUCTS := ["queijo", "maionese", "geleia", "conserva", "hidromel", "mel_silvestre", "mel_margarida", "mel_girassol", "mel_cravo"]
+## C1: flor (cultura madura) -> mel. Sem flor por perto: mel silvestre.
+const HONEY_FLOWERS := {"daisy": "mel_margarida", "sunflower": "mel_girassol", "carnation": "mel_cravo"}
+const HIVE_RADIUS := 3
+const HIVE_OFF_SEASON := "winter"
+
+
+## Produto da máquina para este insumo (o barril faz hidromel com mel).
+static func artisan_output(machine: String, item_id: String) -> String:
+	var spec: Dictionary = ARTISAN.get(machine, {})
+	return String(spec.get("outputs", {}).get(base_of(item_id), spec.get("output", "")))
+
+
+## Produtos que a máquina pode fazer (para validar o save).
+static func artisan_outputs(machine: String) -> Array:
+	var spec: Dictionary = ARTISAN.get(machine, {})
+	var out := [String(spec.get("output", ""))]
+	out.append_array(spec.get("outputs", {}).values())
+	if spec.get("auto", false):
+		out.append_array(HONEY_FLOWERS.values())
+	return out
 
 
 static func is_artisan(item_id: String) -> bool:
@@ -351,6 +399,8 @@ static func artisan_quality(machine: String, item_id: String) -> String:
 
 ## "aceita: leite, leite grande" (para a tela da máquina e o livro).
 static func artisan_inputs_text(machine: String) -> String:
+	if ARTISAN[machine].get("auto", false):
+		return "trabalha sozinha (flores por perto mudam o mel; para no inverno)"
 	var names := PackedStringArray()
 	for item_id: String in ARTISAN[machine]["inputs"]:
 		names.append(item_name(item_id).to_lower())
@@ -415,7 +465,7 @@ const RECIPE_SOURCES := {
 	"flower_pot": {"type": "book", "price": 120}, "wooden_chest": {"type": "book", "price": 400},
 	"moqueca": {"type": "book", "price": 600},
 	# Máquinas de produtos.
-	"jelly_pot": {"type": "book", "price": 300}, "pickle_barrel": {"type": "book", "price": 350},
+	"jelly_pot": {"type": "book", "price": 300}, "pickle_barrel": {"type": "book", "price": 350}, "beehive": {"type": "book", "price": 400},
 	"mayo_machine": {"type": "book", "price": 400}, "cheese_press": {"type": "book", "price": 600},
 	# Pacote U: as máquinas se aprendem descendo a mina.
 	"generator": {"type": "milestone", "category": "mined", "item": "glow_stone", "target": 1},

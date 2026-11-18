@@ -26,6 +26,19 @@ func _initialize() -> void:
 	# B3: caixa de correio e a bandeirinha de carta nova.
 	_save("res://assets/farm/caixa_correio.png", _mailbox())
 	_save("res://assets/ui/aviso_carta.png", _mail_flag())
+	# C1: flores (estágios + ícones), sementes, méis, hidromel e a colmeia.
+	var flowers := {"daisy": Color("f4f0e0"), "sunflower": Color("f2c230"), "carnation": Color("d8405a")}
+	var hue := {"daisy": 0.0, "sunflower": 0.08, "carnation": 0.9}
+	for flower: String in flowers:
+		_save("res://assets/crops/%s_stages.png" % flower, _flower_stages(flowers[flower]))
+		_save("res://assets/items/%s.png" % flower, _flower_icon(flowers[flower]))
+		_save("res://assets/items/%s_seed.png" % flower, _recolor(_load("res://assets/items/turnip_seed.png"), hue[flower]))
+	var honeys := {"mel_silvestre": Color("c88a2a"), "mel_margarida": Color("f0d070"), "mel_girassol": Color("f2b020"), "mel_cravo": Color("d0704a")}
+	for honey: String in honeys:
+		_save("res://assets/items/%s.png" % honey, _jar(honeys[honey]))
+	_save("res://assets/items/hidromel.png", _bottle(Color("d8a040")))
+	_save("res://assets/craft/beehive.png", _hive(48))
+	_save("res://assets/items/beehive.png", _hive(32))
 	print("Placeholders gravados: %d" % _written.size())
 	for path in _written:
 		print("  ", path)
@@ -160,4 +173,73 @@ func _mail_flag() -> Image:
 		im.set_pixel(2 + i, 4 + i / 2, OUTLINE)
 		im.set_pixel(13 - i, 4 + i / 2, OUTLINE)
 	im.fill_rect(Rect2i(10, 8, 3, 3), Color("c8402e"))
+	return im
+
+
+## Flor em 4 estágios (128x32): broto, folhas, botão e a flor aberta.
+func _flower_stages(petal: Color) -> Image:
+	var im := Image.create(128, 32, false, Image.FORMAT_RGBA8)
+	var stem := Color("3f8a34")
+	for frame in 4:
+		var x0 := frame * 32 + 15
+		var height: int = [6, 12, 18, 22][frame]
+		im.fill_rect(Rect2i(x0, 31 - height, 2, height), stem)
+		if frame >= 1:
+			im.fill_rect(Rect2i(x0 - 6, 26 - frame, 6, 3), stem.lightened(0.15))
+			im.fill_rect(Rect2i(x0 + 2, 23 - frame, 6, 3), stem.lightened(0.15))
+		if frame == 2:
+			_box(im, Rect2i(x0 - 2, 10, 6, 6), petal.darkened(0.25), stem.darkened(0.3))
+		if frame == 3:
+			_blossom(im, Vector2i(x0 + 1, 8), petal)
+	return im
+
+
+func _blossom(im: Image, c: Vector2i, petal: Color) -> void:
+	for d: Vector2i in [Vector2i(0, -5), Vector2i(5, 0), Vector2i(0, 5), Vector2i(-5, 0), Vector2i(4, -4), Vector2i(4, 4), Vector2i(-4, 4), Vector2i(-4, -4)]:
+		im.fill_rect(Rect2i(c.x + d.x - 2, c.y + d.y - 2, 5, 5), petal.darkened(0.35))
+		im.fill_rect(Rect2i(c.x + d.x - 1, c.y + d.y - 1, 3, 3), petal)
+	im.fill_rect(Rect2i(c.x - 2, c.y - 2, 5, 5), Color("7a4a1a") if petal.v > 0.8 and petal.h < 0.2 else Color("f2d040"))
+
+
+func _flower_icon(petal: Color) -> Image:
+	var im := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	im.fill_rect(Rect2i(15, 14, 2, 16), Color("4f9a3a"))
+	im.fill_rect(Rect2i(10, 22, 5, 2), Color("4f9a3a"))
+	_blossom(im, Vector2i(16, 10), petal)
+	_blossom(im, Vector2i(16, 10), petal.lightened(0.1))
+	return im
+
+
+## Pote de mel (32x32): vidro com mel da cor dada, tampa de pano.
+func _jar(honey: Color) -> Image:
+	var im := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	_box(im, Rect2i(8, 10, 16, 19), honey)
+	im.fill_rect(Rect2i(10, 13, 3, 10), honey.lightened(0.35))
+	_box(im, Rect2i(7, 6, 18, 5), Color("e8dcc0"))
+	im.fill_rect(Rect2i(9, 8, 14, 1), Color("c8402e"))
+	return im
+
+
+func _bottle(drink: Color) -> Image:
+	var im := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	_box(im, Rect2i(10, 12, 12, 18), drink)
+	_box(im, Rect2i(13, 4, 6, 9), drink.darkened(0.2))
+	im.fill_rect(Rect2i(13, 2, 6, 3), Color("8a5a34"))
+	im.fill_rect(Rect2i(12, 16, 8, 6), Color("f4ecd8"))
+	return im
+
+
+## Colmeia de caixas (32 de largura; altura 48 posta no chão, 32 no ícone).
+func _hive(height: int) -> Image:
+	var im := Image.create(32, height, false, Image.FORMAT_RGBA8)
+	var top := height - 30
+	if height > 32:
+		_box(im, Rect2i(13, height - 8, 6, 8), Color("6e4527")) # pé
+		top = height - 38
+	for i in 3:
+		_box(im, Rect2i(5, top + 6 + i * 8, 22, 8), Color("e0b048") if i % 2 == 0 else Color("d09a30"))
+	_box(im, Rect2i(3, top, 26, 7), Color("8a5a34")) # tampa
+	im.fill_rect(Rect2i(14, top + 26, 4, 2), OUTLINE) # entrada das abelhas
+	for b: Vector2i in [Vector2i(2, top + 12), Vector2i(28, top + 18)]:
+		im.fill_rect(Rect2i(b.x, b.y, 2, 2), Color("2a2a22"))
 	return im

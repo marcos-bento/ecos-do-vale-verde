@@ -8,7 +8,7 @@
 extends Node
 
 const QA_DIR := "user://qa_saves/"
-const SHOTS := ["menu", "slots", "moradores", "mascate", "correio", "farm", "pause", "shop", "shipping", "shipping_full", "pasture", "rain", "village", "mapas", "quadro", "house", "dialogue", "gift", "fishing", "times", "controls", "quarry", "day_end", "festival", "journal", "kitchen", "inventory", "chest", "marriage", "debug", "depth", "tv", "craft", "qualidade", "restauro", "mine", "golem", "golpe"]
+const SHOTS := ["menu", "slots", "moradores", "mascate", "correio", "colmeia", "farm", "pause", "shop", "shipping", "shipping_full", "pasture", "rain", "village", "mapas", "quadro", "house", "dialogue", "gift", "fishing", "times", "controls", "quarry", "day_end", "festival", "journal", "kitchen", "inventory", "chest", "marriage", "debug", "depth", "tv", "craft", "qualidade", "restauro", "mine", "golem", "golpe"]
 
 var _out := "user://qa_captures"
 var _size := Vector2i(1280, 720)
@@ -305,6 +305,23 @@ func _run() -> void:
 		await _frames(5)
 		await _shot("correio_tela", tag)
 		_main.mail_screen.close()
+	if _wants("colmeia"):
+		# C1: colmeia com girassóis maduros em volta e o mel pronto.
+		GameState.new_game()
+		GameState.day = GameData.DAYS_PER_SEASON + 3
+		GameState.add_item("beehive", 1)
+		GameState.place_item("farm", Vector2i(19, 9), "beehive")
+		for cell: Vector2i in [Vector2i(20, 8), Vector2i(21, 9), Vector2i(20, 10), Vector2i(21, 8)]:
+			GameState.set_tilled("farm", cell)
+			GameState.plant_crop("farm", cell, "sunflower")
+			GameState.farms["farm"][cell]["growth_days"] = 9
+			GameState.farm_tile_changed.emit("farm", cell)
+		GameState.artisan["farm"][GameState.cell_to_key(Vector2i(19, 9))]["ready_at"] = 0
+		GameState.artisan["farm"][GameState.cell_to_key(Vector2i(19, 9))]["output"] = "mel_girassol"
+		await _main.change_map("farm", "porta_casa")
+		_main.player.global_position = _main.current_map.cell_to_world(Vector2i(18, 10))
+		await _frames(30)
+		await _shot("colmeia", tag)
 	if _wants("quadro"):
 		# Quadro de avisos da vila: pedidos da semana (um já com os itens na mochila) e aniversários.
 		GameState.new_game()

@@ -43,3 +43,12 @@ Histórico detalhado das versões anteriores: [`docs/NOTAS_DE_VERSAO.md`](docs/N
 - 20 cartas: boas-vindas do correio, Joana e Zeca se apresentando, avisos de feira e de aniversário, agradecimentos por coleção e por restauração, cartas de amizade dos 7 moradores e começo de estação.
 - As cartas chegam de manhã (o resumo da noite avisa). Saves antigos começam com o correio vazio e recebem as de boas-vindas na manhã seguinte.
 - Save versão **29** (`mail`). Debug: "Correio" (conferir gatilhos, uma carta de cada). Teste: `test_correio`.
+
+## Fase C — Fazenda mais funda
+
+### C1. Colmeia e mel
+- **Colmeia**: compra no Empório (1.200) ou faz na bancada (livro de 400 no Empório: 20 madeiras, 10 fibras, 2 cobres). Posta na fazenda, **trabalha sozinha**: mel a cada 3 dias, recomeça ao pegar; **para no inverno**.
+- **Flores** novas na lavoura: margarida (primavera), girassol (verão), cravo (outono). A flor **madura mais próxima** (até 3 células) decide o mel, conferida toda manhã: mel de margarida (150), de girassol (180), de cravo (170); sem flor, **mel silvestre** (120).
+- Mel no **barril de conserva** vira **hidromel** (320). O mel entra como produto de máquina (pode ser presente, vai à caixa e conta no diário).
+- Decisão: o mel sai sempre normal (sem prata/ouro), porque a flor não tem qualidade antes da colheita. Mudar em `GameState.honey_at` / `GameData.ARTISAN["beehive"]`.
+- O resumo da manhã avisa quantas colmeias têm mel. Debug: "Colmeia" (kit da colmeia, mel pronto). Teste: `test_colmeia`.

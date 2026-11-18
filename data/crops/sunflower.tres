@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CropDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/farming/crop_definition.gd" id="1_crop"]
+[ext_resource type="Texture2D" path="res://assets/crops/sunflower_stages.png" id="2_stages"]
+
+[resource]
+script = ExtResource("1_crop")
+id = "sunflower"
+display_name = "Girassol"
+growth_days_required = 7
+seed_item_id = "sunflower_seed"
+harvest_item_id = "sunflower"
+harvest_quantity = 1
+stages_texture = ExtResource("2_stages")
+stage_count = 4
+seasons = PackedStringArray("summer")
+regrow_days = 0

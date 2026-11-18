@@ -1292,6 +1292,7 @@ func end_day(fainted: bool = false, faint_reason: String = "clock") -> Dictionar
 					tiles[cell]["watered_today"] = true
 					farm_tile_changed.emit(map_id, cell)
 	report["sprinkled"] = _run_sprinklers()
+	report["hives"] = _hives_new_day()
 	report["trees"] = _trees_new_day()
 	report["factory"] = made
 	report["golems"] = golem_work
@@ -2260,6 +2261,8 @@ func place_item(map_id: String, cell: Vector2i, item_id: String) -> bool:
 		placed[map_id] = {}
 	placed[map_id][cell_to_key(cell)] = item_id
 	placed_changed.emit(map_id)
+	if GameData.ARTISAN.get(item_id, {}).get("auto", false):
+		_start_auto(map_id, cell)
 	return true
 
 
@@ -2273,7 +2276,7 @@ func pick_up(map_id: String, cell: Vector2i) -> String:
 	if not work.is_empty():
 		if artisan_ready(map_id, cell):
 			_chest_add(work["output"], 1)
-		else:
+		elif String(work["input"]) != "":
 			_chest_add(work["input"], int(work["amount"]))
 		artisan[map_id].erase(cell_to_key(cell))
 		artisan_changed.emit(map_id)
@@ -2315,7 +2318,7 @@ func artisan_load(map_id: String, cell: Vector2i, item_id: String) -> bool:
 	if not artisan.has(map_id):
 		artisan[map_id] = {}
 	artisan[map_id][cell_to_key(cell)] = {"input": item_id, "amount": amount,
-		"output": GameData.with_quality(spec["output"], GameData.artisan_quality(machine, item_id)),
+		"output": GameData.with_quality(GameData.artisan_output(machine, item_id), GameData.artisan_quality(machine, item_id)),
 		"ready_at": absolute_minutes() + int(spec["minutes"])}
 	artisan_changed.emit(map_id)
 	return true
@@ -2330,8 +2333,66 @@ func artisan_collect(map_id: String, cell: Vector2i) -> String:
 		return ""
 	artisan[map_id].erase(cell_to_key(cell))
 	record("crafted", output)
+	if GameData.ARTISAN.get(placed_at(map_id, cell), {}).get("auto", false):
+		_start_auto(map_id, cell) # C1: a colmeia recomeça sozinha
 	artisan_changed.emit(map_id)
 	return output
+
+
+# ---------------------------------------------------------------- colmeia (C1)
+
+## Máquina sem insumo (colmeia) começa um ciclo agora.
+func _start_auto(map_id: String, cell: Vector2i) -> void:
+	var machine := placed_at(map_id, cell)
+	if not artisan.has(map_id):
+		artisan[map_id] = {}
+	artisan[map_id][cell_to_key(cell)] = {"input": "", "amount": 0, "output": honey_at(map_id, cell),
+		"ready_at": absolute_minutes() + int(GameData.ARTISAN[machine]["minutes"])}
+	artisan_changed.emit(map_id)
+
+
+## Mel que a colmeia faz aqui: o da flor madura mais próxima (até HIVE_RADIUS células; empate: a
+## primeira na ordem do catálogo). Sem flor: mel silvestre.
+func honey_at(map_id: String, cell: Vector2i) -> String:
+	var best := ""
+	var best_distance := INF
+	var tiles: Dictionary = farms.get(map_id, {})
+	for spot: Vector2i in tiles:
+		var tile: Dictionary = tiles[spot]
+		var crop_id := String(tile.get("crop_id", ""))
+		if not GameData.HONEY_FLOWERS.has(crop_id) or not GameData.get_crop(crop_id).is_mature(int(tile.get("growth_days", 0))):
+			continue
+		var distance := Vector2(spot - cell).length()
+		if distance > GameData.HIVE_RADIUS + 0.01:
+			continue
+		var order := GameData.HONEY_FLOWERS.keys().find(crop_id)
+		if distance < best_distance - 0.01 or (absf(distance - best_distance) <= 0.01 and order < GameData.HONEY_FLOWERS.keys().find(best)):
+			best = crop_id
+			best_distance = distance
+	return GameData.HONEY_FLOWERS[best] if best != "" else String(GameData.ARTISAN["beehive"]["output"])
+
+
+## Manhã: as colmeias que ainda não têm mel pronto conferem a flor; no inverno não andam (o
+## relógio delas fica um dia para trás). Retorna quantas colmeias têm mel pronto.
+func _hives_new_day() -> int:
+	var ready := 0
+	for map_id: String in artisan:
+		for key: String in artisan[map_id]:
+			var cell := key_to_cell(key)
+			var machine := placed_at(map_id, cell)
+			if not GameData.ARTISAN.get(machine, {}).get("auto", false):
+				continue
+			var work: Dictionary = artisan[map_id][key]
+			if artisan_ready(map_id, cell):
+				ready += 1
+				continue
+			if season() == GameData.HIVE_OFF_SEASON:
+				work["ready_at"] = int(work["ready_at"]) + GameData.MIDNIGHT_MINUTES
+			work["output"] = honey_at(map_id, cell)
+			if artisan_ready(map_id, cell):
+				ready += 1
+		artisan_changed.emit(map_id)
+	return ready
 
 
 func placed_count(map_id: String, item_id: String) -> int:

@@ -660,7 +660,7 @@ func _build_artisan() -> void:
 		if amount <= 0 or have <= 0:
 			continue
 		any = true
-		var output := GameData.with_quality(spec["output"], GameData.artisan_quality(machine, item_id))
+		var output := GameData.with_quality(GameData.artisan_output(machine, item_id), GameData.artisan_quality(machine, item_id))
 		var row := _row(item_id, GameData.item_name(item_id), "%d → 1 %s  ·  tem %d" % [amount, GameData.item_name(output).to_lower(), have])
 		_button(row, "Pôr", have >= amount).pressed.connect(func() -> void:
 			if GameState.artisan_load(artisan_map, artisan_cell, item_id):

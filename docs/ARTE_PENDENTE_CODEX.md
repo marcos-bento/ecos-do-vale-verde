@@ -212,3 +212,15 @@ Organização final por categoria: ver a seção "Roadmap A–F por categoria" (
 |---|---|---|---|---|
 | `assets/farm/caixa_correio.png` | 32x48 | 1 | Fazenda, à esquerda do caminho da casa (célula 16, 3) | Caixa de correio de madeira/lata vermelha num poste, bandeirinha lateral |
 | `assets/ui/aviso_carta.png` | 16x16 | 1 (o jogo faz o balanço) | Por cima da caixa quando há carta não lida | Envelope claro com selo vermelho |
+
+### C1 — colmeia, flores e mel
+
+| Arquivo | Tamanho | Frames | Onde | Descrição |
+|---|---|---|---|---|
+| `assets/crops/daisy_stages.png`, `sunflower_stages.png`, `carnation_stages.png` | 128x32 | 4 quadros de 32 (broto, folhas, botão, flor) | Lavoura | Margarida (branca), girassol (amarelo, alto) e cravo (vermelho) |
+| `assets/items/daisy.png`, `sunflower.png`, `carnation.png` | 32x32 | 1 | Inventário | A flor colhida |
+| `assets/items/daisy_seed.png`, `sunflower_seed.png`, `carnation_seed.png` | 32x32 | 1 | Inventário, Empório, mascate | Pacotinho de sementes com a flor desenhada (hoje recolor do de nabo) |
+| `assets/craft/beehive.png` | 32x48 | 1 | Posta na fazenda | Colmeia de caixas de madeira amarela num pé, abelhinhas em volta |
+| `assets/items/beehive.png` | 32x32 | 1 | Inventário, bancada | Ícone da colmeia |
+| `assets/items/mel_silvestre.png`, `mel_margarida.png`, `mel_girassol.png`, `mel_cravo.png` | 32x32 | 1 | Inventário, bolha da colmeia pronta | Pote de vidro com tampa de pano; cor do mel diferente em cada (âmbar, claro, dourado, avermelhado) |
+| `assets/items/hidromel.png` | 32x32 | 1 | Inventário | Garrafa de hidromel com rolha e rótulo |

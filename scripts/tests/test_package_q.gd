@@ -37,7 +37,7 @@ func run() -> int:
 
 
 func _test_data() -> void:
-	_check(GameData.journal_items("harvested").size() == 11 and GameData.journal_items("harvested").has("pumpkin"), "Coleção da horta: as 11 culturas")
+	_check(GameData.journal_items("harvested").size() == 14 and GameData.journal_items("harvested").has("pumpkin") and GameData.journal_items("harvested").has("sunflower"), "Coleção da horta: as 14 culturas (com as 3 flores do C1)")
 	_check(GameData.journal_items("caught").size() == GameData.FISH.size() and GameData.journal_items("mined").slice(0, 4) == ["stone", "copper_ore", "iron_ore", "quartz"] \
 		and GameData.journal_items("mined").size() == 4 + GameData.MINE_FINDS.size(), "Peixes da lagoa e os minérios (Pedreira e mina)")
 	var forage := GameData.journal_items("foraged")
@@ -104,7 +104,7 @@ func _test_achievement_types() -> void:
 	for crop_item in GameData.journal_items("harvested"):
 		if crop_item != "kale":
 			GameState.record("harvested", crop_item)
-	_check(GameState.achievement_progress("horta_completa") == [10, 11] and not GameState.has_achievement("horta_completa"), "Horta completa: falta 1 (10/11)")
+	_check(GameState.achievement_progress("horta_completa") == [13, 14] and not GameState.has_achievement("horta_completa"), "Horta completa: falta 1 (13/14)")
 	GameState.record("harvested", "kale")
 	_check(GameState.has_achievement("horta_completa"), "Horta completa com as 11")
 	for fish_id in GameData.journal_items("caught"):
@@ -216,7 +216,7 @@ func _test_screen() -> void:
 	var journal: JournalScreen = pause.journal_screen
 	_check(journal.is_open() and journal.tab == JournalScreen.Tab.COLLECTIONS, "Abre o Diário nas coleções")
 	var texts := journal.row_texts()
-	_check(texts.has("Colheitas  1/11") and texts.has("Peixes  1/%d" % GameData.FISH.size()) and texts.has("Minérios  0/%d" % (4 + GameData.MINE_FINDS.size())), "Cabeçalhos com o que já achou: %s" % [texts])
+	_check(texts.has("Colheitas  1/14") and texts.has("Peixes  1/%d" % GameData.FISH.size()) and texts.has("Minérios  0/%d" % (4 + GameData.MINE_FINDS.size())), "Cabeçalhos com o que já achou: %s" % [texts])
 	var turnip := _tile(journal, "turnip")
 	var pumpkin := _tile(journal, "pumpkin")
 	_check(turnip != null and (turnip.get_child(1) as Label).text == "×7" and turnip.tooltip_text == "Nabo", "Nabo: ×7")

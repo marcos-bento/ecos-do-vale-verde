@@ -1206,6 +1206,9 @@ func use_artisan(target: Vector2i) -> void:
 		open_trade(TradeScreen.Mode.ARTISAN)
 		return
 	if not GameState.artisan_ready(map_id, target):
+		if GameData.ARTISAN.get(GameState.placed_at(map_id, target), {}).get("auto", false) and GameState.season() == GameData.HIVE_OFF_SEASON:
+			hud.show_message("Colmeia: no inverno as abelhas descansam. O mel volta na primavera.")
+			return
 		hud.show_message("%s: fazendo %s, falta %s." % [GameData.item_name(GameState.placed_at(map_id, target)),
 			GameData.item_name(GameData.base_of(work["output"])).to_lower(), GameData.duration_text(GameState.artisan_minutes_left(map_id, target))])
 		return

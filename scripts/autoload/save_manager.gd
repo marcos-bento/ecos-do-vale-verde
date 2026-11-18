@@ -843,12 +843,14 @@ static func validate_data(data: Dictionary) -> bool:
 		for key in artisan[map_id]:
 			var w = artisan[map_id][key]
 			if not (key is String) or not (w is Dictionary) or not GameData.is_artisan(placed[map_id].get(key, "")) \
-					or not (w.get("input") is String) or not (w.get("output") is String) or not _is_int_at_least(w.get("amount"), 1) \
+					or not (w.get("input") is String) or not (w.get("output") is String) or not _is_int_at_least(w.get("amount"), 0) \
 					or not _is_int_at_least(w.get("ready_at"), 0):
 				return false
 			var machine: String = placed[map_id][key]
-			if GameData.artisan_amount(machine, w["input"]) <= 0 or GameData.base_of(w["output"]) != GameData.ARTISAN[machine]["output"] \
-					or GameData.get_item(w["output"]) == null:
+			# C1: a colmeia trabalha sem insumo (input "" e amount 0).
+			var auto: bool = GameData.ARTISAN[machine].get("auto", false)
+			var input_ok: bool = (w["input"] == "" and int(w["amount"]) == 0) if auto else GameData.artisan_amount(machine, w["input"]) > 0
+			if not input_ok or not GameData.artisan_outputs(machine).has(GameData.base_of(w["output"])) or GameData.get_item(w["output"]) == null:
 				return false
 	# Pacote U: mina (mais fundo, células cavadas por andar), andar atual e máquinas.
 	var mine = data.get("mine")
