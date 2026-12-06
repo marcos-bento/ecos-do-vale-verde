@@ -10,4 +10,4 @@ display_name = "Torta de morango"
 kind = 9
 icon = ExtResource("2_icon")
 buy_price = 0
-sell_price = 240
+sell_price = 280

@@ -33,22 +33,27 @@ var ride_multiplier := 1.0
 var _horse_sprite: Sprite2D
 
 
+func _ready() -> void:
+	# A sombra dos pés segue o sol como as do cenário.
+	SunShadow.register_blob(get_node_or_null("Sombra") as Node2D, 40.0)
+
+
 ## Mostra (ou tira) o cavalo embaixo do jogador.
 func set_riding(riding: bool, multiplier: float) -> void:
 	ride_multiplier = multiplier if riding else 1.0
+	sprite.position.y = -34.0 if riding else -18.0
 	if riding and _horse_sprite == null:
 		_horse_sprite = Sprite2D.new()
 		_horse_sprite.name = "Cavalo"
 		_horse_sprite.texture = HorseLayer.SHEET
-		_horse_sprite.hframes = 2
-		_horse_sprite.offset = Vector2(0, -6)
+		AnimalVisual.configure(_horse_sprite, "horse")
 		_horse_sprite.show_behind_parent = true
 		add_child(_horse_sprite)
 	if _horse_sprite != null:
 		_horse_sprite.visible = riding
 		if riding:
 			_horse_sprite.flip_h = facing.x < 0
-			_horse_sprite.frame = int(Time.get_ticks_msec() / 150) % 2 if not velocity.is_zero_approx() else 0
+			_horse_sprite.frame = AnimalVisual.walk_frame("horse", Time.get_ticks_msec() / 1000.0) if not velocity.is_zero_approx() else 0
 @onready var camera: Camera2D = $Camera2D
 
 
@@ -81,6 +86,11 @@ func _read_direction() -> Vector2i:
 
 
 func _update_animation(moving: bool, delta: float, pace: float) -> void:
+	if ride_multiplier > 1.0:
+		if motions.visible:
+			motions.stop()
+		sprite.frame_coords = Vector2i(0, SHEET_ROW[facing])
+		return
 	var column: int
 	if moving:
 		_idle_time = 0.0

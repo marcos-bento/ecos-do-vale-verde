@@ -22,6 +22,8 @@ const INDOOR_NIGHT := Color(1.0, 0.92, 0.80)
 const LIGHT_TEXTURE_SIZE := 128
 
 var map_id := ""
+## Debug Room: força a cor da noite fechada para conferir luzes (só lá; zera ao trocar de mapa).
+static var debug_night := false
 ## Luzes quentes nas portas das casas (mapas ao ar livre).
 var lights: Array[PointLight2D] = []
 var _light_texture: GradientTexture2D
@@ -43,6 +45,9 @@ func _ready() -> void:
 ## Mapa novo: lembra se é de dentro e acende luzes nas portas de casa dele.
 func set_map(map: GameMap) -> void:
 	map_id = String(map.map_id)
+	if map_id != "debug_room":
+		debug_night = false
+		WindowView.debug_weather = ""
 	for light in lights:
 		if is_instance_valid(light):
 			light.queue_free()
@@ -58,6 +63,9 @@ func set_map(map: GameMap) -> void:
 				light.position = map.cell_to_world(map.world_to_cell(interactable.global_position)) - map.global_position + Vector2(0, -18)
 				map.add_child(light)
 				lights.append(light)
+	else:
+		# Janelas de dentro: vista de fora e luz que entra acompanham a hora e o clima.
+		WindowView.attach(map)
 	_apply()
 
 
@@ -68,6 +76,10 @@ func _process(_delta: float) -> void:
 func _apply() -> void:
 	# Pacote U: a mina é sempre escura (a luz vem da lanterna, da Pedra Luminosa e dos geradores).
 	color = GameData.MINE_DARK if map_id == "mine" else color_for(minutes_now(), INDOOR.has(map_id))
+	if debug_night and map_id == "debug_room":
+		color = KEYS[-1][1]
+	# Sombras do cenário acompanhando o sol (hora e estação).
+	SunShadow.update(minutes_now(), GameState.season(), GameState.clock_enabled)
 	var night := night_amount(minutes_now())
 	for light in lights:
 		if is_instance_valid(light):
@@ -100,6 +112,13 @@ static func night_amount(minutes: float) -> float:
 	if minutes < 420.0:
 		return clampf((420.0 - minutes) / 60.0, 0.0, 1.0)
 	return clampf((minutes - 1080.0) / 150.0, 0.0, 1.0)
+
+
+## Cor do mundo lá fora nesta hora (as janelas de dentro usam para a vista e a luz que entra).
+static func outdoor_color(minutes: float) -> Color:
+	if not GameState.clock_enabled:
+		return Color(1, 1, 1)
+	return _interpolate(minutes)
 
 
 static func _interpolate(minutes: float) -> Color:

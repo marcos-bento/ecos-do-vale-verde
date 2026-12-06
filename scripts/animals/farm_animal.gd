@@ -13,6 +13,7 @@ var cell := Vector2i.ZERO
 var sprite: Sprite2D
 var bubble: Sprite2D
 var _walk_time := -1.0
+var _bubble_y := -30.0
 var _tween: Tween
 
 
@@ -24,12 +25,13 @@ func setup(animal: Dictionary, at_cell: Vector2i, at_position: Vector2) -> void:
 	var definition := GameData.get_animal(kind)
 	sprite = Sprite2D.new()
 	sprite.texture = definition.sheet
-	sprite.hframes = 2
-	sprite.offset = Vector2(0, -8)
+	AnimalVisual.configure(sprite, kind)
 	sprite.flip_h = (animal_id % 2) == 0
 	add_child(sprite)
+	AnimalVisual.add_shadow(sprite, kind)
 	bubble = Sprite2D.new()
-	bubble.position = Vector2(0, -30)
+	_bubble_y = -42.0 if kind == "cow" else -30.0
+	bubble.position = Vector2(0, _bubble_y)
 	bubble.visible = false
 	add_child(bubble)
 	refresh(animal)
@@ -76,12 +78,12 @@ func place(target: Vector2i, target_position: Vector2) -> void:
 ## Vira para quem chega (o jogador ao lado) e dá um pulinho.
 func react(from_x: float) -> void:
 	sprite.flip_h = from_x < global_position.x
-	FarmFx.pop(sprite)
+	AnimalVisual.react(sprite, kind)
 
 
 func _process(delta: float) -> void:
 	if _walk_time >= 0.0:
 		_walk_time += delta
-		sprite.frame = int(_walk_time / FRAME_TIME) % 2
+		sprite.frame = AnimalVisual.walk_frame(kind, _walk_time)
 	if bubble.visible:
-		bubble.position.y = -30.0 - (1.0 if fmod(Time.get_ticks_msec() / 1000.0 + animal_id * 0.37, 1.2) > 0.6 else 0.0)
+		bubble.position.y = _bubble_y - (1.0 if fmod(Time.get_ticks_msec() / 1000.0 + animal_id * 0.37, 1.2) > 0.6 else 0.0)

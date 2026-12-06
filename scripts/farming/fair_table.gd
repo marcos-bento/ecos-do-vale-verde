@@ -5,6 +5,7 @@
 ##   "stall"   barraca: "feira" (as duas barracas restauradas) ou "mascate" (a barraca do mascate)
 ##   "year"    a partir de que ano aparece (opcional, padrão 1; D1: novidades do ano 2)
 ##   "offseason" true: semente que só aparece fora da própria estação (opcional)
+##   "season"  só aparece nesta estação (opcional; sementes raras da lavoura nova)
 class_name FairTable
 extends Resource
 

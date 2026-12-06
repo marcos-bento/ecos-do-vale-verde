@@ -6,7 +6,8 @@ class_name GolemLayer
 extends Node2D
 
 const SHEET := preload("res://assets/golem/golem.png")
-const FRAME := Vector2i(32, 40)
+const FRAME := Vector2i(64, 80)
+const ART_SCALE := Vector2(0.5, 0.5)
 ## Linha da folha para cada direção de GameData.DIRS (direita, baixo, esquerda, cima).
 const ROW_FOR_DIR := [2, 0, 1, 3]
 const DIRT: Array[Color] = [Color8(214, 150, 100), Color8(92, 52, 36)]
@@ -80,7 +81,12 @@ func _make_view(golem_id: int) -> Dictionary:
 	sprite.hframes = 4
 	sprite.vframes = 4
 	sprite.offset = Vector2(0, -FRAME.y / 2.0)
-	node.add_child(sprite)
+	var art := Node2D.new()
+	art.name = "Art"
+	art.scale = ART_SCALE
+	node.add_child(art)
+	art.add_child(sprite)
+	SunShadow.add_feet_shadow(node, Vector2(0, -1), 22, 32)
 	var light := PointLight2D.new()
 	light.name = "Nucleo"
 	light.texture = MineMap.light_texture()
@@ -90,7 +96,7 @@ func _make_view(golem_id: int) -> Dictionary:
 	light.position = Vector2(0, -16)
 	node.add_child(light)
 	var bars := Node2D.new()
-	bars.position = Vector2(0, -FRAME.y - 2)
+	bars.position = Vector2(0, -FRAME.y * ART_SCALE.y - 2)
 	bars.draw.connect(_draw_bars.bind(bars, golem_id))
 	node.add_child(bars)
 	return {"node": node, "sprite": sprite, "bars": bars, "step": 0, "tween": null}

@@ -10,6 +10,7 @@ const TINT := {
 	"chuva": Color(0.1, 0.14, 0.24, 0.28),
 	"tempestade": Color(0.06, 0.08, 0.16, 0.42),
 	"neve": Color(0.85, 0.9, 1.0, 0.16),
+	"geada": Color(0.82, 0.9, 1.0, 0.10),
 }
 
 var tint: ColorRect

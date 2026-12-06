@@ -60,6 +60,12 @@ const ACTION_NAMES := {
 
 ## Vector2i -> Sprite2D da planta. Só apresentação: é refeito a partir do GameState.
 var _crop_sprites := {}
+## Lavoura nova: células bloqueadas por trepadeiras e as palhas desenhadas.
+## Tom da planta queimada pela geada (FarmingController e amostra da Debug Room).
+const FROST_TINT := Color(0.72, 0.84, 1.0)
+var _trellis := {}
+var _mulch_sprites := {}
+const MULCH_TEXTURE := preload("res://assets/farm/palha_2x.png")
 ## Quantas células o último uso bem-sucedido atingiu (ferramentas melhoradas atingem várias).
 var last_count := 0
 ## O que a última colheita deu (com a qualidade: "turnip", "turnip@ouro"...).
@@ -294,6 +300,12 @@ func rebuild_visuals() -> void:
 	for cell: Vector2i in _crop_sprites:
 		(_crop_sprites[cell] as Sprite2D).free()
 	_crop_sprites.clear()
+	for cell: Vector2i in _trellis:
+		farm.obstacles.erase_cell(cell)
+	_trellis.clear()
+	for cell: Vector2i in _mulch_sprites:
+		(_mulch_sprites[cell] as Sprite2D).free()
+	_mulch_sprites.clear()
 	for cell: Vector2i in GameState.get_farm_cells(_map_id()):
 		_update_cell(cell)
 
@@ -310,6 +322,58 @@ func _update_cell(cell: Vector2i) -> void:
 	else:
 		soil.erase_cell(cell)
 	_update_crop_sprite(cell, tile)
+	_update_trellis(cell, tile)
+	_update_mulch(cell, tile)
+
+
+## Trepadeira plantada bloqueia a célula (colisão e caminho), como um objeto posto; sai ao colher.
+func _update_trellis(cell: Vector2i, tile: Dictionary) -> void:
+	var wants := tile.has("crop_id") and GameData.get_crop(tile["crop_id"]).trellis
+	if wants and not _trellis.has(cell):
+		var obstacles: TileMapLayer = farm.obstacles
+		if obstacles.get_cell_source_id(cell) == -1:
+			var tile_spec := _obstacle_tile(obstacles)
+			obstacles.set_cell(cell, tile_spec[0], tile_spec[1], tile_spec[2])
+			_trellis[cell] = true
+	elif not wants and _trellis.has(cell):
+		farm.obstacles.erase_cell(cell)
+		_trellis.erase(cell)
+
+
+func _obstacle_tile(obstacles: TileMapLayer) -> Array:
+	var used := obstacles.get_used_cells()
+	for cell in used:
+		if not _trellis.has(cell):
+			return [obstacles.get_cell_source_id(cell), obstacles.get_cell_atlas_coords(cell), obstacles.get_cell_alternative_tile(cell)]
+	return [0, Vector2i(3, 2), 0]
+
+
+## Palha (2x, em escala 0.5) sobre a terra coberta; some na colheita.
+func _update_mulch(cell: Vector2i, tile: Dictionary) -> void:
+	var sprite: Sprite2D = _mulch_sprites.get(cell)
+	if not tile.get("mulched", false):
+		if sprite != null:
+			sprite.free()
+			_mulch_sprites.erase(cell)
+		return
+	if sprite == null:
+		sprite = Sprite2D.new()
+		sprite.name = "Palha_%d_%d" % [cell.x, cell.y]
+		sprite.texture = MULCH_TEXTURE
+		sprite.scale = Vector2(0.5, 0.5)
+		sprite.position = soil.map_to_local(cell)
+		soil.add_child(sprite)
+		_mulch_sprites[cell] = sprite
+
+
+## Há palha desenhada nesta célula? (testes)
+func has_mulch_sprite(cell: Vector2i) -> bool:
+	return _mulch_sprites.has(cell)
+
+
+## A trepadeira desta célula está bloqueando a passagem? (testes)
+func is_trellis_blocking(cell: Vector2i) -> bool:
+	return _trellis.has(cell)
 
 
 func _update_crop_sprite(cell: Vector2i, tile: Dictionary) -> void:
@@ -323,14 +387,14 @@ func _update_crop_sprite(cell: Vector2i, tile: Dictionary) -> void:
 	var previous_frame := -1
 	if sprite == null:
 		sprite = Sprite2D.new()
-		sprite.position = soil.map_to_local(cell)
 		crops_visual.add_child(sprite)
 		_crop_sprites[cell] = sprite
 	else:
 		previous_frame = sprite.frame
-	sprite.texture = crop.stages_texture
-	sprite.hframes = crop.stage_count
+	crop.setup_sprite(sprite, soil.map_to_local(cell))
 	sprite.frame = crop.stage_for(tile["growth_days"])
+	# Geada: a planta fica azulada (não morre, mas a colheita sai sem qualidade).
+	sprite.self_modulate = FROST_TINT if tile.get("frosted", false) else Color.WHITE
 	if previous_frame >= 0 and sprite.frame != previous_frame:
 		FarmFx.pop(sprite) # cresceu: muda de estágio com um pulinho
 

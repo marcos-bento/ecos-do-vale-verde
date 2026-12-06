@@ -74,10 +74,12 @@ func _build_mine_entrance() -> void:
 	cliff.offset = Vector2(0, -cliff.texture.get_height())
 	get_node("Props").add_child(cliff)
 	gate.name = "PortaFechada"
-	gate.texture = preload("res://assets/mining/porta_lavrada.png")
+	gate.texture = preload("res://assets/mining/porta_lavrada.png") # a 2x entra no upgrade abaixo
 	gate.centered = false
 	gate.position = cliff.offset + Vector2(885, 188)
 	cliff.add_child(gate)
+	GroundArt.upgrade(cliff) # paredao_norte_2x.png (29/11): a porta filha é compensada
+	GroundArt.upgrade(gate) # porta_lavrada_2x.png (03/12): mesmo lugar e tamanho no mundo
 	var bounds := ground.get_used_rect()
 	var solid := obstacles.get_used_cells()[0]
 	for x in range(bounds.position.x, bounds.end.x):
@@ -136,3 +138,4 @@ func _refine_border() -> void:
 			sprite.region_rect = Rect2(sprite.region_rect.position * 2, sprite.region_rect.size * 2)
 			sprite.offset *= 2
 			sprite.scale *= 0.5
+			GroundArt.upgrade(sprite) # borda_pedreira_2x.png (29/11), se houver

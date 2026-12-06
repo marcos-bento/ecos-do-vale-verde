@@ -9,9 +9,13 @@ extends GameMap
 enum Outcome { NONE, HIT, CLEARED, TIRED, FULL, HARD }
 
 const TILES := preload("res://assets/mine/mina_tiles.png")
-const LADDER_DOWN_TEXTURE := preload("res://assets/mine/escada_desce.png")
-const LADDER_UP_TEXTURE := preload("res://assets/mine/escada_sobe.png")
-const ELEVATOR_TEXTURE := preload("res://assets/mine/elevador.png")
+## Escadas em densidade 2x (03/12): _add_station ajusta a escala pela largura (0,25), mesmo tamanho no mundo.
+const LADDER_DOWN_TEXTURE := preload("res://assets/mine/escada_desce_2x.png")
+const LADDER_UP_TEXTURE := preload("res://assets/mine/escada_sobe_2x.png")
+## Elevador em densidade 2x (03/12, 128x256): _add_station ajusta a escala (0,25) e fica 32x64 no mundo.
+const ELEVATOR_TEXTURE := preload("res://assets/mine/elevador_2x.png")
+## Lampião do elevador 2x (centro da luz âmbar da arte, em px do mundo a partir da base da estação).
+const ELEVATOR_LAMP := Vector2(12, -22)
 const SOURCE := 0
 const BEDROCK := Vector2i(4, 1)
 const ORE_ROW := 2
@@ -53,13 +57,18 @@ func _ready() -> void:
 	rock_layer.modulate = GameData.MINE_ROCK_TINTS[band]
 	relief.tile_set = tileset
 	relief.modulate = rock_layer.modulate
+	# Atlas 2x (Codex, 29/11): mesma grade, desenhado pela folha mina_tiles_2x.png.
+	var hd := GroundArt.hd_atlas_material(TILES)
+	if hd != null:
+		for layer: TileMapLayer in [ground, rock_layer, relief]:
+			layer.material = hd
 	layout = MineFloor.generate(GameState.weather_seed, floor_number)
 	_build()
 	var ascent := _add_station("Subir", Interactable.Kind.LADDER_UP, LADDER_UP_TEXTURE, GameData.MINE_LADDER_UP)
 	if floor_number == 1:
 		_station_light(ascent, Vector2(0, -58), Color("#ffd69b"), 0.32, Vector2(0.52, 0.31))
 	var lift := _add_station("Elevador", Interactable.Kind.ELEVATOR, ELEVATOR_TEXTURE, GameData.MINE_ELEVATOR)
-	_station_light(lift, Vector2(12, -20), Color("#ffbf76"), 0.36, Vector2(0.24, 0.24))
+	_station_light(lift, ELEVATOR_LAMP, Color("#ffbf76"), 0.36, Vector2(0.24, 0.24))
 	if GameState.is_dug(floor_number, layout.ladder):
 		_add_ladder_down()
 	_cracks = Node2D.new()

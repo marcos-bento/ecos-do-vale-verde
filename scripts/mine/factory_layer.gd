@@ -14,7 +14,17 @@ const SHEETS := {
 	"smelter": preload("res://assets/machines/smelter.png"),
 	"conveyor": preload("res://assets/machines/conveyor.png"),
 }
-const FRAMES := {"generator": 2, "drill": 2, "crusher": 2, "washer": 2, "smelter": 2, "conveyor": 4}
+const OFF_SHEETS := {
+	"generator": preload("res://assets/machines/generator_off.png"),
+	"drill": preload("res://assets/machines/drill_off.png"),
+	"crusher": preload("res://assets/machines/crusher_off.png"),
+	"washer": preload("res://assets/machines/washer_off.png"),
+	"smelter": preload("res://assets/machines/smelter_off.png"),
+	"conveyor": preload("res://assets/machines/conveyor_off.png"),
+}
+const RUN_FRAMES := 5
+const ANIMATION_FPS := 6.0
+const ART_SCALE := Vector2(0.5, 0.5)
 const STATE_COLORS := {"working": Color(0.4, 1.0, 0.4), "idle": Color(1.0, 0.85, 0.3), "no_power": Color(1.0, 0.3, 0.3),
 	"full": Color(1.0, 0.55, 0.2)}
 const ITEM_MOVE_TIME := 0.5
@@ -25,7 +35,6 @@ var _nodes := {}
 var _items := {}
 var _lights := {}
 var _blocked := {}
-var _anim_time := 0.0
 var _overlay: Node2D
 ## Esteiras e os itens nelas ficam rente ao chão: num nó sem ordem de profundidade, logo depois da
 ## rocha (o jogador anda por cima).
@@ -59,18 +68,40 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	_anim_time += delta
-	var step := int(_anim_time * 6.0)
 	for cell: Vector2i in _nodes:
-		var sprite: Sprite2D = _nodes[cell]
 		var m := GameState.machine_at(map.floor_number, cell)
-		if m.is_empty():
-			continue
-		var frames := int(FRAMES[m["type"]])
-		var moving: bool = m["type"] == "conveyor" or m.get("state", "") == "working"
-		sprite.frame = step % frames if moving else 0
+		if not m.is_empty():
+			_update_sprite(_nodes[cell], m, delta)
 	if is_instance_valid(_overlay):
 		_overlay.queue_redraw()
+
+
+## Sem campo novo no save: o visual acompanha o estado real da simulação.
+static func is_running(m: Dictionary) -> bool:
+	match String(m.get("type", "")):
+		"generator":
+			return int(m.get("charge", 0)) > 0 or int(m.get("fuel", 0)) > 0
+		"conveyor":
+			return String(m.get("item", "")) != ""
+	return m.get("state", "idle") == "working"
+
+
+static func _update_sprite(sprite: Sprite2D, m: Dictionary, delta: float) -> void:
+	var running := is_running(m)
+	var kind := String(m["type"])
+	if sprite.get_meta("running", false) != running:
+		sprite.frame = 0
+		sprite.hframes = 1
+		sprite.texture = SHEETS[kind] if running else OFF_SHEETS[kind]
+		sprite.hframes = RUN_FRAMES if running else 1
+		sprite.set_meta("running", running)
+		sprite.set_meta("elapsed", 0.0)
+	if running:
+		var elapsed := fmod(float(sprite.get_meta("elapsed", 0.0)) + delta, RUN_FRAMES / ANIMATION_FPS)
+		sprite.set_meta("elapsed", elapsed)
+		sprite.frame = int(elapsed * ANIMATION_FPS) % RUN_FRAMES
+	else:
+		sprite.frame = 0
 
 
 func machine_node(cell: Vector2i) -> Sprite2D:
@@ -107,6 +138,7 @@ func _sync() -> void:
 		if not _nodes.has(cell):
 			_nodes[cell] = _make_sprite(cell, m["type"])
 		var sprite: Sprite2D = _nodes[cell]
+		_update_sprite(sprite, m, 0.0)
 		if m["type"] == "conveyor":
 			sprite.rotation = Vector2(GameData.DIRS[int(m["dir"])]).angle()
 		elif not _blocked.has(cell):
@@ -152,8 +184,10 @@ func _cell_center(cell: Vector2i) -> Vector2:
 
 func _make_sprite(cell: Vector2i, kind: String) -> Sprite2D:
 	var sprite := Sprite2D.new()
-	sprite.texture = SHEETS[kind]
-	sprite.hframes = int(FRAMES[kind])
+	sprite.texture = OFF_SHEETS[kind]
+	sprite.scale = ART_SCALE
+	sprite.set_meta("running", false)
+	sprite.set_meta("elapsed", 0.0)
 	sprite.set_meta("type", kind)
 	if kind == "conveyor":
 		sprite.position = _cell_center(cell)
@@ -176,7 +210,7 @@ func _generator_light(cell: Vector2i, m: Dictionary) -> void:
 		light.position = _cell_center(cell) + Vector2(0, -12)
 		add_child(light)
 		_lights[cell] = light
-	(_lights[cell] as PointLight2D).energy = 1.4 if int(m["charge"]) > 0 or int(m["fuel"]) > 0 else 0.2
+	(_lights[cell] as PointLight2D).energy = 1.4 if int(m["charge"]) > 0 or int(m["fuel"]) > 0 else 0.0
 
 
 ## Luzinha de estado e seta da saída, por cima de tudo.

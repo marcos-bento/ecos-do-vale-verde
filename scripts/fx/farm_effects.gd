@@ -41,12 +41,11 @@ func _harvest_jump(at: Vector2, crop_id: String) -> void:
 	if crop == null or crop.stages_texture == null:
 		return
 	var ghost := Sprite2D.new()
-	ghost.texture = crop.stages_texture
-	ghost.hframes = crop.stage_count
+	# Mesma geometria da planta no chão (arte 2x: escala 0.5, origem na raiz): não muda de tamanho ao colher.
+	crop.setup_sprite(ghost, at)
 	ghost.frame = crop.stage_count - 1
-	ghost.position = at
 	add_child(ghost)
 	var tween := ghost.create_tween().set_parallel()
-	tween.tween_property(ghost, "position:y", at.y - 20.0, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(ghost, "position:y", ghost.position.y - 20.0, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.tween_property(ghost, "modulate:a", 0.0, 0.2).set_delay(0.25)
 	tween.chain().tween_callback(ghost.queue_free)

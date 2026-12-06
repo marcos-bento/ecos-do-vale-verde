@@ -4,7 +4,8 @@
 class_name MiningLayer
 extends Node2D
 
-const SHEET := preload("res://assets/mining/rochas.png")
+## Rochas 2x (Codex, 29/11): quadros de 128 px, desenhados com metade da escala de antes.
+const SHEET := preload("res://assets/mining/rochas_2x.png")
 ## Cor dos cacos que voam de cada pedra.
 const CHIP_TINT := {"stone": Color8(158, 150, 142), "copper": Color8(196, 120, 72), "iron": Color8(112, 104, 108), "quartz": Color8(226, 214, 232)}
 ## Rachadura que cresce a cada golpe (em px do mapa, a partir do meio da pedra; cada golpe soma um galho).
@@ -107,7 +108,7 @@ func _sync() -> void:
 			sprite.texture = SHEET
 			sprite.hframes = 4
 			var variation := posmod(cell.x * 7 + cell.y * 11, 5)
-			sprite.scale = Vector2.ONE * (0.44 + variation * 0.025)
+			sprite.scale = Vector2.ONE * (0.22 + variation * 0.0125)
 			sprite.frame = int(GameData.ROCKS[cells[key]]["frame"])
 			sprite.position = to_local(map.cell_to_world(cell)) + Vector2(0, -4)
 			add_child(sprite)

@@ -6,11 +6,11 @@
 [ext_resource type="Shader" path="res://assets/shaders/water.gdshader" id="4_ged6f"]
 [ext_resource type="Texture2D" path="res://assets/tilesets/agua_rasa_miolo.png" id="5_dnbv3"]
 [ext_resource type="Texture2D" path="res://assets/tilesets/agua_profunda_miolo.png" id="6_rdwox"]
-[ext_resource type="Texture2D" path="res://assets/road/ponte.png" id="7_7pubm"]
+[ext_resource type="Texture2D" path="res://assets/road/ponte_2x.png" id="7_7pubm"]
 [ext_resource type="Texture2D" path="res://assets/tilesets/props_32.png" id="8_06b2u"]
-[ext_resource type="Texture2D" path="res://assets/village/poste.png" id="9_qu140"]
+[ext_resource type="Texture2D" path="res://assets/village/poste_2x.png" id="9_qu140"]
 [ext_resource type="Texture2D" path="res://assets/buildings/banco_praca.png" id="10_qpx1o"]
-[ext_resource type="Texture2D" path="res://assets/village/canteiro.png" id="11_d2kig"]
+[ext_resource type="Texture2D" path="res://assets/village/canteiro_2x.png" id="11_d2kig"]
 [ext_resource type="Shader" path="res://assets/shaders/wind_sway.gdshader" id="12_03rj7"]
 [ext_resource type="Script" path="res://scripts/maps/sign_post.gd" id="13_r7yhk"]
 [ext_resource type="Texture2D" path="res://assets/fx/folhas.png" id="14_ur74q"]
@@ -395,9 +395,10 @@ tile_set = ExtResource("3_m2h6q")
 collision_enabled = false
 
 [node name="Ponte" type="Sprite2D" parent="." unique_id=1864954242]
-position = Vector2(632, 496)
+scale = Vector2(0.5, 0.5)
 texture = ExtResource("7_7pubm")
 centered = false
+offset = Vector2(1264, 992)
 
 [node name="Sombras" type="Node2D" parent="." unique_id=1082266717]
 
@@ -678,35 +679,39 @@ y_sort_enabled = true
 
 [node name="Poste_22_9" type="Sprite2D" parent="Props" unique_id=28735570]
 position = Vector2(712, 318)
+scale = Vector2(0.5, 0.5)
 texture = ExtResource("9_qu140")
 centered = false
-offset = Vector2(0, -48)
+offset = Vector2(0, -96)
 region_enabled = true
-region_rect = Rect2(0, 0, 16, 48)
+region_rect = Rect2(0, 0, 32, 96)
 
 [node name="Poste_8_6" type="Sprite2D" parent="Props" unique_id=1644596118]
 position = Vector2(264, 222)
+scale = Vector2(0.5, 0.5)
 texture = ExtResource("9_qu140")
 centered = false
-offset = Vector2(0, -48)
+offset = Vector2(0, -96)
 region_enabled = true
-region_rect = Rect2(0, 0, 16, 48)
+region_rect = Rect2(0, 0, 32, 96)
 
 [node name="Poste_33_9" type="Sprite2D" parent="Props" unique_id=1143225053]
 position = Vector2(1064, 318)
+scale = Vector2(0.5, 0.5)
 texture = ExtResource("9_qu140")
 centered = false
-offset = Vector2(0, -48)
+offset = Vector2(0, -96)
 region_enabled = true
-region_rect = Rect2(0, 0, 16, 48)
+region_rect = Rect2(0, 0, 32, 96)
 
 [node name="Poste_22_21" type="Sprite2D" parent="Props" unique_id=1804571242]
 position = Vector2(712, 702)
+scale = Vector2(0.5, 0.5)
 texture = ExtResource("9_qu140")
 centered = false
-offset = Vector2(0, -48)
+offset = Vector2(0, -96)
 region_enabled = true
-region_rect = Rect2(0, 0, 16, 48)
+region_rect = Rect2(0, 0, 32, 96)
 
 [node name="Banco_23_12" type="Sprite2D" parent="Props" unique_id=1371098028]
 position = Vector2(736, 414)
@@ -728,9 +733,10 @@ region_rect = Rect2(0, 0, 32, 16)
 position = Vector2(736, 478)
 texture = ExtResource("11_d2kig")
 centered = false
-offset = Vector2(0, -32)
+scale = Vector2(0.5, 0.5)
+offset = Vector2(0, -64)
 region_enabled = true
-region_rect = Rect2(0, 0, 64, 32)
+region_rect = Rect2(0, 0, 128, 64)
 
 [node name="Banco_12_8" type="Sprite2D" parent="Props" unique_id=1556484557]
 position = Vector2(384, 286)

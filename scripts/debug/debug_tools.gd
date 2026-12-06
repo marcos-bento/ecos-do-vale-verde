@@ -73,7 +73,7 @@ static func birthday_of(npc_id: String) -> String:
 
 static func ore_kit() -> String:
 	for item_id: String in ["copper_ore", "iron_ore", "gold_ore", "quartz"]:
-		GameState.add_item(item_id, 10)
+		GameState.add_item(item_id, 10, false)
 	return "+10 cobre, ferro, ouro e quartzo."
 
 
@@ -100,7 +100,7 @@ static func give_horse() -> String:
 	GameState.upgrades["stable"] = 2
 	GameState.upgrades_changed.emit()
 	GameState.get_horse(GameData.HORSE_DEFAULT_NAME)
-	return "Estábulo pronto e o %s na frente dele (aperte %s para montar)." % [GameState.horse["name"], Controls.key_label("mount")]
+	return "Estábulo pronto e %s esperando na frente (aperte %s para montar)." % [GameState.horse["name"], Controls.key_label("mount")]
 
 
 static func horse_home() -> String:
@@ -134,7 +134,7 @@ static func rod_up() -> String:
 
 static func bait_kit() -> String:
 	for bait_id: String in GameData.BAITS:
-		GameState.add_item(bait_id, 10)
+		GameState.add_item(bait_id, 10, false)
 	return "+10 de cada isca (comum, rara, de riacho)."
 
 
@@ -145,9 +145,9 @@ static func reset_pet() -> String:
 
 
 static func loom_kit() -> String:
-	GameState.add_item("loom", 1)
-	GameState.add_item("la", 3)
-	GameState.add_item("la_fina", 1)
+	GameState.add_item("loom", 1, false)
+	GameState.add_item("la", 3, false)
+	GameState.add_item("la_fina", 1, false)
 	return "+1 tear, 3 lãs e 1 lã fina."
 
 
@@ -159,14 +159,14 @@ static func build_greenhouse() -> String:
 
 static func summer_seeds() -> String:
 	for seed_id: String in ["tomato_seed", "corn_seed", "watermelon_seed"]:
-		GameState.add_item(seed_id, 5)
+		GameState.add_item(seed_id, 5, false)
 	return "+5 sementes de tomate, milho e melancia (plante na estufa em qualquer estação)."
 
 
 static func hive_kit() -> String:
-	GameState.add_item("beehive", 2)
+	GameState.add_item("beehive", 2, false)
 	for flower: String in GameData.HONEY_FLOWERS:
-		GameState.add_item(flower + "_seed", 5)
+		GameState.add_item(flower + "_seed", 5, false)
 	return "+2 colmeias e 5 sementes de cada flor (plante na estação; a flor madura muda o mel)."
 
 
@@ -430,10 +430,10 @@ static func machine_kit() -> String:
 	for kind: String in GameData.MACHINES:
 		GameState.learn_recipe(kind)
 		if GameState.has_room_for(kind):
-			GameState.add_item(kind, 20 if kind == "conveyor" else 2)
+			GameState.add_item(kind, 20 if kind == "conveyor" else 2, false)
 	for item_id in ["glow_stone", "copper_ore", "iron_ore", "gold_ore", "geode"]:
 		if GameState.has_room_for(item_id):
-			GameState.add_item(item_id, 20)
+			GameState.add_item(item_id, 20, false)
 	GameState.set_flag("pickaxe")
 	return "Kit de máquinas na mochila (e a picareta)."
 
@@ -444,9 +444,9 @@ static func golem_kit() -> String:
 	GameState.check_recipe_milestones()
 	GameState.learn_recipe(GameData.GOLEM)
 	if GameState.has_room_for(GameData.GOLEM):
-		GameState.add_item(GameData.GOLEM, GameData.GOLEM_FLOORS.size())
+		GameState.add_item(GameData.GOLEM, GameData.GOLEM_FLOORS.size(), false)
 	if GameState.has_room_for("glow_stone"):
-		GameState.add_item("glow_stone", 20)
+		GameState.add_item("glow_stone", 20, false)
 	for item_id in ["turnip_seed", "potato_seed", "feed"]:
 		GameState._chest_add(item_id, 30)
 	GameState.mine_changed.emit(GameState.mine_floor)

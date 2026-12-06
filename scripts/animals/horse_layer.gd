@@ -37,9 +37,9 @@ func refresh() -> void:
 	if sprite == null:
 		sprite = Sprite2D.new()
 		sprite.texture = SHEET
-		sprite.hframes = 2
-		sprite.offset = Vector2(0, -10)
+		AnimalVisual.configure(sprite, "horse")
 		add_child(sprite)
+		AnimalVisual.add_shadow(sprite, "horse")
 	sprite.position = map.cell_to_world(GameState.horse_cell()) - map.global_position
 
 

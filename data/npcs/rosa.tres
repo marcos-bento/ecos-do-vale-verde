@@ -1,8 +1,9 @@
-[gd_resource type="Resource" script_class="NpcDefinition" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="NpcDefinition" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/npc/npc_definition.gd" id="1_npc"]
 [ext_resource type="Texture2D" path="res://assets/characters/npc_rosa.png" id="2_sheet"]
 [ext_resource type="Texture2D" path="res://assets/ui/retrato_rosa.png" id="3_portrait"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_rosa_praia.png" id="4_praia"]
 
 [resource]
 script = ExtResource("1_npc")
@@ -26,3 +27,6 @@ festival_facing = Vector2i(0, 1)
 festival_line = "Que festa linda! Vou contar tudo para as crianças amanhã na aula."
 portrait = ExtResource("3_portrait")
 arrives_year = 2
+outfits = {
+"praia": ExtResource("4_praia")
+}

@@ -10,6 +10,9 @@ const PICK := preload("res://assets/characters/acoes/colheita.png")
 const FAINT := preload("res://assets/characters/acoes/desmaio.png")
 ## Machado: a pose da picareta com a cabeça de machado (tools/generate_axe_sheet.py).
 const AXE := preload("res://assets/characters/acoes/machado.png")
+## "Item Up" (Codex, 29/11): erguer o item acima da cabeça — 3 quadros (começa, braços no alto,
+## segura) × 4 direções; as mãos ficam vazias e o ItemUp desenha o ícone por cima.
+const RAISE := preload("res://assets/characters/acoes/levantar_item.png")
 const CELL := 112
 
 @onready var normal: Sprite2D = $"../Sprite2D"
@@ -38,6 +41,7 @@ func playing_gesture() -> bool:
 
 func _show_sheet(sheet: Texture2D, row: int, level: int) -> void:
 	texture = sheet
+	hframes = sheet.get_width() / CELL
 	vframes = sheet.get_height() / CELL
 	frame_coords = Vector2i(0, row + 4 * (clampi(level, 1, vframes / 4) - 1))
 	normal.hide()
@@ -123,3 +127,17 @@ func collapse(row: int, duration: float) -> void:
 	gesture = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	gesture.tween_method(_set_pose, 0.0, 3.99, duration)
 	await gesture.finished
+
+
+## Ergue o item ganho: curto (≈0,45 s) para não travar quem está colhendo; andar depois volta ao normal.
+func raise_item(row: int) -> void:
+	stop()
+	_show_sheet(RAISE, row, 1)
+	held.texture = null
+	gesture = create_tween()
+	gesture.tween_interval(0.06)
+	gesture.tween_callback(func() -> void: frame_coords.x = 1)
+	gesture.tween_interval(0.08)
+	gesture.tween_callback(func() -> void: frame_coords.x = 2)
+	gesture.tween_interval(0.32)
+	gesture.tween_callback(stop)

@@ -8,6 +8,8 @@ extends Node2D
 @export var speed := 22.0
 @export var tints: Array[Color] = [Color8(255, 226, 120), Color8(205, 170, 240), Color8(255, 255, 255)]
 
+## Borboleta em densidade 2x (04/12, quadros 14x10): desenhada na metade, mesmo tamanho no mundo.
+const HD_TEXTURE := "res://assets/fx/borboleta_2x.png"
 const FLAP_OPEN := 0.09
 const FLAP_CLOSED := 0.07
 
@@ -19,12 +21,17 @@ func _ready() -> void:
 	_rng.randomize()
 	if texture == null or spots.is_empty():
 		return
+	if texture.resource_path == "res://assets/fx/borboleta.png" and ResourceLoader.exists(HD_TEXTURE):
+		texture = load(HD_TEXTURE)
+	# 7 px de quadro na 1x; na 2x o quadro é o dobro e desenha em escala 0,5.
+	var k := 7.0 / (texture.get_width() / 2.0)
 	for i in count:
 		var s := Sprite2D.new()
 		s.texture = texture
 		s.hframes = 2
 		s.centered = false # 7x5: centrar cairia em meio pixel
-		s.offset = Vector2(-3, -4)
+		s.offset = Vector2(-3, -4) / k
+		s.scale = Vector2.ONE * k
 		s.modulate = tints[i % tints.size()]
 		add_child(s)
 		var start := _random_spot()

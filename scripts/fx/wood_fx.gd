@@ -118,7 +118,10 @@ static func pop_items(parent: Node, at: Vector2, toward: Vector2, icon: Texture2
 static func _half(parent: Node, at: Vector2, texture: Texture2D, side: float) -> void:
 	var s := Sprite2D.new()
 	s.texture = texture
-	s.position = at + Vector2(side * texture.get_width() / 4.0, 0)
+	# Metade vinda de folha 2x (lenha_2x): desenha na escala guardada na textura.
+	var k := float(texture.get_meta("draw_scale", 1.0))
+	s.scale = Vector2.ONE * k
+	s.position = at + Vector2(side * texture.get_width() * k / 4.0, 0)
 	s.z_index = 5
 	parent.add_child(s)
 	var start := s.position

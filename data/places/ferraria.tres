@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="PlaceDefinition" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/maps/place_definition.gd" id="1_place"]
-[ext_resource type="Texture2D" path="res://assets/buildings/ferraria.png" id="2_art"]
+[ext_resource type="Texture2D" path="res://assets/buildings/ferraria_2x.png" id="2_art"]
 
 [resource]
 script = ExtResource("1_place")
@@ -12,5 +12,6 @@ display_name = "Ferraria da Joana"
 cells = Array[Vector2i]([Vector2i(35, 7)])
 blocked = Array[Vector2i]([Vector2i(34, 7), Vector2i(36, 7)])
 texture = ExtResource("2_art")
+texture_scale = 0.5
 foot = Vector2i(35, 7)
 shop_id = "ferraria"

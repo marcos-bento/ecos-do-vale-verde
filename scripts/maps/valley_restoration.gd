@@ -6,14 +6,29 @@ class_name ValleyRestoration
 extends Node2D
 
 const MAPS := ["village", "road"]
-const CHAFARIZ_OLD := preload("res://assets/village/chafariz_seco.png")
-const CHAFARIZ_NEW := preload("res://assets/village/chafariz.png")
-const CORETO_OLD := preload("res://assets/village/coreto_velho.png")
-const CORETO_NEW := preload("res://assets/village/coreto.png")
-const BARRACA_OLD := preload("res://assets/village/barraca_velha.png")
-const BARRACA_NEW := preload("res://assets/village/barraca.png")
-const POSTE_OLD := preload("res://assets/village/poste_apagado.png")
-const POSTE_NEW := preload("res://assets/village/poste.png")
+## Chafariz em densidade 2x, desenhado em escala 0.5 (64x64 lógicos, base no pé): seco num quadro só;
+## restaurado jorrando em 6 quadros a 5 FPS (a água está na arte, sem respingos desenhados por código).
+const CHAFARIZ_OLD := preload("res://assets/village/chafariz_seco_2x.png")
+const CHAFARIZ_NEW := preload("res://assets/village/chafariz_anim_2x.png")
+const FOUNTAIN_SCALE := 0.5
+const FOUNTAIN_FRAMES := 6
+const FOUNTAIN_FPS := 5.0
+## Coreto em densidade 2x (192x224, desenhado em 0.5 = 96x112 lógicos, base no pé).
+const CORETO_OLD := preload("res://assets/village/coreto_velho_2x.png")
+const CORETO_NEW := preload("res://assets/village/coreto_2x.png")
+## Lanternas penduradas do coreto restaurado (relativas ao pé do nó, em px lógicos). O velho não tem.
+const CORETO_LIGHTS: Array[Vector2] = [Vector2(-26, -56), Vector2(26, -56)]
+## Barracas da feira em densidade 2x (256x128: vermelha à esquerda, verde à direita, 128x128 cada,
+## desenhadas em 0.5 = 64x64 lógicos, base no pé). Cada nó de barraca mostra a sua metade.
+const BARRACA_OLD := preload("res://assets/village/barraca_velha_2x.png")
+const BARRACA_NEW := preload("res://assets/village/barraca_2x.png")
+const BARRACA_CELL := 128
+## Postes em densidade 2x (32x96, desenhados em 0.5 = 16x48 lógicos, base no pé).
+const POSTE_OLD := preload("res://assets/village/poste_apagado_2x.png")
+const POSTE_NEW := preload("res://assets/village/poste_2x.png")
+## Centro do vidro do lampião: px lógicos abaixo do topo da arte do poste.
+const POSTE_GLASS_Y := 9.0
+const ART_2X_SCALE := 0.5
 const BARRACAS := ["BarracaFrutas", "BarracaVerduras"]
 ## Luz dos postes e do coreto (cor de lampião).
 const LAMP_COLOR := Color(1.0, 0.82, 0.5)
@@ -27,7 +42,7 @@ var map: GameMap
 var lamp_lights: Array[PointLight2D] = []
 var _flicker_time := 0.0
 var _light_texture: GradientTexture2D
-var _drops: Array = []
+var _fountain_clock := 0.0
 
 
 static func attach(target: GameMap) -> ValleyRestoration:
@@ -77,15 +92,33 @@ func _ready() -> void:
 func refresh() -> void:
 	if map == null:
 		return
-	_set_texture("Chafariz", CHAFARIZ_NEW if GameState.is_restored("chafariz") else CHAFARIZ_OLD)
+	set_fountain(map.get_node_or_null("Interactables/Chafariz"), GameState.is_restored("chafariz"))
 	_set_texture("Coreto", CORETO_NEW if GameState.is_restored(GameData.RESTORE_FINAL) else CORETO_OLD)
-	for barraca: String in BARRACAS:
-		_set_texture(barraca, BARRACA_NEW if GameState.is_restored("feira") else BARRACA_OLD)
+	for index in BARRACAS.size():
+		set_barraca(map.get_node_or_null("Interactables/" + BARRACAS[index]), index, GameState.is_restored("feira"))
 	for poste: Sprite2D in postes():
-		poste.texture = POSTE_NEW if GameState.is_restored("luz") else POSTE_OLD
+		set_poste(poste, GameState.is_restored("luz"))
 	_build_lights()
 	_refresh_fair()
 	set_process(true)
+
+
+## Desenha um poste aceso/íntegro ou apagado/quebrado. A arte 2x ocupa a textura toda (região), em escala
+## 0.5 e com a base no pé (origem do nó): mesmo tamanho lógico 16x48 e sem salto na troca.
+static func set_poste(poste: Sprite2D, lit: bool) -> void:
+	var texture: Texture2D = POSTE_NEW if lit else POSTE_OLD
+	poste.texture = texture
+	poste.region_enabled = true
+	poste.region_rect = Rect2(Vector2.ZERO, texture.get_size())
+	poste.centered = false
+	poste.scale = Vector2.ONE * ART_2X_SCALE
+	poste.offset = Vector2(0, -texture.get_height())
+
+
+## Onde fica o vidro do lampião (global), para a luz do poste.
+static func poste_glass(poste: Sprite2D) -> Vector2:
+	var rect := poste.get_rect()
+	return poste.to_global(rect.position + Vector2(rect.size.x / 2.0, POSTE_GLASS_Y / poste.scale.y))
 
 
 ## Os postes do mapa (enfeites "Poste_x_y" em Props).
@@ -103,6 +136,38 @@ func is_fair_showing() -> bool:
 	return _fair_icons().size() > 0 and (_fair_icons()[0] as Node2D).visible
 
 
+## Desenha o chafariz (o primeiro Sprite2D do nó): seco parado num quadro ou jorrando animado. A base
+## fica no pé do nó nos dois estados (offset em pixels da textura 2x), sem salto de tamanho ou posição.
+## Estático para a Debug Room poder mostrar os dois estados sem mexer no save.
+static func set_fountain(fountain: Node, restored: bool) -> void:
+	if fountain == null:
+		return
+	for child in fountain.get_children():
+		if child is Sprite2D and child.name != "Sombra":
+			var sprite := child as Sprite2D
+			sprite.texture = CHAFARIZ_NEW if restored else CHAFARIZ_OLD
+			sprite.hframes = FOUNTAIN_FRAMES if restored else 1
+			sprite.frame = 0
+			sprite.centered = false
+			sprite.scale = Vector2.ONE * FOUNTAIN_SCALE
+			sprite.offset = Vector2(-32, -64) / FOUNTAIN_SCALE
+			# Sombra por baixo (a arte anima em quadros; a silhueta do seco é a mesma da base).
+			ContactShadow.shadow_under(sprite, CHAFARIZ_OLD)
+			return
+
+
+## Avança a animação do chafariz jorrando (o relógio é de quem chama).
+static func step_fountain(fountain: Node, clock: float) -> void:
+	if fountain == null:
+		return
+	for child in fountain.get_children():
+		if child is Sprite2D and child.name != "Sombra":
+			var sprite := child as Sprite2D
+			if sprite.hframes == FOUNTAIN_FRAMES:
+				sprite.frame = int(clock * FOUNTAIN_FPS) % FOUNTAIN_FRAMES
+			return
+
+
 ## Troca a arte do enfeite (a Estrada não tem esses enfeites: não faz nada).
 func _set_texture(node_name: String, texture: Texture2D) -> void:
 	var interactable := map.get_node_or_null("Interactables/" + node_name)
@@ -110,7 +175,32 @@ func _set_texture(node_name: String, texture: Texture2D) -> void:
 		return
 	for child in interactable.get_children():
 		if child is Sprite2D:
-			(child as Sprite2D).texture = texture
+			set_building_art(child, texture)
+
+
+## Barraca da feira: a metade `index` da folha 2x (0 = vermelha, 1 = verde), reformada ou rasgada,
+## centrada no pé do nó e na escala 0.5 (o tamanho lógico de 64x64 não muda).
+static func set_barraca(interactable: Node, index: int, restored: bool) -> void:
+	if interactable == null:
+		return
+	for child in interactable.get_children():
+		if child is Sprite2D:
+			var sprite := child as Sprite2D
+			sprite.texture = BARRACA_NEW if restored else BARRACA_OLD
+			sprite.centered = false
+			sprite.region_enabled = true
+			sprite.region_rect = Rect2(index * BARRACA_CELL, 0, BARRACA_CELL, BARRACA_CELL)
+			sprite.scale = Vector2.ONE * ART_2X_SCALE
+			sprite.offset = Vector2(-BARRACA_CELL / 2.0, -BARRACA_CELL)
+
+
+## Arte de um enfeite com a base no pé do nó e centralizada: 2x em escala 0.5 (o offset é em px da
+## textura), 1x em escala 1. O tamanho lógico não muda na troca de estado (ex.: coreto velho/reformado).
+static func set_building_art(sprite: Sprite2D, texture: Texture2D) -> void:
+	sprite.texture = texture
+	sprite.centered = false
+	sprite.scale = Vector2.ONE * (ART_2X_SCALE if texture.resource_path.ends_with("_2x.png") else 1.0)
+	sprite.offset = Vector2(-texture.get_width() / 2.0, -texture.get_height()).round()
 
 
 ## Luzes: postes (luz) e o coreto (final). Acendem pela noite, como as portas.
@@ -122,13 +212,11 @@ func _build_lights() -> void:
 	var spots: Array[Vector2] = []
 	if GameState.is_restored("luz"):
 		for poste: Sprite2D in postes():
-			# No lampião: o topo da arte, no meio.
-			var rect := poste.get_rect()
-			spots.append(poste.to_global(rect.position + Vector2(rect.size.x / 2.0, 8)))
+			spots.append(poste_glass(poste))
 	var coreto := map.get_node_or_null("Interactables/Coreto") as Node2D
 	if GameState.is_restored(GameData.RESTORE_FINAL) and coreto != null:
-		for dx in [-36, 0, 36]:
-			spots.append(coreto.global_position + Vector2(dx, -60))
+		for lantern: Vector2 in CORETO_LIGHTS:
+			spots.append(coreto.global_position + lantern)
 	for spot in spots:
 		var light := PointLight2D.new()
 		light.texture = _light_texture
@@ -196,28 +284,9 @@ func _fair_icons() -> Array[Node]:
 	return get_children().filter(func(c: Node) -> bool: return c.is_in_group("feira_icon") and not c.is_queued_for_deletion())
 
 
-## Respingos do chafariz restaurado e as luzes acompanhando a noite.
+## Chafariz restaurado jorrando (a água está na própria arte animada) e as luzes acompanhando a noite.
 func _process(delta: float) -> void:
 	_apply_night(delta)
-	if not GameState.is_restored("chafariz"):
-		if not _drops.is_empty():
-			_drops.clear()
-			queue_redraw()
-		return
-	var fountain := map.get_node_or_null("Interactables/Chafariz") as Node2D
-	if fountain == null:
-		return
-	var top := fountain.global_position - global_position + Vector2(0, -60)
-	if _drops.size() < 14 and randf() < 0.5:
-		_drops.append({"pos": top, "vel": Vector2(randf_range(-22, 22), randf_range(-46, -30)), "life": 0.0})
-	for drop: Dictionary in _drops:
-		drop["vel"] += Vector2(0, 90) * delta
-		drop["pos"] += drop["vel"] * delta
-		drop["life"] += delta
-	_drops = _drops.filter(func(d: Dictionary) -> bool: return d["life"] < 0.8)
-	queue_redraw()
-
-
-func _draw() -> void:
-	for drop: Dictionary in _drops:
-		draw_rect(Rect2((drop["pos"] as Vector2).round(), Vector2(2, 2)), Color(0.75, 0.9, 1.0, 1.0 - float(drop["life"]) / 0.8))
+	if GameState.is_restored("chafariz"):
+		_fountain_clock += delta
+		step_fountain(map.get_node_or_null("Interactables/Chafariz"), _fountain_clock)

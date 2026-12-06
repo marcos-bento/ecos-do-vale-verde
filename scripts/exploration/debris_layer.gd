@@ -5,7 +5,9 @@
 class_name DebrisLayer
 extends Node2D
 
-const SHEET := preload("res://assets/farm/lenha.png")
+## Lenha, galho e mato em densidade 2x (30/11): quadros de 64x64, desenhados em escala 0,5.
+const SHEET := preload("res://assets/farm/lenha_2x.png")
+const SCALE := 0.5
 
 enum Outcome { NONE, HIT, CLEARED, TIRED, FULL, NEED_AXE }
 
@@ -132,9 +134,10 @@ func _sync() -> void:
 			sprite.texture = SHEET
 			sprite.hframes = 3
 			sprite.frame = int(GameData.DEBRIS[cells[key]]["frame"])
+			sprite.scale = Vector2.ONE * SCALE
 			# Posição na base da célula (ordem de profundidade); o desenho sobe pelo offset.
 			sprite.position = to_local(map.cell_to_world(cell)) + Vector2(0, 12)
-			sprite.offset = Vector2(0, -14)
+			sprite.offset = Vector2(0, -14) / SCALE
 			sprite.set_meta("debris", cells[key])
 			add_child(sprite)
 			_sprites[cell] = sprite
@@ -150,11 +153,11 @@ func _shake(cell: Vector2i) -> void:
 	if sprite == null:
 		return
 	var base := sprite.position
-	sprite.scale = Vector2(1.12, 0.88)
+	sprite.scale = Vector2(1.12, 0.88) * SCALE
 	var tween := create_tween()
-	tween.tween_property(sprite, "scale", Vector2(0.95, 1.06), 0.06)
+	tween.tween_property(sprite, "scale", Vector2(0.95, 1.06) * SCALE, 0.06)
 	tween.parallel().tween_property(sprite, "position", base + Vector2(2, 0), 0.04)
-	tween.tween_property(sprite, "scale", Vector2.ONE, 0.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(sprite, "scale", Vector2.ONE * SCALE, 0.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.parallel().tween_property(sprite, "position", base - Vector2(1, 0), 0.05)
 	tween.tween_property(sprite, "position", base, 0.04)
 	_crack(sprite, int(hits.get(cell, 0)))
@@ -166,6 +169,7 @@ func _crack(sprite: Sprite2D, count: int) -> void:
 		cracks = Node2D.new()
 		cracks.name = "Rachaduras"
 		cracks.position = sprite.offset
+		cracks.scale = Vector2.ONE / SCALE # as rachaduras são desenhadas em px do mundo
 		sprite.add_child(cracks)
 		cracks.draw.connect(func() -> void:
 			var dark := Color8(58, 34, 18)
@@ -191,5 +195,6 @@ func halves(kind: String) -> Array:
 		var atlas := AtlasTexture.new()
 		atlas.atlas = SHEET
 		atlas.region = Rect2(frame * size + side * size / 2, 0, size / 2, size)
+		atlas.set_meta("draw_scale", SCALE) # folha 2x: o efeito desenha na metade
 		out.append(atlas)
 	return out

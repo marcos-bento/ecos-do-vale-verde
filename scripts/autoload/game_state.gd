@@ -4,9 +4,15 @@ extends Node
 
 ## Novo Jogo ou carregamento: o estado inteiro foi substituído; cenas devem se reconstruir.
 signal state_replaced
+## Roupa de evento de um morador mudou ("" = a de sempre).
+signal npc_outfit_changed(npc_id: String)
 signal energy_changed(energy: int, max_energy: int)
 signal farm_tile_changed(map_id: String, cell: Vector2i)
 signal inventory_changed
+## Item que entrou na mochila vindo de fora (colheita, compra, presente, mina...): o "Item Up" mostra
+## o item sobre a cabeça e o aviso no canto. Tirar do baú, desfazer envio ou recolher um objeto
+## posto não conta.
+signal item_gained(item_id: String, quantity: int)
 signal wallet_changed(wallet: int)
 signal equipped_changed(item_id: String)
 signal shipping_changed
@@ -214,6 +220,25 @@ func _init() -> void:
 
 
 ## Começa uma sessão limpa. Não apaga o save em disco. Nomes em branco ficam com o padrão.
+## Roupa de evento por morador (npc_id -> nome em NpcDefinition.outfits, ex.: "praia"). Só dura o
+## evento: não vai para o save, e jogo novo ou carregar volta todo mundo à roupa de sempre.
+var npc_outfits := {}
+
+
+## Veste um morador com uma roupa de evento ("" ou desconhecida = a de sempre).
+func set_npc_outfit(npc_id: String, outfit: String) -> void:
+	var definition := GameData.get_npc(npc_id)
+	if definition == null:
+		return
+	if outfit == "" or not definition.outfits.has(outfit):
+		if not npc_outfits.has(npc_id):
+			return
+		npc_outfits.erase(npc_id)
+	else:
+		npc_outfits[npc_id] = outfit
+	npc_outfit_changed.emit(npc_id)
+
+
 func new_game(new_farm_name: String = "", new_player_name: String = "") -> void:
 	_reset()
 	farm_name = clean_name(new_farm_name, DEFAULT_FARM_NAME)
@@ -224,8 +249,7 @@ func new_game(new_farm_name: String = "", new_player_name: String = "") -> void:
 
 ## Nome digitado: sem espaços nas pontas, sem quebras de linha e no máximo NAME_MAX_LENGTH letras.
 static func clean_name(text: String, fallback: String) -> String:
-	var out := text.replace("
-", " ").replace("	", " ").strip_edges().left(NAME_MAX_LENGTH).strip_edges()
+	var out := text.replace("\n", " ").replace("\t", " ").strip_edges().left(NAME_MAX_LENGTH).strip_edges()
 	return out if out != "" else fallback
 
 
@@ -245,6 +269,9 @@ func _emit_all() -> void:
 
 
 func _reset() -> void:
+	for npc_id: String in npc_outfits.keys():
+		npc_outfits.erase(npc_id)
+		npc_outfit_changed.emit(npc_id)
 	day = START_DAY
 	farm_name = DEFAULT_FARM_NAME
 	player_name = ""
@@ -609,6 +636,9 @@ var quality_override := "-"
 func roll_crop_quality(map_id: String, cell: Vector2i) -> String:
 	if quality_override != "-":
 		return quality_override
+	# Lavoura nova: planta castigada pela geada (sem palha) sai sem qualidade.
+	if get_tile(map_id, cell).get("frosted", false):
+		return ""
 	var odds: Array = GameData.QUALITY_CHANCE["fertilized" if get_tile(map_id, cell).get("fertilized", false) else "plain"]
 	var luck := GameData.QUALITY_LUCK if has_buff("luck") else 0.0
 	var roll := randf()
@@ -639,7 +669,8 @@ func has_room_for(item_id: String) -> bool:
 
 ## Recusa item desconhecido, ferramenta, quantidade negativa ou mochila cheia (retorna false sem
 ## alterar nada).
-func add_item(item_id: String, quantity: int) -> bool:
+## announce = false para mover itens que já eram do jogador (baú, caixa de envio, objeto recolhido).
+func add_item(item_id: String, quantity: int, announce := true) -> bool:
 	if quantity < 0 or not GameData.is_storable(item_id):
 		return false
 	if quantity == 0:
@@ -648,6 +679,8 @@ func add_item(item_id: String, quantity: int) -> bool:
 		return false
 	inventory[item_id] = item_count(item_id) + quantity
 	inventory_changed.emit()
+	if announce:
+		item_gained.emit(item_id, quantity)
 	return true
 
 
@@ -722,7 +755,7 @@ func unship_item(item_id: String, quantity: int = 0) -> int:
 			entry["quantity"] = int(entry["quantity"]) - amount
 			if int(entry["quantity"]) <= 0:
 				shipping_bin.remove_at(i)
-			add_item(item_id, amount)
+			add_item(item_id, amount, false)
 			shipping_changed.emit()
 			return amount
 	return 0
@@ -845,6 +878,9 @@ func clear_crop(map_id: String, cell: Vector2i) -> void:
 	tile.erase("planted_on_day")
 	tile.erase("fertilized")
 	tile.erase("fert_nights")
+	# A palha vale até a colheita; a marca da geada vai junto com a planta.
+	tile.erase("mulched")
+	tile.erase("frosted")
 	farm_tile_changed.emit(map_id, cell)
 
 
@@ -1466,6 +1502,9 @@ func end_day(fainted: bool = false, faint_reason: String = "clock") -> Dictionar
 	# Clima do dia novo: chuva, tempestade e neve regam tudo o que está arado.
 	weather_today = weather_tomorrow
 	weather_tomorrow = roll_weather(day + 1)
+	var frost := _frost_night()
+	if not frost.is_empty():
+		report["frost"] = frost
 	if is_wet_today():
 		for map_id: String in farms:
 			if GameData.INDOOR_FIELDS.has(map_id):
@@ -2162,7 +2201,7 @@ func store_in_chest(item_id: String, quantity: int) -> bool:
 
 ## Tira do baú para a mochila (precisa caber). Retorna false sem mudar nada se não der.
 func take_from_chest(item_id: String, quantity: int) -> bool:
-	if quantity <= 0 or chest_count(item_id) < quantity or not add_item(item_id, quantity):
+	if quantity <= 0 or chest_count(item_id) < quantity or not add_item(item_id, quantity, false):
 		return false
 	chest[item_id] = chest_count(item_id) - quantity
 	if chest[item_id] == 0:
@@ -2475,7 +2514,7 @@ func place_item(map_id: String, cell: Vector2i, item_id: String) -> bool:
 ## Recolhe o objeto para a mochila (precisa caber). Retorna o item, ou "".
 func pick_up(map_id: String, cell: Vector2i) -> String:
 	var item_id := placed_at(map_id, cell)
-	if item_id == "" or not add_item(item_id, 1):
+	if item_id == "" or not add_item(item_id, 1, false):
 		return ""
 	# Máquina de produtos recolhida: o produto pronto (ou o insumo, se não ficou pronto) vai para o baú.
 	var work := artisan_at(map_id, cell)
@@ -2607,6 +2646,41 @@ func placed_count(map_id: String, item_id: String) -> int:
 		if placed[map_id][key] == item_id:
 			count += 1
 	return count
+
+
+## Palha na terra arada (lavoura nova): protege da geada até a colheita. false se não der.
+func mulch(map_id: String, cell: Vector2i) -> bool:
+	if GameData.INDOOR_FIELDS.has(map_id) or not is_tilled(map_id, cell) or get_tile(map_id, cell).get("mulched", false):
+		return false
+	if not remove_item(GameData.MULCH, 1):
+		return false
+	farms[map_id][cell]["mulched"] = true
+	farm_tile_changed.emit(map_id, cell)
+	return true
+
+
+## Geada (lavoura nova): de manhã, num dia de geada, as plantas ao ar livre que não aguentam frio e
+## estão sem palha ficam marcadas (colheita sem qualidade). Retorna {"hit", "safe"} ou {} sem geada.
+func _frost_night() -> Dictionary:
+	if not climate_enabled or weather_today != GameData.FROST_WEATHER:
+		return {}
+	var hit := 0
+	var safe := 0
+	for map_id: String in farms:
+		if GameData.INDOOR_FIELDS.has(map_id):
+			continue
+		var tiles: Dictionary = farms[map_id]
+		for cell: Vector2i in tiles:
+			var tile: Dictionary = tiles[cell]
+			if not tile.has("crop_id") or GameData.get_crop(tile["crop_id"]).frost_hardy:
+				continue
+			if tile.get("mulched", false):
+				safe += 1
+			elif not tile.get("frosted", false):
+				tile["frosted"] = true
+				hit += 1
+				farm_tile_changed.emit(map_id, cell)
+	return {"hit": hit, "safe": safe}
 
 
 ## Adubo na terra arada (uma vez até a colheita). false sem mudar nada se não der.
@@ -2973,7 +3047,7 @@ func place_machine(floor_number: int, cell: Vector2i, kind: String, dir: int, or
 ## Recolhe a máquina para a mochila; o que ela tinha dentro vai para o baú de casa. "" se não cabe.
 func pick_up_machine(floor_number: int, cell: Vector2i) -> String:
 	var m := machine_at(floor_number, cell)
-	if m.is_empty() or not add_item(m["type"], 1):
+	if m.is_empty() or not add_item(m["type"], 1, false):
 		return ""
 	for item_id: String in machine_contents(m):
 		_chest_add(item_id, machine_contents(m)[item_id])
@@ -3672,6 +3746,9 @@ func apply_dict(data: Dictionary) -> void:
 			if tile_in.get("fertilized", false):
 				tile["fertilized"] = true
 				tile["fert_nights"] = int(tile_in.get("fert_nights", 0))
+			for flag: String in ["mulched", "frosted"]:
+				if tile_in.get(flag, false):
+					tile[flag] = true
 			tiles[key_to_cell(key)] = tile
 		farms[map_id] = tiles
 	_emit_all()

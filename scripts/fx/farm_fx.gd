@@ -16,10 +16,12 @@ static func wiggle(node: Node2D) -> void:
 static func _squash(node: Node2D, peak: Vector2, out_time: float, back_time: float) -> void:
 	if node == null or not node.is_inside_tree():
 		return
+	# Escala de repouso: 1, ou a do desenho em densidade 2x (meta "fx_base_scale", ex.: 0.5).
+	var base: Vector2 = node.get_meta("fx_base_scale", Vector2.ONE)
 	var tween := node.create_tween()
-	node.scale = Vector2.ONE
-	tween.tween_property(node, "scale", peak, out_time).set_trans(Tween.TRANS_SINE)
-	tween.tween_property(node, "scale", Vector2.ONE, back_time).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	node.scale = base
+	tween.tween_property(node, "scale", peak * base, out_time).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(node, "scale", base, back_time).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 ## Rajada única de quadradinhos de pixel (terra, água). O nó se apaga sozinho ao terminar.

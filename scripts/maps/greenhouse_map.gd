@@ -17,6 +17,10 @@ const BED_FLOOR := Vector2i(3, 0)
 const WALL := Vector2i(1, 1)
 const DOORMAT := Vector2i(3, 1)
 const COLLIDER := Vector2i(3, 2)
+## Fundo pintado da estufa (arte 2× do Codex, a 0,5 a partir da origem): estrutura de madeira, vidro
+## verde, piso de pedra e o canteiro contínuo alinhado a BEDS. O piso do tileset fica só como mapa
+## lógico (invisível); terra arada e plantas continuam por cima (SoilVisual e CropsVisual).
+const BACKDROP := preload("res://assets/interior/estufa_fundo_2x.png")
 
 var farming_controller: FarmingController
 
@@ -43,22 +47,13 @@ func _init() -> void:
 			ground_layer.set_cell(cell, 0, tile)
 			if border:
 				obstacle_layer.set_cell(cell, 0, COLLIDER)
-	# Vidro: um véu claro esverdeado nas paredes de cima e dos lados (só desenho).
-	var glass := ColorRect.new()
-	glass.name = "Vidro"
-	glass.color = Color(0.75, 0.95, 0.85, 0.18)
-	glass.size = Vector2(SIZE) * 32.0
-	glass.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	glass.z_index = -1
-	add_child(glass)
-	# Canteiros: terra escura onde a enxada ara (o arado de verdade é o SoilVisual, por cima).
-	var beds := ColorRect.new()
-	beds.name = "Canteiros"
-	beds.color = Color(0.36, 0.24, 0.15, 0.55)
-	beds.position = Vector2(BEDS.position) * 32.0
-	beds.size = Vector2(BEDS.size) * 32.0
-	beds.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(beds)
+	ground_layer.visible = false
+	var art := Sprite2D.new()
+	art.name = "FundoEstufa"
+	art.texture = BACKDROP
+	art.centered = false
+	art.scale = Vector2(0.5, 0.5)
+	add_child(art)
 	var soil_layer := TileMapLayer.new()
 	soil_layer.name = "SoilVisual"
 	soil_layer.tile_set = FARM_TILESET

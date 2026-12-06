@@ -1,7 +1,8 @@
-[gd_resource type="Resource" script_class="NpcDefinition" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="NpcDefinition" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/npc/npc_definition.gd" id="1_npc"]
 [ext_resource type="Texture2D" path="res://assets/characters/npc_lina.png" id="2_sheet"]
+[ext_resource type="Texture2D" path="res://assets/ui/retrato_lina.png" id="3_portrait"]
 
 [resource]
 script = ExtResource("1_npc")
@@ -11,10 +12,11 @@ sheet = ExtResource("2_sheet")
 sprite_scale = 0.5
 greeting = "Oi! Eu sou a Lina. Você viu as borboletas? Elas adoram as flores da sua fazenda!"
 lines = Array[String](["Eu moro com o vovô Tião, na casa do telhado vermelho. De tarde eu vou ver as borboletas na sua fazenda!", "Uma vez eu contei sete borboletas numa flor só. Tá bom, talvez fossem três.", "A Dona Cida guarda balas no balcão. Mas só dá se a gente pedir com educação.", "O vovô Tião diz que ouve a terra falar. Eu encostei a orelha no chão e só ouvi formiga.", "Quando eu crescer vou ter uma fazenda só de cenoura. Muita cenoura!"])
-loves = PackedStringArray("strawberry", "carrot", "doce_de_abobora")
-likes = PackedStringArray("watermelon", "egg", "tomato", "egg_large")
+loves = PackedStringArray("strawberry", "carrot", "doce_de_abobora", "pe_de_moleque")
+likes = PackedStringArray("watermelon", "egg", "tomato", "egg_large", "suco_de_abacaxi")
 dislikes = PackedStringArray("kale", "spinach")
 love_line = "%s!!! É o meu favorito do mundo inteiro! Obrigada!"
 like_line = "Oba, %s! Valeu!"
 neutral_line = "Hmm, %s. Obrigada!"
 dislike_line = "Eca, %s... Mas obrigada mesmo assim."
+portrait = ExtResource("3_portrait")

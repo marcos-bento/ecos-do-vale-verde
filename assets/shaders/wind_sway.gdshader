@@ -21,6 +21,8 @@ void vertex() {
 		float sway = sin(TIME * sway_speed + phase) * sway_px;
 		float behind = mod(TIME * gust_speed - base.x, gust_period * gust_speed);
 		float gust = behind < gust_width ? sin(behind / gust_width * PI) * gust_px : 0.0;
-		VERTEX.x += floor(sway + gust + 0.5);
+		// Em px do mundo: a copa 2x (escala 0,5) balança o mesmo tanto que a 1x.
+		float k = max(length(MODEL_MATRIX[0].xy), 0.001);
+		VERTEX.x += floor(sway + gust + 0.5) / k;
 	}
 }

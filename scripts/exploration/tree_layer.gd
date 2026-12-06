@@ -13,7 +13,11 @@ class_name TreeLayer
 extends Node2D
 
 const PROPS := preload("res://assets/tilesets/props_32.png")
-const YOUNG := preload("res://assets/farm/arvore_jovem.png")
+## Versão 2x do props_32 (30/11): as plantadas usam esta folha em escala 0,5 quando ela existe.
+const PROPS_HD := "res://assets/tilesets/props_32_2x.png"
+## Bolota e broto em densidade 2x (quadros 64x64, base na linha 61), desenhados em escala 0.5.
+const YOUNG := preload("res://assets/farm/arvore_jovem_2x.png")
+const YOUNG_SCALE := 0.5
 ## Regiões do props_32 (iguais às do props_32.json): [tronco+copa inteiros, altura da copa, sombra].
 const LOOKS := {
 	"g1": {"rect": Rect2(0, 60, 94, 94), "canopy": 71, "shadow": Rect2(43, 155, 94, 36)},
@@ -37,6 +41,8 @@ var _obstacle_tile := []
 var _texture: Texture2D = PROPS
 var _texture_scale := 1.0
 var _wind: Material
+## true quando a folha e a escala vieram de uma árvore do desenho do mapa (mesma arte do cenário).
+var _texture_from_scene := false
 
 
 static func attach(game_map: GameMap) -> TreeLayer:
@@ -55,7 +61,13 @@ func _ready() -> void:
 	if not used.is_empty():
 		_obstacle_tile = [map.obstacles.get_cell_source_id(used[0]), map.obstacles.get_cell_atlas_coords(used[0]),
 			map.obstacles.get_cell_alternative_tile(used[0])]
+	if ResourceLoader.exists(PROPS_HD):
+		var hd := load(PROPS_HD) as Texture2D
+		if hd != null and hd.get_size() == PROPS.get_size() * 2.0:
+			_texture = hd
+			_texture_scale = 0.5
 	_scan_scene()
+	_clear_fence_line()
 	_ensure_registered()
 	GameState.trees_changed.connect(func(changed: String) -> void:
 		if changed == String(map.map_id):
@@ -66,9 +78,42 @@ func _ready() -> void:
 	_sync()
 
 
+## Árvores do desenho em cima da cerca da divisa (ou com a copa por cima dela) saem do mapa: tronco,
+## copa, sombra e folhas, e a célula fica livre. Pedido do Marcos, 29/11.
+func _clear_fence_line() -> void:
+	for cell: Vector2i in _scene.keys():
+		if not map.fence_keepout(cell):
+			continue
+		for node: Variant in _scene[cell]["nodes"]:
+			if node != null and is_instance_valid(node):
+				(node as Node).queue_free()
+		_scene.erase(cell)
+		# Na beirada do mapa o bloqueio fica (é a divisa); dentro, a célula volta a ser livre.
+		var edge := map.ground.get_used_rect()
+		var on_edge := cell.x <= edge.position.x or cell.y <= edge.position.y or cell.x >= edge.end.x - 1 or cell.y >= edge.end.y - 1
+		if not on_edge and GameState.debris_at(String(map.map_id), cell) == "":
+			map.obstacles.erase_cell(cell)
+
+
 ## O mapa ainda não está no estado (jogo novo, save antigo): as árvores do desenho entram agora.
+## Save antigo com árvore do desenho que não existe mais (tirada da cerca): sai do estado também.
 func _ensure_registered() -> void:
 	var map_id := String(map.map_id)
+	if GameState.trees.has(map_id):
+		var cells: Dictionary = GameState.trees[map_id]["cells"]
+		for key: String in cells.keys():
+			var cell := GameState.key_to_cell(key)
+			var rec := cells[key] as Dictionary
+			var from_scene := String(rec.get("scene", "")) != ""
+			# Sai: árvore do desenho que não existe mais, ou nascida sozinha colada na cerca. A plantada
+			# pelo jogador fica (hoje a bolota já não pode ser plantada ali).
+			if (from_scene and not _scene.has(cell)) or (map.fence_keepout(cell) and (from_scene or bool(rec.get("wild", false)))):
+				cells.erase(key)
+		var spots: Array = GameState.trees[map_id].get("spots", [])
+		for i in range(spots.size() - 1, -1, -1):
+			var spot: Variant = spots[i]
+			if map.fence_keepout(spot if spot is Vector2i else GameState.key_to_cell(String(spot))):
+				spots.remove_at(i)
 	if not GameState.trees.has(map_id):
 		var found := {}
 		for cell: Vector2i in _scene:
@@ -93,6 +138,8 @@ func plant_reason(cell: Vector2i) -> String:
 		return "Aqui não dá para plantar árvore."
 	if not map.is_inside(cell) or map.is_blocked(cell) or map.is_water(cell) or map.is_plantable(cell) or map.is_road(cell):
 		return "A bolota precisa de chão de grama livre."
+	if map.fence_keepout(cell):
+		return "Muito perto da cerca: a árvore cresceria por cima dela."
 	if map.get_interactable(cell) != null or map.get_warp(cell) != null:
 		return "A bolota precisa de chão de grama livre."
 	if has_tree(cell) or GameState.debris_at(map_id, cell) != "" or GameState.placed_at(map_id, cell) != "" or GameState.forage_at(map_id, cell) != "":
@@ -115,7 +162,7 @@ func seed_spots() -> Array[Vector2i]:
 				near[at + Vector2i(dx, dy)] = true
 	var out: Array[Vector2i] = []
 	for cell in map.forage_cells():
-		if near.has(cell) or GameData.FIELD_EXPANSION.has_point(cell) or map.is_road(cell):
+		if near.has(cell) or GameData.FIELD_EXPANSION.has_point(cell) or map.is_road(cell) or map.fence_keepout(cell):
 			continue
 		var open := true
 		for dx in [-1, 0, 1]:
@@ -276,9 +323,10 @@ func _scan_scene() -> void:
 		var kind := _kind_of(trunk, true)
 		if kind == "":
 			continue
-		if _texture == PROPS and trunk.texture != PROPS:
+		if not _texture_from_scene:
 			_texture = trunk.texture
 			_texture_scale = trunk.scale.x
+			_texture_from_scene = true
 		var width: float = LOOKS[kind]["rect"].size.x
 		var cell := map.world_to_cell(trunk.global_position + Vector2(width / 2.0, -4))
 		var crown: Sprite2D = null
@@ -399,7 +447,9 @@ func _make_visual(cell: Vector2i, tree_stage: String, look: int) -> void:
 		sprite.hframes = 2
 		sprite.frame = 0 if tree_stage == "bolota" else 1
 		sprite.centered = false
-		sprite.offset = Vector2(-16, -30)
+		sprite.scale = Vector2.ONE * YOUNG_SCALE
+		# Mesma base da arte 1x (frame 32x32 com offset -16, -30): em pixels da textura 2x.
+		sprite.offset = Vector2(-16, -30) / YOUNG_SCALE + Vector2(0, -2)
 		root.add_child(sprite)
 		if tree_stage == "broto":
 			sprite.material = _wind
@@ -430,6 +480,8 @@ func _make_visual(cell: Vector2i, tree_stage: String, look: int) -> void:
 		shade.z_index = -1
 		add_child(shade)
 	_shadows[cell] = shade
+	# Segue o sol (copa alta: sombra projetada longa de manhã e à tarde).
+	SunShadow.register_blob(shade, (look_data["rect"] as Rect2).size.y, "cast")
 
 
 ## Sprite com região do props_32 (na pedreira, da borda refeita em 2x, como o desenho do mapa).

@@ -19,6 +19,19 @@ const CROPS := {
 	"daisy": preload("res://data/crops/daisy.tres"),
 	"sunflower": preload("res://data/crops/sunflower.tres"),
 	"carnation": preload("res://data/crops/carnation.tres"),
+	# Lavoura nova (24/11): mais opções por estação, trepadeiras, culturas entre estações e a geada.
+	"lettuce": preload("res://data/crops/lettuce.tres"),
+	"green_bean": preload("res://data/crops/green_bean.tres"),
+	"chili": preload("res://data/crops/chili.tres"),
+	"passion_fruit": preload("res://data/crops/passion_fruit.tres"),
+	"pineapple": preload("res://data/crops/pineapple.tres"),
+	"okra": preload("res://data/crops/okra.tres"),
+	"peanut": preload("res://data/crops/peanut.tres"),
+	"cassava": preload("res://data/crops/cassava.tres"),
+	"garlic": preload("res://data/crops/garlic.tres"),
+	"broccoli": preload("res://data/crops/broccoli.tres"),
+	"cauliflower": preload("res://data/crops/cauliflower.tres"),
+	"winter_strawberry": preload("res://data/crops/winter_strawberry.tres"),
 }
 const ITEMS := {
 	"hoe": preload("res://data/items/hoe.tres"),
@@ -37,6 +50,19 @@ const ITEMS := {
 	"daisy_seed": preload("res://data/items/daisy_seed.tres"),
 	"sunflower_seed": preload("res://data/items/sunflower_seed.tres"),
 	"carnation_seed": preload("res://data/items/carnation_seed.tres"),
+	"lettuce_seed": preload("res://data/items/lettuce_seed.tres"),
+	"green_bean_seed": preload("res://data/items/green_bean_seed.tres"),
+	"chili_seed": preload("res://data/items/chili_seed.tres"),
+	"passion_fruit_seed": preload("res://data/items/passion_fruit_seed.tres"),
+	"pineapple_seed": preload("res://data/items/pineapple_seed.tres"),
+	"okra_seed": preload("res://data/items/okra_seed.tres"),
+	"peanut_seed": preload("res://data/items/peanut_seed.tres"),
+	"cassava_seed": preload("res://data/items/cassava_seed.tres"),
+	"garlic_seed": preload("res://data/items/garlic_seed.tres"),
+	"broccoli_seed": preload("res://data/items/broccoli_seed.tres"),
+	"cauliflower_seed": preload("res://data/items/cauliflower_seed.tres"),
+	"winter_strawberry_seed": preload("res://data/items/winter_strawberry_seed.tres"),
+	"mulch": preload("res://data/items/mulch.tres"),
 	"feed": preload("res://data/items/feed.tres"),
 	"turnip": preload("res://data/items/turnip.tres"),
 	"potato": preload("res://data/items/potato.tres"),
@@ -49,6 +75,18 @@ const ITEMS := {
 	"sweet_potato": preload("res://data/items/sweet_potato.tres"),
 	"kale": preload("res://data/items/kale.tres"),
 	"spinach": preload("res://data/items/spinach.tres"),
+	"lettuce": preload("res://data/items/lettuce.tres"),
+	"green_bean": preload("res://data/items/green_bean.tres"),
+	"chili": preload("res://data/items/chili.tres"),
+	"passion_fruit": preload("res://data/items/passion_fruit.tres"),
+	"pineapple": preload("res://data/items/pineapple.tres"),
+	"okra": preload("res://data/items/okra.tres"),
+	"peanut": preload("res://data/items/peanut.tres"),
+	"cassava": preload("res://data/items/cassava.tres"),
+	"garlic": preload("res://data/items/garlic.tres"),
+	"broccoli": preload("res://data/items/broccoli.tres"),
+	"cauliflower": preload("res://data/items/cauliflower.tres"),
+	"winter_strawberry": preload("res://data/items/winter_strawberry.tres"),
 	"egg": preload("res://data/items/egg.tres"),
 	"egg_large": preload("res://data/items/egg_large.tres"),
 	"milk": preload("res://data/items/milk.tres"),
@@ -92,6 +130,14 @@ const ITEMS := {
 	"bolo_de_milho": preload("res://data/items/bolo_de_milho.tres"),
 	"sopa_de_cogumelo": preload("res://data/items/sopa_de_cogumelo.tres"),
 	"moqueca": preload("res://data/items/moqueca.tres"),
+	# Lavoura nova: pratos.
+	"salada_verde": preload("res://data/items/salada_verde.tres"),
+	"feijao_tropeiro": preload("res://data/items/feijao_tropeiro.tres"),
+	"quiabo_refogado": preload("res://data/items/quiabo_refogado.tres"),
+	"mousse_de_maracuja": preload("res://data/items/mousse_de_maracuja.tres"),
+	"brocolis_gratinado": preload("res://data/items/brocolis_gratinado.tres"),
+	"pe_de_moleque": preload("res://data/items/pe_de_moleque.tres"),
+	"pirao_de_peixe": preload("res://data/items/pirao_de_peixe.tres"),
 	"axe": preload("res://data/items/axe.tres"),
 	"wood": preload("res://data/items/wood.tres"),
 	"fiber": preload("res://data/items/fiber.tres"),
@@ -106,6 +152,16 @@ const ITEMS := {
 	"maionese": preload("res://data/items/maionese.tres"),
 	"geleia": preload("res://data/items/geleia.tres"),
 	"conserva": preload("res://data/items/conserva.tres"),
+	# Lavoura nova: máquinas (espremedor, casa de farinha, pilão) e produtos novos.
+	"juicer": preload("res://data/items/juicer.tres"),
+	"flour_oven": preload("res://data/items/flour_oven.tres"),
+	"mortar": preload("res://data/items/mortar.tres"),
+	"molho_de_pimenta": preload("res://data/items/molho_de_pimenta.tres"),
+	"suco_de_abacaxi": preload("res://data/items/suco_de_abacaxi.tres"),
+	"suco_de_maracuja": preload("res://data/items/suco_de_maracuja.tres"),
+	"farinha_de_mandioca": preload("res://data/items/farinha_de_mandioca.tres"),
+	"pacoca": preload("res://data/items/pacoca.tres"),
+	"tempero_pronto": preload("res://data/items/tempero_pronto.tres"),
 	# C1: flores, colmeia, méis e hidromel.
 	"daisy": preload("res://data/items/daisy.tres"),
 	"sunflower": preload("res://data/items/sunflower.tres"),
@@ -168,14 +224,14 @@ const SEASONS: Array[String] = ["spring", "summer", "autumn", "winter"]
 const SEASON_NAMES := {"spring": "Primavera", "summer": "Verão", "autumn": "Outono", "winter": "Inverno"}
 const DAYS_PER_SEASON := 28
 ## Clima do dia: "sol", "nublado", "chuva", "tempestade", "neve". Chuva, tempestade e neve regam a lavoura.
-const WEATHER_NAMES := {"sol": "Sol", "nublado": "Nublado", "chuva": "Chuva", "tempestade": "Tempestade", "neve": "Neve"}
+const WEATHER_NAMES := {"sol": "Sol", "nublado": "Nublado", "chuva": "Chuva", "tempestade": "Tempestade", "neve": "Neve", "geada": "Geada"}
 const WET_WEATHER: Array[String] = ["chuva", "tempestade", "neve"]
 ## Chance de cada clima por estação (o resto é sol).
 const WEATHER_ODDS := {
 	"spring": {"chuva": 0.30, "nublado": 0.15},
 	"summer": {"chuva": 0.12, "tempestade": 0.08, "nublado": 0.10},
 	"autumn": {"chuva": 0.22, "tempestade": 0.05, "nublado": 0.20},
-	"winter": {"neve": 0.30, "nublado": 0.25},
+	"winter": {"neve": 0.25, "geada": 0.18, "nublado": 0.20},
 }
 
 ## Animais à venda no Empório (Pacote G). Ficam no pasto da fazenda.
@@ -264,6 +320,14 @@ const RECIPES := {
 	"bolo_de_milho": {"ingredients": {"corn": 2, "egg": 1, "milk": 1}, "energy": 45, "buffs": ["max_energy", "speed"]},
 	"sopa_de_cogumelo": {"ingredients": {"mushroom": 2, "milk": 1}, "energy": 30, "buffs": ["cure"]},
 	"moqueca": {"ingredients": {"traira": 1, "tomato": 1, "milk": 1}, "energy": 60, "buffs": ["luck", "charisma"]},
+	# Lavoura nova.
+	"salada_verde": {"ingredients": {"lettuce": 2, "tomato": 1}, "energy": 30, "buffs": ["speed"]},
+	"feijao_tropeiro": {"ingredients": {"green_bean": 2, "farinha_de_mandioca": 1, "egg": 1}, "energy": 60, "buffs": ["max_energy", "tool"]},
+	"quiabo_refogado": {"ingredients": {"okra": 3, "chili": 1}, "energy": 35, "buffs": ["luck"]},
+	"mousse_de_maracuja": {"ingredients": {"passion_fruit": 2, "milk": 1}, "energy": 35, "buffs": ["charisma"]},
+	"brocolis_gratinado": {"ingredients": {"broccoli": 1, "queijo": 1}, "energy": 45, "buffs": ["affinity"]},
+	"pe_de_moleque": {"ingredients": {"peanut": 3, "mel_silvestre": 1}, "energy": 40, "buffs": ["speed", "max_energy"]},
+	"pirao_de_peixe": {"ingredients": {"tilapia": 2, "farinha_de_mandioca": 1}, "energy": 50, "buffs": ["luck", "cure"]},
 }
 ## Efeitos das comidas (Pacote T). Valem até o fim do dia (dormir ou desmaiar); comer de novo o
 ## mesmo efeito não soma. "cure" age na hora (cura a gripe) e não fica na lista.
@@ -306,6 +370,11 @@ const CRAFT_RECIPES := {
 	"pickle_barrel": {"materials": {"wood": 25, "fiber": 10}, "amount": 1},
 	"mayo_machine": {"materials": {"wood": 10, "stone": 10, "copper_ore": 3}, "amount": 1},
 	"cheese_press": {"materials": {"wood": 20, "stone": 20, "copper_ore": 5}, "amount": 1},
+	# Lavoura nova: palha contra a geada e as máquinas dos produtos novos.
+	"mulch": {"materials": {"fiber": 2}, "amount": 4},
+	"juicer": {"materials": {"wood": 15, "stone": 5, "copper_ore": 3}, "amount": 1},
+	"flour_oven": {"materials": {"stone": 30, "wood": 20, "iron_ore": 2}, "amount": 1},
+	"mortar": {"materials": {"wood": 8, "stone": 10}, "amount": 1},
 	# Pacote U: máquinas da mina.
 	"generator": {"materials": {"iron_ore": 5, "copper_ore": 5, "glow_stone": 3}, "amount": 1},
 	"conveyor": {"materials": {"copper_ore": 2, "stone": 4}, "amount": 4},
@@ -334,6 +403,10 @@ const CRAFT_INFO := {
 	"pickle_barrel": "Ponha na fazenda ou em casa: legumes viram conserva (rende mais que vender o legume).",
 	"mayo_machine": "Ponha na fazenda ou em casa: ovo vira maionese caseira (ovo grande dá maionese de ouro).",
 	"cheese_press": "Ponha na fazenda ou em casa: leite vira queijo minas (leite especial dá queijo de ouro).",
+	"mulch": "Palha: use na terra arada antes da geada. A planta coberta não perde qualidade no frio (vale até a colheita).",
+	"juicer": "Ponha na fazenda ou em casa: abacaxi vira suco de abacaxi; maracujá vira suco de maracujá.",
+	"flour_oven": "Ponha na fazenda: mandioca vira farinha de mandioca; amendoim vira paçoca.",
+	"mortar": "Ponha na fazenda ou em casa: alho vira tempero pronto.",
 	"wooden_chest": "Baú para pôr na casa, na fazenda ou na mina: abre o mesmo baú de casa (e recebe o que as máquinas mandam).",
 	"generator": "Máquina da mina: queima Pedra Luminosa e dá energia às máquinas a até %d células.",
 	"conveyor": "Esteira da mina: leva um item por vez na direção da seta. Usar gira; picareta recolhe.",
@@ -351,29 +424,39 @@ const PLACEABLES := {
 	"wooden_chest": ["house", "farm", "mine"],
 	"cheese_press": ["farm", "house"], "mayo_machine": ["farm", "house"], "jelly_pot": ["farm", "house"], "pickle_barrel": ["farm", "house"],
 	"beehive": ["farm"], "loom": ["farm", "house"],
+	"juicer": ["farm", "house"], "flour_oven": ["farm"], "mortar": ["farm", "house"],
 }
 const PLACED_TEXTURES := {
-	"fence": preload("res://assets/craft/fence.png"), "scarecrow": preload("res://assets/craft/scarecrow.png"),
-	"sprinkler": preload("res://assets/craft/sprinkler.png"), "chair": preload("res://assets/craft/chair.png"),
-	"small_table": preload("res://assets/craft/small_table.png"), "flower_pot": preload("res://assets/craft/flower_pot.png"),
+	"fence": preload("res://assets/craft/fence_2x.png"), "scarecrow": preload("res://assets/craft/scarecrow_2x.png"),
+	"sprinkler": preload("res://assets/craft/sprinkler_2x.png"), "chair": preload("res://assets/craft/chair_2x.png"),
+	"small_table": preload("res://assets/craft/small_table_2x.png"), "flower_pot": preload("res://assets/craft/flower_pot_2x.png"),
 	"wooden_chest": preload("res://assets/interior/bau.png"),
 	"cheese_press": preload("res://assets/craft/cheese_press.png"), "mayo_machine": preload("res://assets/craft/mayo_machine.png"),
 	"jelly_pot": preload("res://assets/craft/jelly_pot.png"), "pickle_barrel": preload("res://assets/craft/pickle_barrel.png"),
 	"beehive": preload("res://assets/craft/beehive.png"), "loom": preload("res://assets/craft/loom.png"),
+	"juicer": preload("res://assets/craft/juicer.png"), "flour_oven": preload("res://assets/craft/flour_oven.png"),
+	"mortar": preload("res://assets/craft/mortar.png"),
 }
+## Objetos postos com arte 2x (o dobro do tamanho no mundo, desenhados em 0.5) que não animam.
+## 04/12: cadeira, cerca, vaso e espantalho do Codex; 05/12: mesinha e irrigador (jatos: SprinklerVisual).
+const PLACED_HD := ["wooden_chest", "juicer", "flour_oven", "mortar", "chair", "fence", "flower_pot", "scarecrow", "small_table", "sprinkler"]
 
 ## Máquinas de produtos (passo 2 do plano): postas no chão, recebem o insumo e, depois de "minutes"
 ## de jogo, o produto fica pronto para pegar. "inputs": insumo -> [quantidade, qualidade forçada ("" =
 ## a do insumo)]. "value": nas que aceitam vários insumos, a quantidade é a que soma esse valor de
 ## venda (preço normal), no mínimo 1 — legume barato precisa de mais, abóbora de um só.
 const ARTISAN := {
-	"cheese_press": {"output": "queijo", "minutes": 360, "inputs": {"milk": [1, ""], "milk_large": [1, "ouro"]}},
+	"cheese_press": {"output": "queijo", "minutes": 360, "inputs": {"milk": [1, ""], "milk_large": [1, "ouro"], "chili": [3, ""]},
+		# Lavoura nova: pimenta na prensa vira molho de pimenta.
+		"outputs": {"chili": "molho_de_pimenta"}},
 	"mayo_machine": {"output": "maionese", "minutes": 180, "inputs": {"egg": [1, ""], "egg_large": [1, "ouro"]}},
 	"jelly_pot": {"output": "geleia", "minutes": 960, "value": 100,
-		"inputs": {"strawberry": [0, ""], "watermelon": [0, ""], "blackberry": [0, ""], "pitanga": [0, ""], "guava": [0, ""]}},
+		"inputs": {"strawberry": [0, ""], "watermelon": [0, ""], "blackberry": [0, ""], "pitanga": [0, ""], "guava": [0, ""],
+			"passion_fruit": [0, ""], "winter_strawberry": [0, ""]}},
 	"pickle_barrel": {"output": "conserva", "minutes": 1440, "value": 120,
 		"inputs": {"turnip": [0, ""], "potato": [0, ""], "carrot": [0, ""], "tomato": [0, ""], "corn": [0, ""], "pumpkin": [0, ""],
 			"sweet_potato": [0, ""], "kale": [0, ""], "spinach": [0, ""],
+			"lettuce": [0, ""], "green_bean": [0, ""], "chili": [0, ""], "okra": [0, ""], "broccoli": [0, ""],
 			"mel_silvestre": [1, ""], "mel_margarida": [1, ""], "mel_girassol": [1, ""], "mel_cravo": [1, ""]},
 		# C1: mel no barril vira hidromel (o resto, conserva).
 		"outputs": {"mel_silvestre": "hidromel", "mel_margarida": "hidromel", "mel_girassol": "hidromel", "mel_cravo": "hidromel"}},
@@ -382,9 +465,16 @@ const ARTISAN := {
 	"beehive": {"output": "mel_silvestre", "minutes": 3 * 1440, "inputs": {}, "auto": true},
 	# C3: tear. Lã fina sai como tecido de ouro.
 	"loom": {"output": "tecido", "minutes": 480, "inputs": {"la": [1, ""], "la_fina": [1, "ouro"]}},
+	# Lavoura nova: espremedor (sucos), casa de farinha (farinha e paçoca) e pilão (tempero).
+	"juicer": {"output": "suco_de_abacaxi", "minutes": 240, "inputs": {"pineapple": [1, ""], "passion_fruit": [2, ""]},
+		"outputs": {"passion_fruit": "suco_de_maracuja"}},
+	"flour_oven": {"output": "farinha_de_mandioca", "minutes": 720, "inputs": {"cassava": [1, ""], "peanut": [3, ""]},
+		"outputs": {"peanut": "pacoca"}},
+	"mortar": {"output": "tempero_pronto", "minutes": 180, "inputs": {"garlic": [1, ""]}},
 }
 ## Produtos das máquinas (têm qualidade).
-const ARTISAN_PRODUCTS := ["queijo", "maionese", "geleia", "conserva", "hidromel", "tecido", "mel_silvestre", "mel_margarida", "mel_girassol", "mel_cravo"]
+const ARTISAN_PRODUCTS := ["queijo", "maionese", "geleia", "conserva", "hidromel", "tecido", "mel_silvestre", "mel_margarida", "mel_girassol", "mel_cravo",
+	"molho_de_pimenta", "suco_de_abacaxi", "suco_de_maracuja", "farinha_de_mandioca", "pacoca", "tempero_pronto"]
 ## C1: flor (cultura madura) -> mel. Sem flor por perto: mel silvestre.
 const HONEY_FLOWERS := {"daisy": "mel_margarida", "sunflower": "mel_girassol", "carnation": "mel_cravo"}
 const HIVE_RADIUS := 3
@@ -453,6 +543,10 @@ static func duration_text(minutes: int) -> String:
 	var day_part := "1 dia" if days == 1 else "%d dias" % days
 	return day_part if hours == 0 else "%s e %dh" % [day_part, hours]
 const FERTILIZER := "fertilizer"
+## Lavoura nova: palha na terra protege da geada (dias de "geada" no inverno: planta não resistente e
+## sem palha fica marcada e a colheita sai sem qualidade).
+const MULCH := "mulch"
+const FROST_WEATHER := "geada"
 const BAIT := "bait"
 const BAIT_WAIT := 0.5
 const SPRINKLER := "sprinkler"
@@ -499,6 +593,19 @@ const RECIPE_SOURCES := {
 	# Máquinas de produtos.
 	"jelly_pot": {"type": "book", "price": 300}, "pickle_barrel": {"type": "book", "price": 350}, "beehive": {"type": "book", "price": 400}, "loom": {"type": "book", "price": 450},
 	"mayo_machine": {"type": "book", "price": 400}, "cheese_press": {"type": "book", "price": 600},
+	# Lavoura nova: palha desde o começo; máquinas e o feijão tropeiro em livro; pratos pela TV,
+	# amizade e marcos.
+	"mulch": {"type": "start"},
+	"juicer": {"type": "book", "price": 350}, "flour_oven": {"type": "book", "price": 500}, "mortar": {"type": "book", "price": 200},
+	"feijao_tropeiro": {"type": "book", "price": 500},
+	"salada_verde": {"type": "tv"}, "quiabo_refogado": {"type": "tv"},
+	"mousse_de_maracuja": {"type": "friend", "npc": "cida", "hearts": 3,
+		"line": "Mousse de maracujá é o doce que mais sai na minha mesa de domingo. Toma a receita, mas faz caprichado!"},
+	"brocolis_gratinado": {"type": "friend", "npc": "helena", "hearts": 3,
+		"line": "Brócolis gratinado com queijo minas: aprendi numa pensão da cidade e nunca mais esqueci."},
+	"pe_de_moleque": {"type": "friend", "npc": "lina", "hearts": 3,
+		"line": "A vovó deixou eu copiar a receita de pé de moleque! Precisa de amendoim e mel, viu?"},
+	"pirao_de_peixe": {"type": "milestone", "category": "cooked", "target": 8},
 	# Pacote U: as máquinas se aprendem descendo a mina.
 	"generator": {"type": "milestone", "category": "mined", "item": "glow_stone", "target": 1},
 	"conveyor": {"type": "milestone", "category": "mine_floor", "target": 3},
@@ -509,7 +616,7 @@ const RECIPE_SOURCES := {
 	# Pacote V: o Golem se aprende no fundo da mina (mais golens nos andares de GOLEM_FLOORS).
 	"golem": {"type": "milestone", "category": "mine_floor", "target": 12},
 }
-const TV_RECIPES: Array[String] = ["pure_de_batata", "pamonha", "caldo_de_peixe", "doce_de_abobora", "bolo_de_milho"]
+const TV_RECIPES: Array[String] = ["pure_de_batata", "pamonha", "caldo_de_peixe", "doce_de_abobora", "bolo_de_milho", "salada_verde", "quiabo_refogado"]
 const TV_COOKING_SHOW := "Cozinha do Vale"
 ## Dia da semana do programa: dias 7, 14, 21, 28... (domingo).
 const TV_COOKING_WEEKDAY := 0
@@ -616,6 +723,7 @@ const TV_FORECAST := {
 	"chuva": "Amanhã chove no Vale Verde. A lavoura se rega sozinha!",
 	"tempestade": "Alerta: amanhã tem tempestade! Trabalhar lá fora cansa mais.",
 	"neve": "Amanhã cai neve. Agasalhe-se, e a terra fica molhada.",
+	"geada": "Amanhã cai geada! Cubra com palha a mandioca e o morango-de-inverno, senão a colheita perde qualidade.",
 }
 
 
@@ -682,25 +790,25 @@ const NPC_SCHEDULES := {
 	# E1: almoço, dias de chuva e o começo da noite dentro de casa (casa_tiao, casa_cida); de
 	# madrugada continuam fora dos mapas (""), dormindo.
 	"tiao": {
-		"dry": [[360, ""], [480, "village", Vector2i(18, 14), Vector2i.DOWN], [720, "casa_tiao", Vector2i(6, 4), Vector2i.DOWN],
+		"dry": [[360, ""], [480, "village", Vector2i(18, 14), Vector2i.DOWN], [720, "casa_tiao", Vector2i(3, 4), Vector2i.LEFT],
 			[840, "village", Vector2i(29, 15), Vector2i.LEFT], [1080, "village", Vector2i(18, 14), Vector2i.DOWN],
-			[1200, "casa_tiao", Vector2i(6, 4), Vector2i.DOWN], [1320, ""]],
-		"wet": [[360, ""], [480, "casa_tiao", Vector2i(6, 4), Vector2i.DOWN], [600, "shop", Vector2i(7, 5), Vector2i.LEFT],
-			[720, "casa_tiao", Vector2i(6, 4), Vector2i.DOWN], [1320, ""]],
+			[1200, "casa_tiao", Vector2i(3, 4), Vector2i.LEFT], [1320, ""]],
+		"wet": [[360, ""], [480, "casa_tiao", Vector2i(3, 4), Vector2i.LEFT], [600, "shop", Vector2i(7, 5), Vector2i.LEFT],
+			[720, "casa_tiao", Vector2i(3, 4), Vector2i.LEFT], [1320, ""]],
 		"doors": {"village": {"": Vector2i(26, 13), "shop": Vector2i(12, 13), "casa_tiao": Vector2i(26, 13)}, "shop": {"*": Vector2i(4, 6)},
 			"casa_tiao": {"*": Vector2i(5, 6)}},
 	},
 	"lina": {
-		"dry": [[360, ""], [540, "village", Vector2i(16, 17), Vector2i.RIGHT], [720, "casa_tiao", Vector2i(4, 3), Vector2i.DOWN],
-			[900, "farm", Vector2i(14, 12), Vector2i.UP], [1020, "casa_tiao", Vector2i(4, 3), Vector2i.DOWN], [1200, ""]],
-		"wet": [[360, ""], [480, "casa_tiao", Vector2i(4, 3), Vector2i.DOWN], [1200, ""]],
+		"dry": [[360, ""], [540, "village", Vector2i(16, 17), Vector2i.RIGHT], [720, "casa_tiao", Vector2i(12, 9), Vector2i.RIGHT],
+			[900, "farm", Vector2i(14, 12), Vector2i.UP], [1020, "casa_tiao", Vector2i(12, 9), Vector2i.RIGHT], [1200, ""]],
+		"wet": [[360, ""], [480, "casa_tiao", Vector2i(12, 9), Vector2i.RIGHT], [1200, ""]],
 		"doors": {"village": {"": Vector2i(26, 13), "farm": Vector2i(20, 1), "casa_tiao": Vector2i(26, 13)}, "farm": {"*": Vector2i(15, 18)},
 			"casa_tiao": {"*": Vector2i(5, 6)}},
 	},
 	"cida": {
 		"dry": [[360, ""], [540, "shop", Vector2i(4, 2), Vector2i.DOWN], [1080, "village", Vector2i(20, 15), Vector2i.DOWN],
-			[1200, "casa_cida", Vector2i(5, 4), Vector2i.DOWN], [1320, ""]],
-		"wet": [[360, ""], [540, "shop", Vector2i(4, 2), Vector2i.DOWN], [1080, "casa_cida", Vector2i(5, 4), Vector2i.DOWN], [1320, ""]],
+			[1200, "casa_cida", Vector2i(4, 4), Vector2i.UP], [1320, ""]],
+		"wet": [[360, ""], [540, "shop", Vector2i(4, 2), Vector2i.DOWN], [1080, "casa_cida", Vector2i(4, 4), Vector2i.UP], [1320, ""]],
 		# Mora com a Helena na casa a oeste do Empório e atravessa a rua para abrir a loja.
 		"doors": {"village": {"": Vector2i(5, 13), "shop": Vector2i(12, 13), "casa_cida": Vector2i(5, 13)}, "shop": {"*": Vector2i(4, 6)},
 			"casa_cida": {"*": Vector2i(5, 6)}},
@@ -708,10 +816,10 @@ const NPC_SCHEDULES := {
 	# Pacote S: Helena mora com a Dona Cida (casa a oeste do Empório); de manhã cuida das flores da
 	# praça, à tarde fica na beira da lagoa da fazenda, à noitinha volta à praça. Com chuva, em casa.
 	"helena": {
-		"dry": [[360, ""], [540, "village", Vector2i(23, 17), Vector2i.UP], [780, "casa_cida", Vector2i(6, 5), Vector2i.LEFT],
+		"dry": [[360, ""], [540, "village", Vector2i(23, 17), Vector2i.UP], [780, "casa_cida", Vector2i(12, 8), Vector2i.UP],
 			[900, "farm", Vector2i(10, 14), Vector2i.LEFT], [1080, "village", Vector2i(22, 15), Vector2i.DOWN],
-			[1200, "casa_cida", Vector2i(6, 5), Vector2i.LEFT], [1320, ""]],
-		"wet": [[360, ""], [480, "casa_cida", Vector2i(6, 5), Vector2i.LEFT], [1200, ""]],
+			[1200, "casa_cida", Vector2i(12, 8), Vector2i.UP], [1320, ""]],
+		"wet": [[360, ""], [480, "casa_cida", Vector2i(12, 8), Vector2i.UP], [1200, ""]],
 		"doors": {"village": {"": Vector2i(5, 13), "farm": Vector2i(20, 1), "casa_cida": Vector2i(5, 13)}, "farm": {"*": Vector2i(15, 18)},
 			"casa_cida": {"*": Vector2i(5, 6)}},
 	},
@@ -807,7 +915,8 @@ const BOARD_NOTES := {
 static func birthday_on(day: int) -> String:
 	for npc_id: String in NPCS:
 		var date := birthday_of(npc_id)
-		if not date.is_empty() and date[0] == season_of(day) and int(date[1]) == day_of_season(day) 				and get_npc(npc_id).arrives_year <= year_of(day):
+		if not date.is_empty() and date[0] == season_of(day) and int(date[1]) == day_of_season(day) \
+				and get_npc(npc_id).arrives_year <= year_of(day):
 			return npc_id
 	return ""
 
@@ -1098,6 +1207,16 @@ static func restore_reward_text(reward: Array) -> String:
 ## Raridades da feira na semana: [[chave, preço], ...] de uma barraca ("" = todas). A chave é o
 ## item ou "recipe:<id>". Sementes "offseason" só entram fora da estação delas; "year" segura as
 ## novidades do ano 2 (D1). Semente do sorteio: barraca + semana (o ano entra na semana absoluta).
+## Semente rara: não vende no Empório, só na feira/mascate (FAIR_TABLE) e em prêmios de festa.
+static func is_rare_seed(item_id: String) -> bool:
+	if crop_for_seed(item_id) == "" or get_item(item_id).buy_price > 0:
+		return false
+	for entry: Dictionary in FAIR_TABLE.entries:
+		if String(entry["id"]) == item_id:
+			return true
+	return false
+
+
 static func fair_stock(day: int, stall: String = "") -> Array:
 	if stall == "":
 		var all := []
@@ -1107,6 +1226,8 @@ static func fair_stock(day: int, stall: String = "") -> Array:
 	var pool: Array[Dictionary] = []
 	for entry: Dictionary in FAIR_TABLE.entries:
 		if String(entry.get("stall", "feira")) != stall or int(entry.get("year", 1)) > year_of(day):
+			continue
+		if entry.has("season") and String(entry["season"]) != season_of(day):
 			continue
 		if entry.get("offseason", false):
 			var crop := get_crop(crop_for_seed(String(entry["id"])))
@@ -1269,7 +1390,7 @@ const FESTIVAL_TALK_BONUS := 20
 const FESTIVAL_PRIZES := {1: 500, 2: 250, 3: 80}
 const FESTIVALS := {
 	"primavera": {"season": "spring", "day": 12, "name": "Festa da Primavera",
-		"contest": "Concurso da Horta", "kinds": ["CROP"], "first": 70, "second": 40,
+		"contest": "Concurso da Horta", "kinds": ["CROP"], "first": 80, "second": 40,
 		"invite": "o concurso da horta: traga a melhor colheita da sua roça",
 		"lines": {"tiao": "Hoje é a Festa da Primavera! Tem concurso da horta. Quer inscrever alguma colheita?",
 			"lina": "Olha as bandeirinhas! Eu ajudei a pendurar as azuis!",
@@ -1380,22 +1501,75 @@ const MAPS := {
 	"debug_room": "res://scenes/maps/debug_room.tscn",
 }
 ## Música de cada mapa (faixas do Autoload Music).
-## E1: casas da vila por dentro. "furniture": [png, célula de base esquerda, largura, células
-## bloqueadas]. "residents": quem mora lá (com corações suficientes, a porta abre fora de hora).
-## Abertas das 8h às 20h.
+## E1: casas da vila por dentro. "furniture": [png, célula de base esquerda, largura (na escala 0,5 do HomeMap), células
+## bloqueadas, opções opcionais {"floor": tapete no chão sem colisão, "flip": espelhado, "dx"/"dy": desloca N px}].
+## "residents": quem mora lá (com corações suficientes, a porta abre fora de hora). Abertas das 8h às 20h.
+## Casas v3 com cômodos: "walls"/"floors"/"passages" em px do jogo (ver HomeMap._build_rooms) e
+## "door_cells" (a soleira ocupa duas células). Móveis altos longe das janelas (decisão do Marcos, 26/11).
 const HOMES := {
-	"casa_tiao": {"name": "Casa do Seu Tião", "size": Vector2i(10, 8), "door": Vector2i(5, 7), "entry": Vector2i(5, 6),
+	"casa_tiao": {"name": "Casa do Seu Tião", "size": Vector2i(16, 11), "door": Vector2i(4, 10), "entry": Vector2i(4, 9),
+		"door_cells": [Vector2i(4, 10), Vector2i(5, 10)],
 		"village_entry": "porta_tiao", "residents": ["tiao", "lina"],
-		"furniture": [["estante", Vector2i(1, 2), 4, [Vector2i(1, 1), Vector2i(2, 1), Vector2i(3, 1), Vector2i(4, 1), Vector2i(1, 2), Vector2i(2, 2), Vector2i(3, 2), Vector2i(4, 2)]],
-			["cama", Vector2i(7, 3), 2, [Vector2i(7, 1), Vector2i(8, 1), Vector2i(7, 2), Vector2i(8, 2), Vector2i(7, 3), Vector2i(8, 3)]],
-			["mesa", Vector2i(2, 5), 3, [Vector2i(2, 5), Vector2i(3, 5), Vector2i(4, 5)]],
-			["vaso", Vector2i(8, 6), 1, [Vector2i(8, 6)]]]},
-	"casa_cida": {"name": "Casa da Dona Cida", "size": Vector2i(10, 8), "door": Vector2i(5, 7), "entry": Vector2i(5, 6),
+		# v3 (Codex, 27/11): sala com cozinha à esquerda, quarto do Tião em cima à direita, quartinho
+		# da Lina embaixo. Medidas em px do jogo (metade de docs/arte_casa_tiao_v3_geometria.json).
+		"backdrop": "res://assets/interior/fundo_casa_tiao_v3_2x.png",
+		"walls": [Rect2(0, 0, 512, 82), Rect2(0, 0, 16.5, 352), Rect2(496, 0, 16, 352),
+			Rect2(0, 331, 138.5, 21), Rect2(170.5, 331, 341.5, 21), Rect2(138.5, 343, 32, 9),
+			Rect2(295.5, 0, 9, 104), Rect2(295.5, 140.5, 9, 101), Rect2(295.5, 279.5, 9, 72.5),
+			Rect2(304.5, 172, 191.5, 62)],
+		"floors": [Rect2(16.5, 85.5, 279, 245.5), Rect2(304.5, 85.5, 191.5, 86.5), Rect2(304.5, 237, 191.5, 94)],
+		"passages": [Rect2(295.5, 104, 9, 36.5), Rect2(295.5, 241.5, 9, 38)],
+		"furniture": [["tapete_trancado", Vector2i(4, 7), 4, [], {"floor": true, "dy": -20}],
+			["radio_mesinha", Vector2i(1, 3), 1, [Vector2i(1, 3)]],
+			["cadeira_balanco", Vector2i(2, 3), 1, [Vector2i(2, 3)]],
+			["fogao", Vector2i(4, 3), 1, [Vector2i(4, 3)]],
+			["cesto_lenha", Vector2i(5, 3), 1, [Vector2i(5, 3)]],
+			["vaso", Vector2i(8, 9), 1, [Vector2i(8, 9)]],
+			["mesa", Vector2i(5, 6), 2, [Vector2i(5, 6), Vector2i(6, 6)]],
+			["cadeira_simples", Vector2i(4, 6), 1, [Vector2i(4, 6)]],
+			["cadeira_simples", Vector2i(7, 6), 1, [Vector2i(7, 6)], {"flip": true}],
+			["cadeira_simples_costas", Vector2i(5, 7), 1, [Vector2i(5, 7)], {"dx": 16}],
+			["estante", Vector2i(1, 9), 2, [Vector2i(1, 9), Vector2i(2, 9)]],
+			["guarda_roupa_frente", Vector2i(11, 3), 1, [Vector2i(11, 3)]],
+			["criado_mudo_frente", Vector2i(12, 3), 1, [Vector2i(12, 3)]],
+			["cama_lado", Vector2i(13, 3), 2, [Vector2i(13, 3), Vector2i(14, 3)]],
+			["lampiao_banquinho", Vector2i(6, 3), 1, [Vector2i(6, 3)]],
+			["cabideiro_chapeu", Vector2i(10, 4), 1, [Vector2i(10, 4)]],
+			["cama_lina_lado", Vector2i(13, 8), 2, [Vector2i(13, 8), Vector2i(14, 8)]],
+			["criado_mudo_frente", Vector2i(12, 8), 1, [Vector2i(12, 8)]],
+			["cadeira_simples", Vector2i(11, 8), 1, [Vector2i(11, 8)]]]},
+	"casa_cida": {"name": "Casa da Dona Cida", "size": Vector2i(16, 11), "door": Vector2i(11, 10), "entry": Vector2i(11, 9),
+		"door_cells": [Vector2i(11, 10), Vector2i(12, 10)],
 		"village_entry": "porta_cida", "residents": ["cida", "helena"],
-		"furniture": [["comoda", Vector2i(1, 2), 4, [Vector2i(1, 2), Vector2i(2, 2), Vector2i(3, 2), Vector2i(4, 2)]],
-			["cama", Vector2i(7, 3), 2, [Vector2i(7, 1), Vector2i(8, 1), Vector2i(7, 2), Vector2i(8, 2), Vector2i(7, 3), Vector2i(8, 3)]],
-			["fogao", Vector2i(1, 5), 2, [Vector2i(1, 4), Vector2i(2, 4), Vector2i(1, 5), Vector2i(2, 5)]],
-			["bau", Vector2i(7, 6), 2, [Vector2i(7, 6), Vector2i(8, 6)]]]},
+		# v3 (Codex, 27/11): cozinha à esquerda, quarto da Cida e da Helena em cima à direita, sala
+		# embaixo. Medidas em px do jogo (metade de docs/arte_casa_cida_v3_geometria.json).
+		"backdrop": "res://assets/interior/fundo_casa_cida_v3_2x.png",
+		"walls": [Rect2(0, 0, 256, 89), Rect2(256, 0, 256, 82), Rect2(0, 0, 16, 352), Rect2(497.5, 0, 14.5, 352),
+			Rect2(0, 332.5, 358, 19.5), Rect2(403.5, 332.5, 108.5, 19.5), Rect2(358, 344, 45.5, 8),
+			Rect2(253.5, 0, 5.5, 220), Rect2(259, 161.5, 96, 56), Rect2(405, 161.5, 92.5, 56)],
+		"floors": [Rect2(16, 92.5, 237.5, 240), Rect2(259, 85.5, 238.5, 76), Rect2(259, 220, 238.5, 112.5)],
+		"passages": [Rect2(355, 161.5, 50, 58.5), Rect2(253.5, 220, 5.5, 112.5)],
+		"furniture": [["tapete_retalhos_cida", Vector2i(10, 8), 4, [], {"floor": true}],
+			["guarda_louca_cida", Vector2i(1, 4), 1, [Vector2i(1, 3), Vector2i(1, 4)]],
+			["pia_bancada_cida_frente", Vector2i(2, 3), 2, [Vector2i(2, 3), Vector2i(3, 3)]],
+			["fogao", Vector2i(4, 3), 1, [Vector2i(4, 3)]],
+			["filtro_barro", Vector2i(5, 3), 1, [Vector2i(5, 3)]],
+			["bancada_canto_cida_frente", Vector2i(6, 3), 1, [Vector2i(6, 3)]],
+			["vaso_flores_amarelas", Vector2i(7, 3), 1, [Vector2i(7, 3)]],
+			["mesa_cozinha_cida", Vector2i(3, 6), 2, [Vector2i(3, 6), Vector2i(4, 6)]],
+			["cadeira_cozinha_cida", Vector2i(2, 6), 1, [Vector2i(2, 6)]],
+			["cadeira_cozinha_cida", Vector2i(5, 6), 1, [Vector2i(5, 6)], {"flip": true}],
+			["cadeira_cozinha_cida_costas", Vector2i(3, 7), 1, [Vector2i(3, 7)], {"dx": 16}],
+			["cama_lado", Vector2i(9, 3), 2, [Vector2i(9, 3), Vector2i(10, 3)]],
+			["bau", Vector2i(11, 3), 1, [Vector2i(11, 3)]],
+			["criado_mudo_frente", Vector2i(12, 3), 1, [Vector2i(12, 3)]],
+			["cama_helena_lado", Vector2i(13, 3), 2, [Vector2i(13, 3), Vector2i(14, 3)]],
+			["comoda", Vector2i(1, 9), 2, [Vector2i(1, 9), Vector2i(2, 9)]],
+			["sofa_cida_frente", Vector2i(13, 7), 2, [Vector2i(13, 7), Vector2i(14, 7)]],
+			["mesa_centro_cida", Vector2i(13, 8), 2, [Vector2i(13, 8), Vector2i(14, 8)], {"dy": -4}],
+			["maquina_costura_cida_frente", Vector2i(8, 7), 1, [Vector2i(8, 7)]],
+			["vaso_flores_rosas", Vector2i(9, 7), 1, [Vector2i(9, 7)]],
+			["vaso_margaridas", Vector2i(10, 7), 1, [Vector2i(10, 7)]]]},
 }
 const HOME_OPEN := 480
 const HOME_CLOSE := 1200
@@ -1755,6 +1929,9 @@ const TOOL_ICONS := {
 	"hoe": [preload("res://assets/items/hoe_2.png"), preload("res://assets/items/hoe_3.png")],
 	"watering_can": [preload("res://assets/items/watering_can_2.png"), preload("res://assets/items/watering_can_3.png")],
 	"pickaxe": [preload("res://assets/items/pickaxe_2.png"), preload("res://assets/items/pickaxe_3.png")],
+	# Varas 2 (bambu), 3 (fibra) e 4 (mestre); a de nível 1 é o ícone do item.
+	"fishing_rod": [preload("res://assets/items/fishing_rod_2.png"), preload("res://assets/items/fishing_rod_3.png"),
+		preload("res://assets/items/fishing_rod_4.png")],
 }
 
 

@@ -5,7 +5,9 @@ class_name PetLayer
 extends Node2D
 
 const SHEETS := {"dog": preload("res://assets/animals/cao.png"), "cat": preload("res://assets/animals/gato.png")}
-const BOWL_TEXTURE := preload("res://assets/farm/tigela.png")
+## Tigela em densidade 2x (dois quadros 64x64: 0 vazia, 1 com água), desenhada em escala 0.5.
+const BOWL_TEXTURE := preload("res://assets/farm/tigela_2x.png")
+const BOWL_SCALE := 0.5
 ## Terreiro onde o pet passeia (células livres dentro dele) e a tigela.
 const YARD := Rect2i(14, 4, 8, 5)
 const BOWL_CELL := Vector2i(26, 3)
@@ -20,6 +22,7 @@ var player_cell_provider: Callable
 var _rng := RandomNumberGenerator.new()
 var _timer := 1.0
 var _tween: Tween
+var _walk_clock := -1.0
 
 
 static func attach(game_map: GameMap) -> PetLayer:
@@ -63,7 +66,9 @@ func refresh() -> void:
 		art.name = "Arte"
 		art.texture = BOWL_TEXTURE
 		art.hframes = 2
-		art.offset = Vector2(0, -8)
+		art.scale = Vector2.ONE * BOWL_SCALE
+		# Base da tigela no chão da célula: -8 px de tela = -16 px da textura 2x.
+		art.offset = Vector2(0, -8 / BOWL_SCALE)
 		bowl.add_child(art)
 		map.add_interactable(bowl)
 	(bowl.get_node("Arte") as Sprite2D).frame = 1 if GameState.pet_bowl_full() else 0
@@ -80,6 +85,10 @@ func refresh() -> void:
 		heart.visible = false
 		sprite.add_child(heart)
 	sprite.texture = SHEETS.get(kind, SHEETS["dog"])
+	AnimalVisual.configure(sprite, kind)
+	AnimalVisual.add_shadow(sprite, kind)
+	heart.scale = Vector2(2, 2)
+	heart.position = Vector2(-8, -64)
 	if cell == Vector2i(-1, -1):
 		cell = _free_cells()[0] if not _free_cells().is_empty() else YARD.position
 		sprite.position = map.cell_to_world(cell) - map.global_position
@@ -104,6 +113,9 @@ func is_pet_at(target: Vector2i) -> bool:
 func _process(delta: float) -> void:
 	if sprite == null:
 		return
+	if _walk_clock >= 0.0:
+		_walk_clock += delta
+		sprite.frame = AnimalVisual.walk_frame(String(GameState.pet.get("kind", "dog")), _walk_clock)
 	_timer -= delta
 	if _timer > 0.0:
 		return
@@ -123,13 +135,17 @@ func _process(delta: float) -> void:
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
 	_tween = create_tween()
+	_walk_clock = 0.0
 	sprite.frame = 1
 	_tween.tween_property(sprite, "position", map.cell_to_world(cell) - map.global_position, STEP_TIME)
-	_tween.tween_callback(func() -> void: sprite.frame = 0)
+	_tween.tween_callback(func() -> void:
+		_walk_clock = -1.0
+		if is_instance_valid(sprite):
+			sprite.frame = 0)
 
 
 ## Pulinho de alegria ao ganhar carinho.
 func react() -> void:
 	if sprite != null:
-		FarmFx.pop(sprite)
+		AnimalVisual.react(sprite, String(GameState.pet.get("kind", "dog")))
 		heart.visible = true

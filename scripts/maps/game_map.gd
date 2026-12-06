@@ -153,6 +153,11 @@ func is_blocked(cell: Vector2i) -> bool:
 
 
 ## Só a fazenda tem solo cultivável (custom data "plantable" do TileSet).
+## Células onde árvore não fica nem nasce por causa de uma cerca de divisa (a fazenda responde).
+func fence_keepout(_cell: Vector2i) -> bool:
+	return false
+
+
 func is_plantable(_cell: Vector2i) -> bool:
 	return false
 

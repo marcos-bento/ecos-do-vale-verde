@@ -16,8 +16,8 @@ extends GameMap
 ## Cerca da divisa (atualização dos mapas): a fazenda é fechada em volta; a única passagem é a estrada
 ## de pedra no sul (ParaEstrada, que leva à Estrada do Vale). A cerca é só desenho: a borda já é
 ## bloqueada no Obstacles. Não cobre os troncos de árvore e as pedras que já estão na borda.
-const FENCE_H := preload("res://assets/craft/fence.png")
-const FENCE_V := preload("res://assets/farm/cerca_vertical.png")
+## As peças (reta, curva, "T", "X"...) vêm do FenceKit, que liga a cerca da divisa com as cercas que o
+## jogador põe encostadas nela.
 
 var animals: AnimalController
 var field_marks: Node2D
@@ -121,8 +121,9 @@ func _is_path(cell: Vector2i) -> bool:
 	return path != null and path.get_cell_source_id(cell) != -1
 
 
-## Cerca nas bordas (menos nas saídas e onde já há tronco ou pedra): peças de 32 com a base no fundo
-## da célula, ordenadas por profundidade junto com o jogador.
+## Cerca nas bordas (menos nas saídas e onde já há pedra): peças de 32 com a base no fundo da célula,
+## ordenadas por profundidade junto com o jogador. As árvores do desenho perto da divisa saem
+## (fence_keepout), então a cerca passa inteira por onde elas estavam.
 func _build_border_fence() -> void:
 	var fence := Node2D.new()
 	fence.name = "Cerca"
@@ -137,7 +138,9 @@ func _build_border_fence() -> void:
 	for prop in _children_of("Props"):
 		var sprite := prop as Sprite2D
 		if sprite != null and sprite.region_enabled and sprite.region_rect.size.y >= 20.0:
-			solid[world_to_cell(sprite.position + Vector2(sprite.region_rect.size.x / 2.0, -4))] = true
+			var at := world_to_cell(sprite.position + Vector2(sprite.region_rect.size.x / 2.0, -4))
+			if not fence_keepout(at):
+				solid[at] = true
 	var bounds := ground.get_used_rect()
 	for y in range(bounds.position.y, bounds.end.y):
 		for x in range(bounds.position.x, bounds.end.x):
@@ -147,12 +150,50 @@ func _build_border_fence() -> void:
 			if not (side or top_bottom) or exits.has(cell) or solid.has(cell):
 				continue
 			var piece := Sprite2D.new()
-			piece.texture = FENCE_H if top_bottom else FENCE_V
 			piece.centered = false
-			piece.offset = Vector2(-16, -piece.texture.get_height())
 			piece.position = ground.map_to_local(cell) + Vector2(0, 14)
 			fence.add_child(piece)
 			fence_cells.append(cell)
+			_fence_pieces[cell] = piece
+	refresh_fence()
+	GameState.placed_changed.connect(func(changed: String) -> void:
+		if changed == String(map_id):
+			refresh_fence())
+
+
+## Liga as peças: cada uma olha as vizinhas (cerca da divisa e cercas postas pelo jogador).
+func refresh_fence() -> void:
+	var all := fence_set()
+	for cell: Vector2i in _fence_pieces:
+		var piece := _fence_pieces[cell] as Sprite2D
+		if not is_instance_valid(piece):
+			continue
+		FenceKit.apply(piece, FenceKit.mask_of(cell, all))
+		var size := FenceKit.piece_size(piece)
+		piece.offset = Vector2(-size.x / 2.0, -size.y)
+
+
+## Todas as células com cerca neste mapa: a da divisa e as postas pelo jogador.
+func fence_set() -> Dictionary:
+	var all := {}
+	for cell: Vector2i in fence_cells:
+		all[cell] = true
+	var placed: Dictionary = GameState.placed.get(String(map_id), {})
+	for key: String in placed:
+		if String(placed[key]) == "fence":
+			all[GameState.key_to_cell(key)] = true
+	return all
+
+
+## Árvore não fica (nem nasce) colada na cerca da divisa: na linha da cerca e na vizinha, e no
+## norte duas linhas (a copa sobe por cima da cerca). Pedido do Marcos, 29/11.
+func fence_keepout(cell: Vector2i) -> bool:
+	var bounds := ground.get_used_rect()
+	return cell.x <= bounds.position.x + 1 or cell.x >= bounds.end.x - 2 \
+		or cell.y <= bounds.position.y + 2 or cell.y >= bounds.end.y - 2
+
+
+var _fence_pieces := {}
 
 
 ## Células da cerca (testes).

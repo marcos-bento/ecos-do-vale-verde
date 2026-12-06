@@ -50,7 +50,9 @@ func _ready() -> void:
 	GameState.upgrades_changed.connect(build)
 
 
-const MAIL_FLAG := preload("res://assets/ui/aviso_carta.png")
+## Envelope do aviso de carta em densidade 2x (32x32), desenhado em 0.5 = 16 px lógicos.
+const MAIL_FLAG := preload("res://assets/ui/aviso_carta_2x.png")
+const MAIL_FLAG_SCALE := 0.5
 var _time := 0.0
 
 
@@ -91,6 +93,19 @@ func build() -> void:
 		_nodes.append(_make(place))
 
 
+## Desenho do lugar com a base no pé (origem do nó pai = meio da base). Arte 2x: escala 0.5 e o
+## offset em pixels da textura, para a base continuar 1 px abaixo do pé e o tamanho não dobrar.
+static func make_art(place: PlaceDefinition) -> Sprite2D:
+	var sprite := Sprite2D.new()
+	sprite.name = "Arte"
+	sprite.texture = place.texture
+	sprite.centered = false
+	sprite.scale = Vector2.ONE * place.texture_scale
+	sprite.offset = Vector2(-place.texture.get_width() / 2.0, -place.texture.get_height() + 1.0 / place.texture_scale)
+	ContactShadow.apply(sprite)
+	return sprite
+
+
 func _make(place: PlaceDefinition) -> Interactable:
 	var node := Interactable.new()
 	node.name = place.id
@@ -106,12 +121,7 @@ func _make(place: PlaceDefinition) -> Interactable:
 	# Pé do desenho: meio da base da célula `foot` (y-sort pela base, como os outros prédios).
 	node.position = map.ground.map_to_local(place.foot) + Vector2(place.foot_offset_x, tile.y / 2.0 - 1.0)
 	if place.texture != null:
-		var sprite := Sprite2D.new()
-		sprite.name = "Arte"
-		sprite.texture = place.texture
-		sprite.centered = false
-		sprite.offset = Vector2(-place.texture.get_width() / 2.0, -place.texture.get_height() + 1.0)
-		node.add_child(sprite)
+		node.add_child(make_art(place))
 	if place.entry_id != "":
 		var holder := map.get_node_or_null("Entries")
 		if holder != null and holder.get_node_or_null(place.entry_id) == null:
@@ -124,7 +134,8 @@ func _make(place: PlaceDefinition) -> Interactable:
 		var flag := Sprite2D.new()
 		flag.name = "Aviso"
 		flag.texture = MAIL_FLAG
-		var top := -(place.texture.get_height() if place.texture != null else 32) - 6.0
+		flag.scale = Vector2.ONE * MAIL_FLAG_SCALE
+		var top := -(place.art_size().y if place.texture != null else 32.0) - 6.0
 		flag.position = Vector2(0, top)
 		flag.set_meta("base_y", top)
 		flag.visible = GameState.mail_unread() > 0

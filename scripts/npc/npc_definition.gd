@@ -41,6 +41,9 @@ extends Resource
 @export var festival_line := ""
 ## Retrato 32x32 (calendário, cartas). Vazio = recorte de assets/ui/retratos.png (moradores antigos).
 @export var portrait: Texture2D
+## Roupas de evento (nome -> folha 160x320 com a mesma grade de `sheet`), ex.: {"praia": ...}.
+## Quem escolhe é o evento, por GameState.set_npc_outfit; fora dele vale `sheet`.
+@export var outfits: Dictionary = {}
 ## A partir de que ano mora no vale (D1: quem chega no ano 2).
 @export var arrives_year := 1
 ## Criança: no quadro pede quantidades pequenas (metade, no mínimo 1).
@@ -69,3 +72,11 @@ func line_for(talk: int) -> String:
 	if talk <= 1 or lines.is_empty():
 		return greeting
 	return lines[(talk - 2) % lines.size()]
+
+
+## Folha a desenhar com a roupa de evento atual (GameState.npc_outfits).
+func current_sheet() -> Texture2D:
+	var outfit := String(GameState.npc_outfits.get(id, ""))
+	if outfit != "" and outfits.get(outfit) is Texture2D:
+		return outfits[outfit]
+	return sheet

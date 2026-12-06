@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="PlaceDefinition" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/maps/place_definition.gd" id="1_place"]
-[ext_resource type="Texture2D" path="res://assets/village/barraca_mascate.png" id="2_art"]
+[ext_resource type="Texture2D" path="res://assets/village/barraca_mascate_2x.png" id="2_art"]
 
 [resource]
 script = ExtResource("1_place")
@@ -11,6 +11,7 @@ kind = 17
 display_name = "Barraca do Mascate"
 cells = Array[Vector2i]([Vector2i(27, 17), Vector2i(28, 17)])
 texture = ExtResource("2_art")
+texture_scale = 0.5
 foot = Vector2i(27, 17)
 foot_offset_x = 16
 shop_id = "mascate"

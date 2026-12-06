@@ -42,11 +42,18 @@ func _ready() -> void:
 	if definition == null:
 		push_error("Morador desconhecido: '%s'." % npc_id)
 		return
-	sprite.texture = definition.sheet
+	sprite.texture = definition.current_sheet()
 	sprite.scale = Vector2.ONE * definition.sprite_scale
+	GameState.npc_outfit_changed.connect(_on_outfit_changed)
+	SunShadow.register_blob(get_node_or_null("Sombra") as Node2D, 40.0)
 	_base_y = sprite.position.y
 	_time = fmod(global_position.x * 0.013 + global_position.y * 0.007, BREATH)
 	face(facing)
+
+
+func _on_outfit_changed(changed_id: String) -> void:
+	if changed_id == npc_id and definition != null:
+		sprite.texture = definition.current_sheet()
 
 
 func _process(delta: float) -> void:

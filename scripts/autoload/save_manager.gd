@@ -628,7 +628,8 @@ static func validate_data(data: Dictionary) -> bool:
 	if not _is_int_at_least(data.get("day"), 1):
 		return false
 	var profile = data.get("profile")
-	if not (profile is Dictionary) or not (profile.get("farm_name") is String) or not (profile.get("player_name") is String) 			or not _is_number(profile.get("play_seconds")) or float(profile["play_seconds"]) < 0.0:
+	if not (profile is Dictionary) or not (profile.get("farm_name") is String) or not (profile.get("player_name") is String) \
+			or not _is_number(profile.get("play_seconds")) or float(profile["play_seconds"]) < 0.0:
 		return false
 	var forge = data.get("forge")
 	if not (forge is Dictionary) or not (forge.get("upgrade") is String) or not _is_int_at_least(forge.get("ready_day"), 0):
@@ -711,7 +712,8 @@ static func validate_data(data: Dictionary) -> bool:
 	if not (shipping_bin is Array):
 		return false
 	for entry in shipping_bin:
-		if not (entry is Dictionary) or not (entry.get("item_id") is String) 				or not GameData.is_storable(entry["item_id"]) or not _is_int_at_least(entry.get("quantity"), 1):
+		if not (entry is Dictionary) or not (entry.get("item_id") is String) \
+				or not GameData.is_storable(entry["item_id"]) or not _is_int_at_least(entry.get("quantity"), 1):
 			return false
 
 	var weather = data.get("weather")
@@ -1065,6 +1067,11 @@ static func _is_valid_tile(tile: Dictionary) -> bool:
 		return false
 	# Adubo (Pacote T): opcional, só em terra arada.
 	if tile.has("fertilized") and (not (tile["fertilized"] is bool) or not tile["tilled"] or not _is_int_at_least(tile.get("fert_nights"), 0)):
+		return false
+	# Lavoura nova: palha (terra arada) e marca da geada (só com planta).
+	if tile.has("mulched") and (not (tile["mulched"] is bool) or not tile["tilled"]):
+		return false
+	if tile.has("frosted") and (not (tile["frosted"] is bool) or not tile.has("crop_id")):
 		return false
 	if not tile.has("crop_id"):
 		return true
