@@ -3,6 +3,123 @@
 Jogo de fazenda 2D top-down em pixel art, feito em **Godot 4.7.2 stable** (GDScript).
 Plano completo: [`docs/ECOS_DO_VALE_VERDE_GODOT_PLANO_MESTRE_v2.md`](docs/ECOS_DO_VALE_VERDE_GODOT_PLANO_MESTRE_v2.md).
 
+## Sistemas e funcionalidades
+
+Telas capturadas no próprio jogo (`tools/qa/capture.tscn`, 1280×720).
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/readme/menu.webp" alt="Menu principal" width="100%"><br>
+      <b>Menu principal</b>: Paisagem animada com vento na grama, nuvens e pássaros; até 3 jogos salvos, com o dia, a estação e as moedas de cada um.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/readme/lavoura.webp" alt="Lavoura" width="100%"><br>
+      <b>Lavoura</b>: Arar, plantar, regar e colher. Cada cultura tem as suas estações, e a colheita pode sair prata ou ouro.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/readme/animais.webp" alt="Animais" width="100%"><br>
+      <b>Animais</b>: Galinhas, vacas, porco e ovelha no pasto: ração no cocho, carinho todo dia e produtos melhores com o tempo.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/readme/moradores.webp" alt="Moradores" width="100%"><br>
+      <b>Moradores</b>: Cada morador tem agenda própria, conversa, gostos para presentes, aniversário e pedidos; dá até para casar.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/readme/lojas.webp" alt="Lojas" width="100%"><br>
+      <b>Lojas</b>: Empório, Rancho e Ferraria vendem sementes, animais e melhorias de ferramentas. O preço de venda só aparece depois da primeira venda.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/readme/mochila.webp" alt="Mochila e baú" width="100%"><br>
+      <b>Mochila e baú</b>: Itens com ícones e quantidades, pratos para comer e baú em casa. A mochila cresce com melhorias.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/readme/pesca.webp" alt="Pesca" width="100%"><br>
+      <b>Pesca</b>: Uma briga com o peixe na barra, com espécies raras e recorde de tamanho para cada uma.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/readme/mina.webp" alt="Mina" width="100%"><br>
+      <b>Mina</b>: Andares gerados, escuros e cheios de minério, com escadas, elevador e luz de lampião.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/readme/pedreira.webp" alt="Pedreira" width="100%"><br>
+      <b>Pedreira</b>: Pedras para quebrar com a picareta, além de lenha e árvores para o machado.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/readme/golens.webp" alt="Golens programáveis" width="100%"><br>
+      <b>Golens programáveis</b>: Blocos de programação para os golens cuidarem da lavoura sozinhos: arar, plantar, regar e colher.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/readme/cozinha.webp" alt="Cozinha" width="100%"><br>
+      <b>Cozinha</b>: Receitas aprendidas com os amigos, na TV e em livros. Os pratos dão energia e efeitos especiais.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/readme/maquinas.webp" alt="Máquinas de produtos" width="100%"><br>
+      <b>Máquinas de produtos</b>: Máquinas que transformam colheitas e produtos dos animais em itens que valem mais.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/readme/estacoes.webp" alt="Estações e clima" width="100%"><br>
+      <b>Estações e clima</b>: Quatro estações de 28 dias, com chuva, neve e plantações que mudam a cada uma.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/readme/noite.webp" alt="Dia e noite" width="100%"><br>
+      <b>Dia e noite</b>: O relógio anda e o céu muda; à noite os postes acendem. É preciso dormir antes das 2h.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/readme/restauro.webp" alt="Restaurar o vale" width="100%"><br>
+      <b>Restaurar o vale</b>: Doações de coleções reformam o chafariz, a feira, as luzes e o coreto da praça.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/readme/quadro.webp" alt="Quadro de avisos" width="100%"><br>
+      <b>Quadro de avisos</b>: Pedidos novos toda semana e o calendário com aniversários e festas.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/readme/diario.webp" alt="Diário e conquistas" width="100%"><br>
+      <b>Diário e conquistas</b>: Coleções de colheitas, peixes e achados, e conquistas para desbloquear.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/readme/mapa.webp" alt="Mapa" width="100%"><br>
+      <b>Mapa</b>: Vista ao vivo do lugar onde você está, com moradores e saídas, e o esquema da região.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/readme/tv.webp" alt="TV" width="100%"><br>
+      <b>TV</b>: Três canais: previsão do tempo, receitas da semana e dicas com a cotação do dia.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/readme/correio.webp" alt="Correio" width="100%"><br>
+      <b>Correio</b>: Cartas dos moradores, algumas com presentes anexados.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/readme/estufa.webp" alt="Estufa" width="100%"><br>
+      <b>Estufa</b>: Canteiros onde qualquer semente cresce em qualquer estação, com rega sempre manual.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/readme/colmeia.webp" alt="Colmeia" width="100%"><br>
+      <b>Colmeia</b>: Mel a cada 3 dias; a flor madura mais próxima decide o tipo de mel.
+    </td>
+  </tr>
+</table>
+
 ## Abrir e executar
 
 - **Editor:** abra o Godot 4.7.2, *Importar* → selecione `project.godot` → **F5** abre o menu principal (`scenes/ui/main_menu.tscn`). Rodar `scenes/main.tscn` direto (F6) continua o save, como antes.
@@ -150,7 +267,19 @@ No editor, com o celular conectado, o ícone do Android no canto superior direit
 - **Árvores:** `scripts/exploration/tree_layer.gd` (`TreeLayer`, nos mapas de `GameData.TREE_MAPS`). Na primeira vez que o mapa abre, as árvores do .tscn (tronco em Props, copa em Copas, sombra em Sombras, folhas `Folhas_x_y`, reconhecidas pelas regiões do props_32) entram em `GameState.trees` (`register_scene_trees`); cortadas, os nós ficam escondidos e a célula abre. Plantadas/nascidas sozinhas crescem pela idade (`GameData.tree_stage_for_age`: bolota, broto, média e grande a cada `TREE_STAGE_DAYS`; média e grande bloqueiam). Corte em `main.chop_tree` → `TreeLayer.strike` → `GameState.cut_tree` (`TREE_CUT`: golpes, energia, madeira, bolotas; a grande deixa toco na fazenda; na vila a do cenário volta como bolota). Bolota (`acorn`): planta com Usar na grama livre (`TreeLayer.plant_reason`), pega do chão com Usar; as grandes soltam bolotas sozinhas à noite (`_trees_new_day`, `TREE_SEED_*`, até `TREE_WILD_MAX`) nos lugares de `TreeLayer.seed_spots`. Save v20. Arte provisória: `tools/generate_tree_placeholders.py`. Testes em `test_arvores`.
 - **Machado:** golpe em `PlayerMotions.swing_axe` (prepara, segura no alto, desce com o som do ar via `on_swing`, para um instante no impacto achatando o corpo e acompanha). Folha `assets/characters/acoes/machado.png` gerada da folha da picareta por `tools/generate_axe_sheet.py` (provisória até a arte própria). Efeitos em `scripts/fx/wood_fx.gd` (`WoodFx`: lascas, serragem, folhas, toco se partindo, achas saltando, mato arrancado), disparados por `DebrisLayer.strike(cell, item, from)`; rachaduras no toco a cada golpe. Sons `golpe_ar`, `machado`, `madeira_racha`, `madeira_quebra`, `mato` (`tools/audio/gerar_sons.py`, aceita nomes: `python tools/audio/gerar_sons.py machado_1`). Testes em `test_craft`.
 - **Pesca com briga:** `scripts/exploration/fishing.gd` (`Fishing`): estados `IDLE`, `WAITING`, `BITE` e `FIGHT`. Puxar na mordida sorteia a espécie (`GameState.roll_fish`) e o tamanho (`roll_fish_size`) e emite `hooked`; na briga, a zona verde (`zone_pos`, `zone_size`) sobe com a ação `interact` segurada e cai sozinha, o peixe nada conforme `GameData.FISH[*]["motion"]` e `["difficulty"]`, e `progress` enche com o peixe na zona (cheio = `land()`, vazio = escapou). Constantes `FISH_BAR_*` e `FISH_ZONE_*`; raridades em `GameData.FISH_RARITY`. HUD em `scripts/ui/fishing_hud.gd` (`FishingHud`): barra, medidor e a ficha (espécie, raridade, tamanho, recorde). Recordes em `GameState.fish_records` (save v19). Testes em `test_pesca`. Captura: `capture.tscn -- --only=fishing` (`pesca_briga`, `pesca_peixe`).
-- **Menu principal:** `scenes/ui/main_menu.tscn` + `scripts/ui/main_menu.gd` (`MainMenu`, raiz `Control`). Fundo em `Fundo` (CanvasLayer -1): `SkyBackground` (cobre a tela) e as faixas `GrassBack`, `GrassMid` e `GrassFront` (TextureRect em 2x, presas ao pé da tela e repetidas na horizontal), cada uma com seu `ShaderMaterial` de `assets/ui/main_menu/wind_grass.gdshader` (desloca só a parte de cima, em pixels inteiros; `amplitude`, `speed`, `frequency`, `phase`, `bend` e rajadas `gust_*` por faixa; `wind_strength` exportado multiplica tudo); `WindParticles` usa `wind_particles.gdshader` (sementes e folhas da esquerda para a direita, subindo e descendo). `UI/Content` tem a `LogoPlaque` e o `MenuPanel` (`BtnContinuar`, `SaveInfoBadge`, `BtnNovoJogo`, `BtnSair`, `StatusLabel`); `UI/Corners` tem `TopRightAudio` (`BtnSom`, `BtnMusica`) e `LblVersao`; `LeafCursor` segue o foco com tween. Arte em `assets/ui/main_menu/`: interface por `tools/generate_main_menu_placeholders.py`, céu e gramado por `MainMenuArt` (`scripts/ui/main_menu_art.gd`; salvar com `--script res://tools/generate_main_menu_art.gd`). PNG ausente: céu e grama são gerados na hora pelo `MainMenuArt`, o resto vira substituto liso na paleta; um `font.ttf` nessa pasta passa a valer para o menu. `sfx_hover`/`sfx_click` exportados (vazio = "toque"/"clique"). Testes em `test_menu_audio`. Captura: `capture.tscn -- --only=menu`.
+- **Menu principal (v2, 06/12/2026):** `scenes/ui/main_menu.tscn` + `scripts/ui/main_menu.gd` (`MainMenu`, raiz `Control`). Arte do Codex em `assets/ui/main_menu/v2/` (guia: `docs/arte_menu_principal_v2.md`).
+  - **Fundo:** `Fundo/Cenario` (CanvasLayer -1) é um `MenuBackdrop` (`scripts/ui/menu_backdrop.gd`), reaproveitado em miniatura na Debug Room. Em ordem:
+    - paisagem cobrindo a tela sem esticar, com vento na grama rasteira (`campo_vento.gdshader` + `campo_mascara.png`: só o campo abaixo das árvores ondula na horizontal, com faixas de luz da rajada);
+    - 3 nuvens andando para a direita, lisas apesar do `snap_2d` (o nó fica no pixel inteiro e `nuvem_deriva.gdshader` desenha a fração);
+    - bandos de 1 a 3 pássaros (`passaro_voo.png`, 4 quadros) a cada 18–35 s;
+    - 3 tufos no primeiro plano com brisa só na parte de cima (`tufo_brisa.gdshader`).
+    - Tudo anda por `delta`. `animate = false` é o movimento reduzido (tudo parado, sem pássaros); `spawn_flock_now()` solta um bando.
+  - **Interface:**
+    - **Painel:** `UI/Content/Column` tem o `Logo` (`logo.png`) e o `MenuPanel` vestido com o kit tradicional (`UiSkin.dress_panel`): `BtnContinuar` verde (`UiSkin.primary`), `BtnNovoJogo` ("Jogos salvos"), Créditos e `BtnSair` em madeira (`UiSkin.secondary`) e `StatusLabel`.
+    - **Cartão do save:** `SaveInfoBadge` (`save_card_style`) mostra o `Calendario` com `LblDiaNumero`, `LblDia` (`GameData.calendar_text`) e as moedas; fica escondido sem save.
+    - **Cantos e foco:** `UI/Corners` tem `TopRightAudio` (`BtnSom`, `BtnMusica`) e `LblVersao`; `LeafCursor` segue o foco com tween.
+    - **Telas:** Jogos salvos (`SlotScreen`) e Créditos (`CreditsScreen`) usam os botões do kit.
+  - `sfx_hover`/`sfx_click` exportados (vazio = "toque"/"clique"). Testes em `test_menu_audio` (fundo, movimento reduzido, nuvens inteiras e lisas, kit, cartão do save) e `test_debug_room` (vitrine). Captura: `capture.tscn -- --only=menu` e `--only=menu_save`.
 - **Mapas ao ar livre (atualização de 16/11/2026):**
   - **Fazenda** (`farm`, 30x20): uma saída só, `ParaEstrada` (15..16, 19). A cerca da borda é desenhada por `FarmMap._build_border_fence` (`assets/craft/fence.png` em cima e embaixo, `assets/farm/cerca_vertical.png` nas laterais, `fence_cells`); a borda já bloqueia pelo `Obstacles`.
   - **Estrada do Vale** (`road`, 40x26), gerada por `tools/build_farm.gd` (`_make_road`, constantes `ROAD_*`): entradas `saida_fazenda`, `saida_pedreira` e `saida_vila`; riacho `_stream_cells` (só a ponte, colunas `BRIDGE_COLUMNS`, é andável); placas `SignPost` em `Placas` (y-sort pelo pé do poste).
@@ -165,7 +294,7 @@ No editor, com o celular conectado, o ícone do Android no canto superior direit
 ## Estrutura
 
 ```text
-scenes/ui/main_menu.tscn    Menu principal (cena inicial): vila ao fundo, Continuar / Novo jogo / Som / Música / Sair
+scenes/ui/main_menu.tscn    Menu principal (cena inicial): paisagem animada, Continuar / Jogos salvos / Créditos / Sair, som e música
 scenes/main.tscn            Cena principal (World/<mapa atual>, Player, HUD, telas, fade)
 scenes/maps/farm.tscn       Fazenda (gerada por tools/build_farm.gd): camadas, casa, caixa de envio, estrada para a vila
 scenes/maps/village.tscn    Vila Vale Verde (build_farm.gd): praça, Empório, casa do Seu Tião, moradores
@@ -213,7 +342,6 @@ tools/                      Montagem dos mapas, placeholders, arte e sons (não 
 - **Mina e automação (Pacote U):** dados em `GameData` (`MINE_*`, `MINE_ORES`, `MINE_DEPOSITS`, `MACHINES`, `MACHINE_RECIPES`, `GEODE_LOOT`, `GENERATOR_*`, `DIRS`); andar gerado por `scripts/mine/mine_floor.gd` (`MineFloor.generate(semente, andar)`), mapa `scenes/maps/mine.tscn` + `scripts/maps/mine_map.gd` (tileset por código, cavar com `dig`, escada/elevador), máquinas desenhadas por `scripts/mine/factory_layer.gd`. Estado em `GameState.mine`, `mine_floor` e `factory` (save v17); simulação `GameState.factory_tick` (relógio e `end_day`). Na cena: `main.go_to_mine_floor`, `_use_mine_things`, `dig`, `open_machine`; telas `TradeScreen.Mode.ELEVATOR`/`MACHINE`. Objetos postos na mina usam a chave `mine_<andar>` (`GameMap.state_id`). Placeholders: `python3 tools/generate_mine_placeholders.py`. Captura: `capture.tscn -- --only=mine`.
 - **Golens programáveis (Pacote V):** dados em `GameData` (`GOLEM*`, `GOLEM_BLOCKS`, `GOLEM_CONDS`, `GOLEM_COSTS`, `GOLEM_FLOORS`); programa de blocos em `scripts/golem/golem_program.gd` (`GolemProgram`: pôr/mover/tirar, linhas do editor, validação), execução em `scripts/golem/golem_brain.gd` (`GolemBrain.tick`, pilha de frames no save), lavoura em `scripts/golem/golem_field.gd` (lida do `farm.tscn`), desenho em `scripts/golem/golem_layer.gd` (nó `Golems` da fazenda) e tela em `scripts/ui/golem_screen.gd` (arrastar com `set_drag_forwarding`). Estado em `GameState.golems` (save v18); tempo em `GameState.golems_tick` (relógio, ticks de meio minuto) e `_golems_end_day` (ao dormir). Na cena: `main._use_golem_things`, `place_golem`, `open_golem`. Placeholders: `python3 tools/generate_golem_placeholders.py`. Captura: `capture.tscn -- --only=golem`.
 - **Modo construção (fantasma):** `scripts/ui/build_mode.gd` (`BuildMode`: barra Confirmar/Girar/Cancelar, fantasma verde/vermelho na célula à frente, saída das máquinas). Quem confere e põe é a cena: `main.start_build`, `main.build_check` (motivo, "" = pode) e `main.build_place`; entra pela mochila (`InventoryScreen.build_requested`) ou Usar com o item na mão. Testes: `test_build`. Captura: `capture.tscn -- --only=build`.
-- **Menu principal:** `scenes/ui/main_menu.tscn` + `scripts/ui/main_menu.gd` (`MainMenu`, raiz `Control`). Fundo em `Fundo` (CanvasLayer -1) com cinco `Parallax2D` (`LayerSky`, `LayerClouds` deslizando em `_process`, `LayerMountains`, `LayerValley` com a `ChimneySmoke`, `LayerForeground`) e o `Pollen`; a arte de 320x180 cobre a tela (inclusive telas mais largas) e balança devagar. `UI/Content` tem a placa (`Logo`) e o `MenuPanel` (`BtnContinuar`, `SaveInfoBadge`, `BtnNovoJogo`, `BtnSair`, `StatusLabel`); `UI/Corners` tem `TopRightAudio` (`BtnSom`, `BtnMusica`) e `LblVersao`; `LeafCursor` segue o foco com tween. Arte em `assets/ui/main_menu/` (`tools/generate_main_menu_placeholders.py`, só cria o que falta; `--force` refaz); PNG ausente vira substituto liso na paleta, e um `font.ttf` nessa pasta passa a valer para o menu. `sfx_hover`/`sfx_click` exportados (vazio = "toque"/"clique"). Testes em `test_menu_audio`. Captura: `capture.tscn -- --only=menu`.
 - **Mapa (M):** `scripts/ui/map_screen.gd` (`MapScreen`): vista ao vivo do mapa atual (SubViewport com o mesmo `world_2d` e uma câmera que enquadra `get_world_rect()`), marcas de saídas/portas/moradores/objetos/golens com nomes que desviam uns dos outros, desenho do que já foi visto na mina (`MineLighting.seen_cells`) e o esquema da região. Ação `map` (M, Back) em `Controls`; `main.open_map`; botão na pausa. Testes: `test_map`. Captura: `capture.tscn -- --only=mapa`.
 - **Craft e receitas (Pacote T):** dados em `GameData` (`RECIPES` com `buffs`, `BUFFS`, `CRAFT_RECIPES`, `CRAFT_INFO`, `PLACEABLES`, `RECIPE_SOURCES`, `TV_RECIPES`, `DEBRIS`); estado em `GameState.known_recipes`, `buffs`, `placed` e `debris` (save v16). Aprender: `learn_recipe` (sinal `recipe_learned`), `check_recipe_milestones` (chamado no `record`), `pending_friend_recipe` (conversa em `main.talk_to`), `tv_recipe_today` (`main.watch_tv`), `buy_recipe_book`. Efeitos: `eat_food`/`_apply_buff`, `tool_cost` (todas as ferramentas passam por ele), `speed_multiplier`, `price`, `has_luck`/`luck_roll`. Bancada: Interactable `WORKBENCH` posto pelo `FarmMap`, tela `TradeScreen.Mode.CRAFT`. Lenha/mato: `DebrisLayer` (estrada da fazenda em `FarmMap.is_road`). Objetos: `PlacedLayer`, `main.place_equipped`, `GameMap.can_place_at`. Placeholders: `python3 tools/generate_craft_placeholders.py`. Captura: `capture.tscn -- --only=craft`.
 - **Sala de debug:** alçapão na casa (`HouseExtras`, só se `DebugTools.enabled()`), mapa `debug_room` (`tools/build_interiors.gd -- --force --only=debug_room`), conteúdo em `scripts/maps/debug_room.gd` (tirado dos catálogos; sala de 40x26 sem o fundo desenhado da oficina, com um golem de amostra andando em círculo em volta de `DebugRoom.GOLEM_CENTER` — só desenho, fora de `GameState.golems`; Usar na pedra do centro pausa), ações do painel em `scripts/debug/debug_tools.gd`, telas `TradeScreen.Mode.DEBUG`/`DEBUG_ITEMS`. Captura: `capture.tscn -- --only=debug`.
