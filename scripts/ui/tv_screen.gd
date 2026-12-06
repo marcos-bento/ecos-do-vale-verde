@@ -43,6 +43,7 @@ func _ready() -> void:
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(6)
 	panel.add_theme_stylebox_override("panel", style)
+	UiSkin.dress_panel(panel, true) # interface tradicional (06/12); os canais seguem com as cores deles
 	holder.add_child(panel)
 	var margin := MarginContainer.new()
 	for side in ["left", "right", "top", "bottom"]:

@@ -43,6 +43,7 @@ func _ready() -> void:
 	style.set_corner_radius_all(6)
 	style.set_content_margin_all(10)
 	panel.add_theme_stylebox_override("panel", style)
+	UiSkin.dress_panel(panel) # interface tradicional (06/12): pergaminho
 	center.add_child(panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
@@ -62,7 +63,7 @@ func _ready() -> void:
 	throw_button.pressed.connect(throw)
 	box.add_child(throw_button)
 	status_label = _label(box, 10)
-	status_label.add_theme_color_override("font_color", Color(1, 0.9, 0.6))
+	status_label.add_theme_color_override("font_color", UiSkin.INK_TITLE)
 	close_button = Button.new()
 	close_button.text = "Fechar"
 	close_button.custom_minimum_size = Vector2(90, 24)

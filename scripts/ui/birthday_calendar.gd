@@ -5,7 +5,8 @@ class_name BirthdayCalendar
 extends VBoxContainer
 
 const PORTRAITS := preload("res://assets/ui/retratos.png")
-const HAT := preload("res://assets/ui/chapeu_aniversario.png")
+## Chapéu em densidade 2x (32x32); o TextureRect o reduz para o tamanho de sempre (14 px).
+const HAT := preload("res://assets/ui/chapeu_aniversario_2x.png")
 const CELL := Vector2(46, 44)
 const WEEKDAYS := ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
 const PAPER := Color(0.93, 0.87, 0.74)
@@ -34,7 +35,7 @@ func _ready() -> void:
 	season_label.custom_minimum_size = Vector2(150, 0)
 	season_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	season_label.add_theme_font_size_override("font_size", 12)
-	season_label.add_theme_color_override("font_color", Color(0.95, 0.82, 0.5))
+	season_label.add_theme_color_override("font_color", UiSkin.INK_TITLE) # pergaminho (06/12)
 	header.add_child(season_label)
 	next_button = _arrow_button("▶", 1)
 	header.add_child(next_button)
@@ -49,7 +50,7 @@ func _ready() -> void:
 		label.custom_minimum_size = Vector2(CELL.x, 0)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.add_theme_font_size_override("font_size", 9)
-		label.add_theme_color_override("font_color", Color(0.8, 0.74, 0.62))
+		label.add_theme_color_override("font_color", UiSkin.INK_SOFT)
 		names.add_child(label)
 	grid = GridContainer.new()
 	grid.columns = 7
@@ -59,7 +60,7 @@ func _ready() -> void:
 	add_child(grid)
 	legend = Label.new()
 	legend.add_theme_font_size_override("font_size", 9)
-	legend.add_theme_color_override("font_color", Color(0.85, 0.8, 0.7))
+	legend.add_theme_color_override("font_color", UiSkin.INK_SOFT)
 	legend.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(legend)
 	season_index = GameData.SEASONS.find(GameState.season())
@@ -121,6 +122,9 @@ func _cell(day: int) -> Control:
 	if day < GameState.day:
 		style.bg_color = style.bg_color.darkened(0.25)
 	style.set_corner_radius_all(3)
+	# Borda fina para o papel do dia se destacar do pergaminho (06/12); o dia de hoje em dourado.
+	style.border_color = UiSkin.SLOT_BORDER
+	style.set_border_width_all(1)
 	if day == GameState.day:
 		style.border_color = Color(0.95, 0.68, 0.15)
 		style.set_border_width_all(2)

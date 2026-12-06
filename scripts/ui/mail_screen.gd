@@ -39,6 +39,7 @@ func _ready() -> void:
 	style.set_corner_radius_all(6)
 	style.set_content_margin_all(8)
 	panel.add_theme_stylebox_override("panel", style)
+	UiSkin.dress_panel(panel) # interface tradicional (06/12): pergaminho por fora; a carta segue no papel dela
 	center.add_child(panel)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 5)
@@ -63,6 +64,8 @@ func _ready() -> void:
 	var paper_style := StyleBoxFlat.new()
 	paper_style.bg_color = Color("#f4e4bc")
 	paper_style.set_corner_radius_all(3)
+	paper_style.border_color = UiSkin.SLOT_BORDER # a carta se destaca do pergaminho (06/12)
+	paper_style.set_border_width_all(1)
 	paper_style.set_content_margin_all(8)
 	paper.add_theme_stylebox_override("panel", paper_style)
 	paper.custom_minimum_size = Vector2(290, 210)
@@ -87,7 +90,7 @@ func _ready() -> void:
 	attach_button.add_theme_font_size_override("font_size", 10)
 	attach_button.pressed.connect(_take)
 	letter.add_child(attach_button)
-	status_label = _label(column, 10, Color(0.75, 0.95, 0.7))
+	status_label = _label(column, 10, UiSkin.GOOD)
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	back_button = Button.new()
 	back_button.text = "Fechar"
@@ -148,7 +151,7 @@ func _rebuild_list() -> void:
 	_buttons.clear()
 	var inbox: Array = GameState.mail["inbox"]
 	if inbox.is_empty():
-		var empty := _label(list, 10, Color(0.85, 0.8, 0.7))
+		var empty := _label(list, 10, UiSkin.INK_SOFT)
 		empty.text = "Nenhuma carta ainda."
 		return
 	for i in range(inbox.size() - 1, -1, -1):

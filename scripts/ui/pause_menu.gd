@@ -55,6 +55,8 @@ var safe_area: SafeAreaFitter
 func _ready() -> void:
 	safe_area = SafeAreaFitter.attach(self, [pause_button, $Overlay/Center])
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	UiSkin.dress_panel($Overlay/Center/Panel) # interface tradicional (06/12)
+	UiSkin.primary(continue_button)
 	overlay.visible = false
 	pause_button.pressed.connect(open)
 	continue_button.pressed.connect(close)

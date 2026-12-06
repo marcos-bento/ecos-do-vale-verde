@@ -65,6 +65,7 @@ func _ready() -> void:
 	style.content_margin_top = 6
 	style.content_margin_bottom = 6
 	panel.add_theme_stylebox_override("panel", style)
+	UiSkin.dress_panel(panel, true) # interface tradicional (06/12): pergaminho compacto
 	center.add_child(panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 4)
@@ -74,7 +75,7 @@ func _ready() -> void:
 	title_label = _label("", 14)
 	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title_label)
-	info_label = _label("", 10, Color(0.88, 0.83, 0.75))
+	info_label = _label("", 10, UiSkin.INK_SOFT)
 	header.add_child(info_label)
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", 8)
@@ -116,7 +117,7 @@ func _ready() -> void:
 	var footer := HBoxContainer.new()
 	footer.add_theme_constant_override("separation", 10)
 	box.add_child(footer)
-	var legend := _label("●  você   ●  moradores   ▶  saídas e portas   ◆  lugares para usar", 9, Color(0.88, 0.83, 0.75))
+	var legend := _label("●  você   ●  moradores   ▶  saídas e portas   ◆  lugares para usar", 9, UiSkin.INK_SOFT)
 	legend.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	footer.add_child(legend)
 	close_button = Button.new()
@@ -338,7 +339,7 @@ func _draw_region() -> void:
 	region.draw_string(font, Vector2(6, size.y - 6), "Região do Vale Verde", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(1, 1, 1, 0.7))
 
 
-func _label(text: String, font_size: int, color: Color = Color.WHITE) -> Label:
+func _label(text: String, font_size: int, color: Color = UiSkin.INK) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.add_theme_font_size_override("font_size", font_size)

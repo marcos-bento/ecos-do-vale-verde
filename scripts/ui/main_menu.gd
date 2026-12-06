@@ -1,14 +1,13 @@
-## Menu principal em pixel art: um campo de gramado alto ao entardecer, em três faixas que balançam ao
-## vento (wind_grass.gdshader, cada faixa no seu ritmo, com rajadas passando) e sementes de dente-de-leão
-## e folhinhas cruzando a tela; a placa de madeira com o título; o painel de carvalho com Continuar (e o selo com o
-## dia e as moedas do save), Jogos salvos (A1: 3 slots, com Novo jogo, Continuar e Apagar em cada) e Sair
-## (só no PC); som e música no canto. Continuar abre o último slot jogado.
-## A folhinha verde acompanha o botão em foco. Diz à cena principal o que fazer por GameState.boot_request.
+## Menu principal (v2, 06/12, arte e direção do Codex aprovadas pelo Marcos): a paisagem do vale ao
+## entardecer com nuvens passando, um ou outro bando de pássaros e tufos de grama com brisa leve
+## (MenuBackdrop); o logo de madeira; o painel de pergaminho da interface tradicional com Continuar
+## (verde), o cartão do jogo salvo (calendário com o dia, estação e moedas), Jogos salvos (A1: 3 slots,
+## com Novo jogo, Continuar e Apagar em cada), Créditos e Sair (só no PC); som e música no canto.
+## Continuar abre o último slot jogado. A folhinha verde acompanha o botão em foco. Diz à cena principal
+## o que fazer por GameState.boot_request.
 ##
-## A arte fica em res://assets/ui/main_menu/ (interface: tools/generate_main_menu_placeholders.py; céu e
-## gramado: tools/generate_main_menu_art.gd). Trocar um PNG pela arte final com o mesmo nome basta. Se algum
-## faltar, o menu gera na hora: o céu e o gramado pelo MainMenuArt (com as folhas em três verdes), o resto
-## como um substituto liso na paleta.
+## Arte em res://assets/ui/main_menu/v2/ (paisagem, logo, nuvens, tufos, pássaro e calendário); ícones
+## de folha, moeda, som e música continuam em res://assets/ui/main_menu/.
 class_name MainMenu
 extends Control
 
@@ -22,9 +21,7 @@ const WOOD := Color("#7a4928")
 const PARCHMENT := Color("#f4e4bc")
 const GOLD := Color("#f6c84c")
 const INK := Color("#3e2412")
-## Arte de fundo desenhada em 320x180 (2x na tela de 640x360).
-const ART_SIZE := Vector2(320, 180)
-const GRASS_LAYERS := ["GrassBack", "GrassMid", "GrassFront"]
+const V2_DIR := "res://assets/ui/main_menu/v2/"
 const HOVER_SCALE := 1.03
 const HOVER_TIME := 0.08
 
@@ -33,16 +30,14 @@ const HOVER_TIME := 0.08
 ## Sons da navegação (vazio = sons padrão do jogo: "toque" e "clique").
 @export var sfx_hover: AudioStream
 @export var sfx_click: AudioStream
-## Força do vento no gramado (multiplica o balanço e as rajadas das três faixas; 0 = parado).
-@export_range(0.0, 3.0, 0.05) var wind_strength := 1.0
+## Movimento do fundo (nuvens, pássaros e brisa nos tufos); false = tudo parado (movimento reduzido).
+@export var animate_background := true
 
 @onready var background: CanvasLayer = $Fundo
-@onready var sky: TextureRect = $Fundo/SkyBackground
-@onready var grass_layers: Array[TextureRect] = [$Fundo/GrassBack, $Fundo/GrassMid, $Fundo/GrassFront]
-@onready var wind_particles: GPUParticles2D = %WindParticles
-@onready var logo: TextureRect = %LogoPlaque
-@onready var title_image: TextureRect = %LogoTitulo
-@onready var title_label: Label = %LblTitulo
+@onready var backdrop: MenuBackdrop = %Cenario
+@onready var logo: TextureRect = %Logo
+@onready var calendar: TextureRect = %Calendario
+@onready var day_number_label: Label = %LblDiaNumero
 @onready var panel: PanelContainer = %MenuPanel
 @onready var continue_button: Button = %BtnContinuar
 @onready var save_badge: PanelContainer = %SaveInfoBadge
@@ -62,7 +57,6 @@ var slot_screen: SlotScreen
 ## F2: tela de créditos e o botão dela (entre Jogos salvos e Sair).
 var credits_screen: CreditsScreen
 var credits_button: Button
-var _parchment: Dictionary = {}
 ## Pacote J: mantém os painéis fora do recorte da câmera e da barra de gestos.
 var safe_area: SafeAreaFitter
 
@@ -78,12 +72,12 @@ var _icons := {}
 
 
 func _ready() -> void:
+	UiSkin.install() # botões de madeira da interface tradicional (06/12)
 	safe_area = SafeAreaFitter.attach(self, [$UI/Content, $UI/Corners])
 	get_tree().paused = false
 	Music.play("menu")
 	_apply_art()
-	_apply_wind()
-	_set_nearest(self)
+	backdrop.animate = animate_background
 	var version := str(ProjectSettings.get_setting("application/config/version", "v0.1.0"))
 	version_label.text = version if version.begins_with("v") else "v" + version
 	quit_button.visible = not (OS.has_feature("mobile") or OS.has_feature("web"))
@@ -93,7 +87,7 @@ func _ready() -> void:
 		start("continue"))
 	new_game_button.text = "Jogos salvos"
 	new_game_button.pressed.connect(open_slots)
-	slot_screen = SlotScreen.create(_skin_parchment)
+	slot_screen = SlotScreen.create(func(b: Button) -> void: UiSkin.secondary(b))
 	slot_screen.visible = false
 	$UI/Content.add_child(slot_screen)
 	slot_screen.slot_chosen.connect(start_slot)
@@ -110,9 +104,8 @@ func _ready() -> void:
 		credits_button.add_theme_font_size_override("font_size", new_game_button.get_theme_font_size("font_size"))
 	new_game_button.get_parent().add_child(credits_button)
 	new_game_button.get_parent().move_child(credits_button, quit_button.get_index())
-	_skin_parchment(credits_button)
 	credits_button.pressed.connect(open_credits)
-	credits_screen = CreditsScreen.create(_skin_parchment)
+	credits_screen = CreditsScreen.create(func(b: Button) -> void: UiSkin.secondary(b))
 	credits_screen.visible = false
 	$UI/Content.add_child(credits_screen)
 	credits_screen.closed.connect(func() -> void:
@@ -137,8 +130,6 @@ func _ready() -> void:
 			if not button.disabled and button.visible:
 				button.grab_focus())
 		button.resized.connect(func() -> void: button.pivot_offset = button.size / 2.0)
-	get_viewport().size_changed.connect(_fit_background)
-	_fit_background()
 	_refresh_audio()
 	refresh_save_info()
 	_hover_sound_ready = true
@@ -177,7 +168,9 @@ func refresh_save_info() -> void:
 	continue_button.focus_mode = Control.FOCUS_ALL if has_save else Control.FOCUS_NONE
 	save_badge.visible = has_save
 	if has_save:
-		day_label.text = "Dia %d" % int(save_info["day"])
+		var day := int(save_info["day"])
+		day_number_label.text = str(GameData.day_of_season(day))
+		day_label.text = GameData.calendar_text(day)
 		coins_label.text = "%d moedas" % int(save_info["wallet"])
 	_link_focus()
 	(continue_button if has_save else new_game_button).grab_focus()
@@ -299,7 +292,7 @@ func _scale_to(button: Button, value: float) -> void:
 ## A folha fica à esquerda do botão, centrada na altura dele.
 func _leaf_target(button: Control) -> Vector2:
 	var rect := button.get_global_rect()
-	return Vector2(rect.position.x - leaf_cursor.size.x - 3.0, rect.position.y + (rect.size.y - leaf_cursor.size.y) / 2.0).round()
+	return Vector2(rect.position.x - leaf_cursor.size.x - 4.0, rect.position.y + (rect.size.y - leaf_cursor.size.y) / 2.0).round()
 
 
 func _click() -> void:
@@ -322,123 +315,51 @@ func _play(stream: AudioStream, fallback: String) -> void:
 
 # ---------------------------------------------------------------- arte
 
-## O céu cobre a tela; o gramado fica preso ao pé da tela em escala inteira (pixels iguais) e repete na
-## horizontal em telas mais largas; a brisa nasce na borda esquerda, na altura do campo.
-func _fit_background() -> void:
-	var view := get_viewport().get_visible_rect().size
-	var factor := maxf(1.0, roundf(view.y / ART_SIZE.y))
-	for layer in grass_layers:
-		var height := float(layer.texture.get_height())
-		layer.scale = Vector2.ONE * factor
-		layer.size = Vector2(ceilf(view.x / factor) + 2.0, height)
-		layer.position = Vector2(-factor, view.y - height * factor)
-	wind_particles.position = Vector2(-8.0, view.y * 0.5)
-	(wind_particles.process_material as ShaderMaterial).set_shader_parameter("band", view.y * 0.3)
-	# Vive o bastante para atravessar a tela na velocidade média (wind_particles.gdshader).
-	wind_particles.lifetime = (view.x + 32.0) / 24.0
-	wind_particles.preprocess = wind_particles.lifetime
-
-
-## Cada faixa recebe o próprio material (cópia), com o balanço e as rajadas multiplicados por wind_strength.
-func _apply_wind() -> void:
-	for layer in grass_layers:
-		var material := (layer.material as ShaderMaterial).duplicate() as ShaderMaterial
-		for parameter: String in ["amplitude", "gust_strength"]:
-			material.set_shader_parameter(parameter, float(material.get_shader_parameter(parameter)) * wind_strength)
-		layer.material = material
-
-
+## Menu v2: logo e calendário da arte nova; painel de pergaminho e botões do kit tradicional
+## (UiSkin: Continuar verde, os outros de madeira); cartão do save claro; som e música em madeira.
 func _apply_art() -> void:
 	var font: Font = load(FONT_PATH) if ResourceLoader.exists(FONT_PATH) else null
+	theme = UiFont.theme()
 	if font != null:
 		var theme_override := Theme.new()
 		theme_override.default_font = font
 		theme = theme_override
-	sky.texture = _art_texture("bg_sky", func() -> Image: return MainMenuArt.sky())
-	for i in grass_layers.size():
-		grass_layers[i].texture = _art_texture(MainMenuArt.grass_name(i), MainMenuArt.grass.bind(i))
-	wind_particles.texture = _texture("particle_wind", Vector2i(8, 4), Color(1, 0.97, 0.85))
-	logo.texture = _texture("logo_plaque", Vector2i(248, 68), WOOD)
-	var title_path := ART_DIR + "logo_title.png"
-	title_image.visible = ResourceLoader.exists(title_path)
-	title_label.visible = not title_image.visible
-	if title_image.visible:
-		title_image.texture = load(title_path)
+	logo.texture = load(V2_DIR + "logo.png")
+	calendar.texture = load(V2_DIR + "calendario.png")
 	leaf_cursor.texture = _texture("icon_leaf", Vector2i(12, 12), Color("#60a840"))
-	(%IconCalendario as TextureRect).texture = _texture("icon_calendar", Vector2i(12, 12), PARCHMENT)
 	(%IconMoeda as TextureRect).texture = _texture("icon_coin", Vector2i(12, 12), GOLD)
 	for key: String in ["sound", "sound_off", "music", "music_off"]:
 		_icons[key] = _texture("icon_" + key, Vector2i(16, 16), PARCHMENT if not key.ends_with("off") else Color(0.6, 0.55, 0.5))
-	panel.add_theme_stylebox_override("panel", _nine("panel_wood", Vector2i(48, 48), 14, WOOD, Vector4(18, 14, 18, 14)))
-	save_badge.add_theme_stylebox_override("panel", _nine("badge_wood", Vector2i(24, 16), 5, Color("#4a2c18"), Vector4(8, 3, 8, 3)))
-	var parchment := {
-		"normal": _nine("btn_parchment", Vector2i(48, 20), 6, PARCHMENT, Vector4(10, 4, 10, 6)),
-		"hover": _nine("btn_parchment_hover", Vector2i(48, 20), 6, PARCHMENT.lightened(0.3), Vector4(10, 4, 10, 6)),
-		"pressed": _nine("btn_parchment_pressed", Vector2i(48, 20), 6, PARCHMENT.darkened(0.15), Vector4(10, 5, 10, 5)),
-		"disabled": _nine("btn_parchment_disabled", Vector2i(48, 20), 6, Color(0.77, 0.73, 0.64), Vector4(10, 4, 10, 6)),
-	}
-	_parchment = parchment
-	for button: Button in [continue_button, new_game_button, quit_button]:
-		_skin_parchment(button)
-	var square := {
-		"normal": _nine("btn_square", Vector2i(24, 24), 6, WOOD, Vector4(5, 5, 5, 5)),
-		"hover": _nine("btn_square_hover", Vector2i(24, 24), 6, WOOD.lightened(0.15), Vector4(5, 5, 5, 5)),
-		"pressed": _nine("btn_square_pressed", Vector2i(24, 24), 6, WOOD.darkened(0.2), Vector4(5, 6, 5, 4)),
-	}
-	square["disabled"] = square["normal"]
+	UiSkin.dress_panel(panel)
+	UiSkin.primary(continue_button)
+	for button: Button in [new_game_button, quit_button]:
+		UiSkin.secondary(button)
+	save_badge.add_theme_stylebox_override("panel", save_card_style())
+	day_label.add_theme_color_override("font_color", UiSkin.INK)
+	coins_label.add_theme_color_override("font_color", UiSkin.MONEY)
+	day_number_label.add_theme_color_override("font_color", UiSkin.INK_TITLE)
+	status_label.add_theme_color_override("font_color", UiSkin.INK_SOFT)
 	for button: Button in [sound_button, music_button]:
-		_skin_button(button, square)
-		button.add_theme_color_override("icon_normal_color", Color.WHITE)
-		button.add_theme_color_override("icon_focus_color", Color.WHITE)
-		button.add_theme_color_override("icon_hover_color", Color.WHITE)
+		UiSkin.secondary(button)
+		for state: String in ["icon_normal_color", "icon_focus_color", "icon_hover_color"]:
+			button.add_theme_color_override(state, Color.WHITE)
 		button.add_theme_color_override("icon_pressed_color", Color(0.85, 0.85, 0.85))
+	for node: CanvasItem in [leaf_cursor, %IconMoeda, sound_button, music_button]:
+		node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 
-## Botão de pergaminho (painel e tela de jogos salvos).
-func _skin_parchment(button: Button) -> void:
-	if _parchment.is_empty():
-		return
-	_skin_button(button, _parchment)
-	button.add_theme_color_override("font_color", INK)
-	button.add_theme_color_override("font_hover_color", INK)
-	button.add_theme_color_override("font_focus_color", INK)
-	button.add_theme_color_override("font_pressed_color", INK.darkened(0.3))
-	button.add_theme_color_override("font_hover_pressed_color", INK.darkened(0.3))
-	button.add_theme_color_override("font_disabled_color", Color(0.45, 0.4, 0.34))
-
-
-## Botão com os quatro estados; em foco (teclado/controle) ele usa o desenho do "hover".
-func _skin_button(button: Button, styles: Dictionary) -> void:
-	for state: String in ["normal", "hover", "pressed", "disabled"]:
-		button.add_theme_stylebox_override(state, styles[state])
-	button.add_theme_stylebox_override("hover_pressed", styles["pressed"])
-	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	button.focus_entered.connect(func() -> void: button.add_theme_stylebox_override("normal", styles["hover"]))
-	button.focus_exited.connect(func() -> void: button.add_theme_stylebox_override("normal", styles["normal"]))
-
-
-## 9-patch a partir do PNG (bordas de `margin` px intactas, miolo esticado). `content` = espaço interno.
-func _nine(name: String, size: Vector2i, margin: int, color: Color, content: Vector4) -> StyleBoxTexture:
-	var box := StyleBoxTexture.new()
-	box.texture = _texture(name, size, color)
-	box.texture_margin_left = margin
-	box.texture_margin_top = margin
-	box.texture_margin_right = margin
-	box.texture_margin_bottom = margin
-	box.content_margin_left = content.x
-	box.content_margin_top = content.y
-	box.content_margin_right = content.z
-	box.content_margin_bottom = content.w
-	return box
-
-
-## Céu e gramado: o PNG se existir; senão a arte procedural do MainMenuArt, gerada agora.
-func _art_texture(name: String, make: Callable) -> Texture2D:
-	var path := ART_DIR + name + ".png"
-	if ResourceLoader.exists(path):
-		return load(path)
-	push_warning("Menu: falta %s; gerando a arte procedural." % path)
-	return ImageTexture.create_from_image(make.call())
+## Cartão claro do jogo salvo, com borda de madeira fina.
+static func save_card_style() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.99, 0.93, 0.8)
+	style.border_color = UiSkin.SLOT_BORDER
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(4)
+	style.content_margin_left = 7
+	style.content_margin_right = 7
+	style.content_margin_top = 4
+	style.content_margin_bottom = 4
+	return style
 
 
 ## Textura do menu; se o PNG não existir, gera um substituto (borda escura + miolo da cor dada).
@@ -458,10 +379,3 @@ func _texture(name: String, size: Vector2i, color: Color) -> Texture2D:
 			image.set_pixel(0, y, edge)
 			image.set_pixel(size.x - 1, y, edge)
 	return ImageTexture.create_from_image(image)
-
-
-static func _set_nearest(node: Node) -> void:
-	if node is CanvasItem:
-		(node as CanvasItem).texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	for child in node.get_children():
-		_set_nearest(child)

@@ -38,6 +38,7 @@ func _ready() -> void:
 	style.set_corner_radius_all(6)
 	style.set_content_margin_all(10)
 	panel.add_theme_stylebox_override("panel", style)
+	UiSkin.dress_panel(panel) # interface tradicional (06/12): pergaminho por cima do estilo antigo
 	center.add_child(panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
@@ -80,6 +81,7 @@ func _ready() -> void:
 	later_button.pressed.connect(later)
 	confirm_button = _button("Ficar com ele")
 	confirm_button.pressed.connect(confirm)
+	UiSkin.primary(confirm_button)
 	buttons.add_child(later_button)
 	buttons.add_child(confirm_button)
 

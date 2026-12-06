@@ -34,6 +34,7 @@ func _ready() -> void:
 	style.set_corner_radius_all(6)
 	style.set_content_margin_all(10)
 	panel.add_theme_stylebox_override("panel", style)
+	UiSkin.dress_panel(panel) # interface tradicional (06/12): pergaminho por cima do estilo antigo
 	center.add_child(panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
@@ -62,6 +63,7 @@ func _ready() -> void:
 	confirm_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	confirm_button.add_theme_font_size_override("font_size", 11)
 	confirm_button.pressed.connect(confirm)
+	UiSkin.primary(confirm_button)
 	box.add_child(confirm_button)
 
 

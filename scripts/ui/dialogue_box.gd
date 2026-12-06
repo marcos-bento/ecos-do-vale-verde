@@ -32,6 +32,10 @@ var safe_area: SafeAreaFitter
 func _ready() -> void:
 	safe_area = SafeAreaFitter.attach(self, [$Catcher/Panel])
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# Interface tradicional (06/12): pergaminho, nome em madeira escura e aviso em tinta suave.
+	UiSkin.dress_panel($Catcher/Panel)
+	name_label.add_theme_color_override("font_color", UiSkin.INK_TITLE)
+	more_label.add_theme_color_override("font_color", UiSkin.INK_SOFT)
 	catcher.visible = false
 	catcher.gui_input.connect(_on_catcher_input)
 	choice_button = Button.new()

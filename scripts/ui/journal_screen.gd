@@ -36,6 +36,7 @@ func _ready() -> void:
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(6)
 	panel.add_theme_stylebox_override("panel", style)
+	UiSkin.dress_panel(panel) # interface tradicional (06/12): pergaminho
 	center.add_child(panel)
 	var margin := MarginContainer.new()
 	for side in ["left", "right", "top", "bottom"]:
@@ -166,7 +167,7 @@ func _build_collections() -> void:
 		var header := Label.new()
 		header.text = "%s  %d/%d" % [GameData.JOURNAL_TITLES[category], seen, items.size()]
 		header.add_theme_font_size_override("font_size", 11)
-		header.add_theme_color_override("font_color", Color(0.95, 0.82, 0.5))
+		header.add_theme_color_override("font_color", UiSkin.INK_TITLE)
 		rows.add_child(header)
 		var flow := HFlowContainer.new()
 		flow.add_theme_constant_override("h_separation", 4)
@@ -212,7 +213,7 @@ func _build_achievements() -> void:
 		var mark := Label.new()
 		mark.text = "★" if done else "☆"
 		mark.custom_minimum_size = Vector2(14, 0)
-		mark.add_theme_color_override("font_color", Color(1, 0.85, 0.3) if done else Color(0.6, 0.55, 0.5))
+		mark.add_theme_color_override("font_color", UiSkin.MONEY if done else UiSkin.INK_SOFT)
 		row.add_child(mark)
 		var texts := VBoxContainer.new()
 		texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -224,7 +225,7 @@ func _build_achievements() -> void:
 		var info := Label.new()
 		info.text = String(a["info"])
 		info.add_theme_font_size_override("font_size", 9)
-		info.modulate = Color(0.85, 0.8, 0.72)
+		info.add_theme_color_override("font_color", UiSkin.INK_SOFT)
 		texts.add_child(info)
 		row.add_child(texts)
 		var progress := GameState.achievement_progress(achievement_id)
@@ -238,16 +239,15 @@ func _build_achievements() -> void:
 	summary_label.text = "Conquistas: %d de %d" % [GameState.achievements.size(), GameData.ACHIEVEMENTS.size()]
 
 
-## Aba ativa em dourado e sublinhada por "▸ ◂"; a outra normal.
+## Aba ativa em verde (interface tradicional, 06/12) e marcada por "▸ ◂"; a outra de madeira.
 func _mark_tab(button: Button, active: bool) -> void:
 	var base := button.get_meta("base_text", button.text) as String
 	button.set_meta("base_text", base)
 	button.text = "▸ %s ◂" % base if active else base
-	for key in ["font_color", "font_focus_color", "font_hover_color"]:
-		if active:
-			button.add_theme_color_override(key, Color(1, 0.85, 0.4))
-		else:
-			button.remove_theme_color_override(key)
+	if active:
+		UiSkin.primary(button)
+	else:
+		UiSkin.secondary(button)
 
 
 func _button(text: String, width: float) -> Button:

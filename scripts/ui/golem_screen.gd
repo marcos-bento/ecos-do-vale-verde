@@ -67,10 +67,12 @@ func _ready() -> void:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = PANEL_SIZE
 	panel.add_theme_stylebox_override("panel", _style(Color(0.16, 0.12, 0.1, 0.98), Color(0.58, 0.44, 0.28), 2, 6))
+	# Interface tradicional (06/12): pergaminho compacto por fora; o editor segue escuro por dentro.
+	UiSkin.dress_panel(panel, true)
 	center.add_child(panel)
 	var margin := MarginContainer.new()
 	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 8)
+		margin.add_theme_constant_override("margin_" + side, 0) # a moldura já dá o respiro
 	panel.add_child(margin)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 4)
@@ -79,12 +81,12 @@ func _ready() -> void:
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 10)
 	box.add_child(header)
-	title_label = _label("Golem", 14)
+	title_label = _label("Golem", 14, UiSkin.INK)
 	header.add_child(title_label)
-	status_label = _label("", 10, Color(0.88, 0.83, 0.75))
+	status_label = _label("", 10, UiSkin.INK_SOFT)
 	status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(status_label)
-	memory_label = _label("", 11, Color(0.6, 0.95, 0.9))
+	memory_label = _label("", 11, Color("#1f6b66"))
 	header.add_child(memory_label)
 	# Corpo: paleta | programa | mapa.
 	var body := HBoxContainer.new()
@@ -96,7 +98,7 @@ func _ready() -> void:
 	palette.add_theme_constant_override("separation", 1)
 	palette.set_drag_forwarding(Callable(), _can_drop_on_palette, _drop_on_palette)
 	body.add_child(palette)
-	palette.add_child(_label("Blocos (arraste)", 10, Color(0.88, 0.83, 0.75)))
+	palette.add_child(_label("Blocos (arraste)", 10, UiSkin.INK_SOFT))
 	for op: String in GameData.GOLEM_PALETTE:
 		palette.add_child(_palette_chip(op))
 	var program_panel := PanelContainer.new()
@@ -127,13 +129,13 @@ func _ready() -> void:
 	field_map.draw.connect(_draw_field)
 	field_map.gui_input.connect(_on_map_input)
 	side.add_child(field_map)
-	area_hint = _label("", 9, Color(0.88, 0.83, 0.75))
+	area_hint = _label("", 9, UiSkin.INK_SOFT)
 	area_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	area_hint.custom_minimum_size = Vector2(180, 0)
 	side.add_child(area_hint)
-	energy_label = _label("", 10, Color(0.6, 0.95, 0.9))
+	energy_label = _label("", 10, Color("#1f6b66"))
 	side.add_child(energy_label)
-	bag_label = _label("", 9, Color(0.88, 0.83, 0.75))
+	bag_label = _label("", 9, UiSkin.INK_SOFT)
 	bag_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bag_label.custom_minimum_size = Vector2(180, 0)
 	side.add_child(bag_label)

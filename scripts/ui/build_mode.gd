@@ -167,7 +167,7 @@ func confirm() -> bool:
 	if not main.build_place(placed_id, cell, dir):
 		Sfx.play("recusa")
 		return false
-	FarmFx.pop(_sprite)
+	FarmFx.pop(_ghost if ArtisanVisual.supports(item_id) else _sprite)
 	if GameState.item_count(placed_id) > 0 and main.build_check(placed_id, cell) != "":
 		# Ainda tem: continua construindo (o fantasma vai para a próxima célula livre à frente).
 		title_label.text = "Construir: %s ×%d" % [GameData.item_name(placed_id), GameState.item_count(placed_id)]
@@ -229,17 +229,18 @@ func _make_ghost() -> void:
 		var texture: Texture2D = GameData.PLACED_TEXTURES.get(item_id, GameData.get_item(item_id).icon)
 		_sprite.texture = texture
 		_sprite.centered = false
-		_sprite.scale = Vector2(0.5, 0.5) if item_id == "wooden_chest" else Vector2.ONE
+		_sprite.scale = Vector2(0.5, 0.5) if GameData.PLACED_HD.has(item_id) or ArtisanVisual.supports(item_id) else Vector2.ONE
 		_sprite.position = Vector2(-tile.x / 2, tile.y / 2)
 		_sprite.offset = Vector2((tile.x / _sprite.scale.x - texture.get_width()) / 2.0, -texture.get_height())
 	elif GameData.is_machine(item_id):
-		_sprite.texture = FactoryLayer.SHEETS[item_id]
-		_sprite.hframes = int(FactoryLayer.FRAMES[item_id])
+		_sprite.texture = FactoryLayer.OFF_SHEETS[item_id]
+		_sprite.scale = FactoryLayer.ART_SCALE
 		if item_id != "conveyor":
 			_sprite.position = Vector2(0, 16)
 			_sprite.offset = Vector2(0, -_sprite.texture.get_height() / 2.0)
 	elif item_id == GameData.GOLEM:
 		_sprite.texture = GolemLayer.SHEET
+		_sprite.scale = GolemLayer.ART_SCALE
 		_sprite.hframes = 4
 		_sprite.vframes = 4
 		_sprite.position = Vector2(0, 12)

@@ -47,6 +47,9 @@ var _gift_npc := ""
 var fishing: Fishing
 ## HUD da briga com o peixe e a ficha dele (espécie, raridade, tamanho e recorde).
 var fishing_hud: FishingHud
+## "Item Up" (29/11): item sobre a cabeça e aviso no canto quando algo entra na mochila.
+var item_up: ItemUp
+var item_feed: ItemFeed
 ## Vida do cenário (Pacote M): luz do dia, vaga-lumes/folhas e som ambiente.
 var day_night: DayNight
 ## Mochila (inventário completo, tecla I).
@@ -78,6 +81,7 @@ var _transitioning := false
 
 
 func _ready() -> void:
+	UiSkin.install() # botões de madeira da interface tradicional (06/12)
 	# O jogador entra no World (com y-sort) para ser ordenado junto com o mapa: some atrás de
 	# casas, árvores e moradores que estão mais abaixo na tela.
 	var world := get_node("World") as Node2D
@@ -113,6 +117,9 @@ func _ready() -> void:
 	target_indicator.visible = OS.is_debug_build()
 	player.interact_requested.connect(_on_player_interact_requested)
 	player.stepped.connect(func() -> void: Sfx.play("passo"))
+	item_up = ItemUp.attach(player)
+	item_feed = ItemFeed.attach(hud)
+	GameState.item_gained.connect(_on_item_gained)
 	tv_screen = TvScreen.new()
 	tv_screen.name = "TvScreen"
 	add_child(tv_screen)
@@ -138,7 +145,7 @@ func _ready() -> void:
 	name_prompt.closed.connect(_close_modal)
 	name_prompt.confirmed.connect(func(text: String) -> void:
 		if GameState.get_horse(text):
-			hud.show_message("%s é seu! Aperte %s perto dele para montar." % [GameState.horse["name"], Controls.key_label("mount") if not Controls.using_touch else "Montar"]))
+			hud.show_message("%s chegou ao estábulo! Aperte %s ao lado para montar." % [GameState.horse["name"], Controls.key_label("mount") if not Controls.using_touch else "Montar"]))
 	GameState.horse_changed.connect(_refresh_riding)
 	dialogue.finished.connect(func() -> void: offer_pet.call_deferred())
 	map_screen = MapScreen.new()
@@ -234,7 +241,8 @@ func _process(delta: float) -> void:
 	# D2: cavalo embaixo do jogador (passo animado) e o botão de montar no toque.
 	if GameState.is_mounted():
 		player.set_riding(true, GameState.ride_multiplier(String(current_map.map_id)))
-	touch_controls.mount_visible = GameState.is_mounted() or (GameState.horse_on_map(String(current_map.map_id)) 		and (GameState.horse_cell() - get_player_cell()).length() <= 2.0)
+	touch_controls.mount_visible = GameState.is_mounted() or (GameState.horse_on_map(String(current_map.map_id)) \
+			and (GameState.horse_cell() - get_player_cell()).length() <= 2.0)
 	touch_controls.mount_label = "Descer" if GameState.is_mounted() else "Montar"
 	var cell := get_player_cell()
 	var target := get_target_cell()
@@ -262,6 +270,8 @@ func _process(delta: float) -> void:
 		hud.set_hint("Conversar: " + npc.display_name())
 	elif forage_item != "":
 		hud.set_hint("Pegar " + GameData.item_name(forage_item))
+	elif _debug_machine_hint(target) != "":
+		hud.set_hint(_debug_machine_hint(target))
 	elif _golem_hint(target) != "":
 		hud.set_hint(_golem_hint(target))
 	elif _mine_hint(target) != "":
@@ -367,7 +377,7 @@ func change_map(map_id: String, entry_id: String, through_door: bool = true, rel
 	# D2: porta ou lugar fechado: desce do cavalo e ele fica aqui fora.
 	if GameState.is_mounted() and (through_door or not GameData.OUTDOOR_MUSIC.has(map_id)):
 		GameState.dismount_horse(String(current_map.map_id), get_player_cell())
-		hud.show_message("O %s fica esperando aqui fora." % GameState.horse["name"])
+		hud.show_message("%s fica esperando aqui fora." % GameState.horse["name"])
 	_transitioning = true
 	_open_modal()
 	Sfx.play("porta" if through_door else "passo")
@@ -402,6 +412,13 @@ func _on_map_loaded() -> void:
 		build.cancel()
 	# B1: lugares em dados (ferraria, rancho...) antes de tudo: bloqueiam as células.
 	MapPlaces.attach(current_map)
+	# Chão em imagem grande: usa a versão 2x quando o Codex entregar (mesmo lugar e tamanho).
+	GroundArt.upgrade_map(current_map)
+	GroundArt.upgrade_terrain(current_map)
+	GroundArt.upgrade_water(current_map)
+	GroundArt.upgrade_buildings(current_map)
+	GroundArt.upgrade_props(current_map)
+	GroundArt.upgrade_particles(current_map)
 	# Objetos postos primeiro (bloqueiam a célula), depois a coleta e a lenha/mato (Pacote T).
 	PlacedLayer.attach(current_map)
 	# Árvores antes da coleta e da lenha: as grandes bloqueiam a célula e nada nasce em cima delas.
@@ -410,6 +427,8 @@ func _on_map_loaded() -> void:
 	debris_layer = DebrisLayer.attach(current_map)
 	FestivalDecor.attach(current_map)
 	ValleyRestoration.attach(current_map)
+	# Sombra de contato/projetada nos objetos do cenário ao ar livre (depois das trocas de arte).
+	ContactShadow.apply_map(current_map)
 	HouseExtras.attach(current_map)
 	DebugRoom.attach(current_map)
 	horse_layer = HorseLayer.attach(current_map)
@@ -512,6 +531,11 @@ func _on_player_interact_requested() -> void:
 	var interactable := current_map.get_interactable(target)
 	if interactable != null:
 		_use_interactable(interactable)
+		return
+	if _debug_machine_hint(target) != "":
+		var room := current_map.get_node("DebugRoom") as DebugRoom
+		hud.show_message(room.toggle_machine(target))
+		Sfx.play("toque")
 		return
 	# Pacote U: rocha, jazida e máquinas da mina.
 	if _use_mine_things(target):
@@ -623,11 +647,11 @@ func _use_interactable(interactable: Interactable) -> void:
 			if not GameState.horse["owned"]:
 				if not _is_busy():
 					_open_modal()
-					name_prompt.ask("Um cavalo no estábulo!", "O Seu Tião trouxe um cavalo manso para o estábulo novo. Como ele vai se chamar?", GameData.HORSE_DEFAULT_NAME)
+					name_prompt.ask("Um cavalo no estábulo!", "O Seu Tião trouxe um cavalo manso para o estábulo novo. Que nome vai ter?", GameData.HORSE_DEFAULT_NAME)
 			elif GameState.horse_on_map("farm") and GameState.horse_cell() == GameData.STABLE_HOME:
-				hud.show_message("Estábulo do %s. Chegue perto dele e aperte %s para montar." % [GameState.horse["name"], Controls.key_label("mount")])
+				hud.show_message("Estábulo de %s. Chegue ao lado e aperte %s para montar." % [GameState.horse["name"], Controls.key_label("mount")])
 			else:
-				hud.show_message("Estábulo do %s. À noite ele volta para cá sozinho." % GameState.horse["name"])
+				hud.show_message("Estábulo de %s. À noite, volta para cá sem ninguém levar." % GameState.horse["name"])
 		Interactable.Kind.FESTIVAL_GAME:
 			var festival := GameState.festival_now()
 			if festival == "":
@@ -898,17 +922,17 @@ func toggle_mount() -> bool:
 	var map_id := String(current_map.map_id)
 	if GameState.is_mounted():
 		GameState.dismount_horse(map_id, get_player_cell())
-		hud.show_message("Desceu do %s." % GameState.horse["name"])
+		hud.show_message("Você desceu de %s." % GameState.horse["name"])
 		Sfx.play("passo")
 		return true
 	if GameState.mount_horse(map_id, get_player_cell()) or GameState.mount_horse(map_id, get_target_cell()):
-		hud.show_message("Montou no %s! Na Estrada ele corre ainda mais." % GameState.horse["name"])
+		hud.show_message("Montou em %s! Na Estrada dá para correr ainda mais." % GameState.horse["name"])
 		Sfx.play("toque")
 		return true
 	if GameState.horse_on_map(map_id):
-		hud.show_message("Chegue do lado do %s para montar." % GameState.horse["name"])
+		hud.show_message("Chegue ao lado de %s para montar." % GameState.horse["name"])
 	else:
-		hud.show_message("O %s não está aqui. À noite ele volta ao estábulo." % GameState.horse["name"])
+		hud.show_message("%s não está aqui. À noite, volta ao estábulo." % GameState.horse["name"])
 	return false
 
 
@@ -967,7 +991,8 @@ func open_npc_shop(shop_id: String) -> void:
 func _is_busy() -> bool:
 	return _sleeping or _transitioning or day_end.is_open() or trade.is_open() or dialogue.is_open() \
 		or (inventory_screen != null and inventory_screen.is_open()) or (golem_screen != null and golem_screen.is_open()) \
-		or (map_screen != null and map_screen.is_open()) or (tv_screen != null and tv_screen.is_open()) 		or (mail_screen != null and mail_screen.is_open()) or (pet_choice != null and pet_choice.is_open()) \
+		or (map_screen != null and map_screen.is_open()) or (tv_screen != null and tv_screen.is_open()) \
+		or (mail_screen != null and mail_screen.is_open()) or (pet_choice != null and pet_choice.is_open()) \
 		or (festival_game != null and festival_game.is_open()) \
 		or (name_prompt != null and name_prompt.is_open())
 
@@ -1160,6 +1185,18 @@ func _use_craft_things(target: Vector2i) -> bool:
 			hud.show_message("Terra adubada: a planta daqui cresce mais rápido.")
 			Sfx.play("plantar")
 			player.motions.use(PlayerMotions.PICK, Player.SHEET_ROW[player.facing], 1, GameData.get_item(GameData.FERTILIZER).icon)
+		return true
+	if equipped == GameData.MULCH:
+		if current_map.get_farming() == null or GameData.INDOOR_FIELDS.has(map_id) or not GameState.is_tilled(map_id, target):
+			hud.show_message("Espalhe a palha na terra arada da lavoura (na estufa não precisa).")
+			Sfx.play("recusa")
+		elif GameState.get_tile(map_id, target).get("mulched", false):
+			hud.show_message("Essa terra já tem palha.")
+			Sfx.play("recusa")
+		elif GameState.mulch(map_id, target):
+			hud.show_message("Palha espalhada: a planta daqui aguenta a geada até a colheita.")
+			Sfx.play("plantar")
+			player.motions.use(PlayerMotions.PICK, Player.SHEET_ROW[player.facing], 1, GameData.get_item(GameData.MULCH).icon)
 		return true
 	if equipped == GameData.AXE:
 		hud.show_message("Machado: corte galhos, tocos e árvores.")
@@ -1824,3 +1861,25 @@ func _on_main_menu_requested() -> void:
 func _on_tips_toggle_requested() -> void:
 	tutorial.set_enabled(not tutorial.is_enabled())
 	pause_menu.set_tips_enabled(tutorial.is_enabled())
+
+
+func _debug_machine_hint(target: Vector2i) -> String:
+	if not DebugTools.enabled() or String(current_map.map_id) != DebugRoom.MAP_ID:
+		return ""
+	var room := current_map.get_node_or_null("DebugRoom") as DebugRoom
+	return room.machine_hint(target) if room != null else ""
+
+
+## Item novo na mochila: mostra sobre a cabeça e no canto (o mesmo item seguido soma).
+func _on_item_gained(item_id: String, quantity: int) -> void:
+	item_up.show_item(item_id, quantity)
+	item_feed.add(item_id, quantity)
+	# Pose de erguer o item (29/11): só com o jogo rodando, a pé, sem outro gesto e no máximo uma vez
+	# por segundo (colher em sequência não fica travando). Colheita e coleta trocam pela pose própria.
+	var now := Time.get_ticks_msec()
+	if not get_tree().paused and player.ride_multiplier <= 1.0 and not player.motions.playing_gesture() and now - _last_raise_ms > 1000:
+		_last_raise_ms = now
+		player.motions.raise_item(Player.SHEET_ROW[player.facing])
+
+
+var _last_raise_ms := -10000

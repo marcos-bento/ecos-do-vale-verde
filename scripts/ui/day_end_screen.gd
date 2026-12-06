@@ -29,6 +29,12 @@ var safe_area: SafeAreaFitter
 func _ready() -> void:
 	safe_area = SafeAreaFitter.attach(self, [confirm_panel, summary_panel])
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# Interface tradicional (06/12): pergaminho nos dois painéis; dormir e continuar em verde.
+	UiSkin.dress_panel($ConfirmPanel/Panel)
+	UiSkin.dress_panel($SummaryPanel/Panel)
+	($ConfirmPanel/Panel/VBox/Hint as Label).add_theme_color_override("font_color", UiSkin.INK_SOFT)
+	UiSkin.primary(sleep_button)
+	UiSkin.primary(continue_button)
 	fade.color.a = 0.0
 	fade.visible = false
 	confirm_panel.visible = false
@@ -104,6 +110,14 @@ func show_summary(report: Dictionary, saved: bool, save_message: String) -> void
 	if not hungry.is_empty():
 		lines.append("Sem comer: %s (perdeu carinho)." % ", ".join(PackedStringArray(hungry)))
 	# Estação, clima e saúde (Pacote I).
+	if report.has("frost") and int(report["frost"]["hit"]) + int(report["frost"]["safe"]) > 0:
+		var frost: Dictionary = report["frost"]
+		var lines_frost := []
+		if int(frost["hit"]) > 0:
+			lines_frost.append("%d planta%s sem palha sofre%s com a geada" % [frost["hit"], "" if int(frost["hit"]) == 1 else "s", "u" if int(frost["hit"]) == 1 else "ram"])
+		if int(frost["safe"]) > 0:
+			lines_frost.append("%d protegida%s pela palha" % [frost["safe"], "" if int(frost["safe"]) == 1 else "s"])
+		lines.append("Geada! " + ", ".join(PackedStringArray(lines_frost)) + ".")
 	if report.has("season"):
 		var change: Dictionary = report["season"]
 		var season_name := String(change["name"])

@@ -18,7 +18,7 @@ enum Mode { SHOP, SHIPPING, GIFT, CONTEST, COOK, CHEST, DEBUG, DEBUG_ITEMS, CRAF
 
 const ICON_SIZE := 32
 const BUTTON_SIZE := Vector2(58, 30)
-const SUB_COLOR := Color(0.85, 0.8, 0.7)
+const SUB_COLOR := UiSkin.INK_SOFT # pergaminho (06/12)
 
 @onready var overlay: Control = %Overlay
 @onready var title_label: Label = %TitleLabel
@@ -48,6 +48,10 @@ func _ready() -> void:
 	_build_storage_ui()
 	safe_area = SafeAreaFitter.attach(self, [$Overlay/Center])
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# Interface tradicional (06/12): pergaminho, moedas em ouro escuro e avisos em verde-folha.
+	UiSkin.dress_panel($Overlay/Center/Panel)
+	wallet_label.add_theme_color_override("font_color", UiSkin.MONEY)
+	status_label.add_theme_color_override("font_color", UiSkin.GOOD)
 	overlay.visible = false
 	# Falas e avisos longos quebram linha em vez de alargar o painel para fora da tela.
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -195,6 +199,13 @@ func _build_shop() -> void:
 		var sub := "%d moedas  ·  você tem %d" % [cost, GameState.item_count(item_id)]
 		if crop != null:
 			var regrow := "  ·  rebrota em %d" % crop.regrow_days if crop.regrow_days > 0 else ""
+			# Lavoura nova: trepadeira bloqueia a passagem; sensível à geada precisa de palha.
+			if crop.trellis:
+				regrow += "  ·  trepadeira"
+			if not crop.frost_hardy:
+				regrow += "  ·  sofre com geada"
+			if crop.seasons.size() > 1:
+				regrow += "  ·  " + " e ".join(PackedStringArray(Array(crop.seasons).map(func(id: String) -> String: return GameData.SEASON_NAMES[id].to_lower())))
 			# Sem o preço de venda da colheita: a loja mostra só o que a semente custa e como cresce.
 			sub = "%d moedas  ·  %d dias regados%s  ·  tem %d" % [
 				cost, crop.growth_days_required, regrow, GameState.item_count(item_id)]
@@ -796,7 +807,7 @@ func _section(text: String) -> void:
 	var label := Label.new()
 	label.text = text
 	label.add_theme_font_size_override("font_size", 11)
-	label.add_theme_color_override("font_color", Color(0.95, 0.82, 0.5))
+	label.add_theme_color_override("font_color", UiSkin.INK_TITLE)
 	rows.add_child(label)
 
 
@@ -951,6 +962,10 @@ func _row(item_id: String, title: String, sub: String) -> HBoxContainer:
 	sub_label.text = sub
 	sub_label.add_theme_font_size_override("font_size", 9)
 	sub_label.add_theme_color_override("font_color", SUB_COLOR)
+	# Descrições longas (venda, presentes) quebram a linha: o painel não passa da tela e a moldura
+	# de pergaminho aparece inteira (06/12).
+	sub_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sub_label.custom_minimum_size.x = 220
 	text.add_child(sub_label)
 	row.add_child(text)
 	rows.add_child(row)
@@ -1005,9 +1020,10 @@ var sel_item := ""
 var _sel_index := 0
 var _tiles_left := {}
 var _tiles_right := {}
-var _empty_style := InventoryScreen._tile_style(Color(0.1, 0.08, 0.07, 0.55), Color(0.4, 0.33, 0.26, 0.6), 1, 0)
-var _tile_style := InventoryScreen._tile_style(Color(0.2, 0.16, 0.13), Color(0.45, 0.36, 0.28), 1, 0)
-var _tile_selected := InventoryScreen._tile_style(Color(0.3, 0.24, 0.16), Color(1.0, 0.86, 0.35), 2, 3)
+## Interface tradicional (06/12): quadradinhos claros sobre o pergaminho.
+var _empty_style := UiSkin.slot_style("vazio")
+var _tile_style := UiSkin.slot_style("cheio")
+var _tile_selected := UiSkin.slot_style("escolhido")
 
 
 func _build_storage_ui() -> void:
@@ -1028,7 +1044,7 @@ func _build_storage_ui() -> void:
 	var arrows := Label.new()
 	arrows.text = "⇄"
 	arrows.add_theme_font_size_override("font_size", 16)
-	arrows.add_theme_color_override("font_color", Color(0.75, 0.62, 0.42))
+	arrows.add_theme_color_override("font_color", UiSkin.INK_SOFT)
 	arrows.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sides.add_child(arrows)
 	var right := _storage_side("Baú")
@@ -1076,7 +1092,7 @@ func _storage_side(title: String) -> Array:
 	var label := Label.new()
 	label.text = title
 	label.add_theme_font_size_override("font_size", 11)
-	label.add_theme_color_override("font_color", Color(0.95, 0.82, 0.5))
+	label.add_theme_color_override("font_color", UiSkin.INK_TITLE)
 	box.add_child(label)
 	var frame := ScrollContainer.new()
 	frame.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

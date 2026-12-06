@@ -55,6 +55,7 @@ func _ready() -> void:
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(6)
 	panel.add_theme_stylebox_override("panel", style)
+	UiSkin.dress_panel(panel) # interface tradicional (06/12): pergaminho
 	center.add_child(panel)
 	var margin := MarginContainer.new()
 	for side in ["left", "right", "top", "bottom"]:
@@ -87,7 +88,7 @@ func _ready() -> void:
 	header.add_child(coin)
 	wallet_label = Label.new()
 	wallet_label.add_theme_font_size_override("font_size", 12)
-	wallet_label.add_theme_color_override("font_color", Color(1, 0.85, 0.4))
+	wallet_label.add_theme_color_override("font_color", UiSkin.MONEY)
 	header.add_child(wallet_label)
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(380, 170)
@@ -112,7 +113,7 @@ func _ready() -> void:
 	detail.add_child(name_label)
 	info_label = Label.new()
 	info_label.add_theme_font_size_override("font_size", 10)
-	info_label.modulate = Color(0.88, 0.83, 0.75)
+	info_label.add_theme_color_override("font_color", UiSkin.INK_SOFT)
 	info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail.add_child(info_label)
 	var buttons := HBoxContainer.new()
@@ -245,7 +246,7 @@ func _rebuild() -> void:
 	wallet_label.text = str(GameState.wallet)
 	var full := GameState.free_slots() == 0
 	slots_label.text = "%d/%d espaços%s" % [GameState.used_slots(), GameState.backpack_slots(), "  ·  cheia!" if full else ""]
-	slots_label.add_theme_color_override("font_color", Color(1, 0.55, 0.45) if full else Color(0.85, 0.8, 0.72))
+	slots_label.add_theme_color_override("font_color", UiSkin.ALERT if full else UiSkin.INK_SOFT)
 	var tools: Array[String] = []
 	for item_id in GameState.hotbar_items():
 		if GameData.is_tool_item(item_id):
@@ -266,7 +267,7 @@ func _rebuild() -> void:
 		var note := Label.new()
 		note.text = "A mochila está vazia. Colha, pesque, colete ou compre no Empório."
 		note.add_theme_font_size_override("font_size", 10)
-		note.modulate = Color(0.85, 0.8, 0.72)
+		note.add_theme_color_override("font_color", UiSkin.INK_SOFT)
 		rows.add_child(note)
 	if selected != "" and not _tiles.has(selected):
 		selected = ""
@@ -282,7 +283,7 @@ func _add_group(title: String, items: Array[String], empty_slots: int = 0) -> vo
 	var header := Label.new()
 	header.text = title
 	header.add_theme_font_size_override("font_size", 11)
-	header.add_theme_color_override("font_color", Color(0.95, 0.82, 0.5))
+	header.add_theme_color_override("font_color", UiSkin.INK_TITLE)
 	rows.add_child(header)
 	var flow := HFlowContainer.new()
 	flow.add_theme_constant_override("h_separation", 3)
@@ -335,9 +336,10 @@ func _add_group(title: String, items: Array[String], empty_slots: int = 0) -> vo
 
 
 ## Moldura dos quadradinhos: o escolhido ganha borda dourada brilhante, que pulsa.
-var EMPTY_STYLE := _tile_style(Color(0.1, 0.08, 0.07, 0.55), Color(0.4, 0.33, 0.26, 0.6), 1, 0)
-var NORMAL_STYLE := _tile_style(Color(0.2, 0.16, 0.13), Color(0.45, 0.36, 0.28), 1, 0)
-var SELECTED_STYLE := _tile_style(Color(0.3, 0.24, 0.16), Color(1.0, 0.86, 0.35), 2, 5)
+## Interface tradicional (06/12): quadradinhos claros sobre o pergaminho.
+var EMPTY_STYLE := UiSkin.slot_style("vazio")
+var NORMAL_STYLE := UiSkin.slot_style("cheio")
+var SELECTED_STYLE := UiSkin.slot_style("escolhido")
 var _glow: Tween
 
 

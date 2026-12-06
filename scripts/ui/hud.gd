@@ -22,6 +22,8 @@ var calendar_label: Label
 var buffs_label: Label
 ## Cabeçalho da folhinha: nome da estação, na cor dela.
 var season_label: Label
+## Dia da semana na folhinha (Seg, Ter...; domingo em vermelho).
+var weekday_label: Label
 var season_header: PanelContainer
 var calendar: PanelContainer
 ## Relógio digital ("06:10"), com os dois-pontos piscando; some sem relógio.
@@ -168,6 +170,11 @@ func _build_status() -> void:
 	season_label.add_theme_font_size_override("font_size", 8)
 	season_label.add_theme_color_override("font_color", Color.WHITE)
 	season_header.add_child(season_label)
+	weekday_label = Label.new()
+	weekday_label.name = "WeekdayLabel"
+	weekday_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	weekday_label.add_theme_font_size_override("font_size", 8)
+	page.add_child(weekday_label)
 	day_label.reparent(page)
 	day_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	day_label.custom_minimum_size = Vector2(46, 0)
@@ -293,6 +300,9 @@ func _refresh_status() -> void:
 	season_label.text = String(GameData.SEASON_NAMES[season]).to_upper()
 	(season_header.get_theme_stylebox("panel") as StyleBoxFlat).bg_color = SEASON_COLORS.get(season, Color.GRAY)
 	day_label.text = str(GameState.day_of_season())
+	var weekday := GameData.weekday(GameState.day)
+	weekday_label.text = GameData.WEEKDAY_NAMES[weekday]
+	weekday_label.add_theme_color_override("font_color", Color(0.72, 0.16, 0.12) if weekday == 0 else Color(0.38, 0.3, 0.24))
 	var weather: String = GameData.WEATHER_NAMES[GameState.weather_today] if GameState.climate_enabled else "Sol"
 	calendar_label.text = "Ano %d · %s%s" % [GameState.year(), weather, "\ngripado" if GameState.sick_today else ""]
 	clock_panel.visible = GameState.clock_enabled
