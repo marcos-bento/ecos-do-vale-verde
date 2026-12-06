@@ -100,6 +100,12 @@
 - Diário ganha a coleção Receitas e a conquista "Cozinha de vó".
 - Save passa para a versão 13; saves anteriores abrem com a casa simples.
 
+### Sala de debug maior e golem de amostra
+
+- A sala de debug passou de 26x14 para **40x26**: cada grupo (culturas, máquinas da mina, objetos da bancada, moradores, animais, pedras, mato) tem a sua faixa, sem nada encostado. O chão é de ladrilhos, porque a arte desenhada da oficina só cobria a sala antiga.
+- À direita há um **golem andando em círculo** sem parar, para analisar a animação: ele passa pelas quatro direções, com o ciclo parado / passo 1 / parado / passo 2. Usar na pedra do centro da volta pausa e solta. É só desenho e não mexe nos golens da fazenda.
+- A escada de volta para a casa fica no meio da parede de baixo.
+
 ### Restaurar o vale (coleções)
 
 - A praça da vila começa gasta: o **chafariz está seco**, o **coreto** está desbotado e com trepadeira, as **barracas da feira** estão com o toldo rasgado e os **postes** da vila e da Estrada estão apagados.

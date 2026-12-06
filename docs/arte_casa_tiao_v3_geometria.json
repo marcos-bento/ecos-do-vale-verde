@@ -1,0 +1,98 @@
+{
+  "texture_size": [
+    1024,
+    704
+  ],
+  "display_scale": 0.5,
+  "coordinate_space": "texture pixels; divide by2 for game coordinates",
+  "approximate": true,
+  "floor_rooms_xywh": {
+    "sala_cozinha": [
+      33,
+      171,
+      558,
+      491
+    ],
+    "quarto_tiao": [
+      609,
+      171,
+      383,
+      173
+    ],
+    "quarto_lina": [
+      609,
+      474,
+      383,
+      188
+    ]
+  },
+  "central_wall_x_range": [
+    591,
+    609
+  ],
+  "central_wall_y_segments": [
+    [
+      21,
+      208
+    ],
+    [
+      281,
+      483
+    ],
+    [
+      559,
+      677
+    ]
+  ],
+  "horizontal_partition_xywh": [
+    609,
+    344,
+    383,
+    130
+  ],
+  "open_passages_xywh": [
+    [
+      591,
+      208,
+      18,
+      73
+    ],
+    [
+      591,
+      483,
+      18,
+      76
+    ]
+  ],
+  "exit_xywh": [
+    277,
+    649,
+    64,
+    33
+  ],
+  "rear_wall_y_range": [
+    20,
+    171
+  ],
+  "glass_bounds_xywh": [
+    [
+      155,
+      66,
+      51,
+      53
+    ],
+    [
+      422,
+      66,
+      51,
+      53
+    ],
+    [
+      795,
+      66,
+      51,
+      53
+    ]
+  ],
+  "notes": "Visual bounds only; exclude mullions in masks. Replace old grid rather than shifting/scaling walls. Verify character collider and movement near door jambs in engine."
+}

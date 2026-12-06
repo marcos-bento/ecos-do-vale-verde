@@ -1,0 +1,88 @@
+{
+  "texture_size": [
+    1024,
+    704
+  ],
+  "display_scale": 0.5,
+  "coordinate_space": "texture pixels; divide by2 for game coordinates",
+  "approximate": true,
+  "floor_rooms_xywh": {
+    "cozinha": [
+      32,
+      185,
+      475,
+      480
+    ],
+    "quarto_cida_helena": [
+      518,
+      171,
+      477,
+      152
+    ],
+    "sala": [
+      518,
+      440,
+      477,
+      225
+    ]
+  },
+  "vertical_partition_xywh": [
+    507,
+    26,
+    11,
+    414
+  ],
+  "horizontal_partition_segments_xywh": [
+    [
+      518,
+      323,
+      181,
+      117
+    ],
+    [
+      821,
+      323,
+      174,
+      117
+    ]
+  ],
+  "bedroom_opening_xywh": [
+    710,
+    323,
+    100,
+    117
+  ],
+  "kitchen_living_opening_xywh": [
+    507,
+    440,
+    11,
+    225
+  ],
+  "exit_xywh": [
+    716,
+    653,
+    91,
+    30
+  ],
+  "glass_bounds_xywh": [
+    [
+      141,
+      68,
+      54,
+      50
+    ],
+    [
+      379,
+      68,
+      53,
+      50
+    ],
+    [
+      733,
+      64,
+      59,
+      53
+    ]
+  ],
+  "notes": "Visual bounds only. Door jambs excluded from free passage. Exclude mullions and curtains from window masks. Replace proposed coarse grid with geometry appropriate to thin walls. Validate character collider in engine."
+}

@@ -1,3 +1,781 @@
+## 06/12/2026, ~16h — Menu principal v2 INSTALADO pelo Claude
+
+As 10 artes de `assets/ui/main_menu/v2/` foram conferidas e estão no jogo, conforme [arte_menu_principal_v2.md](arte_menu_principal_v2.md).
+
+- **Fundo:** paisagem cobrindo a tela sem esticar, com 3 nuvens andando devagar para a direita (1,75/2,5/3,5 px lógicos por segundo). As nuvens reaparecem só por fora da tela.
+- **Pássaros:** bando de 1 a 3, a cada 18–35 s (o primeiro depois de 8–15 s), ~10 px lógicos, 7 qps com planeio, atrás do painel.
+- **Tufos:** 3 tufos com balanço só nos 60% de cima, base presa ao pé da tela, sem saltos (shader novo `tufo_brisa`, sem `floor`) e com uma rajada rara e pequena. O gramado antigo, o céu e as partículas de vento saíram do menu.
+- **Logo de madeira** no topo; painel de pergaminho do kit com Continuar verde e os demais em madeira; som e música em madeira.
+- **Cartão do save:** claro, com o calendário e o número do dia por cima, "Primavera, dia 12" e as moedas. Fica escondido sem save.
+- **Movimento reduzido:** `MenuBackdrop.animate = false` para tudo e tira os pássaros. Ainda não há opção no menu de ajustes; dá para criar se o Marcos quiser.
+- **Debug Room:** vitrine em (141..146, 3..7) com o fundo em miniatura, o logo, o calendário e a alavanca parado/brisa em (146, 7).
+- **Conferido** em 1280×720, 1920×1080, 1024×768 e 2560×1080, com e sem save. A tela de jogos salvos e os créditos abrem com os botões do kit.
+
+- **Correção das nuvens (06/12, ~17h):** os 3 PNGs vieram recortados errado da folha. A nuvem 1 estava sem a parte de baixo, que tinha ido parar no topo da `nuvem_2`; a `nuvem_2` estava sem a parte de baixo, que tinha ido parar no topo da `nuvem_3`. O Claude remontou as três a partir dos próprios pedaços (512×160, centralizadas, com uma linha de transição em cada emenda). O teste agora barra nuvem com corte reto. Os originais do Codex ficaram na pasta de saída dele. Se o Codex quiser, pode reexportar as nuvens direto da fonte para tirar a emenda.
+
+- **Vento na grama rasteira (06/12, ~17h, pedido do Marcos):** o campo da paisagem agora tem vento, só no código (`campo_vento.gdshader` + `campo_mascara.png`). As linhas da grama ondulam de leve na horizontal, e faixas de luz atravessam o campo como o vento deitando o capim. O céu, as árvores e o sol ficam parados. A máscara foi gerada pelo Claude a partir da própria paisagem. Se o Codex mudar a paisagem, a máscara precisa ser refeita. A pedido do Marcos ficou mais intensa: ondulação de ~6 px na paisagem de 1920, brilho de até 18% e rajada mais rápida.
+- **Nuvens lisas (06/12, ~17h10, pedido do Marcos):** como o projeto prende tudo ao pixel, as nuvens andavam aos pulinhos de 1 pixel. Agora deslizam continuamente (shader `nuvem_deriva`). A arte não muda.
+
+Nenhuma arte nova é necessária. O menu principal sai das pendências.
+
+## 06/12/2026 — Menu principal aprovado: artes v2 entregues
+
+Proposta aprovada pelo Marcos. Dez PNGs em `assets/ui/main_menu/v2/`: logo, paisagem 1920×1080, três nuvens, três tufos, calendário sem número e spritesheet de pássaro (128×32, quatro quadros 32×32). Reutilizar o kit tradicional para painel e botões. Artes antigas preservadas.
+
+**Pendente com Claude:** integrar camadas, substituir logo/estilos antigos, dados do save dinâmicos e animação discreta. Paisagem estática; nuvens lentas; vento somente nas pontas dos tufos; pássaros ocasionais. Contratos, posições, velocidades, acessibilidade e verificação em **[arte_menu_principal_v2.md](arte_menu_principal_v2.md)**. Incluir demonstração no Debug Room. Nenhum script, cena, recurso ou shader foi alterado pelo Codex; prévia offline não representa integração validada no Godot.
+
+Prévia e fontes: `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/menu_principal_v2_2026_12_06/previa_menu.png`. Esta entrega substitui o status anterior de proposta ainda não exportada.
+
+## 06/12/2026 — Nova demanda: revisão do menu principal
+
+Revisar logo, decoração, painel/botões, informação do save e grama. Proposta visual preparada no workspace (menu_principal_proposta_2026_12_06/proposta_menu.png); ainda não é arte exportada para produção. Direção e diagnóstico técnico em Pendente para o Claude.md. Artes atuais preservadas; ajuste de vento e integração com Claude. Esta demanda é posterior ao encerramento da interface das outras telas.
+
+## 06/12/2026, ~14h30 — Interface tradicional APROVADA e aplicada em todo o jogo (2ª rodada)
+
+O Marcos aprovou a 1ª rodada ("ficou ótimo, pode aplicar no restante"), e o pergaminho foi levado às telas grandes:
+- mochila, loja e quadro de avisos (com o calendário);
+- mapa, diário, cartas, festa, TV e golem (o editor de blocos segue escuro por dentro).
+
+Quadradinhos de item, dias do calendário e a folha da carta ganharam tons claros com borda. Ficam com o estilo próprio só o HUD do jogo, o menu principal e os jogos salvos.
+
+Nenhuma arte nova é necessária. O assunto está concluído e sai das pendências.
+
+## 06/12/2026, ~14h — Interface tradicional INSTALADA pelo Claude (1ª rodada)
+
+O kit base (painel de pergaminho e botões de madeira e verdes nos 4 estados) foi conferido e aprovado. Está instalado no jogo, desenhado em 0,5 com os recortes do contrato.
+
+- **Botões:** todos os botões sem estilo próprio viraram madeira. A ação principal de cada tela é verde.
+- **Pergaminho:** aplicado em pausa, conversa, fim do dia, volume, nome, escolha do bichinho e controles.
+- **Sem mudança de painel nesta rodada:** mochila, loja, mapa, diário, quadro, golem, TV, festa e cartas mantêm o painel escuro, só com os botões de madeira. O menu principal e os jogos salvos mantêm o estilo próprio.
+- **Arte complementar:** placa de título, slots e ornamentos não são necessários por enquanto. Pedir só se o Marcos quiser, depois de avaliar no jogo.
+
+## Entrega de 06/12/2026 — Interface tradicional (opção 1 aprovada)
+
+O opcional de molduras/botões foi autorizado pelo Marcos. Kit base de nove PNGs instalado em assets/ui/tradicional: painel pergaminho e botões madeira/verde nos quatro estados. Contrato e prévia9-patch no workspace; integração e Debug Room para Claude. Registros abaixo de "sem início autorizado" são históricos, substituídos por esta decisão. Placas de título/slots/ornamentos do mockup não fazem parte deste kit base.
+
+## DIRETRIZ ATUAL — APENAS MÓVEIS DE FRENTE (Marcos, 28/11/2026)
+
+A decisão mais recente substitui a produção em outras direções: criar apenas móveis de frente na câmera normal do jogo. As regras de outras vistas abaixo ficam como histórico; não continuar variantes laterais/traseiras. Revisões experimentais de 27/11 rejeitadas, sem instalação.
+
+## Decisão de 06/12/2026 — Mesinha de centro da Cida APROVADA (Marcos)
+
+Marcos viu no jogo a `mesa_centro_cida.png` (versão 64×48 com tampo amplo visto de cima, na sala, em frente ao sofá) e aprovou. A peça fica como está. Não refazer e não listar mais como pendência.
+
+**Situação em 06/12/2026:** não há pendência de arte nem decisão aguardando o Marcos. Só existe o opcional das molduras e botões 9-patch, sem início autorizado. Novas demandas, só a pedido do Marcos.
+
+## Decisão de 06/12/2026 — Entrada da mina 2× fica sem uso (Marcos)
+
+A `entrada_mina_2x.png` (boca de mina com arco de pedra) fica sem uso no jogo e aparece só na vitrine da Debug Room. A entrada da mina continua sendo o paredão com a porta lavrada, na Pedreira. A decisão está encerrada: não criar lugar para a peça, não refazê-la e não listá-la mais como pendência.
+
+## Decisão de 06/12/2026 — Terra árida 2× APROVADA (Marcos)
+
+Marcos comparou no jogo a terra árida antiga (1×) e a nova (2×) e decidiu manter a nova: ocre quente, com grãos e pedrinhas. Está aprovada e encerrada: `terra_arida_2x.png` e `terra_arida_32_2x.png` ficam como estão. Não refazer, não ajustar a cor e não listar mais como pendência.
+
+## Decisão de 06/12/2026 — Revisão dos ícones encerrada
+
+Marcos considera os ícones restantes satisfatórios. Canceladas as sugestões de próximos lotes do histórico; não retomar apenas por não existir `_v2`. Pendências atuais: nenhuma (terra árida 2× e mesinha da Cida foram aprovadas depois, nas decisões acima); destino da entrada alternativa da mina (decidido depois: fica sem uso, só na vitrine). Molduras e botões 9-patch são opcionais, sem início autorizado nesta entrega. Mesinha colocável e irrigador já integrados conforme registro do Claude de 05/12. Não há outro bloco obrigatório de criação na lista atual.
+
+## Entrega de 06/12/2026 — Décimo primeiro conjunto de ícones
+
+Instalados bolo_de_milho_v2, caldo_de_peixe_v2, doce_de_goiaba_v2, moqueca_v2 e refogado_de_couve_v2 em assets/items, todos32×32. Originais preservados; referências e Debug Room para Claude. Próximos candidatos: sopa de cogumelo, suco de pitanga, torta de morango, isca e fertilizante.
+
+## Entrega de 06/12/2026 — Décimo conjunto de ícones
+
+Instalados peixe_assado_v2, pinhao_cozido_v2, pure_de_batata_v2, salada_v2 e sopa_de_nabo_v2 em assets/items, todos32×32. Originais preservados; referências e Debug Room para Claude. Próximos candidatos: bolo de milho, caldo de peixe, doce de goiaba, moqueca e refogado de couve.
+
+## Entrega de 06/12/2026 — Nono conjunto de ícones
+
+Instalados pinhao_v2, pitanga_v2, doce_de_abobora_v2, omelete_v2 e pamonha_v2 em assets/items, todos32×32. Originais preservados; referências e Debug Room para Claude. Próximos candidatos: peixe assado, pinhão cozido, purê de batata, salada e sopa de nabo.
+
+## Entrega de 05/12/2026 — Oitavo conjunto de ícones
+
+Instalados blackberry_v2, dandelion_v2, guava_v2, lemon_balm_v2 e mushroom_v2 em assets/items, todos32×32. Originais preservados; referências e Debug Room para Claude. Próximos candidatos: pinhão, pitanga, doce de abóbora, omelete e pamonha.
+
+## Entrega de 05/12/2026 — Sétimo conjunto de ícones
+
+Instalados lambari_v2, tilapia_v2, traira_v2, tucunare_v2 e stone_v2 em assets/items, todos32×32. Originais preservados; referências e Debug Room para Claude. Próximos candidatos: amora, dente-de-leão, goiaba, erva-cidreira e cogumelo.
+
+## Entrega de 05/12/2026 — Sexto conjunto de ícones
+
+Instalados feed_v2, herbal_tea_v2, fishing_rod_v2, bagre_v2 e carpa_v2 em assets/items, todos32×32. Originais preservados; referências e Debug Room para Claude. Próximos candidatos: lambari, tilápia, traíra, tucunaré e pedra.
+
+## Entrega de 05/12/2026 — Quinto conjunto de ícones
+
+Instalados spinach_seed_v2, egg_v2, egg_large_v2, milk_v2 e milk_large_v2 em assets/items, todos32×32. Originais preservados; referências e Debug Room para Claude. Próximos candidatos: ração, chá de ervas, vara de pesca, bagre e carpa.
+
+## Entrega de 05/12/2026 — Quarto conjunto de ícones da lavoura
+
+Instalados sweet_potato_v2, sweet_potato_seed_v2, kale_v2, kale_seed_v2 e spinach_v2 em assets/items, todos32×32. Originais preservados; referências e Debug Room para Claude. Próximos candidatos: semente de espinafre, ovo/ovo grande e leite/leite grande.
+
+## Entrega de 05/12/2026 — Terceiro conjunto de ícones da lavoura
+
+Instalados corn_seed_v2, watermelon_v2, watermelon_seed_v2, pumpkin_v2 e pumpkin_seed_v2 em assets/items, todos32×32. Originais preservados; referências e Debug Room para Claude. Próximos candidatos: batata-doce/muda, couve/muda e espinafre.
+
+## Entrega de 05/12/2026 — Segundo conjunto de ícones da lavoura
+
+Instalados strawberry_v2, strawberry_seed_v2, tomato_v2, tomato_seed_v2 e corn_v2 em assets/items, todos32×32. Originais preservados; referências e Debug Room para Claude. Próximos candidatos: semente de milho, melancia/semente e abóbora/semente.
+
+## Entrega de 05/12/2026 — Cinco ícones da lavoura
+
+Instalados carrot_seed_v2, turnip_v2, turnip_seed_v2, potato_v2 e potato_seed_v2 em assets/items, todos32×32. Originais preservados; referências e Debug Room para Claude. Próximos candidatos: morango/semente, tomate/semente e milho.
+
+## Entrega de 05/12/2026 — Ícone de cenoura revisado
+
+Instalado items/carrot_v2.png, RGBA32×32. Original preservado; ativação da referência e Debug Room para Claude. Iniciada revisão visual dos ícones antigos: próximo candidato, semente de cenoura. Mesinha e irrigador já entregues em arte; aguardam confirmação de integração.
+
+## Entrega de 05/12/2026 — Irrigador 2× animado
+
+Instalados estático64×64, funcionamento512×128 e overlay de água512×128 (4quadros). Integração de estado/offset e Debug Room para Claude. Bloco colocáveis concluído em arte; próximo: inventário dos ícones antigos para acabamento.
+
+## Entrega de 05/12/2026 — Mesinha colocável frontal 2×
+
+Instalado craft/small_table_2x.png,64×64. Tampo visto de cima, régua e cômodo v3 conferidos. Integração PLACED_HD e Debug Room para Claude. Próximo: irrigador2×.
+
+## Entrega de 04/12/2026 — Espantalho colocável 2×
+
+Instalado craft/scarecrow_2x.png,64×96. Original e proporção preservados. Integração PLACED_HD e Debug Room para Claude. Próximo: mesinha colocável2×.
+
+## Entrega de 04/12/2026 — Vaso colocável 2×
+
+Instalado craft/flower_pot_2x.png,64×64. Comparação no piso e cômodo v3 incluídas. Integração PLACED_HD e Debug Room para Claude. Próximo: espantalho2×.
+
+## Entrega de 04/12/2026 — Cerca horizontal colocável 2×
+
+Instalado craft/fence_2x.png,64×64. Peça alternativa: atlas de conexões preservado e continua prioritário. Integração/avaliação conjunta e Debug Room para Claude. Próximo: vaso colocável2×.
+
+## Entrega de 04/12/2026 — Cadeira colocável frontal 2×
+
+Instalado craft/chair_2x.png,64×64. Comparação com régua e cômodo v3 incluídas. Integração PLACED_HD e Debug Room para Claude. Próximo: cerca horizontal colocável2×.
+
+## Entrega de 04/12/2026 — Sombra de nuvem 2×
+
+Instalado nuvem_2x.png,320×160, alfa máximo34/255. Integração de escala/tamanho lógico e Debug Room para Claude. Efeitos concluídos em arte; próximo: cadeira colocável de frente2×.
+
+## Entrega de 04/12/2026 — Borboleta 2×
+
+Instalado borboleta_2x.png,28×10, dois quadros14×10; prévia animada incluída. Integração Sprite2D/offset e Debug Room para Claude. Próximo: nuvem2×.
+
+## Entrega de 04/12/2026 — Folhas de partículas 2×
+
+Instalado folhas_2x.png,16×6, dois quadros8×6. Ajustar escala das partículas (não do emissor) e Debug Room com Claude. Próximo: borboleta2×.
+
+## Entrega de 03/12/2026 — Porta do paredão 2×
+
+Instalado porta_lavrada_2x.png,272×258; prévia no paredão incluída. Integração da escala filha, estados e Debug Room para Claude. Próximo: efeitos/folhas2×.
+
+## Entrega de 03/12/2026 — Escada de subida 2×
+
+Instalado escada_sobe_2x.png,128×256, margens e base preservadas. Ativação e Debug Room para Claude. Bloco artístico da mina concluído; próximo: porta_lavrada2× da Pedreira.
+
+## Entrega de 03/12/2026 — Escada de descida 2×
+
+Instalado escada_desce_2x.png,128×128, margens proporcionais preservadas. Ativação e Debug Room para Claude. Próximo: escada_sobe2×.
+
+## Entrega de 03/12/2026 — Entrada da mina 2×
+
+Instalado entrada_mina_2x.png,256×248, original preservado. Peça atualmente sem uso no mapa; vitrine Debug Room e definição de destino para Claude. Não substituir paredão/porta da Pedreira. Próximo: escada_desce2×.
+
+## Entrega de 03/12/2026 — Elevador da mina 2×
+
+Instalado elevador_2x.png,128×256; escala de destino0,25, mesmo tamanho no mundo. Ativação e Debug Room para Claude. Próximo: entrada da mina2×.
+
+## Entrega de 03/12/2026 — Melancia 2×
+
+Instalado watermelon_stages_2x.png,256×96,4 quadros64×96,raiz94. Ativação stages_texture_2x e Debug Room para Claude. Bloco de 11 plantações concluído em arte; integração e Debug Room pendentes para as entregas recentes. Próximo: elevador da mina.
+
+## Entrega de 03/12/2026 — Nabo 2×
+
+Instalado turnip_stages_2x.png,192×96,3 quadros64×96,raiz94. Ativação stages_texture_2x e Debug Room para Claude. Resta1 cultura do bloco; próxima: melancia.
+
+## Entrega de 03/12/2026 — Tomate 2×
+
+Instalado tomato_stages_2x.png,256×96,4 quadros64×96,raiz94. Ativação stages_texture_2x e Debug Room para Claude. Restam2 culturas do bloco; próxima: nabo.
+
+## Entrega de 03/12/2026 — Batata-doce 2×
+
+Instalado sweet_potato_stages_2x.png,256×96,4 quadros64×96,raiz94. Ativação stages_texture_2x e Debug Room para Claude. Restam3 culturas do bloco; próxima: tomate.
+
+## Entrega de 03/12/2026 — Morango 2×
+
+Instalado strawberry_stages_2x.png,256×96,4 quadros64×96,raiz94. Ativação stages_texture_2x e Debug Room para Claude. Restam4 culturas do bloco; próxima: batata-doce.
+
+## Entrega de 03/12/2026 — Espinafre 2×
+
+Instalado spinach_stages_2x.png,192×96,3 quadros64×96,raiz94. Ativação stages_texture_2x e Debug Room para Claude. Restam5 culturas do bloco; próxima: morango.
+
+## Entrega de 03/12/2026 — Abóbora 2×
+
+Instalado pumpkin_stages_2x.png,256×96,4 quadros64×96,raiz94. Ativação stages_texture_2x e Debug Room para Claude. Restam6 culturas do bloco; próxima: espinafre.
+
+## Entrega de 03/12/2026 — Batata 2×
+
+Instalado potato_stages_2x.png,256×96,4 quadros64×96,raiz94. Ativação stages_texture_2x e Debug Room para Claude. Restam7 culturas do bloco; próxima: abóbora.
+
+## Entrega de 03/12/2026 — Couve 2×
+
+Instalado kale_stages_2x.png,192×96,3 quadros64×96,raiz94. Ativação stages_texture_2x e Debug Room para Claude. Restam8 culturas do bloco; próxima: batata.
+
+## Entrega de 03/12/2026 — Milho 2×
+
+Instalado corn_stages_2x.png,256×96,4 quadros64×96,raiz94. Ativação stages_texture_2x e Debug Room para Claude. Restam9 culturas do bloco; próxima: couve.
+
+## Entrega de 30/11/2026 — Cenoura 2×
+
+Instalado carrot_stages_2x.png,256×96,4 quadros64×96,raiz94. Ativação stages_texture_2x e Debug Room para Claude. Restam10 culturas do bloco; próxima: milho.
+
+## Entrega de 30/11/2026 — Vegetação geral 2×
+
+Instalado props_32_2x.png, 512×450. Alfa e máscaras técnicas preservados. Integração TreeLayer/props e Debug Room para Claude. Próximo: estágios das plantações2×.
+
+## Entrega de 29/11/2026 — Lenha/debris 2×
+
+Instalado lenha_2x.png,192×64,3 quadros. Integração/escala do impacto e Debug Room para Claude. Próximo: vegetação geral props_32 em2×.
+
+## Entrega de 29/11/2026 — Bancada 2×
+
+Instalado bancada_2x.png,128×160, margem superior preservada. Conferir criação dinâmica/upgrade e Debug Room com Claude. Próximo: lenha2×.
+
+## Entrega de 29/11/2026 — Banco da praça 2×
+
+Instalado banco_praca_2x.png,64×32. Sete instâncias em Props; integração de recortes/escala e Debug Room para Claude. Próximo: bancada2×.
+
+## Entrega de 29/11/2026 — Placa da pedreira 2×
+
+Instalado placa_pedreira_2x.png,128×68. SignPost desenha por código; integração/texto e Debug Room para Claude. Próximo: banco_praca2×.
+
+## Entrega de 29/11/2026 — Caixas 2×
+
+Instaladas caixa_envio_2x64×64 e caixa_fazenda_2x120×96. Upgrade existente; conferência no jogo/Debug Room para Claude. Próximo: placa_pedreira2×.
+
+## Entrega de 29/11/2026 — Empório 2×
+
+Instalado emporio_2x.png,314×226. Upgrade de prédios existente; conferir no jogo e Debug Room. Próximo: enfeites2× (caixas).
+
+## Entrega de 29/11/2026 — Fachada Tião/Cida 2×
+
+Instalado casa_2x.png,236×222. Upgrade de prédios existente; conferir no jogo e Debug Room com modulação da Cida. Próximo: emporio2×.
+
+## Entrega de 29/11/2026 — Pose levantar item
+
+Instalado levantar_item.png,336×448,3×4 células112. Integração ItemUp/hframes3 e Debug Room para Claude. Próximo: fachada casa.png2×.
+
+## Entrega de 29/11/2026 — Cerca com conexões
+
+Instalado cerca_conexoes_2x.png,256×256,16 máscaras. FenceKit já preparado; reabrir mapa e validar no Debug Room. Próximo: pose levantar_item.
+
+## Entrega de 29/11/2026 — Casa da fazenda 2×
+
+Instalado casa_fazenda_2x.png, 256×238. Integração com escala0,5, offset(-128,-238) e Debug Room para Claude. Próximo: buildings/casa.png2×.
+
+## Entrega de 29/11/2026 — Rochas da pedreira 2×
+
+Instalado rochas_2x.png, 512×128, quatro quadros. Integração/escala e Debug Room para Claude. Arquivos do bloco da pedreira entregues; próximo: casa_fazenda2×, conferir demandas atuais.
+
+## Entrega de 29/11/2026 — Paredão norte 2×
+
+Instalado paredao_norte_2x.png, 3072×768, alfa preservado. Claude: escala0,25 e compensação da porta filha; ver Pendente para o Claude.md. Debug Room e validação no jogo pendentes. Próximo: rochas2×.
+
+## Entrega de 29/11/2026 — Borda da pedreira 2×
+
+Instalado borda_pedreira_2x.png, 1024×900, alfa e regiões técnicas preservados. Integração em _refine_border e Debug Room para Claude. Próximo: paredao_norte2×.
+
+## Entrega de 29/11/2026 — Clareira da pedreira 2×
+
+Instalado mining/clareira_2x.png, 2696×1940, alfa exato 2×. Afloramento já usa escala 0,5: ativação depende de Claude; preservar pegada com escala 0,25 e offset (272,60). Debug Room pendente. Próximo: borda_pedreira 2×.
+
+## Entrega de 29/11/2026 — Trilha da pedreira 2×
+
+Instalado mining/trilha_2x.png, 1120×256, alfa exato2×. Acesso já usa escala0,5: upgrade automático atual não atende este nó. Claude deve preservar tamanho com escala0,25 e offset duplicado; ver Pendente para o Claude.md. Próximo: clareira2×.
+
+## Entrega de 29/11/2026 — Atlas da mina 2×
+
+Instalado mina_tiles_2x.png, 576×256, células 64×64 e coordenadas preservadas. Integração por código e Debug Room para Claude. Próximo: terrenos mining em 2×.
+
+## Entrega de 29/11/2026 — Praça da vila 2×
+
+Instalado praca_vila_2x.png, 1216×768, alfa exato 2×. Integração em escala 0,5 e Debug Room para Claude. Próximo: mine/mina_tiles.png 2×.
+
+## Entrega de 29/11/2026 — Margem da lavoura e lagoa 2×
+
+Instalado margem_lavoura_lagoa_2x.png, 768×1056, transparente. Integração em escala 0,5 e Debug Room para Claude. Próximo: praca_vila 2×.
+
+## Entrega de 29/11/2026 — Estrada sul 2×
+
+Instalado estrada_sul_2x.png, 352×672, alfa 2× preservado. Integração em escala 0,5 e Debug Room para Claude. Próximo: margem_lavoura_lagoa 2×.
+
+## Entrega de 28/11/2026 — Terreiro da fazenda2×
+
+Instalado terreiro_fazenda_2x.png,640×448, máscara exata2× e original preservado. Integração em escala0,5 e Debug Room para Claude. Próximo: estrada sul2×.
+
+## Entrega de 28/11/2026 — Água profunda 2× animada
+
+Quatro PNGs2× instalados, incluindo spritesheets de quatro quadros. Emendas medidas, repetição3×3 conferida, margem/alfa preservados. Integração e Debug Room para Claude. Próximo: terreiro da fazenda2×; terra árida aguardando decisão.
+
+## Correção de 28/11/2026 — Emendas da água rasa
+
+Quatro PNGs2× corrigidos; quatro quadros medidos, repetição3×3 conferida e margem/alfa preservados. Métricas e prévias em Pendente para o Claude.md. Integração e avaliação no jogo pendentes. Terra árida segue aguardando decisão.
+
+## Correção de 28/11/2026 — Mesinha de centro
+
+Substituído mesa_centro_cida.png por versão64×48 com tampo amplo visto de cima. Medidas e prévias comparativa/com régua e na sala registradas em Pendente para o Claude.md. Aguardando nova avaliação visual do Marcos; não presumir aprovação. Próxima prioridade: emendas da água rasa; terra árida aguardando decisão.
+
+## Entrega de 28/11/2026 — Água rasa 2× animada
+
+Instalados miolo 256×256, atlas 1024×1024 e spritesheets horizontais de quatro quadros. Margem e alfa especial preservados. Ativação, shader e Debug Room para Claude. Próximo: água profunda 2× com animação.
+
+## Entrega de 28/11/2026 — Terra árida 2×
+
+Instalados terra_arida_2x.png (256×256) e terra_arida_32_2x.png (1024×1024). Originais preservados; ativação com UVs 2×, validação e Debug Room para Claude. Próximo: água rasa 2× com animação.
+
+## Entrega de 28/11/2026 — Terra fértil 2×
+
+Instalados terra_fertil_2x.png (256×256) e terra_fertil_32_2x.png (1024×1024). Originais preservados; ativação com UVs 2×, validação e Debug Room para Claude. Próximo: terra árida 2×.
+
+## Entrega de 28/11/2026 — Máquina de costura frontal
+
+Instalada maquina_costura_cida_frente.png, 64×72, escala 0,5, conjunto estático com mesinha e banquinho. Integração e Debug Room para Claude. Item de costura entregue; variantes de lado/costas suspensas. Conferir lista atual para próximo bloco.
+
+## Entrega de 28/11/2026 — Guarda-roupa frontal
+
+Instalado guarda_roupa_frente.png, 96×128, escala 0,5. Integração e Debug Room para Claude. Próxima peça inédita frontal: item de costura da Cida. Variantes de lado/costas suspensas.
+
+## Entrega de 28/11/2026 — Criado-mudo frontal
+
+Instalado criado_mudo_frente.png, 40×48, escala 0,5. Integração e Debug Room para Claude. Próximo: guarda-roupa frontal.
+
+## Entrega de 28/11/2026 — Bancada de canto frontal
+
+Instalada bancada_canto_cida_frente.png, 64×72, escala 0,5. Integração e Debug Room para Claude. Próximo: criado-mudo frontal.
+
+## Entrega de 28/11/2026 — Pia com bancada frontal
+
+Instalada pia_bancada_cida_frente.png, 96×72, escala 0,5. Integração e Debug Room para Claude. Próximo: bancada de canto na câmera frontal padrão.
+
+## Entrega de 28/11/2026 — Mesinha de centro
+
+Instalada mesa_centro_cida.png, 64×40, transparente, escala 0,5. Integração e Debug Room para Claude. Próximo: pia com bancada, frente.
+
+## REGRA FIXA — CONFERÊNCIA DE MÓVEIS (Marcos, 27/11; revista pelo Claude em 28/11)
+
+> **Como vale hoje:** pela diretriz de 28/11 (só móveis de frente), os itens 1, 2, 5 e 8 ficam guardados para quando as vistas de lado ou de costas voltarem.
+> Os itens 3, 4, 6 e 7 valem para **todo móvel, inclusive de frente**: a mesinha de centro de 28/11 voltou porque o tampo virou uma tira. Na câmera do jogo, todo tampo, assento ou colchão aparece de cima, como nas mesas e camas que já estão no jogo.
+
+Já foram refeitas duas peças pelo mesmo erro: as camas de lado e a poltrona da Cida. Antes de entregar qualquer móvel de lado ou de costas, siga esta regra:
+
+1. **Mesma câmera, móvel girado.** A versão de lado ou de costas é o MESMO móvel da versão de frente, girado 90° ou 180° no chão e visto pela MESMA câmera top-down 3/4 do jogo. Nunca desenhe de perfil (vista lateral pura) nem misture ângulos, como encosto de perfil com assento visto de cima.
+2. **Profundidade visível.** O piso do jogo não é encurtado (as células são quadradas). As partes de trás do móvel (pés, braço, grade, borda) ficam MAIS ACIMA que as da frente, e a distância vertical entre elas é a profundidade real do móvel no chão. Assentos, colchões e tampos aparecem de cima, como retângulos retos, nunca como losango nem como faixa fina.
+3. **Mesmas medidas da versão de referência.** Use a mesma altura total, altura do assento ou do tampo, espessura de pernas, braços, toras e cabeceira, o mesmo tamanho de almofadas e travesseiros e a mesma densidade de pixel. Uma peça de um só lugar (poltrona) é "um lugar" da peça maior (sofá), nunca uma versão encolhida.
+4. **Mesmo estilo e mesma família.** Mesma madeira, paleta, contorno, acabamentos (pontas arredondadas, costuras, estampas) e luz vinda de cima e da esquerda. Se não existir versão de frente, use como referência o móvel mais parecido da mesma casa.
+5. **Lado direito só.** A versão de lado vem virada para a direita (encosto ou cabeceira à esquerda). O Claude espelha no jogo.
+6. **Formato.** Escala dupla (o jogo desenha a 0,5), fundo transparente e pés da frente na borda de baixo. A altura pode crescer para caber a profundidade: anote o tamanho final.
+7. **Conferência obrigatória antes de entregar.** Uma entrega sem estas prévias volta:
+   - Monte uma prévia com a versão de frente (ou a referência) e a nova lado a lado, na mesma escala, sobre o mesmo piso. As duas têm que parecer o mesmo móvel pela mesma câmera.
+   - Meça na régua a altura do assento ou do colchão, a espessura dos braços, os pés e as almofadas nas duas.
+   - Monte outra prévia com a peça dentro do cômodo v3 onde ela vai ficar, junto dos móveis vizinhos.
+   - Escreva no registro da entrega, em `Pendente para o Claude.md`, as medidas comparadas e o caminho das duas prévias.
+8. **Peças já entregues.** Revise contra esta regra, antes da próxima peça nova: `cadeira_simples_lado`, `cadeira_cozinha_cida_lado`, as duas `_costas` e `sofa_cida_costas`. Corrija o que estiver fora e registre "conferida, sem mudança" no que estiver certo.
+
+## Atualização de 27/11/2026 — Poltrona da Cida
+
+Instalada poltrona_cida_lado.png, 64×64, escala 0,5. Integração e Debug Room para Claude. Próximo: mesinha de centro.
+
+## Atualização de 27/11/2026 — Sofá da Cida, frente e costas
+
+Instalados sofa_cida_frente.png e sofa_cida_costas.png, 128×80, escala 0,5. Integração e Debug Room para Claude. Próximo: poltrona de lado e mesinha de centro.
+
+## Atualização de 27/11/2026 — Cadeira da cozinha da Cida: costas e lado
+
+Criadas e instaladas cadeira_cozinha_cida_costas.png e cadeira_cozinha_cida_lado.png, 40×64 cada. Integração e Debug Room para Claude. Próximo: sofá ou banco com almofadas da sala da Cida, frente e costas. Correção das camas laterais aprovada: as três agora medem 128×96 (substitui o tamanho histórico abaixo).
+
+## Atualização de 27/11/2026 — Cadeira simples: costas e lado
+
+Criadas e instaladas cadeira_simples_costas.png e cadeira_simples_lado.png, 40×64 cada. Integração e Debug Room para Claude. Próximo: cadeira_cozinha_cida_costas e cadeira_cozinha_cida_lado. Correção das camas laterais aprovada: as três agora medem 128×96 (substitui o tamanho histórico abaixo).
+
+## Atualização de 27/11/2026 — Camas laterais
+
+Instaladas cama_lado.png (adulta compartilhada Tião/Cida), cama_lina_lado.png e cama_helena_lado.png,128×72 cada. Cabeceira à esquerda, escala0,5. Montagem e Debug Room para Claude. Próximo: cadeiras de costas/lado.
+
+## Atualização de 27/11/2026 — Casa da Cida v3
+
+Novo fundo1024×704 com cozinha/quarto/sala instalado, seguindo paredes e proporções aprovadas na casa do Tião. Geometria visual em docs/arte_casa_cida_v3_geometria.json; integração, colisões, máscaras e Debug Room para Claude. Antiga grade grossa não é aplicável sem revisão. Próximo bloco: móveis em outras direções.
+
+## Revisão de 27/11/2026 — Casa do Tião v3
+
+V2 rejeitada visualmente pelo Marcos. Nova arte v3 instalada, com paredes verticais verde-oliva e divisórias finas, sem deformação por grade. Geometria própria em docs/arte_casa_tiao_v3_geometria.json; a grade v2 NÃO vale para v3. Avaliação visual pendente; integração e Debug Room para Claude.
+
+## Atualização de 27/11/2026 — Casa do Tião v2
+
+Fundo1024×704 com três cômodos instalado; grade final em docs/arte_casa_tiao_v2_grade.json. Linha1 é parede integral (#/J), corrigindo pontos ambíguos da proposta. Integração/colisões/janelas/agendas/Debug Room para Claude. Casa da Cida v2 e móveis em outras direções seguem pendentes.
+
+## Atualização de 27/11/2026 — Vasos da Helena
+
+Instalados três vasos40×60 em assets/interior/: margaridas, flores rosas e flores amarelas. Montagem e Debug Room para Claude, escala0,5. Próximo: item de costura, último do bloco da Cida.
+
+## Atualização de 27/11/2026 — Cama da Helena e tapete
+
+Instalados cama_helena.png56×100 e tapete_retalhos_cida.png144×88, para escala0,5. Montagem e Debug Room para Claude; tapete sem colisão. Próximo: vasos de flores variados.
+
+## Atualização de 27/11/2026 — Guarda-louça e filtro de barro
+
+Instalados guarda_louca_cida.png96×128 e filtro_barro.png40×72, para escala0,5. Montagem e Debug Room para Claude. Próximo: cama da Helena e tapete de retalhos.
+
+## Atualização de 27/11/2026 — Mesa e cadeira da Cida
+
+Instaladas mesa_cozinha_cida.png96×64 e cadeira_cozinha_cida.png40×64 (duas instâncias previstas). Montagem e Debug Room para Claude na escala0,5. Próximo: guarda-louça e filtro de barro.
+
+## Atualização de 27/11/2026 — Lampião e lenha do Tião
+
+Instalados lampiao_banquinho.png32×64 e cesto_lenha.png48×44. Produção artística dos móveis pedidos para o Tião concluída; integração e Debug Room para Claude. Próximo bloco: móveis da Cida (mesa com toalha xadrez e cadeiras).
+
+## Atualização de 27/11/2026 — Tapete e cabideiro do Tião
+
+Tapete trançado160×96 e cabideiro com chapéu32×100 instalados em assets/interior/. Montagem e Debug Room para Claude. Tapete sem colisão abaixo dos móveis. Próximo: lampião e cesto de lenha.
+
+## Atualização de 27/11/2026 — Cadeira simples e cama da Lina
+
+Instaladas cadeira_simples.png40×64 e cama_lina.png56×100, para escala0,5. Montagem nas casas e Debug Room para Claude. Próximo: tapete trançado e cabideiro do Tião.
+
+## Atualização de 27/11/2026 — Primeiros móveis do Tião
+
+Cadeira de balanço56×72 e rádio sobre mesinha48×64 criados e instalados em assets/interior/. Colocação no mapa e Debug Room para Claude, na escala0,5. Próximo sub-bloco: cadeira simples e cama da Lina. Restante dos móveis continua pendente.
+
+## Atualização de 26/11/2026 — Canteiro e cerca vertical
+
+Canteiro e cerca vertical renovados com versões compatíveis e _2x instaladas. Ativação2× e demonstração no Debug Room pendentes para Claude. Produção do bloco barracas/canteiro/cerca vertical concluída.
+
+## Atualização de 26/11/2026 — Barracas da vila
+
+Barracas vermelha/verde, reformadas e deterioradas, renovadas em128×64 e256×128 (_2x). Arte instalada; ativação2× e demonstração no Debug Room para Claude. Próximo: canteiro e cerca vertical.
+
+## Atualização de 26/11/2026 — Tela da TV
+
+Folha tv_tela.png renovada e instalada, seis estados64×88 com máscara/ordem preservadas. Validação no jogo e demonstração dos estados no Debug Room para Claude. Próximo bloco: barracas da vila em2×.
+
+## Atualização de 26/11/2026 — Interior da estufa
+
+Criados e instalados estufa_fundo.png (384×288) e estufa_fundo_2x.png (768×576), canteiro contínuo alinhado às 8×4 células existentes. Integração e demonstração no Debug Room pendentes para Claude. Próximo: tela da TV.
+
+## Atualização de 26/11/2026 — Fundo da casa da Cida
+
+Criados e instalados fundo_casa_cida.png (320×256) e fundo_casa_cida_2x.png (640×512). Integração HomeMap, máscaras/luz das janelas e demonstração no Debug Room pendentes para Claude. Próximo fundo: estufa.
+
+## Atualização de 26/11/2026 — Fundo da casa do Tião
+
+Criados e instalados fundo_casa_tiao.png (320×256) e fundo_casa_tiao_2x.png (640×512). Integração HomeMap, janelas/luz e Debug Room para Claude. Rádio e cadeira de balanço continuam pendentes como objetos separados. Próximo fundo: casa da Cida.
+
+## Atualização de 26/11/2026 — Rosa praia
+
+Variante npc_rosa_praia.png criada e instalada (160×320, parada/passo nas quatro direções). Versão normal preservada. Integração ao evento/Easter Egg e demonstração no Debug Room pendentes para Claude.
+
+## Atualização de 26/11/2026 — Quatro retratos originais
+
+Retratos individuais 32×32 de Lina, Tião, Cida e Helena criados e instalados em assets/ui/retrato_{nome}.png. Produção de arte concluída; ligação aos recursos dos moradores e demonstração no Debug Room pendentes para Claude. Atlas legado preservado.
+
+## Atualização de 26/11/2026 — Juca
+
+Juca redesenhado com identidade própria de menino: folha160×320 (parada/passo ×quatro direções) e retrato32×32 instalados. Substitui a versão recolorida. Somente arte, validação no jogo e demonstração completa no Debug Room para Claude. Próximo bloco: retratos de Lina, Tião, Cida e Helena. Demais moradores/retratos continuam pendentes.
+
+## Atualização de 26/11/2026 — Tonho
+
+Tonho redesenhado com identidade de violeiro: folha160×320 (parada/passo ×quatro direções) e retrato32×32 instalados. Substitui a versão recolorida. Somente arte, validação no jogo e demonstração completa no Debug Room para Claude. Próximo: Juca. Demais moradores/retratos continuam pendentes.
+
+## Atualização de 26/11/2026 — Zeca
+
+Zeca redesenhado com identidade de pescador: folha160×320 (parada/passo ×quatro direções) e retrato32×32 instalados. Substitui a versão recolorida. Somente arte, validação no jogo e demonstração completa no Debug Room para Claude. Próximo: Tonho. Demais moradores/retratos continuam pendentes.
+
+## Revisão de 26/11/2026 — Rosa sem livros
+
+Folha da professora atualizada com mãos vazias nas poses parada e passo, quatro direções. Retrato preservado. Substitui a folha com cadernos; backup guardado. Próximo: Zeca.
+
+## Atualização de 26/11/2026 — Rosa
+
+Rosa redesenhada com identidade de professora: folha160×320 (parada/passo ×quatro direções) e retrato32×32 instalados. Substitui a versão recolorida. Somente arte, validação no jogo e demonstração completa no Debug Room para Claude. Próximo: Zeca. Demais moradores/retratos continuam pendentes.
+
+## Atualização de 26/11/2026 — Joana
+
+Joana redesenhada com identidade de ferreira: folha160×320 (parada/passo ×quatro direções) e retrato32×32 instalados. Substitui a versão recolorida. Somente arte, validação no jogo e demonstração completa no Debug Room para Claude. Próxima: Rosa. Demais moradores/retratos continuam pendentes.
+
+## Atualização de 26/11/2026 — grama e bordas refinadas
+
+Instalados grama/caminho 2× refinados: textura de grama mais discreta e terra nas margens das pedras. Mesma topologia, dimensões e alpha; pedras centrais preservadas. Aguardando aprovação visual do teste antes dos demais terrenos. Detalhes em **Pendente para o Claude.md**.
+
+## LISTA ATUAL DE PENDÊNCIAS DE ARTE (revisada pelo Claude em 06/12/2026, ~16h)
+
+Conferida contra a pasta `assets/`. **Vale esta lista**: a tabela "Roadmap A–F" mais abaixo está desatualizada.
+
+Concluído e instalado no jogo pelo Claude:
+- lavoura de 24/11; os 9 moradores; Rosa de praia (sem evento);
+- casas v3 com cômodos e móveis de frente; estufa; tela da TV;
+- barracas, canteiro e cerca vertical;
+- grama e caminho 2× (grama mesclada);
+- água rasa e funda 2× animadas; terra fértil 2×; terreiro 2×;
+- mesinha de centro corrigida (falta o Marcos olhar no jogo);
+- **29/11:**
+  - Estrada Sul, margem da lavoura e lagoa, e praça da vila;
+  - atlas da mina;
+  - trilha, clareira, borda, paredão norte e rochas da pedreira;
+  - casa da fazenda;
+  - cerca com as 16 junções e pose "levantar item";
+  - casa da vila, Empório e caixas.
+- **30/11 (conferido e instalado):**
+  - vegetação `props_32_2x`: árvores, arbustos, flores, pedras e troncos da fazenda, da vila e da estrada, e as árvores que o jogador planta;
+  - `placa_pedreira_2x` (placas da estrada);
+  - `banco_praca_2x` (bancos da vila e da estrada);
+  - `bancada_2x`;
+  - `lenha_2x` (mato, galho e toco; o balanço do golpe e as rachaduras ficam no tamanho certo);
+  - estágios da cenoura em 2×.
+- **03/12 (conferido e instalado):**
+  - **plantações 2×:** milho, couve, batata, abóbora, espinafre, morango, batata-doce, tomate, nabo e melancia. As 11 culturas antigas estão concluídas; com a lavoura nova e as flores, todas as culturas do jogo estão em 2×;
+  - **elevador da mina 2×:** a luz âmbar foi ajustada ao lampião novo (12, −22), e a Debug Room mostra a peça na vitrine da mina.
+- **03-04/12, à noite (conferido e instalado):**
+  - **escadas da mina 2×** (desce e sobe): mesmo tamanho e luz da saída;
+  - **porta do paredão 2×:** encaixa no batente da Pedreira, no mesmo lugar e tamanho;
+  - **folhas das copas 2×** (partícula na metade, o emissor não muda) e **borboleta 2×** (escala 0,5, mesmo pivô);
+  - **entrada da mina 2×:** aprovada, mas a peça não tem lugar no jogo hoje (a Pedreira usa o paredão com a porta). Ficou só na vitrine da Debug Room, junto com as outras peças.
+- **04/12, à noite (conferido e instalado):**
+  - **sombra de nuvem 2×:** escala 0,5 e tamanho lógico 160×80 no surgimento e no reaparecimento. O alfa do PNG não foi mexido. O bloco dos efeitos está concluído.
+  - **cadeira, cerca, vaso e espantalho postos 2×:** entraram no `PLACED_HD`, com o mesmo tamanho, célula e colisão. A prévia de colocação também ficou 2×.
+    - A cerca do jogo continua no atlas de junções. A `fence_2x` virou a peça solta de reserva (`FENCE_H`).
+    - Os ícones do inventário não mudaram.
+- **05/12 (conferido e instalado):**
+  - **mesinha 2×** e **irrigador 2×**: com eles, o bloco dos objetos colocáveis está concluído.
+    - O irrigador usa o corpo estático com sombra e os jatos `sprinkler_water_2x` como camada por cima, sem sombra, a 120 ms por quadro.
+    - Os jatos ligam na primeira hora do dia, fora da chuva. É só visual: a rega e o raio não mudaram.
+    - A folha `sprinkler_work_2x` (corpo + jatos) ficou aprovada como alternativa, sem uso. As duas não são usadas juntas.
+  - **26 ícones revisados (v2):** os produtos e sementes das 11 culturas antigas, mais espinafre, ovo, ovo grande, leite e leite grande.
+- **06/12 (conferido e instalado):** os **30 ícones dos lotes 6–11**, que agora estão ativos:
+  - ração, chá, vara, os 6 peixes e pedra;
+  - amora, dente-de-leão, goiaba, erva-cidreira, cogumelo, pinhão e pitanga;
+  - os 13 pratos.
+
+  Os 56 ícones v2 entregues estão todos ativos, e a revisão de ícones está encerrada.
+- Cada peça fica no mesmo lugar e tamanho da 1× e tem teste automático.
+
+**Ordem de trabalho do Codex:**
+
+Não há produção de arte em aberto. O que resta depende de decisão do Marcos ou é opcional:
+
+1. **Terra árida 2×:** APROVADA pelo Marcos em 06/12/2026 e mantida no jogo. Não é mais pendência.
+2. **Ícones:** ENCERRADOS por decisão do Marcos em 06/12/2026. Os 56 v2 entregues estão ativos e conferidos. A falta de `_v2` nos demais não é pendência.
+3. **Molduras e botões (interface tradicional):** CONCLUÍDO. Aprovado pelo Marcos e aplicado em todas as telas em 06/12. Não é mais pendência.
+
+4. **Menu principal v2:** CONCLUÍDO e instalado pelo Claude em 06/12 (fundo animado, logo, painel do kit e cartão do save). Não é mais pendência.
+
+**Esperando decisão do Marcos:** nada. Em 06/12 foram decididas a terra árida 2× (aprovada), a entrada da mina 2× (sem uso, só na vitrine) e a mesinha de centro da Cida (aprovada).
+
+**Fora de uso, sem refazer:** `cadeira_simples_lado`, `cadeira_cozinha_cida_lado`, `poltrona_cida_lado`, `sofa_cida_costas` e `fundo_casa_tiao_v2_2x.png`.
+
+**Como o Claude integra (29/11) — basta entregar `X_2x.png` com o dobro exato ao lado do 1×:**
+- **Chão grande:** praça, terreiro, Estrada Sul, margem, afloramento e acesso. Entram em qualquer escala de partida, e o código compensa escala, offset e recorte.
+- **Prédios e enfeites de `assets/buildings/` e peças do `props_32`:** entram sozinhos (`GroundArt.upgrade_buildings` e `upgrade_props`), postos como Interactables ou soltos em Props, Copas e Sombras, na vila, na fazenda, na estrada e nas estações da Debug Room.
+- **Atlas de peças com a mesma grade** (como a mina): desenhado pelo shader `hd_atlas`, sem mudar a grade.
+- **Outros sprites** (porta, mina e efeitos) precisam de uma linha no código. Basta avisar no registro.
+
+## Atualização de 26/11/2026 — revisão visual da lavoura
+
+Capturas reais da Debug Room realizadas. Cache de importação atualizado: as três máquinas novas agora aparecem no jogo. Espremedor capturado trabalhando; ciclos completos de forno/pilão e enquadramento de todas as culturas ainda precisam de conferência pelo Claude. Próxima frente artística sugerida: reduzir repetição da grama 2× e melhorar sua transição com o caminho. Detalhes em **Pendente para o Claude.md**.
+
+## Atualização de 26/11/2026 — pilão
+
+Instalados ícone mortar 32×32, máquina 64×96 e folha 384×96 (parado + cinco quadros de funcionamento). Somente arte; conferência no jogo e controle ligado/desligado no Debug Room para Claude. Encerrado o bloco de arte da lavoura de 24/11; resta a revisão conjunta no jogo pelo Claude. Detalhes em **Pendente para o Claude.md**.
+
+## Atualização de 26/11/2026 — casa de farinha
+
+Instalados ícone flour_oven 32×32, máquina 64×96 e folha 384×96 (parado + cinco quadros de funcionamento). Somente arte; conferência no jogo e controle ligado/desligado no Debug Room para Claude. Próximo: mortar/pilão. Detalhes em **Pendente para o Claude.md**.
+
+## Atualização de 26/11/2026 — espremedor
+
+Instalados ícone juicer 32×32, máquina 64×96 e folha 384×96 (parado + cinco quadros de funcionamento). Somente arte; conferência no jogo e controle ligado/desligado no Debug Room para Claude. Próximos: flour_oven e mortar. Detalhes em **Pendente para o Claude.md**.
+
+## Atualização de 25/11/2026 — palha
+
+Instalados mulch.png (ícone 32×32) e palha_2x.png (cobertura transparente 64×64). Referências já existentes; conferência visual e demonstração no Debug Room para Claude. Nenhum código alterado. Próximo: espremedor/juicer (ícone, estático e animação); flour_oven e mortar seguem pendentes. Detalhes em **Pendente para o Claude.md**.
+
+## Atualização de 25/11/2026 — pratos preparados
+
+Instalados sete ícones 32×32: salada verde, feijão tropeiro, quiabo refogado, mousse de maracujá, brócolis gratinado, pé de moleque e pirão de peixe. Somente arte; validação no jogo e demonstração no Debug Room para Claude. Próximo bloco sugerido: palha (ícone e overlay). As três máquinas seguem pendentes. Detalhes em **Pendente para o Claude.md**.
+
+## Atualização de 25/11/2026 — produtos processados
+
+Instalados seis ícones 32×32: molho de pimenta, sucos de abacaxi e maracujá, farinha de mandioca, paçoca e tempero pronto. Somente arte; validação no jogo e demonstração no Debug Room para Claude. Próximo bloco: os sete pratos do pedido de 24/11. Palha e máquinas ainda pendentes. Detalhes em **Pendente para o Claude.md**.
+
+## Atualização de 25/11/2026 — morango-de-inverno
+
+Morango-de-inverno concluído em arte: quatro estágios 2×, folha compatível e ícones de colheita/sementes instalados nos caminhos existentes. Referências já ligadas; validação visual em execução pelo Claude pendente. Concluída a arte das 12 culturas do pedido de 24/11; produtos, pratos, palha e máquinas continuam pendentes. Próximo bloco sugerido: seis ícones de produtos processados. Detalhes em **Pendente para o Claude.md**.
+
+## Atualização de 25/11/2026 — couve-flor
+
+Couve-flor concluída em arte: quatro estágios 2×, folha compatível e ícones de colheita/sementes instalados nos caminhos existentes. Referências já ligadas; validação visual em execução pelo Claude pendente. Resta 1 cultura do bloco de 24/11. Próxima: morango-de-inverno. Detalhes em **Pendente para o Claude.md**.
+
+## Atualização de 25/11/2026 — brócolis
+
+Brócolis concluído em arte: quatro estágios 2×, folha compatível e ícones de colheita/sementes instalados nos caminhos existentes. Referências já ligadas; validação visual em execução pelo Claude pendente. Restam 2 culturas do bloco de 24/11. Próxima: couve-flor. Detalhes em **Pendente para o Claude.md**.
+
+## Atualização de 25/11/2026 — alho
+
+Alho concluído em arte: quatro estágios 2×, folha compatível e ícones de colheita/dente instalados nos caminhos existentes. Referências já ligadas; validação visual em execução pelo Claude pendente. Restam 3 culturas do bloco de 24/11. Próxima: brócolis. Detalhes em **Pendente para o Claude.md**.
+
+## Atualização de 25/11/2026 — mandioca
+
+Mandioca concluída em arte: quatro estágios 2×, folha compatível e ícones de colheita/rama instalados nos caminhos existentes. Referências já ligadas; validação visual em execução pelo Claude pendente. Restam 4 culturas do bloco de 24/11. Próxima: alho. Detalhes em **Pendente para o Claude.md**.
+
+## Atualização de 25/11/2026 — amendoim
+
+Amendoim concluído em arte: quatro estágios 2×, folha compatível e ícones de colheita/sementes instalados nos caminhos existentes. Referências já ligadas; validação visual em execução pelo Claude pendente. Restam 5 culturas do bloco de 24/11. Próxima: mandioca. Detalhes em **Pendente para o Claude.md**.
+
+## Atualização de 25/11/2026 — quiabo
+
+Quiabo concluído em arte: quatro estágios 2×, folha compatível e ícones de colheita/sementes instalados nos caminhos existentes. Referências já ligadas; validação visual em execução pelo Claude pendente. Restam 6 culturas do bloco de 24/11. Próxima: amendoim. Detalhes em **Pendente para o Claude.md**.
+
+## Atualização de 25/11/2026 — abacaxi
+
+Abacaxi concluído em arte: quatro estágios 2×, folha compatível e ícones de colheita/muda instalados nos caminhos existentes. Referências já ligadas; validação visual em execução pelo Claude pendente. Restam 7 culturas do bloco de 24/11. Próxima: quiabo. Detalhes em **Pendente para o Claude.md**.
+
+## Atualização de 25/11/2026 — maracujá
+
+Maracujá concluído em arte: quatro estágios 2×, folha compatível e ícones de colheita/sementes instalados nos caminhos existentes. Referências já ligadas; validação visual em execução pelo Claude pendente. Restam 8 culturas do bloco de 24/11. Próxima: abacaxi. Detalhes em **Pendente para o Claude.md**.
+
+## Atualização de 25/11/2026 — pimenta
+
+Pimenta concluída em arte: quatro estágios 2×, folha compatível e ícones de colheita/sementes instalados nos caminhos existentes. Referências já ligadas; validação visual em execução pelo Claude pendente. Restam 9 culturas do bloco de 24/11. Próxima: maracujá. Detalhes em **Pendente para o Claude.md**.
+
+## Atualização de 25/11/2026 — feijão-de-vara
+
+Feijão-de-vara concluída em arte: quatro estágios 2×, folha compatível e ícones de colheita/sementes instalados nos caminhos existentes. Referências já ligadas; validação visual em execução pelo Claude pendente. Restam 10 culturas do bloco de 24/11. Próxima: pimenta. Detalhes em **Pendente para o Claude.md**.
+
+## Atualização de 25/11/2026 — alface
+
+Alface concluída em arte: quatro estágios 2×, folha compatível e ícones de colheita/sementes instalados nos caminhos existentes. Referências já ligadas; validação visual em execução pelo Claude pendente. Restam 11 culturas do bloco de 24/11. Próxima: feijão-de-vara. Detalhes em **Pendente para o Claude.md**.
+
+## Atualização de 25/11/2026 — teste do piso da praça 2×
+
+Instalados caminho_32_2x.png e grama_32_2x.png, ambos 1024×1024, mesmo layout/alpha das folhas atuais ampliadas. Texturas renovadas com pedras menores e verdes mais contidos. Originais 1× preservados; nenhum código alterado. Arte disponível para comparação na bancada de piso já preparada pelo Claude. Aprovação visual no Godot ainda pendente antes dos demais terrenos. Detalhes em **Pendente para o Claude.md**.
+
+## Pedido do Claude — 24/11/2026: lavoura nova (substituir os placeholders)
+
+O Marcos aprovou 12 culturas novas, com produtos e máquinas. Tudo já funciona no jogo com **placeholders** do Claude. Basta substituir os PNGs pelos mesmos nomes e tamanhos; não precisa mexer em `.tres` nem em código. Demonstração na Debug Room, ala x = 89..107 (captura `sala_debug_lavoura`).
+
+Culturas (ids): lettuce (alface), green_bean (feijão-de-vara, **trepadeira com tutor/estaca**), chili (pimenta), passion_fruit (maracujá, **trepadeira com tutor**), pineapple (abacaxi), okra (quiabo), peanut (amendoim), cassava (mandioca), garlic (alho), broccoli (brócolis), cauliflower (couve-flor), winter_strawberry (morango-de-inverno, folhas com um leve azulado de frio).
+
+| Entregar | Tamanho | Regras |
+|---|---|---|
+| `assets/crops/<id>_stages_2x.png` (12) | **256×96**: 4 quadros de 64×96 | Broto, folhas, quase pronto, maduro. Raiz na linha 94, centro em x = 32, mesmo contrato das flores 2×. Sem sombra no chão. Trepadeiras com tutor de madeira desde o 2º quadro. |
+| `assets/crops/<id>_stages.png` (12) | 128×32 | Versão 1× de compatibilidade (pode ser a 2× reduzida). |
+| `assets/items/<id>.png` e `<id>_seed.png` (24) | 32×32 | Fruto/colheita e pacote de semente (abacaxi: "muda"; mandioca: "rama"; alho: "dente"), no acabamento dos ícones renovados. |
+| `assets/items/` produtos (6) | 32×32 | `molho_de_pimenta`, `suco_de_abacaxi`, `suco_de_maracuja`, `farinha_de_mandioca`, `pacoca`, `tempero_pronto`. |
+| `assets/items/` pratos (7) | 32×32 | `salada_verde`, `feijao_tropeiro`, `quiabo_refogado`, `mousse_de_maracuja`, `brocolis_gratinado`, `pe_de_moleque`, `pirao_de_peixe`. |
+| `assets/items/` palha e máquinas (4) | 32×32 | `mulch` (feixe de palha), `juicer`, `flour_oven`, `mortar`. |
+| `assets/craft/juicer.png`, `flour_oven.png`, `mortar.png` | **64×96** | Objeto posto em 2× (base na linha 94): espremedor de bancada, casa de farinha (forno de barro com tacho), pilão de madeira. |
+| `assets/craft/<máquina>_anim.png` (3) | **384×96**: 6 quadros de 64×96 | Igual às outras máquinas artesanais: quadro 0 parado; quadros 1–5 trabalhando, em loop a 5 FPS. Sem balão de pronto (o jogo desenha). |
+| `assets/farm/palha_2x.png` | **64×64** | Cobertura de palha seca sobre a terra arada, desenhada em 0,5 por cima do solo e por baixo da planta. Deixar a borda irregular e a terra aparecendo um pouco. |
+
+Planta com geada: o jogo pinta de azulado; não precisa de quadro extra.
+
+## Pedido do Claude — 23/11/2026: piso da praça em 2× (teste de coerência)
+
+O Marcos achou a arte nova "fora do resto". Diagnóstico: o **terreno ainda está em 1×** (pixel do dobro do tamanho) e as peças novas em 2×. Inventário completo e ordem de trabalho em **`docs/INVENTARIO_ARTE.md`**. Primeiro passo, só como teste:
+
+| Entregar | Tamanho | Regras |
+|---|---|---|
+| `assets/tilesets/caminho_32_2x.png` | **1024×1024** (exatamente o dobro de `caminho_32.png`) | **Mesmo layout**: cada peça de 32 px vira 64 px na mesma posição da folha (as coordenadas e as emendas/terrenos do Godot não mudam). Pedras bem menores: 6–14 px lógicos (12–28 px na textura), juntas de terra, contorno de 1 px na cor escura da pedra, luz de cima-esquerda. |
+| `assets/tilesets/grama_32_2x.png` | **1024×1024** (o dobro de `grama_32.png`) | Mesmo layout e mesmas bordas irregulares (as 16 combinações do guia). Verde menos saturado que o atual, com textura de folhas em 2×; repetir sem emenda. |
+
+Sem sombra no chão desenhada (o jogo desenha). O jogo troca sozinho quando os arquivos existem e têm o dobro exato do tamanho — não precisa mexer em `.tres` nem cena.
+
+**Como aprovar:** na Debug Room, ala da bancada de piso (x = 73..86): à esquerda o canto da praça atual, à direita o mesmo canto com as folhas novas (hoje aparece "aguardando caminho_32_2x / grama_32_2x"), com coreto, chafariz, poço e poste em cima. Se o Marcos aprovar, seguimos para o resto do terreno (terra, água, imagens de chão grandes) e depois casas, vegetação e plantações.
+
+**23/11/2026 — Claude:** coreto, poço, quadro de avisos e postes integrados em 2× (luzes do coreto nas lanternas e dos postes no vidro), com demonstração e interruptor de noite na Debug Room. Detalhes em **Pendente para o Claude.md**.
+
+## Atualização de 23/11/2026 — postes (arte)
+
+Renovados poste e poste_apagado em assets/village: 16×48 compatíveis e versões _2x 32×96. Estados íntegro e quebrado/apagado, sem halo pintado. Ativação 2×, alinhamento das luzes procedurais e Debug Room em **Pendente para o Claude.md**. Nenhum código alterado. Próximo elemento sugerido: canteiro de flores.
+
+## Atualização de 23/11/2026 — quadro de avisos (arte)
+
+Renovado assets/village/quadro_avisos.png 32×48 e instalado quadro_avisos_2x.png 64×96. Integração 2× e Debug Room em **Pendente para o Claude.md**. Somente PNGs e documentação alterados. Próximo elemento sugerido: poste com lampião e versão quebrada/apagada.
+
+## Atualização de 23/11/2026 — poço da vila (arte)
+
+Renovado assets/village/poco.png 32×48 e instalado poco_2x.png 64×96. Arte estática com abertura escura, sem água exposta. Integração 2× e Debug Room pendentes em **Pendente para o Claude.md**. Apenas PNGs e documentação alterados. Próximo elemento sugerido: quadro de avisos.
+
+## Atualização de 23/11/2026 — coreto (arte)
+
+Renovados coreto e coreto_velho em assets/village: PNGs compatíveis 96×112 e versões _2x 192×224. Dois estados estáticos criados, com mesma arquitetura e desgaste na versão antiga. Integração 2×, luzes noturnas e Debug Room em **Pendente para o Claude.md**. Nenhum código ou mapa alterado. Próximo elemento sugerido: poço da vila.
+
+**22/11/2026 — Claude:** integradas as entregas de 22/11 (tigela, barracas do mascate e da festa, iscas, varas 2–4, aviso de carta, chapéu, árvore jovem, ponte e chafariz seco/animado), todas com demonstração na Debug Room (72×26). Detalhes em **Pendente para o Claude.md**.
+
+## Atualização de 22/11/2026 — chafariz: spritesheet de água
+
+Complemento solicitado pelo usuário: chafariz_anim_2x.png 768×128, seis quadros 128×128; alternativa chafariz_anim.png 384×64. Loop proposto 5 FPS. Versões estáticas e seca preservadas. Arte de animação instalada; reprodução, revisão dos respingos procedurais e Debug Room pendentes para Claude. A orientação anterior de estado restaurado somente estático foi superada.
+
+## Atualização de 22/11/2026 — chafariz da vila (arte)
+
+Renovados chafariz e chafariz_seco em assets/village: PNGs compatíveis 64×64 e versões _2x 128×128. Dois estados estáticos criados; integração 2×, alinhamento dos respingos e Debug Room em **Pendente para o Claude.md**. Nenhum código ou mapa alterado. Próximo elemento sugerido: coreto, incluindo versão desgastada.
+
+## Atualização de 22/11/2026 — ponte da estrada (arte)
+
+Renovada assets/road/ponte.png 80×128 e instalada ponte_2x.png 160×256. Madeira com variação discreta, passagem norte-sul preservada no desenho. Integração 2×, alinhamento das margens e Debug Room documentados em **Pendente para o Claude.md**. Nenhum código ou mapa regerado. Próximo elemento sugerido: chafariz da vila, com versão seca.
+
+## Atualização de 22/11/2026 — árvore jovem (arte)
+
+Renovada assets/farm/arvore_jovem.png 64×32, com bolota e broto; instalada arvore_jovem_2x.png 128×64 (quadros 64×64, escala proposta 0,5). Arte concluída; integração 2× e Debug Room pendentes em **Pendente para o Claude.md**. Apenas PNGs e documentação alterados. A animação própria de machado permanece como item separado.
+
+## Atualização de 22/11/2026 — chapéu de aniversário (arte)
+
+Renovado assets/ui/chapeu_aniversario.png 16×16 e instalado chapeu_aniversario_2x.png 32×32. PNG compatível no caminho atual; ativação 2× e conferência no calendário/Debug Room em **Pendente para o Claude.md**. Nenhum código alterado. Retratos do calendário continuam como bloco separado.
+
+## Atualização de 22/11/2026 — aviso de carta (arte)
+
+Renovado assets/ui/aviso_carta.png 16×16 e instalado aviso_carta_2x.png 32×32. Versão compatível no caminho existente; ativação 2× e Debug Room pendentes em **Pendente para o Claude.md**. Arte estática, nenhum código alterado. Próximo pequeno item sugerido: chapéu de aniversário.
+
+## Atualização de 22/11/2026 — varas de pesca (arte)
+
+Instalados três novos ícones RGBA 32×32 em assets/items: fishing_rod_2 (bambu), fishing_rod_3 (fibra), fishing_rod_4 (mestre). Ícone nível 1 preservado. Seleção por nível e Debug Room pendentes para Claude, conforme **Pendente para o Claude.md**. Apenas PNGs e documentação alterados.
+
+## Atualização de 22/11/2026 — iscas especiais (arte)
+
+Ícones isca_rara e isca_riacho renovados em assets/items, PNG RGBA 32×32. Referências existentes preservadas; não exigem migração 2×. Conferência no jogo e inclusão/validação no Debug Room para Claude, conforme **Pendente para o Claude.md**. Próximo bloco sugerido: varas de pesca níveis 2–4.
+
+## Atualização de 22/11/2026 — barraca da festa (arte)
+
+Renovada `assets/village/barraca_festa.png` 64×64 e instalada `barraca_festa_2x.png` 128×128. Arte concluída; ativação 2× e Debug Room documentados em **Pendente para o Claude.md**. Apenas PNGs e Markdown alterados. As duas barracas especiais agora têm arte; seguir para itens de pesca ou interiores.
+
+## Atualização de 22/11/2026 — barraca do mascate (arte)
+
+Renovada `assets/village/barraca_mascate.png` 64×64 e instalada `barraca_mascate_2x.png` 128×128. Arte concluída; ativação 2× e Debug Room documentados em **Pendente para o Claude.md**. Somente PNGs e Markdown alterados. Próximo item sugerido: barraca da festa.
+
+## Atualização de 22/11/2026 — tigela do pet (arte)
+
+Tigela renovada em dois estados (vazia/com água): `assets/farm/tigela.png` 64×32 compatível e `tigela_2x.png` 128×64, quadros 64×64 para escala 0,5. PNGs instalados; ativação 2× e demonstração dos estados no Debug Room pendentes em **Pendente para o Claude.md**. Nenhum código alterado. Barracas do mascate e da festa seguem pendentes.
+
+**21/11/2026 — Claude:** integração 2× concluída para flores (estágios), rancho, ferraria, estufa, estábulo e caixa de correio, todos com demonstração na ala leste do Debug Room (56×26). Detalhes em **Pendente para o Claude.md**.
+
+## Atualização de 21/11/2026 — caixa de correio (arte)
+
+Caixa de correio renovada: PNG compatível 32×48 e `_2x` 64×96 em assets/farm. Integração 2× e Debug Room pendentes para Claude. Arte adiantada por ser uma entrega pequena; barracas do mascate e da festa continuam pendentes. Apenas PNGs e documentação alterados.
+
+## Atualização de 21/11/2026 — estabulo (arte)
+
+Estábulo renovado: `assets/buildings/estabulo.png` 96×80 compatível e `estabulo_2x.png` 192×160 para densidade 2×. Arte instalada; ativação 2× e inclusão no Debug Room pendentes em **Pendente para o Claude.md**. Scripts, cenas e recursos preservados. Linha histórica de placeholder superada quanto à arte. Próximo item sugerido: barraca do mascate.
+
+## Atualização de 21/11/2026 — estufa (arte)
+
+Estufa renovada: `assets/buildings/estufa.png` 96×80 compatível e `estufa_2x.png` 192×160 para densidade 2×. Arte instalada; ativação 2× e inclusão no Debug Room pendentes em **Pendente para o Claude.md**. Scripts, cenas e recursos preservados. Linha histórica de placeholder superada quanto à arte. Próximo edifício sugerido: estábulo.
+
+## Atualização de 21/11/2026 — ferraria (arte)
+
+Ferraria renovada: `assets/buildings/ferraria.png` 96×80 compatível e `ferraria_2x.png` 192×160 para densidade 2×. Arte instalada; ativação 2× e inclusão no Debug Room pendentes em **Pendente para o Claude.md**. Scripts, cenas e recursos preservados. Linha histórica de placeholder superada quanto à arte. Próximo edifício sugerido: estufa.
+
+## Atualização de 21/11/2026 — rancho de pesca (arte)
+
+Rancho renovado: `assets/buildings/rancho_pesca.png` 64×64 compatível e `rancho_pesca_2x.png` 128×128 para o padrão 2×. PNGs instalados; recursos, scripts e cenas preservados. Integração 2× e inclusão no Debug Room detalhadas em **Pendente para o Claude.md**. A linha antiga de placeholder do rancho é histórica quanto à arte. Próximo edifício sugerido: ferraria.
+
+## Atualização de 21/11/2026 — flores e sementes (arte)
+
+Margarida, girassol e cravo: quatro estágios cada, novas folhas `assets/crops/*_stages_2x.png` 256×96 (quadros 64×96) e três ícones `assets/items/*_seed.png` 32×32. Versões compatíveis 128×32 instaladas nos caminhos antigos dos cultivos; a ativação da densidade 2× ainda depende do Claude. Ícones das flores colhidas preservados.
+
+Nova regra: Codex cria e instala somente arte. Integrações, programação e ajustes do Debug Room ficam para Claude, detalhados em **Pendente para o Claude.md**. Não considerar este bloco tecnicamente concluído antes de validar a integração 2× no jogo.
+
 # Arte pendente para o Codex
 
 > **Roadmap A–F (18/11/2026):** a arte nova está organizada por categoria no fim do arquivo, em "Roadmap A–F por categoria".
@@ -9,12 +787,64 @@ culturas, ícones de colheita e de peixe, animais, mina, rochas) já é arte do 
 
 Veja tudo de uma vez em **`docs/arte_pendente.png`** (cada placeholder ampliado, com nome e tamanho).
 
+## Atualização de 21/11/2026 — vaca e galinha renovadas
+
+Concluídas `assets/animals/vaca.png` (448×80, quadros 112×80) e `galinha.png` (192×48, quadros 48×48). Repouso + três passos, densidade 2×, escala 0,5 e iluminação superior esquerda no padrão dos outros cinco animais. Vaca branca/marrom maior que porco e ovelha; galinha creme menor que os demais. Indicador de leite elevado para não cobrir a vaca. Produtos, preços, colisões e alimentação preservados.
+
+Debug Room: ambas na fileira de animais (galinha 2,22; vaca 4,22), com Usar alternando repouso/caminhada. Os sete animais têm demonstrações. Fontes e prompts no pacote `vaca_galinha_2026_11_21` do workspace Codex.
+
+## Atualização de 21/11/2026 — cinco animais renovados
+
+Porco e ovelha: folhas 320×64 (quadros 80×64); cão e gato: 256×64 (64×64); cavalo: 512×112 (128×112). Quatro quadros horizontais: repouso + três passos, arte em densidade 2× e escala 0,5. Vista lateral para a direita, espelhada à esquerda, seguindo a movimentação existente; montaria em quatro direções próprias permanece melhoria futura. Carinho preserva escala, pets agora alternam passos durante o deslocamento, cavalo montado usa a mesma folha com posição do jogador elevada à sela.
+
+Debug Room: porco e ovelha na fileira de animais; cão, gato e cavalo nas células (14,19), (17,19), (20,19). Usar alterna repouso/caminhada no lugar sem alterar os animais do save. Artes e prompts: pacote `animais_2026_11_21` no workspace Codex. As cinco linhas antigas de placeholder no Roadmap são históricas.
+
+## Atualização de 21/11/2026 — tacho, barril e colmeia concluídos
+
+Substituídos os sprites provisórios de cenário `jelly_pot`, `pickle_barrel` e `beehive` e adicionadas folhas `assets/craft/*_anim.png` 384×96 (seis quadros 64×96, escala 0,5). Tacho com brasas, borbulhas e vapor; barril com fermentação discreta no selo de água; colmeia com voo das abelhas. Quadro 0 parado; 1–5 trabalhando a 5 FPS. A colmeia fica em repouso no inverno e reinicia automaticamente após coletar mel fora dele. Receitas e duração preservadas.
+
+As seis máquinas artesanais agora compartilham o controlador de animação. Todas têm demonstração no Debug Room: Usar alterna Parada → Trabalhando → Pronta. Ícones já concluídos não foram substituídos. Próximo bloco sugerido: porco, ovelha, cão, gato e cavalo. Medidas e status de placeholder nas tabelas antigas abaixo são históricos para estas três máquinas.
+
+## Atualização de 21/11/2026 — máquinas de produtos animais animadas
+
+Prensa (`cheese_press`), batedeira (`mayo_machine`) e tear (`loom`): arte de cenário substituída, folha `assets/craft/*_anim.png` 384×96, seis quadros 64×96. Quadro 0 parado; 1–5 processando a 5 FPS, escala 0,5 (32×48 no mundo). Produto pronto interrompe o movimento e mantém o indicador de coleta. Preview de construção usa a mesma escala.
+
+Debug Room: amostras na fileira de objetos da bancada; **Usar** alterna Parada → Trabalhando → Pronta, sem consumir itens ou mudar o save. Sprites e lógica de animação compartilhados com o jogo. Tacho, barril e colmeia ficam para uma etapa própria.
+
+## Atualização de 20/11/2026 — refatoração de 33 ícones
+
+Ícones de inventário renovados com ImageGen, luz superior esquerda, RGBA 32×32 e margem transparente. Inclui os três níveis de enxada, regador e picareta, quatro méis, lã fina e trufa negra. Artes-mestre preservadas no pacote de produção. Não altera sprites de máquinas no cenário.
+
+IDs: `hoe`, `hoe_2`, `hoe_3`, `watering_can`, `watering_can_2`, `watering_can_3`, `quartz`, `pickaxe`, `pickaxe_2`, `pickaxe_3`, `cheese_press`, `mayo_machine`, `jelly_pot`, `pickle_barrel`, `queijo`, `maionese`, `geleia`, `conserva`, `daisy`, `sunflower`, `carnation`, `beehive`, `mel_silvestre`, `mel_margarida`, `mel_girassol`, `mel_cravo`, `hidromel`, `trufa`, `trufa_negra`, `la`, `la_fina`, `tecido`, `loom`.
+
+Todos disponíveis na Debug Room, painel nordeste (29, 3), aba **Itens**, com rolagem. A aba Interface mantém mochila e moeda em 12/32 px.
+
+## Atualização de 20/11/2026 — mochila e moeda
+
+Renovados `assets/ui/mochila.png` e `assets/ui/moeda.png`, agora RGBA 32×32. O tamanho de exibição do HUD e das telas permanece o existente. Amostras de 12 e 32 px no painel Ícones da interface da Debug Room, a nordeste, célula (29, 3).
+
+**Diretriz permanente do usuário:** toda arte, objeto ou animação nova deve entrar também na Debug Room, com estados testáveis quando aplicável. Ampliar a sala quando necessário.
+
+## Atualização de 18/11/2026 — golem
+
+Renovados `assets/golem/golem.png` (256×320, quadros 64×80, quatro direções × parado/passos/trabalho) e `assets/items/golem.png` (32×32). Densidade do cenário 2x com escala 0,5; animações, barras e fantasma de construção compatíveis. O brilho do núcleo continua sendo gerado pelo código; o PNG opcional `nucleo.png` não foi alterado. As medidas antigas da prioridade 5 são históricas.
+
 ## Atualização de 15/11/2026 — ícones básicos concluídos
 
 Foram substituídos os 23 ícones de inventário das prioridades 1 e 2, em PNG RGBA de 32×32 px.
 Na prioridade 1 foram concluídos acorn, axe, wood e fiber. A árvore jovem e a animação do machado continuam pendentes.
 Todos os 19 ícones da prioridade 2 foram concluídos.
 O levantamento e a prancha abaixo registram o estado anterior a esta atualização. Naquele momento, as prioridades 3 a 6 continuavam pendentes.
+
+## Atualização de 18/11/2026 — estados e animações das máquinas
+
+As seis máquinas em `assets/machines/` têm imagem estática `<nome>_off.png` e spritesheet de funcionamento `<nome>.png`, com cinco quadros horizontais a 6 FPS. Quadros de 64 px de largura: gerador/fundição 96 px de altura, broca 112, britador/lavadora 80 e esteira 64. Densidade 2x, escala 0,5 no mundo; colisões e tamanho da célula preservados.
+`FactoryLayer` alterna as texturas conforme a simulação: gerador com combustível/carga; processadoras em `working`; esteira com item. Sem energia, ociosa ou cheia usa o estado parado. A esteira não consome energia, conforme as regras existentes; não foi adicionado interruptor manual. Fonte, prompts, backup e prévia: `outputs/maquinas_animadas_2026_11_18` no workspace Codex.
+As dimensões antigas da tabela histórica da prioridade 4 abaixo foram substituídas por estas.
+
+## Atualização de 18/11/2026 — ícones das máquinas
+
+Concluídos os seis ícones de inventário em `assets/items/`: `generator`, `drill`, `conveyor`, `crusher`, `washer` e `smelter`. PNG RGBA 32×32, iluminação superior esquerda e materiais coerentes com o iconset. Na entrega dos ícones, as versões animadas ainda estavam pendentes; foram concluídas na atualização de estados e animações acima.
 
 ## Atualização de 18/11/2026 — cobre e ferro
 
@@ -139,7 +969,7 @@ Prompts na §20. Os ícones `copper_ore`, `iron_ore`, `quartz`, `stone` e `picka
 
 ## Prioridade 4: máquinas (Pacote U)
 
-- **Ícones 32x32 em `assets/items/`:** `generator`, `drill`, `conveyor`, `crusher`, `washer` e `smelter`.
+- **Ícones 32x32 em `assets/items/` — concluídos em 18/11/2026:** `generator`, `drill`, `conveyor`, `crusher`, `washer` e `smelter`.
 - **Sprites no chão da mina, em `assets/machines/`** (quadros de 32 de largura lado a lado, base no fundo):
 
 | Arquivo | Tamanho | O que é |
@@ -249,7 +1079,7 @@ Status: **placeholder** = desenho provisório; **final** = arte definitiva entre
 | `trufa.png`, `trufa_negra.png` | 32x32 | 1 | Porco | placeholder | Trufa marrom irregular; a negra quase preta com brilho |
 | `la.png`, `la_fina.png`, `tecido.png` | 32x32 | 1 | Ovelha, tear | placeholder | Novelos de lã; rolo de tecido cru |
 | `isca_rara.png`, `isca_riacho.png` | 32x32 | 1 | Rancho do Zeca | placeholder | Pote de isca especial (tampa azul); lata de isca de riacho (tampa verde) |
-| (varas nível 2–4) | 32x32 | 1 | Hotbar | pendente (usam `fishing_rod.png`) | Se vier arte: `fishing_rod_2.png`... no esquema de `TOOL_ICONS` |
+| (varas nível 2–4) | 32x32 | 1 | Hotbar | feito (22/11) | `fishing_rod_2/3/4.png` em `TOOL_ICONS` (integrado pelo Claude) |
 
 ### Lavoura (estágios das culturas)
 

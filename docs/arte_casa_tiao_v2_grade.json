@@ -1,0 +1,51 @@
+{
+  "size_px": [
+    1024,
+    704
+  ],
+  "cell_px": 64,
+  "display_scale": 0.5,
+  "grid": [
+    "################",
+    "##JJ###JJ###JJ##",
+    "#.........#....#",
+    "#.........P....#",
+    "#.........#....#",
+    "#.........######",
+    "#.........######",
+    "#.........#....#",
+    "#.........P....#",
+    "#.........#....#",
+    "#####S##########"
+  ],
+  "blocked_symbols": [
+    "#",
+    "J"
+  ],
+  "walkable_symbols": [
+    ".",
+    "P",
+    "S"
+  ],
+  "door": [
+    5,
+    10
+  ],
+  "entry": [
+    5,
+    9
+  ],
+  "internal_doors": [
+    [
+      10,
+      3
+    ],
+    [
+      10,
+      8
+    ]
+  ],
+  "all_walkable_connected": true,
+  "walkable_count": 99,
+  "note": "Row1 dots from the proposal are wall face, replaced with # to prevent walking on painted rear wall. Other rooms/doors unchanged. J indicates window wall cells, exact glass mask must exclude curtains/wood."
+}
