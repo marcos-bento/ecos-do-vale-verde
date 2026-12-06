@@ -64,7 +64,7 @@ func _test_catalog() -> void:
 	for crop_id: String in GameData.CROPS:
 		var crop := GameData.get_crop(crop_id)
 		_check(GameData.crop_for_seed(crop.seed_item_id) == crop_id, "Semente de %s planta %s" % [crop_id, crop_id])
-		_check(GameData.get_item(crop.seed_item_id).buy_price > 0 and GameData.get_item(crop.harvest_item_id).sell_price > 0, "%s: semente à venda e colheita vendável" % crop_id)
+		_check((GameData.get_item(crop.seed_item_id).buy_price > 0 or GameData.is_rare_seed(crop.seed_item_id)) and GameData.get_item(crop.harvest_item_id).sell_price > 0, "%s: semente à venda e colheita vendável" % crop_id)
 	_check(GameData.TOOLS == ["hoe", "watering_can"] and not GameData.is_storable("hoe"), "Ferramentas fixas e fora do inventário")
 
 
@@ -127,7 +127,7 @@ func _test_plant_each_crop() -> void:
 			GameState.end_day()
 		var sprite := _farm.farming.get_crop_sprite(FIELD_CELL)
 		_check(_farm.farming.get_action(FIELD_CELL) == Act.HARVEST and sprite.frame == crop.stage_count - 1, "%s madura após %d dias regados, último quadro" % [crop_id, crop.growth_days_required])
-		_check(_farm.farming.try_use(FIELD_CELL) == Out.HARVESTED and GameState.item_count(crop.harvest_item_id) == 1, "%s colhido vira item" % crop_id)
+		_check(_farm.farming.try_use(FIELD_CELL) == Out.HARVESTED and GameState.item_count(crop.harvest_item_id) == crop.harvest_quantity, "%s colhido vira item" % crop_id)
 	GameState.new_game()
 
 

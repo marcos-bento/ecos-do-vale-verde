@@ -191,7 +191,7 @@ func _test_village() -> void:
 	await get_tree().process_frame
 	_check(fountain.texture == ValleyRestoration.CHAFARIZ_NEW and coreto.texture == ValleyRestoration.CORETO_NEW
 		and node.postes().all(func(p: Sprite2D) -> bool: return p.texture == ValleyRestoration.POSTE_NEW), "Restaurado: chafariz, coreto e postes novos")
-	_check(node.lamp_lights.size() == node.postes().size() + 3, "Luzes nos postes e no coreto")
+	_check(node.lamp_lights.size() == node.postes().size() + ValleyRestoration.CORETO_LIGHTS.size(), "Luzes nos postes e no coreto")
 	_check(node.is_fair_showing(), "Sábado de feira: raridades no balcão")
 	_main._use_interactable(stall)
 	_check(_main.trade.is_open() and _main.trade.mode == TradeScreen.Mode.FAIR and not _main.trade.get_row_buttons("feira:" + String(GameData.fair_stock(GameState.day)[0][0])).is_empty(),
@@ -235,7 +235,7 @@ func _test_save() -> void:
 
 func _sprite(map: GameMap, node_name: String) -> Sprite2D:
 	for child in map.get_node("Interactables/" + node_name).get_children():
-		if child is Sprite2D:
+		if child is Sprite2D and child.name != "Sombra":
 			return child
 	return null
 

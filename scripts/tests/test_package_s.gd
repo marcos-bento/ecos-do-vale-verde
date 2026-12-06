@@ -191,6 +191,7 @@ func _test_married_world() -> void:
 	# Pacote T: as receitas que ela ensina já foram ensinadas (senão a conversa é a da receita).
 	GameState.learn_recipe("doce_de_goiaba")
 	GameState.learn_recipe("sopa_de_cogumelo")
+	GameState.learn_recipe("brocolis_gratinado")
 	GameState.clock_enabled = true
 	GameState.day = 2
 	GameState.set_minutes(420)

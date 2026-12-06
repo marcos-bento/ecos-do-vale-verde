@@ -146,6 +146,7 @@ func _test_hud() -> void:
 	GameState.day = 31
 	GameState.weather_changed.emit()
 	_check(hud.season_label.text == "VERÃO" and hud.day_label.text == "3" and hud.calendar_label.text.begins_with("Ano 1"), "Folhinha: VERÃO, 3, ano 1")
+	_check(hud.weekday_label.text == GameData.WEEKDAY_NAMES[GameData.weekday(GameState.day)] and hud.weekday_label.get_index() == hud.day_label.get_index() - 1, "Folhinha: dia da semana (%s) logo acima do número" % hud.weekday_label.text)
 	var small_font := hud.calendar_label.get_theme_font("font") as FontFile
 	_check(small_font == UiFont.font() and small_font.multichannel_signed_distance_field,
 		"Folhinha: fonte sem buracos entre letras (MSDF)")

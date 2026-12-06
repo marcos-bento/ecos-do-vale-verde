@@ -103,7 +103,7 @@ func _test_catalog() -> void:
 		if not GolemProgram.has_body(op):
 			ok = ok and GameData.GOLEM_COSTS.has(op)
 	_check(ok and GameData.GOLEM_PALETTE.size() == GameData.GOLEM_BLOCKS.size(), "Paleta completa; toda ação tem custo")
-	_check(load("res://assets/golem/golem.png") != null and (load("res://assets/golem/golem.png") as Texture2D).get_size() == Vector2(128, 160), "Folha do golem 128x160")
+	_check(load("res://assets/golem/golem.png") != null and (load("res://assets/golem/golem.png") as Texture2D).get_size() == Vector2(256, 320), "Folha do golem 256x320")
 	GameState.new_game()
 	GameState.mine["deepest"] = 11
 	GameState.enter_mine_floor(12)
@@ -570,3 +570,4 @@ func _check(cond: bool, label: String) -> void:
 	else:
 		_failures += 1
 		printerr("  FALHA ", label)
+

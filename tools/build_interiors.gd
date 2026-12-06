@@ -68,20 +68,20 @@ const ROOMS := {
 		"npcs": [["cida", Vector2i(4, 2), Vector2i.DOWN]],
 	},
 	# Sala de debug (só em builds de depuração): alçapão no canto da casa. O conteúdo (painel, baú
-	# com todos os itens, culturas, moradores, animais, pedras) é posto por código (DebugRoom).
+	# com todos os itens, culturas, moradores, animais, pedras, golem andando) é posto por código
+	# (DebugRoom; alas leste com a arte 2x, a lavoura nova, os moradores e casas/vila/TV). Sem fundo desenhado: a sala é grande demais para a arte da oficina (26x14), então
+	# o chão é de ladrilhos e o tapete aparece.
 	"debug_room": {
-		"backdrop": "fundo_oficina",
-		"backdrop_node": "FundoOficina",
 		"scene": "res://scenes/maps/debug_room.tscn",
 		"name": "Sala de debug",
-		"size": Vector2i(26, 14),
-		"windows": [Vector2i(5, 1), Vector2i(12, 1), Vector2i(20, 1)],
-		"rug": Rect2i(10, 10, 6, 2),
+		"size": Vector2i(148, 26),
+		"windows": [Vector2i(5, 1), Vector2i(12, 1), Vector2i(20, 1), Vector2i(28, 1), Vector2i(35, 1), Vector2i(43, 1), Vector2i(50, 1), Vector2i(58, 1), Vector2i(66, 1), Vector2i(76, 1), Vector2i(83, 1), Vector2i(92, 1), Vector2i(100, 1), Vector2i(107, 1), Vector2i(114, 1), Vector2i(121, 1), Vector2i(129, 1), Vector2i(144, 1)],
+		"rug": Rect2i(17, 22, 7, 2),
 		"furniture": [],
 		"interactables": [
-			["Escada", Interactable.Kind.DOOR, "", [Vector2i(12, 13)], "house", "alcapao"],
+			["Escada", Interactable.Kind.DOOR, "", [Vector2i(20, 25)], "house", "alcapao"],
 		],
-		"entries": {"escada": Vector2i(12, 12)},
+		"entries": {"escada": Vector2i(20, 24)},
 	},
 }
 const NPC_SCENE := "res://scenes/npc/npc.tscn"
@@ -169,16 +169,17 @@ func _make_room(map_id: String, room: Dictionary, tileset: TileSet) -> bool:
 		root.add_child(node)
 		node.owner = root
 
-	var backdrop := Sprite2D.new()
-	backdrop.name = room["backdrop_node"]
-	backdrop.texture = load(FURNITURE_DIR + room["backdrop"] + ".png")
-	backdrop.centered = false
-	backdrop.offset = Vector2(64, 16) # Mantém o fundo na origem da ordenação por Y.
-	backdrop.scale = Vector2(0.5, 0.5)
-	root.add_child(backdrop)
-	root.move_child(backdrop, rug.get_index())
-	backdrop.owner = root
-	rug.hide() # O desenho do fundo inclui o tapete.
+	if room.has("backdrop"):
+		var backdrop := Sprite2D.new()
+		backdrop.name = room["backdrop_node"]
+		backdrop.texture = load(FURNITURE_DIR + room["backdrop"] + ".png")
+		backdrop.centered = false
+		backdrop.offset = Vector2(64, 16) # Mantém o fundo na origem da ordenação por Y.
+		backdrop.scale = Vector2(0.5, 0.5)
+		root.add_child(backdrop)
+		root.move_child(backdrop, rug.get_index())
+		backdrop.owner = root
+		rug.hide() # O desenho do fundo inclui o tapete.
 
 	var size: Vector2i = room["size"]
 	var doors := {}

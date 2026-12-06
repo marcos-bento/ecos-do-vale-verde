@@ -55,7 +55,7 @@ func _test_catalog() -> void:
 		all_ok = all_ok and GameData.is_food(dish_id) and GameData.get_item(dish_id).sell_price > cost
 		for buff: String in recipe["buffs"]:
 			all_ok = all_ok and GameData.BUFFS.has(buff)
-	_check(all_ok and GameData.RECIPES.size() == 16, "16 pratos: ingredientes existem, prato vale mais, efeitos conhecidos")
+	_check(all_ok and GameData.RECIPES.size() == 23, "23 pratos: ingredientes existem, prato vale mais, efeitos conhecidos")
 	all_ok = true
 	for item_id: String in GameData.CRAFT_RECIPES:
 		var item := GameData.get_item(item_id)
@@ -220,7 +220,7 @@ func _test_debris() -> void:
 	_check(_main.chop(Vector2i(16, 4)) == DebrisLayer.Outcome.CLEARED and GameState.item_count("wood") == 7 and not farm.is_blocked(Vector2i(16, 4)),
 		"No 3º golpe o toco sai: 5 madeiras")
 	_check(Sfx.history.has("madeira_quebra") and layer.find_children("Cacos", "Node2D", false, false).size() > 0, "Toco partido: estalo, metades e lascas")
-	_check(layer.halves("stump").size() == 2 and (layer.halves("stump")[0] as AtlasTexture).region.size.x == 16, "Metades do toco para o efeito")
+	_check(layer.halves("stump").size() == 2 and (layer.halves("stump")[0] as AtlasTexture).region.size.x == 32 and is_equal_approx(float((layer.halves("stump")[0] as AtlasTexture).get_meta("draw_scale")), 0.5), "Metades do toco para o efeito (folha 2x, desenhadas na metade)")
 	# Usar com o machado mira na lenha (o golpe tem animação; o resultado chega no impacto).
 	cells[GameState.cell_to_key(_main.get_target_cell())] = "branch"
 	GameState.debris_changed.emit("farm")

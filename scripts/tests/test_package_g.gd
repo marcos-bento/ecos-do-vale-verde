@@ -52,7 +52,8 @@ func _test_catalog() -> void:
 	for kind: String in GameData.ANIMALS:
 		var a := GameData.get_animal(kind)
 		_check(a.id == kind and a.buy_price > 0 and a.feed_per_day > 0 and a.names.size() >= GameData.PASTURE_CAPACITY, "%s: ID estável, preço, ração e nomes suficientes" % kind)
-		_check(a.sheet != null and a.sheet.get_size() == Vector2(64, 32), "%s: folha 2x1 de 32 px" % kind)
+		var expected: Vector2 = {"chicken": Vector2(192, 48), "cow": Vector2(448, 80), "pig": Vector2(320, 64), "sheep": Vector2(320, 64)}[kind]
+		_check(a.sheet != null and a.sheet.get_size() == expected, "%s: folha 4x1 na densidade 2x" % kind)
 		for item_id: String in [a.product_item_id, a.special_product_item_id]:
 			var item := GameData.get_item(item_id)
 			_check(item != null and item.kind == ItemDefinition.Kind.PRODUCT and item.sell_price > 0 and GameData.is_storable(item_id), "%s: produto %s vendável" % [kind, item_id])

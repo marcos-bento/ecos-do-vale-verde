@@ -36,6 +36,7 @@ func run() -> int:
 	_test_save_validation()
 	_test_migration_v1()
 	_test_action_signal()
+	await _test_flowers_2x()
 
 	_clear_saves()
 	print("\n%s — %d falha(s)" % ["OK" if _failures == 0 else "FALHOU", _failures])
@@ -49,7 +50,16 @@ func _test_catalog() -> void:
 		var crop := GameData.get_crop(crop_id)
 		_check(crop.id == crop_id, "Catálogo: ID estável de %s" % crop_id)
 		_check(GameData.ITEMS.has(crop.seed_item_id) and GameData.ITEMS.has(crop.harvest_item_id), "Catálogo: %s aponta para itens existentes" % crop_id)
-		_check(crop.stages_texture != null and crop.stages_texture.get_width() == crop.stage_count * 32, "Catálogo: %s tem um quadro de 32 px por estágio" % crop_id)
+		_check(crop.stages_texture != null and crop.stages_texture.get_width() == crop.stage_count * 32, "Catálogo: %s tem um quadro 1x de 32 px por estágio" % crop_id)
+		if crop.stages_texture_2x != null:
+			# Contrato 2x (Codex): quadros de 64x96, desenhados em 0.5 -> 32x48 na tela, raiz no chão.
+			_check(crop.stages_texture_2x.get_width() == crop.stage_count * 64 and crop.stages_texture_2x.get_height() == 96,
+					"Catálogo: %s tem quadros 2x de 64x96" % crop_id)
+			_check(crop.stage_size() == Vector2(32, 48), "Catálogo: %s aparece com 32x48 na tela" % crop_id)
+		else:
+			_check(crop.stage_size() == Vector2(32, 32), "Catálogo: %s aparece com 32x32 na tela" % crop_id)
+	for crop_id: String in ["daisy", "sunflower", "carnation"]:
+		_check(GameData.get_crop(crop_id).stages_texture_2x != null, "Flor %s usa a arte 2x" % crop_id)
 	for item_id: String in GameData.ITEMS:
 		_check((GameData.ITEMS[item_id] as ItemDefinition).id == item_id, "Catálogo: ID estável de %s" % item_id)
 
@@ -75,7 +85,9 @@ func _test_plant() -> void:
 	_check(tile["crop_id"] == "turnip" and tile["growth_days"] == 0 and tile["planted_on_day"] == GameState.day, "T06 estado da planta criado")
 	var sprite := _farm.farming.get_crop_sprite(A)
 	_check(sprite != null and sprite.frame == 0, "T06 mostra broto (quadro 0)")
-	_check(sprite.global_position == _farm.cell_to_world(A), "T06 broto fica na célula certa")
+	# Na arte 2x a raiz fica no chão da célula (ROOT_BELOW_CENTER abaixo do centro); na 1x, no centro.
+	var root := Vector2(0, CropDefinition.ROOT_BELOW_CENTER) if GameData.get_crop("turnip").stages_texture_2x != null else Vector2.ZERO
+	_check(sprite.global_position == _farm.cell_to_world(A) + root, "T06 broto fica na célula certa")
 
 
 # T07
@@ -263,6 +275,43 @@ func _test_action_signal() -> void:
 	_farm.farming.action_performed.disconnect(record)
 	_check(got == [[A, Out.TILLED, ""], [A, Out.PLANTED, "turnip"], [A, Out.WATERED, "turnip"]],
 			"Sinal de ação: só sucessos, na ordem e com a cultura (obtido %s)" % [got])
+
+
+## Flores em densidade 2x: escala 0.5, raiz 14 px abaixo do centro da célula (mesma linha de chão
+## das culturas 1x), estágios avançando e a colheita sem mudar de tamanho.
+func _test_flowers_2x() -> void:
+	GameState.new_game()
+	GameState.add_item("daisy_seed", 1)
+	_farm.farming.try_till(A)
+	_check(_farm.farming.try_plant(A, "daisy") == Out.PLANTED, "Flor 2x: margarida plantada")
+	var crop := GameData.get_crop("daisy")
+	var sprite := _farm.farming.get_crop_sprite(A)
+	_check(sprite.texture == crop.stages_texture_2x and sprite.hframes == 4 and sprite.frame == 0, "Flor 2x: folha 2x, broto no quadro 0")
+	_check(sprite.scale == Vector2(0.5, 0.5), "Flor 2x: escala 0.5")
+	_check(sprite.global_position == _farm.cell_to_world(A) + Vector2(0, 14), "Flor 2x: origem na raiz, no chão da célula")
+	# A linha 94 do quadro (raiz) cai exatamente na origem do desenho.
+	_check(sprite.offset == Vector2(0, -46), "Flor 2x: raiz na linha 94")
+	var rect := sprite.get_rect()
+	_check(rect.size == Vector2(64, 96) and is_equal_approx(rect.position.y + 94.0, 0.0), "Flor 2x: quadro de 64x96 ancorado pela raiz")
+	FarmFx.pop(sprite)
+	await get_tree().create_timer(0.4).timeout
+	_check(sprite.scale == Vector2(0.5, 0.5), "Flor 2x: pulinho volta para 0.5 (não dobra)")
+	var tile: Dictionary = GameState.farms["farm"][A]
+	for stage in range(1, 4):
+		tile["growth_days"] = stage * crop.growth_days_required / 3 if stage < 3 else crop.growth_days_required
+		_farm.farming._update_cell(A)
+		_check(sprite.frame == crop.stage_for(tile["growth_days"]) and sprite.scale.y <= 0.5 * 1.3 + 0.01, "Flor 2x: estágio %d" % sprite.frame)
+	_check(sprite.frame == 3, "Flor 2x: madura no último quadro")
+	var effects := _farm.get_node("Efeitos")
+	var before := effects.get_child_count()
+	var flowers := GameState.item_count("daisy")
+	_check(_farm.farming.try_harvest(A) == Out.HARVESTED and GameState.item_count("daisy") == flowers + 1, "Flor 2x: colheita vai para o inventário")
+	var ghost: Sprite2D = null
+	for child in effects.get_children():
+		if child is Sprite2D:
+			ghost = child
+	_check(effects.get_child_count() > before and ghost != null and ghost.texture == crop.stages_texture_2x
+			and ghost.scale == Vector2(0.5, 0.5) and ghost.frame == 3, "Flor 2x: colheita salta do mesmo tamanho")
 
 
 func _test_save_validation() -> void:

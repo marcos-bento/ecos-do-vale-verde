@@ -145,7 +145,7 @@ func _test_in_game() -> void:
 	for i in 3:
 		screen.marker = 0.5 if i < 2 else 0.0
 		screen.throw_button.pressed.emit()
-	_check(screen.finished and screen.hits == 2 and screen.status_label.text.contains("150 moedas"), "2 acertos: 150 moedas")
+	_check(screen.finished and screen.hits == 2 and screen.status_label.text.contains("3× Muda de morango-de-inverno") and GameState.item_count("winter_strawberry_seed") == 3, "2 acertos: 3 mudas de morango-de-inverno (semente rara)")
 	screen.close()
 	_check(not get_tree().paused, "Fechar volta à festa")
 	_main._use_interactable(stall)

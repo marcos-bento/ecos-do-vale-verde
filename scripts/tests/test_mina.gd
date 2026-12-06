@@ -166,6 +166,17 @@ func _test_entering() -> void:
 	_check(facing_after.dot(Vector2.RIGHT) > 0.9, "A luz vira para onde o jogador olha (%s → %s)" % [facing_before, facing_after])
 	_check(mine.get_interactable(GameData.MINE_LADDER_UP).kind == Interactable.Kind.LADDER_UP
 		and mine.get_interactable(GameData.MINE_ELEVATOR).kind == Interactable.Kind.ELEVATOR, "Escada de subir e elevador na chegada")
+	# Elevador 2x (03/12): 32x64 no mundo como o 1x, com a luz no lampião da arte.
+	var lift := mine.get_interactable(GameData.MINE_ELEVATOR)
+	var lift_art: Sprite2D = null
+	var lift_lamp: PointLight2D = null
+	for child in lift.get_children():
+		if child is Sprite2D:
+			lift_art = child
+		elif child is PointLight2D:
+			lift_lamp = child
+	_check(lift_art != null and lift_art.texture == MineMap.ELEVATOR_TEXTURE and (Vector2(lift_art.texture.get_size()) * lift_art.scale).is_equal_approx(Vector2(32, 64))
+			and lift_lamp != null and lift_lamp.position == MineMap.ELEVATOR_LAMP, "Elevador 2x: 32x64 no mundo e luz no lampião")
 
 
 func _test_digging() -> void:

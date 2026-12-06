@@ -119,16 +119,53 @@ func _test_main_menu() -> void:
 	var menu := _menu()
 	_check(menu.continue_button.disabled and not menu.save_badge.visible and Music.current == "menu", "Sem save: Continuar apagado, sem selo; toca a música do menu")
 	_check(menu.new_game_button.has_focus(), "Sem save: o foco começa em Novo jogo")
-	_check(menu.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST and menu.wind_particles.emitting and menu.wind_particles.texture != null, "Menu: filtro pixelado e brisa")
-	var winds: Array[float] = []
-	var view_bottom: float = menu.get_viewport().get_visible_rect().size.y
-	var grass_ok := true
-	for layer: TextureRect in menu.grass_layers:
-		var material := layer.material as ShaderMaterial
-		grass_ok = grass_ok and material != null and material.shader.resource_path.ends_with("wind_grass.gdshader")
-		grass_ok = grass_ok and layer.texture_repeat == CanvasItem.TEXTURE_REPEAT_ENABLED and absf(layer.position.y + layer.size.y * layer.scale.y - view_bottom) < 1.0
-		winds.append(float(material.get_shader_parameter("speed")))
-	_check(grass_ok and winds[0] != winds[1] and winds[1] != winds[2], "Gramado: 3 faixas com vento, presas ao pé da tela, cada uma no seu ritmo")
+	var backdrop: MenuBackdrop = menu.backdrop
+	_check(backdrop.landscape.texture != null and backdrop.clouds.size() == 3 and backdrop.tufts.size() == 3 and backdrop.is_processing(), "Menu v2: paisagem, 3 nuvens e 3 tufos, com movimento")
+	var view: Vector2 = menu.get_viewport().get_visible_rect().size
+	var tufts_ok := true
+	var periods := {}
+	for tuft: TextureRect in backdrop.tufts:
+		var material := tuft.material as ShaderMaterial
+		tufts_ok = tufts_ok and material.shader.resource_path.ends_with("tufo_brisa.gdshader") and float(material.get_shader_parameter("sway")) > 0.0
+		tufts_ok = tufts_ok and tuft.position.y + tuft.size.y * tuft.scale.y >= view.y - 1.0
+		periods[material.get_shader_parameter("period")] = true
+	_check(tufts_ok and periods.size() == 3, "Tufos: brisa com a base presa ao pé da tela, cada um no seu ritmo")
+	# Nuvem inteira: a primeira e a última linha com pixels não podem ser um corte reto (> 40% da largura).
+	var clouds_whole := true
+	for cloud: TextureRect in backdrop.clouds:
+		var image := cloud.texture.get_image()
+		if image.is_compressed():
+			image.decompress()
+		var rows: Array[int] = []
+		for y in image.get_height():
+			var count := 0
+			for x in image.get_width():
+				if image.get_pixel(x, y).a > 0.0:
+					count += 1
+			if count > 0:
+				rows.append(count)
+		clouds_whole = clouds_whole and not rows.is_empty() and rows[0] < image.get_width() * 0.4 and rows[-1] < image.get_width() * 0.4
+	_check(clouds_whole, "Nuvens inteiras, sem corte reto em cima ou embaixo")
+	var cloud_x := backdrop.cloud_x(0)
+	await get_tree().create_timer(0.3).timeout
+	_check(backdrop.cloud_x(0) > cloud_x, "Nuvens andam devagar para a direita")
+	var cloud0 := backdrop.clouds[0]
+	var fraction := backdrop.cloud_x(0) - floorf(backdrop.cloud_x(0))
+	var shift := float((cloud0.material as ShaderMaterial).get_shader_parameter("shift_uv"))
+	_check(cloud0.position.x == floorf(backdrop.cloud_x(0)) and is_equal_approx(shift * cloud0.size.x * cloud0.scale.x, fraction), "Nuvens lisas: nó no pixel inteiro e a fração no shader")
+	backdrop.spawn_flock_now()
+	var bird_count := backdrop.birds.size()
+	_check(bird_count >= 1 and bird_count <= 3 and backdrop.birds[0].hframes == 4, "Pássaros: bando de 1 a 3, com 4 quadros")
+	var field := backdrop.landscape.material as ShaderMaterial
+	_check(field != null and field.shader.resource_path.ends_with("campo_vento.gdshader") and field.get_shader_parameter("field_mask") != null and float(field.get_shader_parameter("strength")) == 1.0, "Vento na grama rasteira do campo (só onde a máscara marca)")
+	var mask: Image = (field.get_shader_parameter("field_mask") as Texture2D).get_image()
+	_check(mask.get_pixel(240, 100).r == 0.0 and mask.get_pixel(240, 265).r > 0.5, "Máscara do campo: céu e árvores parados, grama de baixo com vento")
+	backdrop.animate = false
+	_check(backdrop.birds.is_empty() and not backdrop.is_processing() and float((backdrop.tufts[0].material as ShaderMaterial).get_shader_parameter("sway")) == 0.0 and float(field.get_shader_parameter("strength")) == 0.0, "Movimento reduzido: tudo parado e sem pássaros")
+	backdrop.animate = true
+	_check(menu.logo.texture != null and menu.logo.texture.resource_path.ends_with("v2/logo.png"), "Logo de madeira novo")
+	_check(menu.continue_button.get_theme_stylebox("normal") == UiSkin.button_style("verdes", "normal") and menu.new_game_button.get_theme_stylebox("normal") == UiSkin.button_style("madeira", "normal"), "Botões do kit: Continuar verde, os outros de madeira")
+	_check(menu.panel.get_theme_stylebox("panel") is UiNineBox, "Painel de pergaminho do kit")
 
 	_check(menu.version_label.text.begins_with("v"), "Versão no canto")
 	_test_menu_art()
@@ -156,7 +193,7 @@ func _test_main_menu() -> void:
 	menu = _menu()
 	modes = []
 	menu.started.connect(func(mode: String) -> void: modes.append(mode))
-	_check(not menu.continue_button.disabled and menu.continue_button.has_focus() and menu.save_badge_text() == "Dia 3 • 345 moedas", "Com save: Continuar em foco; selo mostra dia e moedas")
+	_check(not menu.continue_button.disabled and menu.continue_button.has_focus() and menu.save_badge_text() == "Primavera, dia 3 • 345 moedas" and menu.day_number_label.text == "3" and menu.calendar.texture != null, "Com save: Continuar em foco; selo mostra dia e moedas")
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var leaf_rect: Rect2 = menu.leaf_cursor.get_global_rect()

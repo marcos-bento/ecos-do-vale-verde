@@ -81,7 +81,7 @@ func _test_catalog() -> void:
 		_check(crop.regrow_days < crop.growth_days_required, "%s: rebrota (%d) mais rápido que o primeiro ciclo" % [crop_id, crop.regrow_days])
 		for season: String in crop.seasons:
 			_check(GameData.SEASONS.has(season), "%s: estação %s existe" % [crop_id, season])
-	_check(GameData.get_crop("tomato").regrow_days == 3 and GameData.get_crop("strawberry").regrow_days == 3 and GameData.get_crop("corn").regrow_days == 0, "Tomate e morango rebrotam; milho não")
+	_check(GameData.get_crop("tomato").regrow_days == 4 and GameData.get_crop("strawberry").regrow_days == 4 and GameData.get_crop("corn").regrow_days == 0, "Tomate e morango rebrotam; milho não")
 
 
 func _test_out_of_season() -> void:

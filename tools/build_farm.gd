@@ -119,12 +119,12 @@ const VILLAGE_BUILDINGS := [
 	["CasaTiao", "Casa do Seu Tião", Interactable.Kind.DOOR, "casa.png", Vector2i(25, 10), Vector2i(3, 3), [Vector2i(26, 12)], "", "", "Ninguém atende. Seu Tião deve estar na praça."],
 	["CasaCida", "Casa da Dona Cida", Interactable.Kind.DOOR, "casa.png", Vector2i(4, 10), Vector2i(3, 3), [Vector2i(5, 12)], "", "",
 		"Ninguém atende. A Dona Cida deve estar no Empório.", Color(0.86, 0.93, 1.1)],
-	["Poco", "Poço", Interactable.Kind.NOTICE, "res://assets/village/poco.png", Vector2i(23, 4), Vector2i(1, 1), [Vector2i(23, 4)], "", "",
+	["Poco", "Poço", Interactable.Kind.NOTICE, "res://assets/village/poco_2x.png", Vector2i(23, 4), Vector2i(1, 1), [Vector2i(23, 4)], "", "",
 		"Água fresquinha. Dizem que quem bebe do poço do vale sempre volta."],
-	["QuadroDeAvisos", "Quadro de avisos", Interactable.Kind.BULLETIN, "res://assets/village/quadro_avisos.png", Vector2i(19, 4), Vector2i(1, 1), [Vector2i(19, 4)], "", "", ""],
+	["QuadroDeAvisos", "Quadro de avisos", Interactable.Kind.BULLETIN, "res://assets/village/quadro_avisos_2x.png", Vector2i(19, 4), Vector2i(1, 1), [Vector2i(19, 4)], "", "", ""],
 	["Chafariz", "Chafariz", Interactable.Kind.NOTICE, "res://assets/village/chafariz.png", Vector2i(13, 23), Vector2i(2, 2), [Vector2i(13, 24), Vector2i(14, 24)], "", "",
 		"A água do chafariz vem da nascente do morro. Tem moedinhas no fundo."],
-	["Coreto", "Coreto", Interactable.Kind.RESTORE, "res://assets/village/coreto.png", Vector2i(21, 23), Vector2i(3, 2), [Vector2i(22, 24)], "", "",
+	["Coreto", "Coreto", Interactable.Kind.RESTORE, "res://assets/village/coreto_2x.png", Vector2i(21, 23), Vector2i(3, 2), [Vector2i(22, 24)], "", "",
 		"O coreto da praça. Nas festas, a banda do vale toca aqui."],
 	["BarracaFrutas", "Barraca de frutas", Interactable.Kind.FAIR, "res://assets/village/barraca.png", Vector2i(30, 12), Vector2i(2, 1), [Vector2i(30, 12), Vector2i(31, 12)], "", "",
 		"Barraca de frutas. Volte num dia de feira!"],
@@ -694,6 +694,14 @@ func _place_decor(props: Node2D, obstacles: TileMapLayer, specs: Array) -> Dicti
 			texture = load("res://assets/village/" + String(spec[0])) as Texture2D
 		var width := int(ceil(texture.get_width() / float(TILE)))
 		var s := _sprite(props, texture, Rect2(Vector2.ZERO, texture.get_size()), cell, Vector2((width - 1) * TILE / 2.0, 0))
+		# Arte 2x ao lado (ex.: poste_2x.png): mesma posição e tamanho lógico, desenhada em escala 0.5.
+		var hd_path := "res://assets/village/" + String(spec[0]).get_basename() + "_2x.png"
+		if spec[0] != "banco" and ResourceLoader.exists(hd_path):
+			var hd := load(hd_path) as Texture2D
+			s.texture = hd
+			s.region_rect = Rect2(Vector2.ZERO, hd.get_size())
+			s.offset = Vector2(0, -hd.get_height())
+			s.scale = Vector2(0.5, 0.5)
 		s.name = String(spec[0]).get_basename().capitalize().replace(" ", "") + "_%d_%d" % [cell.x, cell.y]
 		for dx in width:
 			obstacles.set_cell(cell + Vector2i(dx, 0), GRASS, CENTER)
@@ -800,14 +808,16 @@ func _make_road(tileset: TileSet) -> bool:
 		if not bridge.has(cell):
 			obstacles.set_cell(cell, GRASS, CENTER)
 	# Ponte: tábuas por cima da água, das margens de cima a de baixo.
-	var bridge_art := load("res://assets/road/ponte.png") as Texture2D
+	# Arte 2x (160x256) desenhada em 0.5: o tamanho lógico (80x128) é que centraliza a ponte no riacho.
+	var bridge_art := load("res://assets/road/ponte_2x.png") as Texture2D
 	if bridge_art == null:
-		push_error("Placeholder ausente: assets/road/ponte.png. Rode tools/generate_road_village_placeholders.py e importe.")
+		push_error("Arte ausente: assets/road/ponte_2x.png. Importe o projeto.")
 		road.free()
 		return false
+	var bridge_scale := 0.5
 	var top_row := STREAM_TOP
 	var bridge_center := Vector2((BRIDGE_COLUMNS[0] + BRIDGE_COLUMNS.size() / 2.0) * TILE, (top_row + STREAM_WIDTH / 2.0) * TILE)
-	_ground_art(road, shadows, "Ponte", bridge_art, (bridge_center - bridge_art.get_size() / 2.0).round())
+	_ground_art(road, shadows, "Ponte", bridge_art, (bridge_center - bridge_art.get_size() * bridge_scale / 2.0).round(), bridge_scale)
 	_add_entries(entries, ground, ROAD_ENTRIES)
 	_add_warps(warps, ROAD_WARPS)
 	var reserved := _place_decor(props, obstacles, ROAD_DECOR)
@@ -1091,6 +1101,9 @@ func _place_buildings(parent: Node2D, obstacles: TileMapLayer, specs: Array, reg
 		it.owner = parent.owner
 		var sprite := Sprite2D.new()
 		sprite.texture = texture
+		# Arte em densidade 2x: escala 0.5 (o offset abaixo é em px da textura, a base fica no pé).
+		if file.ends_with("_2x.png"):
+			sprite.scale = Vector2(0.5, 0.5)
 		if it.kind == Interactable.Kind.SHIPPING_BIN:
 			sprite.material = preload("res://assets/buildings/sombra_terreiro.tres")
 			sprite.scale = Vector2(0.5, 0.5)
