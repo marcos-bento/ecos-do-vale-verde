@@ -8,7 +8,7 @@
 extends Node
 
 const QA_DIR := "user://qa_saves/"
-const SHOTS := ["menu", "menu_save", "creditos", "slots", "moradores", "mascate", "correio", "colmeia", "estufa", "pet", "ano2", "cavalo", "casas", "farm", "pause", "shop", "shipping", "shipping_full", "pasture", "rain", "village", "mapas", "quadro", "house", "dialogue", "gift", "fishing", "times", "controls", "quarry", "day_end", "festival", "journal", "kitchen", "inventory", "chest", "marriage", "debug", "depth", "tv", "craft", "qualidade", "restauro", "mine", "golem", "golpe"]
+const SHOTS := ["menu", "menu_save", "readme", "creditos", "slots", "moradores", "mascate", "correio", "colmeia", "estufa", "pet", "ano2", "cavalo", "casas", "farm", "pause", "shop", "shipping", "shipping_full", "pasture", "rain", "village", "mapas", "quadro", "house", "dialogue", "gift", "fishing", "times", "controls", "quarry", "day_end", "festival", "journal", "kitchen", "inventory", "chest", "marriage", "debug", "depth", "tv", "craft", "qualidade", "restauro", "mine", "golem", "golpe"]
 
 var _out := "user://qa_captures"
 var _size := Vector2i(1280, 720)
@@ -1305,6 +1305,63 @@ func _run() -> void:
 		for i in 3:
 			await _frames(4)
 			await _shot("golpe_quebra_%d" % (i + 1), tag)
+	if _wants("readme"):
+		# Telas para a galeria do README (06/12): o machado na árvore e a linha de máquinas na mina.
+		GameState.new_game()
+		GameState.clock_enabled = false
+		GameState.set_flag(GameData.AXE)
+		GameState.add_item(GameData.AXE, 1, false)
+		GameState.equip(GameData.AXE)
+		await _main.change_map("farm", "porta_casa")
+		var big: Vector2i = Vector2i(-1, -1)
+		for key: String in GameState.trees["farm"]["cells"]:
+			var c := GameState.key_to_cell(key)
+			if _main.tree_layer.stage(c) == "grande" and not _main.current_map.is_blocked(c + Vector2i.DOWN) and c.y > 8:
+				big = c
+				break
+		if big != Vector2i(-1, -1):
+			print("README arvore ", big)
+			_main.player.global_position = _main.current_map.cell_to_world(big + Vector2i.DOWN)
+			_main.player.facing = Vector2i.UP
+			await _frames(5)
+			_main.chop_tree(big)
+			await _frames(20)
+			_main.chop_tree(big)
+			await _frames(20)
+			var target := big
+			_main.player.motions.swing_axe(Player.SHEET_ROW[_main.player.facing], func() -> void: _main.chop_tree(target))
+			for i in 10:
+				await _frames(3)
+				await _shot("readme_lenhador_%d" % i, tag)
+		# Linha de máquinas: o jogador entre a linha e o gerador, olhando a esteira.
+		GameState.set_flag("pickaxe")
+		GameState.mine["deepest"] = 12
+		var dug2 := {}
+		var layout2 := MineFloor.generate(GameState.weather_seed, 12)
+		for x in range(4, 18):
+			for y in range(5, 15):
+				if layout2.rock.has(Vector2i(x, y)) and (y == 6 or y == 13 or x == 8) and Vector2i(x, y) != layout2.ladder:
+					dug2[GameState.cell_to_key(Vector2i(x, y))] = true
+		GameState.mine["floors"]["12"] = dug2
+		var right2 := GameData.dir_index(Vector2i.RIGHT)
+		for piece: Array in [["drill", Vector2i(6, 8)], ["conveyor", Vector2i(7, 8)], ["crusher", Vector2i(8, 8)], ["conveyor", Vector2i(9, 8)],
+				["washer", Vector2i(10, 8)], ["conveyor", Vector2i(11, 8)], ["smelter", Vector2i(12, 8)]]:
+			GameState.add_item(piece[0], 1, false)
+			GameState.place_machine(12, piece[1], piece[0], right2, "copper_ore" if piece[0] == "drill" else "")
+		GameState.add_item("generator", 1, false)
+		GameState.place_machine(12, Vector2i(9, 10), "generator", right2)
+		GameState.factory["12"]["9,10"]["fuel"] = 12
+		GameState.factory_tick(170)
+		GameState.factory["12"]["7,8"]["item"] = "copper_ore"
+		GameState.factory["12"]["9,8"]["item"] = "copper_crushed"
+		GameState.factory["12"]["11,8"]["item"] = "copper_concentrate"
+		await _main.go_to_mine_floor(12)
+		GameState.equip("pickaxe")
+		for spot: Vector2i in [Vector2i(9, 9), Vector2i(8, 10), Vector2i(10, 10)]:
+			_main.player.global_position = _main.current_map.cell_to_world(spot)
+			_main.player.facing = Vector2i.UP
+			await _frames(40)
+			await _shot("readme_fabrica_%d_%d" % [spot.x, spot.y], tag)
 	if _wants("golem"):
 		# Pacote V: dois golens na fazenda (um trabalhando na lavoura) e o editor de blocos.
 		GameState.new_game()
