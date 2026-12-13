@@ -2211,8 +2211,9 @@ func take_from_chest(item_id: String, quantity: int) -> bool:
 
 
 ## Cozinha um prato no fogão: gasta os ingredientes e põe o prato na mochila (e no diário).
-func cook(dish_id: String) -> bool:
-	if not has_kitchen() or not can_cook(dish_id):
+## any_stove: fogão fora de casa (o da Debug Room), que não depende da reforma da cozinha.
+func cook(dish_id: String, any_stove := false) -> bool:
+	if not (has_kitchen() or any_stove) or not can_cook(dish_id):
 		return false
 	var ingredients: Dictionary = GameData.RECIPES[dish_id]["ingredients"]
 	for item_id: String in ingredients:

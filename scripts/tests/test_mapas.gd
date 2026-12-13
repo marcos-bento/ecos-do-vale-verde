@@ -121,6 +121,10 @@ func _test_village() -> void:
 	await _go("village", "saida_estrada")
 	var village: GameMap = _main.current_map
 	var rect := village.ground.get_used_rect()
+	# Um só calçamento (12/12): a praça e as ruas são o Caminho em peças; a praça pintada saiu.
+	var paved := [Vector2i(20, 3), Vector2i(20, 10), Vector2i(18, 14), Vector2i(5, 13), Vector2i(36, 14), Vector2i(16, 19), Vector2i(19, 25)]
+	_check(village.get_node_or_null("Praca") == null and paved.all(func(c: Vector2i) -> bool: return village.is_road(c)),
+			"Vila: ruas e praças no mesmo calçamento de pedra")
 	_check(rect.size == Vector2i(42, 30), "Vila maior: 42x30 (%s)" % rect.size)
 	var names := ["Emporio", "CasaTiao", "CasaCida", "Poco", "QuadroDeAvisos", "Chafariz", "Coreto", "BarracaFrutas", "BarracaVerduras"]
 	var missing := PackedStringArray()

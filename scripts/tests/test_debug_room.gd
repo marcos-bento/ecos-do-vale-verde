@@ -73,6 +73,14 @@ func _test_contents() -> void:
 		_check(it != null and it.kind == spec[1] and room.is_blocked(spec[3][0]), "Estação %s funciona e bloqueia" % spec[0])
 		kinds.append(spec[1])
 	_check(kinds.has(Interactable.Kind.DEBUG_PANEL) and kinds.has(Interactable.Kind.DEBUG_ITEMS) and kinds.has(Interactable.Kind.STOVE), "Painel, baú de tudo e fogão")
+	# 07/12: o fogão da sala cozinha sem a reforma da cozinha (antes dizia "mochila cheia" com espaço).
+	GameState.add_item("turnip", 3)
+	_main.open_trade(TradeScreen.Mode.COOK)
+	await get_tree().process_frame
+	_main.trade._cook("sopa_de_nabo")
+	_check(not GameState.has_kitchen() and GameState.item_count("sopa_de_nabo") == 1 and GameState.item_count("turnip") == 1 and _main.trade.status_label.text.begins_with("Sopa"), "Fogão da sala cozinha sem a reforma da casa")
+	_main.trade.close_button.pressed.emit()
+	await get_tree().process_frame
 	var stages := 0
 	var shown := 0
 	for crop_id: String in GameData.CROPS:
@@ -360,20 +368,20 @@ func _test_art_2x() -> void:
 		if node.has_meta("machine_icon") and (node as Sprite2D).texture == GameData.get_item(node.get_meta("machine_icon")).icon:
 			machine_icons += 1
 	_check(machine_icons == 3, "Lavoura nova: ícone de cada máquina ao lado dela")
-	# Os três ciclos: parada → trabalhando (quadros 1–5) → pronta (balão do produto) → parada.
+	# Os três ciclos: parada → trabalhando (quadros 1–5) → pronta (brilhinhos na boca) → parada.
 	var cycles_ok := true
 	for index in DebugRoom.LAVOURA_MACHINES.size():
 		var cell := DebugRoom.LAVOURA_MACHINES_FROM + Vector2i(index * 3, 0)
 		var demo: Dictionary = content.artisan_demos[cell]
 		var art := demo["sprite"] as Sprite2D
-		cycles_ok = cycles_ok and art.frame == 0 and not (demo["bubble"] as Sprite2D).visible
+		cycles_ok = cycles_ok and art.frame == 0 and not (demo["bubble"] as Node2D).visible
 		content.toggle_machine(cell)
 		ArtisanVisual.update(art, demo["id"], true, 0.45)
 		cycles_ok = cycles_ok and art.frame >= 1 and art.frame <= 5
 		content.toggle_machine(cell)
-		cycles_ok = cycles_ok and art.frame == 0 and (demo["bubble"] as Sprite2D).visible
+		cycles_ok = cycles_ok and art.frame == 0 and (demo["bubble"] as Node2D).visible
 		content.toggle_machine(cell)
-		cycles_ok = cycles_ok and art.frame == 0 and not (demo["bubble"] as Sprite2D).visible and demo["label"].text == "Parada"
+		cycles_ok = cycles_ok and art.frame == 0 and not (demo["bubble"] as Node2D).visible and demo["label"].text == "Parada"
 	_check(cycles_ok, "Lavoura nova: as três máquinas trabalham (quadros 1–5), ficam prontas e voltam a parar")
 	# Vitrine dos moradores: retrato + 4 direções, na escala do .tres.
 	var walkers := {}

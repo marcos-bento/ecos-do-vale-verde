@@ -300,7 +300,7 @@ func toggle_machine(cell: Vector2i) -> String:
 		var demo: Dictionary = artisan_demos[cell]
 		demo["state"] = (int(demo["state"]) + 1) % 3
 		ArtisanVisual.update(demo["sprite"], demo["id"], demo["state"] == 1, 0.0)
-		(demo["bubble"] as Sprite2D).visible = demo["state"] == 2
+		(demo["bubble"] as Node2D).visible = demo["state"] == 2
 		(demo["label"] as Label).text = ["Parada", "Trabalhando", "Pronta"][demo["state"]]
 		return "%s: %s (teste)." % [GameData.item_name(demo["id"]), demo["label"].text]
 	if DebugTools.enabled() and cell == GOLEM_CENTER:
@@ -328,6 +328,9 @@ func toggle_demo(cell: Vector2i) -> String:
 		demo["index"] = (int(demo["index"]) + 1) % TV_STATES.size()
 		_apply_demo(demo)
 		return "TV: %s." % TV_STATES[demo["index"]]
+	if demo["kind"] == "estacoes":
+		open_season_showcase()
+		return "Vitrine das estações: ←/→ página, 1–4 estação, Esc fecha."
 	demo["on"] = not demo["on"]
 	_apply_demo(demo)
 	return "%s: %s (teste)." % [demo["name"], demo["states"][1 if demo["on"] else 0]]
@@ -477,11 +480,10 @@ func _place_object(item_id: String, cell: Vector2i) -> Sprite2D:
 		thing.scale = Vector2(0.5, 0.5)
 	if ArtisanVisual.supports(item_id):
 		ArtisanVisual.update(thing, item_id, false, 0.0)
-		var bubble := Sprite2D.new()
-		bubble.texture = GameData.get_item(GameData.ARTISAN[item_id]["output"]).icon
-		bubble.position = Vector2(32, -112)
+		var bubble := ReadySparkle.new()
 		bubble.visible = false
 		thing.add_child(bubble)
+		ArtisanVisual.place_product(bubble, thing, item_id) # pronta: brilhinhos na boca da máquina
 		artisan_demos[cell] = {"id": item_id, "sprite": thing, "state": 0, "bubble": bubble, "label": _label("Parada", cell, Vector2(0, 17))}
 	thing.set_meta("placeable", item_id)
 	map.obstacles.set_cell(cell, 0, OBSTACLE_ATLAS)
@@ -754,6 +756,23 @@ func _build_interface_tradicional() -> void:
 const MENU_DEMO_FROM := Vector2i(141, 3)
 const MENU_DEMO_SIZE := Vector2(176, 99)
 const MENU_SWITCH := Vector2i(146, 7)
+## Alavanca da vitrine "Estações" (11/12): abre a tela com toda a arte sazonal (SeasonShowcase).
+const SEASON_SWITCH := Vector2i(140, 7)
+
+
+func _build_season_lever() -> void:
+	_add_toggle([SEASON_SWITCH], {"kind": "estacoes", "name": "Vitrine das estações", "states": ["fechada", "aberta"]}, Vector2(0, 12))
+	map.obstacles.set_cell(SEASON_SWITCH, 0, OBSTACLE_ATLAS)
+	(toggle_demos[SEASON_SWITCH]["label"] as Label).text = "Estações"
+
+
+## Abre a vitrine das estações (pausa o jogo até fechar).
+func open_season_showcase() -> SeasonShowcase:
+	var showcase := SeasonShowcase.new()
+	showcase.name = "VitrineEstacoes"
+	add_child(showcase)
+	showcase.open()
+	return showcase
 
 
 func _build_menu_v2() -> void:
@@ -953,6 +972,7 @@ func _build_casas_e_vila() -> void:
 	_build_mina_pecas_2x()
 	_build_interface_tradicional()
 	_build_menu_v2()
+	_build_season_lever()
 	_build_levantar_item()
 	_add_toggle([BARRACAS_SWITCH], {"kind": "barracas", "node": stalls, "name": "Barracas", "states": ["rasgadas", "reformadas"]}, Vector2(0, 12))
 	map.obstacles.set_cell(BARRACAS_SWITCH, 0, OBSTACLE_ATLAS)

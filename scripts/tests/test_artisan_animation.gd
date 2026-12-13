@@ -32,11 +32,17 @@ func run() -> int:
 		check(sprite.frame == 1 and layer.is_processing(), id + ": inicia animação")
 		layer._process(0.25)
 		check(sprite.frame == 2 and sprite.position == base, id + ": avança sem deslocar a base")
-		var bubble := layer.artisan_bubble(cell)
-		check(bubble != null and bubble.scale * sprite.scale == Vector2(0.5, 0.5), id + ": indicador mantém tamanho")
+		check(layer.artisan_bubble(cell) == null, id + ": trabalhando sem produto à mostra")
 		GameState.artisan["farm"][GameState.cell_to_key(cell)]["ready_at"] = GameState.absolute_minutes()
 		GameState.artisan_changed.emit("farm")
-		check(sprite.frame == 0 and not sprite.get_meta("artisan_running") and bubble.get_meta("ready"), id + ": pronta interrompe movimento")
+		var bubble := layer.artisan_bubble(cell)
+		check(sprite.frame == 0 and not sprite.get_meta("artisan_running") and bubble != null and bubble.get_meta("ready"), id + ": pronta interrompe movimento")
+		# Pronta: brilhinhos na boca da máquina, dentro do desenho dela, parados (só piscam).
+		var inside := sprite.get_rect().has_point(bubble.position)
+		check(inside and bubble is ReadySparkle and is_equal_approx(bubble.scale.x * sprite.scale.x, 1.0), id + ": brilhos de pronto na máquina")
+		var spot := bubble.position
+		bubble._process(0.5)
+		check(bubble.position == spot and not layer.is_processing(), id + ": brilhos parados, sem pular")
 		check(GameState.artisan_collect("farm", cell) != "", id + ": coleta produto")
 		await get_tree().process_frame
 		check(sprite.frame == 0 and layer.artisan_bubble(cell) == null, id + ": volta ao repouso")

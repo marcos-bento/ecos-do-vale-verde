@@ -8,7 +8,7 @@
 extends Node
 
 const QA_DIR := "user://qa_saves/"
-const SHOTS := ["menu", "menu_save", "readme", "creditos", "slots", "moradores", "mascate", "correio", "colmeia", "estufa", "pet", "ano2", "cavalo", "casas", "farm", "pause", "shop", "shipping", "shipping_full", "pasture", "rain", "village", "mapas", "quadro", "house", "dialogue", "gift", "fishing", "times", "controls", "quarry", "day_end", "festival", "journal", "kitchen", "inventory", "chest", "marriage", "debug", "depth", "tv", "craft", "qualidade", "restauro", "mine", "golem", "golpe"]
+const SHOTS := ["menu", "menu_save", "readme", "maquinas_prontas", "estacoes", "vitrine_estacoes", "creditos", "slots", "moradores", "mascate", "correio", "colmeia", "estufa", "pet", "ano2", "cavalo", "casas", "farm", "pause", "shop", "shipping", "shipping_full", "pasture", "rain", "village", "mapas", "quadro", "house", "dialogue", "gift", "fishing", "times", "controls", "quarry", "day_end", "festival", "journal", "kitchen", "inventory", "chest", "marriage", "debug", "depth", "tv", "craft", "qualidade", "restauro", "mine", "golem", "golpe"]
 
 var _out := "user://qa_captures"
 var _size := Vector2i(1280, 720)
@@ -1037,6 +1037,82 @@ func _run() -> void:
 			await _frames(1)
 		_main._close_modal()
 		GameState.climate_enabled = climate_before
+	if _wants("estacoes"):
+		# Arte das estações (11/12): a mesma vista na primavera, no outono e no inverno (fazenda e vila).
+		for spot: Array in [["farm", "porta_casa", Vector2i(13, 9)], ["village", "saida_estrada", Vector2i(20, 14)]]:
+			for season: Array in [["primavera", 1], ["verao", 29], ["outono", 57], ["inverno", 85]]:
+				GameState.new_game()
+				GameState.clock_enabled = false
+				GameState.minutes = 11 * 60
+				GameState.day = season[1]
+				GameState.weather_today = "sol"
+				await _main.change_map(spot[0], spot[1], false, true)
+				GameState.weather_changed.emit()
+				_main.player.global_position = _main.current_map.cell_to_world(spot[2])
+				await _frames(30)
+				await _shot("estacoes_%s_%s" % [spot[0], season[0]], tag)
+	if _wants("vila_inteira"):
+		# Vila inteira (12/12): vista afastada para conferir caminhos e calçamento de uma vez.
+		GameState.new_game()
+		GameState.clock_enabled = false
+		GameState.minutes = 11 * 60
+		GameState.weather_today = "sol"
+		await _main.change_map("village", "saida_estrada", false, true)
+		GameState.weather_changed.emit()
+		var vcam := _main.player.get_node_or_null("Camera2D") as Camera2D
+		if vcam != null:
+			var lims := [vcam.limit_left, vcam.limit_top, vcam.limit_right, vcam.limit_bottom]
+			vcam.limit_left = -100000
+			vcam.limit_top = -100000
+			vcam.limit_right = 100000
+			vcam.limit_bottom = 100000
+			vcam.zoom = Vector2(0.48, 0.48)
+			_main.player.global_position = _main.current_map.cell_to_world(Vector2i(20, 15))
+			await _frames(20)
+			await _shot("vila_inteira", tag)
+			vcam.zoom = Vector2.ONE
+			vcam.limit_left = lims[0]
+			vcam.limit_top = lims[1]
+			vcam.limit_right = lims[2]
+			vcam.limit_bottom = lims[3]
+	if _wants("vitrine_estacoes"):
+		# Vitrine "Estações" da Debug Room: cada página na primavera, no outono e no inverno.
+		GameState.new_game()
+		await _main.change_map("debug_room", "", false, true)
+		await _frames(5)
+		var room := _main.current_map.get_node("DebugRoom") as DebugRoom
+		var showcase := room.open_season_showcase()
+		for page in SeasonShowcase.PAGES.size():
+			showcase.show_page(page)
+			for season: String in ["spring", "summer", "autumn", "winter"]:
+				showcase.set_season(season)
+				await _frames(4)
+				await _shot("vitrine_estacoes_p%d_%s" % [page + 1, season], tag)
+		showcase.close()
+		await _frames(2)
+	if _wants("maquinas_prontas"):
+		# Produto pronto DENTRO de cada máquina (06/12): as nove em fila, todas prontas, e uma trabalhando.
+		GameState.new_game()
+		GameState.clock_enabled = false
+		var kinds := ["jelly_pot", "pickle_barrel", "beehive", "cheese_press", "mayo_machine", "loom", "juicer", "flour_oven", "mortar"]
+		GameState.placed["farm"] = {}
+		GameState.artisan["farm"] = {}
+		for i in kinds.size():
+			var key := "%d,9" % (14 + i)
+			GameState.placed["farm"][key] = kinds[i]
+			GameState.artisan["farm"][key] = {"input": "", "amount": 0, "output": GameData.ARTISAN[kinds[i]]["output"], "ready_at": GameState.absolute_minutes()}
+		GameState.placed["farm"]["14,11"] = "cheese_press"
+		GameState.artisan["farm"]["14,11"] = {"input": "milk", "amount": 1, "output": "queijo", "ready_at": GameState.absolute_minutes() + 600}
+		GameState.debris["farm"] = {"day": GameState.day, "cells": {}}
+		await _main.change_map("farm", "porta_casa")
+		GameState.placed_changed.emit("farm")
+		GameState.debris_changed.emit("farm")
+		_main.player.global_position = _main.current_map.cell_to_world(Vector2i(18, 11))
+		_main.player.facing = Vector2i.UP
+		await _frames(30)
+		await _shot("maquinas_prontas", tag)
+		if OS.get_cmdline_user_args().has("--hold"):
+			await _frames(150) # para gravar os brilhos piscando (--write-movie)
 	if _wants("qualidade"):
 		# Qualidade e máquinas de produtos: as quatro máquinas (duas trabalhando, duas prontas), a
 		# tela de pôr o insumo e a mochila com pilhas de prata e ouro.

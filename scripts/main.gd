@@ -111,7 +111,12 @@ func _ready() -> void:
 	add_child(weather_fx)
 	GameState.weather_changed.connect(func() -> void:
 		weather_fx.refresh(String(current_map.map_id))
-		_refresh_music())
+		_refresh_music()
+		_refresh_season_art())
+	# Arte das estações (11/12): o dia novo pode trazer outra estação; restaurar o vale, festas e lugares
+	# trocam desenhos da vila (coreto, barracas), que precisam voltar com a variante da estação.
+	for changed: Signal in [GameState.restore_changed, GameState.festival_changed, GameState.places_changed]:
+		changed.connect(func() -> void: _refresh_season_art.call_deferred())
 	current_map = world.get_child(0) as GameMap
 	_on_map_loaded()
 	target_indicator.visible = OS.is_debug_build()
@@ -407,6 +412,12 @@ func _load_map(map_id: String, reload: bool = false) -> void:
 	map_changed.emit(map_id)
 
 
+## Reaplica a arte da estação no mapa atual (dia novo, restauro do vale, festa).
+func _refresh_season_art() -> void:
+	if current_map != null:
+		SeasonArt.apply_map(current_map)
+
+
 func _on_map_loaded() -> void:
 	if build != null:
 		build.cancel()
@@ -430,6 +441,8 @@ func _on_map_loaded() -> void:
 	# Sombra de contato/projetada nos objetos do cenário ao ar livre (depois das trocas de arte).
 	ContactShadow.apply_map(current_map)
 	HouseExtras.attach(current_map)
+	# Arte da estação por cima de tudo que já foi trocado para 2x (grama, árvores, chãos, telhados).
+	SeasonArt.apply_map(current_map)
 	DebugRoom.attach(current_map)
 	horse_layer = HorseLayer.attach(current_map)
 	_refresh_riding()
@@ -912,6 +925,8 @@ func open_trade(mode: TradeScreen.Mode) -> void:
 	if mode == TradeScreen.Mode.SHOP and clerk != null and clerk.definition != null:
 		note = "%s: %s" % [clerk.display_name(), clerk.definition.line_for(GameState.register_talk("cida"))]
 	_open_modal()
+	# O fogão da Debug Room cozinha mesmo sem a reforma da cozinha (07/12).
+	trade.stove_anywhere = String(current_map.map_id) == DebugRoom.MAP_ID
 	trade.open(mode, note)
 
 

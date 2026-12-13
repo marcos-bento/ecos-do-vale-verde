@@ -141,6 +141,11 @@ func _test_cook_screen() -> void:
 	_check((_main.trade.get_row_buttons("omelete")["Cozinhar"] as Button).disabled, "Com 1 ovo: botão desabilita")
 	_main.trade._cook("omelete")
 	_check(_main.trade.status_label.text.begins_with("Faltam ingredientes"), "Sem ingrediente explica")
+	# Sem a reforma da cozinha, a tela explica isso (e não "mochila cheia").
+	GameState.upgrades["house"] = 1
+	GameState.add_item("egg", 2)
+	_main.trade._cook("omelete")
+	_check(_main.trade.status_label.text.begins_with("Sem cozinha") and GameState.item_count("egg") == 3, "Sem cozinha explica")
 	_main.trade.close_button.pressed.emit()
 	await get_tree().process_frame
 

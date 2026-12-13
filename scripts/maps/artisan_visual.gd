@@ -20,6 +20,30 @@ const SHEETS := {
 }
 
 
+## Produto pronto (06–07/12, pedido do Marcos): fica guardado DENTRO da máquina, esperando ser pego; o
+## que aparece são brilhinhos piscando na boca dela (ReadySparkle), sem ícone flutuando nem pulando.
+## Ponto (px do quadro 64x96 da folha) onde ficam os brilhos em cada máquina: na boca do tacho, no corpo
+## do barril, na frente da colmeia, no queijo da prensa, na tigela etc.
+const PRODUCT_SPOT := {
+	"jelly_pot": Vector2(31, 40),
+	"pickle_barrel": Vector2(30, 56),
+	"beehive": Vector2(31, 62),
+	"cheese_press": Vector2(32, 66),
+	"mayo_machine": Vector2(32, 56),
+	"loom": Vector2(33, 70),
+	"juicer": Vector2(31, 68),
+	"flour_oven": Vector2(31, 41),
+	"mortar": Vector2(31, 43),
+}
+
+
+## Põe o indicador de pronto (filho do sprite da máquina) no ponto da máquina, em px de mundo.
+static func place_product(marker: Node2D, sprite: Sprite2D, item_id: String) -> void:
+	var spot: Vector2 = PRODUCT_SPOT.get(item_id, Vector2(FRAME.x / 2.0, FRAME.y * 0.6))
+	marker.position = sprite.get_rect().position + spot
+	marker.scale = Vector2.ONE / sprite.scale.x
+
+
 static func supports(item_id: String) -> bool:
 	return SHEETS.has(item_id)
 

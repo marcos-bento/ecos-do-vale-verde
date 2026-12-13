@@ -94,8 +94,8 @@ func _connect_fences(tile: Vector2) -> void:
 		sprite.offset = Vector2((tile.x / sprite.scale.x - size.x) / 2.0, -size.y)
 
 
-## Máquinas de produtos: o produto aparece em cima, apagado enquanto trabalha e balançando quando
-## fica pronto.
+## Máquinas de produtos: enquanto trabalham, só a animação; quando o produto fica pronto, ele fica guardado
+## DENTRO da máquina e a boca dela pisca com brilhinhos (07/12: antes o ícone pulava em cima dela).
 func _sync_artisan() -> void:
 	var map_id := String(map.map_id)
 	var watering := SprinklerVisual.should_run()
@@ -110,38 +110,27 @@ func _sync_artisan() -> void:
 		if item_id == "beehive" and GameState.season() == GameData.HIVE_OFF_SEASON:
 			running = false
 		ArtisanVisual.update(sprite, item_id, running, 0.0)
-		var bubble := sprite.get_node_or_null("Produto") as Sprite2D
-		if work.is_empty():
+		var bubble := sprite.get_node_or_null("Produto") as ReadySparkle
+		if work.is_empty() or not GameState.artisan_ready(map_id, cell):
 			if bubble != null:
 				bubble.queue_free()
 			continue
 		if bubble == null:
-			bubble = Sprite2D.new()
+			bubble = ReadySparkle.new()
 			bubble.name = "Produto"
-			bubble.scale = Vector2(0.5, 0.5) / sprite.scale
 			sprite.add_child(bubble)
-		bubble.texture = GameData.get_item(work["output"]).icon
-		var top := Vector2(sprite.offset.x + sprite.texture.get_width() / float(sprite.hframes) / 2.0, sprite.offset.y - 8 / sprite.scale.y)
-		var ready := GameState.artisan_ready(map_id, cell)
-		bubble.set_meta("ready", ready)
-		bubble.modulate = Color(1, 1, 1, 1.0 if ready else 0.4)
-		bubble.position = top
-		bubble.set_meta("top", top)
-	set_process(_sprites.values().any(func(s: Sprite2D) -> bool:
-		var b := s.get_node_or_null("Produto")
-		return s.get_meta("artisan_running", false) or (b != null and not b.is_queued_for_deletion() and b.get_meta("ready", false))))
+		bubble.set_meta("ready", true)
+		bubble.set_meta("output", work["output"])
+		ArtisanVisual.place_product(bubble, sprite, item_id)
+	set_process(_sprites.values().any(func(s: Sprite2D) -> bool: return s.get_meta("artisan_running", false)))
 
 
 func _process(delta: float) -> void:
-	var bob := sin(Time.get_ticks_msec() / 220.0) * 2.0
 	for sprite: Sprite2D in _sprites.values():
 		ArtisanVisual.update(sprite, String(sprite.get_meta("item_id")), bool(sprite.get_meta("artisan_running", false)), delta)
-		var bubble := sprite.get_node_or_null("Produto") as Sprite2D
-		if bubble != null and bubble.get_meta("ready", false):
-			bubble.position = bubble.get_meta("top") + Vector2(0, bob / sprite.scale.y)
 
 
-## Produto em cima da máquina (para os testes): null se ela está parada.
-func artisan_bubble(cell: Vector2i) -> Sprite2D:
+## Brilhos de produto pronto na máquina (para os testes): null enquanto ela trabalha ou está parada.
+func artisan_bubble(cell: Vector2i) -> ReadySparkle:
 	var sprite := sprite_at(cell)
-	return null if sprite == null else sprite.get_node_or_null("Produto") as Sprite2D
+	return null if sprite == null else sprite.get_node_or_null("Produto") as ReadySparkle

@@ -131,7 +131,8 @@ func _sync() -> void:
 		var cell := GameState.key_to_cell(key)
 		if not _sprites.has(cell):
 			var sprite := Sprite2D.new()
-			sprite.texture = SHEET
+			# Arte da estação (11/12): usa a variante da lenha/mato quando o Codex entregar.
+			sprite.texture = SeasonArt.texture_for(SHEET, GameState.season()) if SeasonArt.is_outdoor(map) else SHEET
 			sprite.hframes = 3
 			sprite.frame = int(GameData.DEBRIS[cells[key]]["frame"])
 			sprite.scale = Vector2.ONE * SCALE

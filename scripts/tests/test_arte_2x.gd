@@ -417,7 +417,8 @@ func _test_entregas_29_11() -> void:
 	await _same_place("farm", "MargemDaLavouraELagoa", "porta_casa")
 	await _same_place("farm", "Interactables/Casa/@Sprite2D@2", "porta_casa")
 	await _same_place("farm", "Interactables/CaixaDeEnvio/@Sprite2D@3", "porta_casa")
-	await _same_place("village", "Praca", "saida_estrada")
+	# A praça pintada da vila saiu em 12/12 (um só estilo de pedra: o Caminho em peças).
+	await _go("village", "saida_estrada")
 	# 29/11 (noite): fachada das casas da vila, Empório e caixa de envio da fazenda em 2x.
 	for holder: String in ["CasaTiao", "CasaCida", "Emporio"]:
 		var art: Sprite2D = null

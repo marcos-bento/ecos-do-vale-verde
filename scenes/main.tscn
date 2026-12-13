@@ -1,9 +1,9 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene format=3 uid="uid://bqm0b7bouighj"]
 
-[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" uid="uid://duqjyiu4f171o" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/maps/farm.tscn" id="2_farm"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="3_player"]
-[ext_resource type="Script" path="res://scripts/debug/target_indicator.gd" id="4_target"]
+[ext_resource type="Script" uid="uid://cq0333jwmrmmb" path="res://scripts/debug/target_indicator.gd" id="4_target"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="5_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/touch_controls.tscn" id="6_touch"]
 [ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="7_pause"]
@@ -12,29 +12,29 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/screen_fade.tscn" id="10_fade"]
 [ext_resource type="PackedScene" path="res://scenes/ui/dialogue_box.tscn" id="11_dialogue"]
 
-[node name="Main" type="Node"]
+[node name="Main" type="Node" unique_id=1397739660]
 script = ExtResource("1_main")
 
-[node name="World" type="Node2D" parent="."]
+[node name="World" type="Node2D" parent="." unique_id=806654301]
 
-[node name="Farm" parent="World" instance=ExtResource("2_farm")]
+[node name="Farm" parent="World" unique_id=869389051 instance=ExtResource("2_farm")]
 
-[node name="Player" parent="." instance=ExtResource("3_player")]
+[node name="Player" parent="." unique_id=1019113236 instance=ExtResource("3_player")]
 
-[node name="TargetIndicator" type="Node2D" parent="."]
+[node name="TargetIndicator" type="Node2D" parent="." unique_id=1631317670]
 z_index = 10
 script = ExtResource("4_target")
 
-[node name="HUD" parent="." instance=ExtResource("5_hud")]
+[node name="HUD" parent="." unique_id=1994452866 instance=ExtResource("5_hud")]
 
-[node name="TouchLayer" parent="." instance=ExtResource("6_touch")]
+[node name="TouchLayer" parent="." unique_id=19703926 instance=ExtResource("6_touch")]
 
-[node name="PauseMenu" parent="." instance=ExtResource("7_pause")]
+[node name="PauseMenu" parent="." unique_id=1167927068 instance=ExtResource("7_pause")]
 
-[node name="DayEndScreen" parent="." instance=ExtResource("8_day_end")]
+[node name="DayEndScreen" parent="." unique_id=1537926025 instance=ExtResource("8_day_end")]
 
-[node name="TradeScreen" parent="." instance=ExtResource("9_trade")]
+[node name="TradeScreen" parent="." unique_id=611440309 instance=ExtResource("9_trade")]
 
-[node name="ScreenFade" parent="." instance=ExtResource("10_fade")]
+[node name="ScreenFade" parent="." unique_id=1439282246 instance=ExtResource("10_fade")]
 
-[node name="DialogueBox" parent="." instance=ExtResource("11_dialogue")]
+[node name="DialogueBox" parent="." unique_id=1653368861 instance=ExtResource("11_dialogue")]

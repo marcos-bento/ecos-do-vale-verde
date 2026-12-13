@@ -194,14 +194,14 @@ func _test_machine_play() -> void:
 	_main._close_modal()
 	var layer: PlacedLayer = farm.get_node("Placed")
 	var bubble := layer.artisan_bubble(target)
-	_check(bubble != null and bubble.modulate.a < 1.0, "Produto apagado em cima da máquina enquanto trabalha")
+	_check(bubble == null, "Trabalhando: o produto ainda não aparece")
 	_check(_main._craft_hint(target).contains("trabalhando"), "Dica: trabalhando (%s)" % _main._craft_hint(target))
 	_main._use_craft_things(target)
 	_check(not _main.trade.is_open() and GameState.item_count("maionese") == 0, "Trabalhando: Usar só avisa quanto falta")
 	GameState.minutes += 180
 	GameState.time_changed.emit(GameState.minutes)
 	bubble = layer.artisan_bubble(target)
-	_check(bubble != null and bubble.modulate.a == 1.0 and layer.is_processing(), "Pronto: o produto aparece e balança")
+	_check(bubble != null and layer.sprite_at(target).get_rect().has_point(bubble.position) and not layer.is_processing(), "Pronto: brilhinhos parados na boca da máquina")
 	_check(_main._craft_hint(target).contains("pegar"), "Dica: pegar (%s)" % _main._craft_hint(target))
 	_main._use_craft_things(target)
 	await get_tree().process_frame

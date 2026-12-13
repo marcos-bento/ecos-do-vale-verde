@@ -92,6 +92,10 @@ func is_open() -> bool:
 	return overlay.visible
 
 
+## Fogão fora de casa (o da Debug Room): cozinha sem a reforma da cozinha. A cena principal liga ao abrir.
+var stove_anywhere := false
+
+
 ## note: fala de quem atende (ex.: Dona Cida no Empório), mostrada embaixo até a primeira compra.
 func open(new_mode: Mode, note: String = "", npc_id: String = "", new_shop_id: String = "") -> void:
 	mode = new_mode
@@ -736,9 +740,13 @@ func _buy_book(recipe_id: String) -> void:
 
 
 func _cook(dish_id: String) -> void:
-	if GameState.cook(dish_id):
+	if GameState.cook(dish_id, stove_anywhere):
 		status_label.text = "%s pronto! Está na mochila." % GameData.item_name(dish_id)
 		Sfx.play("colher")
+	elif not GameState.has_kitchen() and not stove_anywhere:
+		# 07/12: antes caía em "mochila cheia" mesmo com espaço (o que faltava era a cozinha).
+		status_label.text = "Sem cozinha: reforme a casa (cozinha) para usar o fogão."
+		Sfx.play("recusa")
 	elif GameState.has_ingredients(dish_id):
 		status_label.text = GameData.FULL_BACKPACK
 		Sfx.play("recusa")

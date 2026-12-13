@@ -1,5 +1,135 @@
 # Pendente para o Claude
 
+## 12/12/2026 — Artes de verão entregues
+
+Quatro variantes instaladas ao lado dos originais:
+
+- `assets/tilesets/grama_32_2x_verao.png` (1024×1024), grama base.
+- `assets/tilesets/grama_32_verao.png` (512×512), sobreposição clara.
+- `assets/tilesets/props_32_2x_verao.png` (512×450), vegetação de verão com arbusto mais florido.
+- `assets/farm/arvore_jovem_2x_verao.png` (128×64), dois quadros de 64×64.
+
+A paleta gerada com ImageGen foi aplicada à textura original. O verão fica próximo da primavera, com verdes mais quentes e luz dourada nas pontas. Os PNGs têm dimensões e transparência idênticas às primaveris. Na folha de vegetação, madeira, sombras, pedras e peças fora das regiões vegetais selecionadas preservam a arte original.
+
+Claude: conferir na fazenda a troca e a cobertura do carregador sazonal, comparar primavera/verão na vitrine Estações da Debug Room e verificar o contraste entre as duas gramas com os shaders ativos. Usar as posições, escalas, recortes e quadros existentes. A prévia é uma composição offline na escala lógica do jogo, com ampliação 2× para inspeção. As fontes, os prompts e a validação técnica estão em `outputs/verao_2026_12_12/` no workspace Codex.
+
+## 12/12/2026 — Mato sazonal da fazenda entregue
+
+Variantes instaladas em `assets/farm/lenha_2x_outono.png` e `assets/farm/lenha_2x_inverno.png`. Cada PNG tem 192×64, com três quadros de 64×64 na ordem mato, galho e toco. O mato recebe palha seca no outono e um pequeno monte de neve com hastes secas no inverno. A base mantém a altura original. Galho e toco foram copiados pixel por pixel da folha original, pois a pendência era o mato verde.
+
+O carregamento sazonal já consta como implementado. Claude deve conferir a troca no mapa da fazenda, a posição do mato e a leitura durante a limpeza, além de incluir os três quadros na vitrine Estações da Debug Room. A conferência no motor fica com Claude.
+
+Prévia e fontes do ImageGen em `outputs/lenha_sazonal_2026_12_12/` no workspace Codex. O verão continua opcional no guia das estações.
+
+## 11/12/2026 — Neve nos telhados autorizada e entregue
+
+Marcos autorizou explicitamente este bloco opcional. Quinze variantes `_2x_inverno.png` instaladas ao lado dos originais:
+
+- `assets/buildings/`: casa_fazenda, casa (usada nas casas da vila), emporio, estabulo, estufa, ferraria, rancho_pesca.
+- `assets/village/`: coreto, coreto_velho, barraca, barraca_velha, barraca_mascate, barraca_festa, poco.
+- `assets/farm/`: caixa_correio.
+
+Mesmo tamanho, mesmo alpha e mesma posição dos originais. Neve gerada com ImageGen e composta tecnicamente apenas sobre a região de cobertura: fachadas e pixels fora da máscara de neve preservados. Telhas/palha/lonas parcialmente expostas; estufa mantém leitura do vidro. Chaminés, bandeira da caixa, estados deteriorados, mercadorias e estruturas não devem ser reinterpretados como mudanças de gameplay. Folhas de barracas com duas variantes mantêm os quadros existentes. Originais de primavera/outono preservados. Nenhuma sombra de chão nova.
+
+Claude: integrar somente no inverno, mantendo recortes, escala, posição, portas, interação e colisão. Distinguir estados antigo/restaurado e barracas de festa/mascate; não forçar aparecerem no inverno se o calendário/evento não as usar. A caixa de correio deve manter estado/ícones de carta e interação atuais. O bloco de inverno já existe para chão/vegetação; combinar as novas coberturas com ele. Demonstrar TODOS os 15 arquivos na Debug Room, alternando primavera/inverno com mesma escala e fundo, incluindo estados velho/restaurado e quadros das barracas. Conferir bordas da neve, leitura dos materiais e neutralidade da iluminação/shaders.
+
+Nenhum código, cena, recurso ou shader foi alterado. Integração, testes, capturas e aprovação final no jogo ficam com Claude e Marcos. Esta entrega não atesta validação em Godot.
+
+Pacote: `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/telhados_inverno_2026_12_11/`. Prancha dos 15 pares na escala 0,5: `comparacao_escala_jogo.png`; `comparacao_ampliada.png` é ampliação nearest; `previa_resumo.png` seleciona casa, estufa e coreto. Fontes, prompts, máscaras de neve e `validacao.json` na mesma pasta.
+
+**Telhados: bloco de PNGs entregue.** Integração sazonal, revisão das sombras das árvores nuas e aprovação visual permanecem com Claude/Marcos. Verão ainda opcional e não iniciado; pedreira fora do escopo atual.
+
+## 11/12/2026 — Bordas e canteiro de inverno entregues
+
+Variantes em PNG ao lado dos originais, dimensões e transparência preservadas:
+
+- `assets/buildings/terreiro_fazenda_2x_inverno.png` — 640×448.
+- `assets/buildings/estrada_sul_2x_inverno.png` — 352×672.
+- `assets/buildings/margem_lavoura_lagoa_2x_inverno.png` — 768×1056.
+- `assets/buildings/praca_vila_2x_inverno.png` — 1216×768.
+- `assets/village/canteiro_2x_inverno.png` — 128×64.
+
+Neve branca-azulada na vegetação, canteiro dormente. Arte gerada com ImageGen; montagem por máscara técnica de material preserva os pixels fora da seleção de vegetação. Não cobrir terra, calçamento ou água de neve. Primavera/outono preservados. A estrada sul tem tufos já secos, sem região verde selecionada: a variante mantém o original, sem forçar alteração no pavimento. Conferir essa exceção na vitrine; eventual neve adicional localizada exige nova arte específica.
+
+Claude: integrar variantes sazonais na posição, grade e escala atuais; preservar o amplo espaço transparente do overlay da margem (não recortar nem centralizar os tufos). Demonstrar os cinco arquivos na vitrine Estações da Debug Room, junto das gramas e props de inverno. Conferir transições de neve, emendas, contorno de plantas e neutralidade dos shaders (evitar neve verde). No canteiro, a vegetação está dormente; flores/cogumelos separados e partículas de folhas/borboletas devem continuar ocultos pelo código no inverno. Reavaliar também as sombras das árvores nuas conforme a entrega anterior.
+
+Nenhum script, cena, recurso ou shader foi alterado. Integração, testes, capturas e aprovação no Godot ficam com Claude e Marcos. Não registrar validação no motor a partir destas prévias offline.
+
+Pacote: `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/inverno_bordas_2026_12_11/`. `comparacao_escala_jogo.png` mostra os cinco pares a 0,5; `previa_resumo.png` mostra terreiro na escala lógica e canteiro ampliado para leitura sobre as gramas sazonais. Fontes, prompts, máscaras e `validacao.json` na mesma pasta.
+
+**Primeira leva de PNGs do inverno entregue**, com estrada preservada. Integração/aprovação visual e revisão de sombras continuam pendentes. Verão e neve nos telhados permanecem opcionais, não iniciados; pedreira fora desta primeira leva.
+
+
+## 11/12/2026 — Restante da vegetação de inverno entregue
+
+Atualizado `assets/tilesets/props_32_2x_inverno.png` (512×450): segunda árvore grande, média e pequena com galhos nus e neve; arbustos secos com neve, sem flores; capim/trevo com neve; pedras, pedra com musgo, toco e tronco caído com cobertura de neve; taboa e vitória-régia secas, sem neve na água. Regiões do JSON mantidas. A primeira árvore do teste foi preservada exatamente. Novo `assets/farm/arvore_jovem_2x_inverno.png` (128×64, dois quadros 64×64), mesma base e estrutura lenhosa. Arte via ImageGen, exportação e montagem técnicas; backup do atlas parcial no pacote.
+
+Claude: integrar os dois PNGs e mostrar todo o conjunto na vitrine Estações da Debug Room ao lado da primavera, com gramas de inverno e escala/recortes atuais. Flores e cogumelos continuam no atlas original intencionalmente: ocultar pelo código no inverno, e desligar folhas/borboletas. Galho seco já compatível foi preservado. As sombras separadas ainda são as atuais: revisar projeção da copa nua para não manter manchas cheias; ajustar integração/geração de sombra e registrar se precisa de uma arte de sombra mais rala. Não confundir sombra separada com sombra pintada no sprite (nenhuma foi adicionada).
+
+Conferir bases, galhos vazados, recortes, leitura de neve e ausência de duplicação de sombras no jogo. A autorização para continuar a arte não é registro de teste no Godot. Nenhum código/cena/recurso/shader alterado pelo Codex; primavera/outono e as gramas do teste intactos.
+
+Pacote: `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/inverno_vegetacao_2026_12_11/`. Prévia offline na escala lógica: `comparacao_escala_jogo.png`; ampliação nearest: `comparacao_ampliada.png`; fontes, prompts e `validacao.json` na mesma pasta.
+
+**Ainda pendente no inverno:** terreiro, estrada sul, margem lavoura/lagoa, praça e canteiro. Telhados com neve e verão continuam opcionais posteriores. Pedreira fora desta primeira leva.
+
+## 11/12/2026 — Teste do inverno entregue; integração e aprovação pendentes
+
+Três PNGs em `assets/tilesets/`: `grama_32_2x_inverno.png` (1024×1024), `grama_32_inverno.png` (512×512) e `props_32_2x_inverno.png` (512×450). Gramas com neve fina branca-azulada, alpha idêntico aos originais. No atlas, somente arvore_grande_1 foi alterada: região 2× (0,120,188,188), ou (0,60,94,94) no JSON 1×. Galhos nus e neve nos ramos; espaços transparentes na antiga copa. Tronco/raízes originais preservados na montagem técnica. As outras peças continuam primavera neste teste. Nenhuma sombra de chão nova.
+
+Claude: montar comparação primavera/inverno na vitrine Estações da Debug Room, manter escalas/posições/recortes, conferir encaixes e shaders de grama (não tingir a neve de verde). A sombra separada da primeira árvore foi preservada por enquanto: revisar sua leitura com a copa nua; se ela depender da antiga silhueta cheia, reduzir/adequar a projeção antes da aprovação e registrar se precisa de arte específica mais rala. A prévia offline não inclui projeção dinâmica de sombras. Não tratar as demais peças verdes como inverno final. Obter aprovação do Marcos antes de completar o inverno.
+
+Caminhos, terra árida, lavoura e água inalterados; água permanece líquida. No inverno completo, ocultar flores/cogumelos e desligar folhas/borboletas pelo código. Não apagar peças do atlas. Telhados com neve continuam opcionais posteriores. Nenhum código/cena/recurso/shader alterado pelo Codex.
+
+Pacote com fontes ImageGen, prompts, exportação técnica e validação: `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/inverno_teste_2026_12_11/`. Prévia ao lado da casa aprovada em escala de jogo: `comparacao_escala_jogo.png`; ampliação nearest: `comparacao_ampliada.png`. Não é captura do Godot.
+
+Próximo bloco após aprovação: restante da vegetação de inverno, árvore jovem, bordas e canteiro. Primavera e outono permanecem intactos.
+
+## 11/12/2026 — Bordas e canteiro de outono entregues
+
+Cinco variantes PNG instaladas, mantendo tamanho e alpha dos originais:
+
+- `assets/buildings/terreiro_fazenda_2x_outono.png` — 640×448.
+- `assets/buildings/estrada_sul_2x_outono.png` — 352×672.
+- `assets/buildings/margem_lavoura_lagoa_2x_outono.png` — 768×1056.
+- `assets/buildings/praca_vila_2x_outono.png` — 1216×768.
+- `assets/village/canteiro_2x_outono.png` — 128×64.
+
+Arte sazonal via ImageGen, aplicada por máscara técnica de vegetação para preservar pixels da terra, pavimentação, pedras e estrutura fora da seleção. Máscaras e relatório disponíveis no pacote; nenhum novo sombreado de chão. As imagens de primavera permanecem intactas.
+
+Claude: integrar como variantes de outono mantendo coordenadas, escala, recortes e colisões atuais. A margem é um overlay espacial quase vazio, não recortar/centralizar os enfeites. Terreiro e praça preservam o fundo transparente: só vegetação visível das bordas é alterada. Na estrada sul, os tufos visíveis já são secos/terrosos: sua variante sazonal é intencionalmente idêntica ao original (0 pixels selecionados); não foi forçada uma mudança no calçamento. Demonstrar os cinco arquivos na vitrine Estações da Debug Room e conferir emendas e tom com as gramas, shaders e demais props de outono. Código/testes/capturas/validação no Godot ficam com Claude; nenhum código/cena/recurso/shader foi alterado.
+
+Prévia offline em escala 0,5: `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/outono_bordas_2026_12_11/comparacao_escala_jogo.png`. Fontes, prompts, máscaras e `validacao.json` na mesma pasta.
+
+**Outono: lista de PNGs da primeira leva entregue (quatro imagens alteradas nesta entrega e estrada preservada).** Ainda requer integração e aprovação visual no jogo; não registrar como aprovado/validado automaticamente. Próxima criação prevista: teste de inverno (duas gramas e uma árvore). Verão e telhados com neve continuam opcionais; pedreira fora desta primeira leva.
+
+## 11/12/2026 — Vegetação de outono entregue (continuação autorizada pelo Marcos)
+
+Atualizado `assets/tilesets/props_32_2x_outono.png` (512×450): segunda árvore grande, média e pequena, arbustos (florido com frutinhas), flores secas, capim, trevo, taboa e vitória-régia. A primeira árvore do teste foi preservada, assim como pedras, toco, tronco, galho, cogumelos e sombras. Regiões/grade de props_32.json inalteradas. Backup do atlas parcial no pacote de entrega.
+
+Novos: `assets/farm/arvore_jovem_2x_outono.png` (128×64, mesmos dois quadros e bases) e `assets/fx/folhas_2x_outono.png` (16×6, dois quadros 8×6). Alpha preservado, sem sombras novas. Originais de primavera e gramas do teste intactos. ImageGen para arte; máscara, exportação e montagem técnicas.
+
+Claude: integrar variantes sazonais e demonstrar na vitrine Estações da Debug Room, mantendo escalas, recortes e posições existentes. Para partículas manter h_frames=2, v_frames=1 e conferir modulação para não tingir as folhas de verde. Conferir o conjunto com as gramas do teste e obter avaliação no jogo; a autorização para continuar a arte não é registro de validação no Godot. Nenhum script/cena/recurso/shader alterado pelo Codex.
+
+Prévia offline com escala 0,5: `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/outono_vegetacao_2026_12_11/comparacao_escala_jogo.png` (ampliação nearest em comparacao_ampliada.png). Fontes, prompts e validacao.json na mesma pasta.
+
+**Ainda pendente no outono:** bordas do terreiro, estrada sul, margem lavoura/lagoa, praça e canteiro. Inverno, verão opcional e telhados opcionais não iniciados.
+
+## 10/12/2026 — Teste do outono: arte entregue, aguarda integração e aprovação
+
+Três PNGs sazonais instalados ao lado dos originais em `assets/tilesets/`:
+
+- `grama_32_2x_outono.png`: 1024×1024, grama base em oliva/palha.
+- `grama_32_outono.png`: 512×512, grama clara de sobreposição sazonal.
+- `props_32_2x_outono.png`: 512×450; somente `arvore_grande_1` alterada. Região do JSON em 1×: `(0,60,94,94)`; na folha 2×: `(0,120,188,188)`. Copa ocre/laranja/ferrugem; madeira original preservada. Todas as outras regiões, inclusive sombras separadas, continuam pixel a pixel iguais à primavera.
+
+Exportação: tamanhos e alpha das duas gramas idênticos aos originais, sem novos pixels semitransparentes; atlas e recortes mantidos. Arte gerada com ImageGen; recorte, máscara, quantização sem dithering e montagem de atlas feitos tecnicamente. Nenhuma sombra de chão adicionada. Fontes e prompts preservados.
+
+**Claude:** integrar apenas o teste sazonal e a vitrine "Estações" da Debug Room; usar a escala/grade atuais e alternar primavera/outono com a mesma cena. Não multiplicar novamente a escala por 0,5. Não interpretar as outras peças verdes do atlas como outono final: estão intencionalmente intactas nesta primeira entrega. Conferir os shaders de manchas/tom da grama para não tingirem de verde a variante. Comparar encaixes, sobreposição clara, bases e materiais no jogo, obter aprovação do Marcos antes do outono completo. Primavera permanece intacta e como fallback. Código de troca sazonal, testes e capturas ficam com Claude.
+
+Prévia offline na escala lógica do jogo (não captura do Godot): `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/outono_teste_2026_12_10/comparacao_escala_jogo.png`; ampliação nearest 2×: `comparacao_ampliada.png` na mesma pasta. Relatório técnico: `validacao.json`. A prévia inclui casa, pedra e tronco aprovados, inalterados, como referência de materiais. Nenhum script, cena, recurso ou shader foi alterado pelo Codex.
+
+Próximo bloco, somente após aprovação: completar o atlas de outono, árvore jovem, folhas caindo, bordas de terreiro/estrada/margem/praça e canteiro, conforme `arte_estacoes.md`.
+
 ## 06/12/2026 — Menu principal aprovado: artes v2 entregues
 
 Proposta aprovada pelo Marcos. Dez PNGs em `assets/ui/main_menu/v2/`: logo, paisagem 1920×1080, três nuvens, três tufos, calendário sem número e spritesheet de pássaro (128×32, quatro quadros 32×32). Reutilizar o kit tradicional para painel e botões. Artes antigas preservadas.
@@ -2262,4 +2392,116 @@ Instalado seguindo `arte_menu_principal_v2.md`, com as medidas da referência 12
   - **Conferência:** a diferença entre quadros só aparece no campo, nas nuvens, nos tufos e na folha; nunca nas árvores ou no céu.
   - **Testes:** shader e máscara presentes, céu parado, campo com vento e `strength` zerado no movimento reduzido.
 - **Conferido** em 1280×720, 1920×1080, 1024×768 e 2560×1080. Para capturar fora de 1280×720, passe `--resolution LxA` ao Godot além de `--size`.
+
+
+## 06/12/2026, ~23h45 — Feito pelo Claude: produto pronto espera dentro da máquina
+
+**Pedido do Marcos:** quando a máquina da fazenda termina, o produto deve ficar esperando para ser pego dentro dela, e não pular para fora.
+
+- **Antes:** o ícone do produto ficava em cima da máquina, apagado enquanto ela trabalhava e balançando quando ficava pronto.
+- **Agora:**
+  - enquanto a máquina trabalha, só a animação dela aparece;
+  - quando fica pronta, o produto aparece parado dentro da máquina (~13 px), até ser pego. Ele fica na boca do tacho, no corpo do barril, na frente da colmeia, no queijo da prensa, na tigela da batedeira, no pano do tear, na prensa do espremedor, na panela do forno e no pilão.
+- **Código:**
+  - `ArtisanVisual.PRODUCT_SPOT` (ponto em px do quadro 64×96 de cada folha), `PRODUCT_SCALE` (0,42) e `place_product()`;
+  - `PlacedLayer._sync_artisan` só cria o "Produto" quando a máquina está pronta; `_process` não balança mais nada;
+  - a Debug Room usa o mesmo ponto no estado "Pronta".
+- **Regra do jogo:** não mudou (`artisan_collect`, recolher a máquina manda para o baú, a colmeia recomeça sozinha).
+- **Testes:**
+  - `test_artisan_animation`: sem produto à mostra enquanto trabalha; produto dentro do desenho da máquina, no tamanho certo e parado;
+  - `test_qualidade`: "Pronto: o produto espera parado dentro da máquina".
+- **Captura nova:** `--only=maquinas_prontas` (as nove máquinas prontas em fila e uma prensa trabalhando).
+
+- **Revisão (07/12, ~00h15, a pedido do Marcos: "super feio o ícone flutuando"):**
+  - **Visual:** o produto continua guardado na máquina, mas não aparece mais o ícone. A boca da máquina pisca com três brilhinhos de pixel (`scripts/fx/ready_sparkle.gd`, `ReadySparkle`): cruzes claras com a ponta dourada que acendem e apagam sem sair do lugar, cada máquina no seu tempo.
+  - **Código:** o ponto continua em `ArtisanVisual.PRODUCT_SPOT`, e `PRODUCT_SCALE` saiu. A Debug Room e os testes (`test_artisan_animation`, `test_qualidade`, `test_debug_room`) usam os brilhos.
+  - **Captura:** `--only=maquinas_prontas --hold` (com `--write-movie`) grava os brilhos.
+
+
+## 07/12/2026, ~22h30 — Feito pelo Claude: fogão da Debug Room dizia "mochila cheia" com espaço
+
+- **Relato do Marcos:** na Debug Room, com 3 nabos e espaço na mochila, a Sopa de nabo dava "Mochila cheia".
+- **Causa:** `GameState.cook()` exige a cozinha da casa (`has_kitchen()`, reforma `house` nível 2). O jogo novo da Debug Room não tem a reforma, e a tela (`TradeScreen._cook`), quando o cozimento falhava com os ingredientes na mão, sempre dizia que a mochila estava cheia.
+- **Correção:**
+  - `cook(dish_id, any_stove := false)`;
+  - `TradeScreen.stove_anywhere` é ligado por `main.open_trade` quando o mapa é a Debug Room, então o fogão de lá cozinha sem a reforma;
+  - fora dela, sem a cozinha, a tela agora diz "Sem cozinha: reforme a casa (cozinha) para usar o fogão." Só diz "mochila cheia" quando é mesmo falta de espaço.
+- **Testes:**
+  - `test_debug_room`: "Fogão da sala cozinha sem a reforma da casa";
+  - `test_package_r`: "Sem cozinha explica".
+
+
+## 10/12/2026, ~22h — Decisão do Marcos: arte nova para as estações
+
+- **Pergunta e decisão:** o Marcos perguntou como o jogo responde à mudança de estação. A resposta foi que muda as regras, mas não o visual. Ele decidiu fazer arte nova com o Codex.
+- **Requisitos:** o Claude montou `docs/arte_estacoes.md` com a regra dos arquivos (sufixo `_verao`, `_outono` ou `_inverno` ao lado do original, mesmo tamanho e grade, silhueta idêntica nos tilesets), o que muda em cada estação, a lista de arquivos e a ordem de entrega (teste do outono primeiro).
+- **Pendência:** registrada no topo e na lista de `ARTE_PENDENTE_CODEX.md`.
+- **A fazer pelo Claude quando a arte chegar:** carregar a variante da estação nos mapas ao ar livre, com a primavera onde ainda não houver variante, e trocar na virada. Também:
+  - ajustar os shaders da grama;
+  - esconder flores e cogumelos no inverno;
+  - folhas laranjas no outono; folhas e borboletas desligadas no inverno;
+  - vitrine "Estações" com alavanca na Debug Room;
+  - testes e capturas.
+
+
+## 11/12/2026, ~23h — Feito pelo Claude: arte das estações no jogo
+
+- **Ambiente:** o meu ambiente de testes foi trocado e perdeu o Godot. O Marcos enviou o Godot 4.7 para Linux e o projeto em `.rar`, e os testes voltaram a rodar.
+- **`scripts/maps/season_art.gd` (`SeasonArt`, novo):**
+  - **Variantes:** `variant_path`/`texture_for` usam `X_<sufixo>.png` se existir com o tamanho do original; senão, a primavera.
+  - **Aplicação:** `apply_map(map)` só age nos mapas ao ar livre (farm, village, road, quarry); `apply_tree(root, season)` age em qualquer árvore de nós (usado pela vitrine).
+  - **Sprite2D:** troca a textura e lembra a de primavera pelo caminho, então chamar de novo é seguro.
+  - **Grama:** as camadas `Grama` e `GramaClara` recebem uma cópia do TileSet com a folha da estação, com cache por estação.
+  - **Inverno:** flores e cogumelos de `props_32` escondidos, sombras das árvores com `self_modulate.a` × 0,45 (o `SunShadow` mexe em `modulate`, sem conflito) e folhas das copas (`CPUParticles2D`) paradas.
+- **Integração:**
+  - `main._on_map_loaded` aplica depois de todas as trocas 2x e camadas; `weather_changed` (dia novo), `restore_changed`, `festival_changed` e `places_changed` reaplicam no mapa atual;
+  - `TreeLayer._region_sprite` e a árvore jovem já nascem com a arte da estação (corte e plantio);
+  - `DebrisLayer` usa a variante da lenha quando existir;
+  - borboletas somem no inverno.
+- **Vitrine:** `scripts/ui/season_showcase.gd` (`SeasonShowcase`, novo) mostra os 23 desenhos em 6 páginas, com a grama da estação (camada `Grama` com a peça cheia (2,1) do atlas). Abre pela alavanca `DebugRoom.SEASON_SWITCH` (140, 7) e pausa o jogo enquanto está aberta.
+- **Testes:**
+  - `scripts/tests/test_estacoes.gd` (novo): variantes do mesmo tamanho; outono e inverno na fazenda e na vila (gramas, terreiro, copas, casa, praça, coreto, Empório); flores, sombras, folhas e borboletas no inverno; volta à primavera sem recarregar; interior sem mudança; vitrine com 23 desenhos, troca e fechamento.
+  - Registrado no `test_runner`.
+- **Capturas:** `--only=estacoes` (fazenda e vila nas 3 estações) e `--only=vitrine_estacoes` (6 páginas × 3 estações).
+- **Fora desta entrega:**
+  - **Lenha e mato:** sem variante. Pedido ao Codex em `ARTE_PENDENTE_CODEX.md`.
+  - **Vista das janelas nos interiores:** a paisagem pintada continua a mesma.
+  - **Coleta (itens no chão):** não mudou.
+
+
+## 12/12/2026, ~15h — Feito pelo Claude: verão e mato sazonal no jogo
+
+- **Arte:** as variantes `_verao` (gramas, props, árvore jovem) e `lenha_2x_outono/_inverno` funcionam sem mudança na `SeasonArt`, que é guiada pelo caminho dos arquivos. A `DebrisLayer` já usava `texture_for`.
+- **Vitrine:** `SeasonShowcase` com a `lenha_2x` na página 1, num total de 24 desenhos.
+- **Testes:** `test_estacoes` ganhou o verão (gramas, copas, terreiro de sempre, flores à mostra) e o mato, galho e toco de inverno. São 40 variantes conferidas.
+- **Capturas:** `--only=estacoes` e `--only=vitrine_estacoes` agora incluem o verão.
+
+
+## 12/12/2026, ~21h — Feito pelo Claude: respingos de chuva e um só calçamento na vila
+
+- **Respingos da chuva:** `WeatherFx` cria `RespingosChuva`, um `CPUParticles2D` dentro do `World`.
+  - **Comportamento:** `local_coords=false` (o respingo fica onde caiu quando a câmera anda) e `z_index 1` (desenhado por cima de chão, gente e telhados). Escurece com a noite, porque está sob o `CanvasModulate`.
+  - **Arte:** 5 quadros de 11x7 feitos em código (`splash_sheet()`): impacto, coroa de pingos e anel que se abre.
+  - **Densidade:** `SPLASH_RATE` por área de tela (chuva 240/s, tempestade 430/s por 640x360). Não há respingos na neve, na geada nem em mapas fechados.
+  - **Testes:** em `test_package_i`.
+- **Vila com um só calçamento (decisão do Marcos):**
+  - **Cena:** o `village.tscn` perdeu o nó `Praca` (arte `praca_vila`) e a camada `Caminho` foi repintada. A rua norte vai de (20,0) a (21,12), a rua principal de (4,13) a (37,14), com alargamento (14..21,15), descida (16..17,15..21) e a praça do coreto como antes.
+  - **Gerador:** `tools/build_farm.gd` foi atualizado (`VILLAGE_PATH` novo, `VILLAGE_ART_PATH` vazio, sem `_ground_art` da praça).
+  - **Efeito no jogo:** a coleta não nasce mais em cima da praça, porque agora ela é Caminho.
+  - **Testes:** `test_mapas`, `test_estacoes` e `test_arte_2x` ajustados.
+- **QA:** novo grupo de captura `--only=vila_inteira` (vila inteira afastada).
+
+
+
+## 12/12/2026 — Logo do menu principal refinado
+
+Atualizei `assets/ui/main_menu/v2/logo.png` em 1024×360 RGBA com letras marfim, madeira fosca e folhas em pixel art. O menu já carrega esse caminho. Claude, confira a reimportação, o espaçamento das palavras e a leitura na caixa de 290×102 unidades do menu. Inclua o logo na vitrine do menu da Debug Room.
+
+Comparação fora do Godot e cópia da versão anterior em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/logo_menu_refino_2026_12_12/` (comparacao.png e logo_anterior.png).
+
+
+
+### 12/12/2026 — Acabamento do logo do menu
+
+Esta revisão substitui a versão mais pixelada em `assets/ui/main_menu/v2/logo.png` (1024 × 360 px, RGBA). Mantive o enquadramento do menu. Claude, confira a reimportação no Godot, a leitura do título e as margens no menu e na Debug Room. Nenhum script ou cena foi alterado.
 

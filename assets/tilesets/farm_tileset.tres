@@ -1,12 +1,12 @@
-[gd_resource type="TileSet" format=3]
+[gd_resource type="TileSet" format=3 uid="uid://c083qbtg6uy55"]
 
-[ext_resource type="Texture2D" path="res://assets/tilesets/terra_fertil.png" id="1_hymbs"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/grama_32.png" id="2_0pph3"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/terra_fertil_32.png" id="3_ng1mn"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/terra_arida_32.png" id="4_gu4d6"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/caminho_32.png" id="5_3cxem"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/agua_rasa_32.png" id="6_r2y30"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/agua_profunda_32.png" id="7_kn48h"]
+[ext_resource type="Texture2D" uid="uid://cpgo02u2p5r3k" path="res://assets/tilesets/terra_fertil.png" id="1_hymbs"]
+[ext_resource type="Texture2D" uid="uid://ct4oh1g2dsi2q" path="res://assets/tilesets/grama_32.png" id="2_0pph3"]
+[ext_resource type="Texture2D" uid="uid://dhqgrl7qujtya" path="res://assets/tilesets/terra_fertil_32.png" id="3_ng1mn"]
+[ext_resource type="Texture2D" uid="uid://4hehd5kdnbi0" path="res://assets/tilesets/terra_arida_32.png" id="4_gu4d6"]
+[ext_resource type="Texture2D" uid="uid://dc34kor7hcwrc" path="res://assets/tilesets/caminho_32.png" id="5_3cxem"]
+[ext_resource type="Texture2D" uid="uid://cvv2eb64uc0pp" path="res://assets/tilesets/agua_rasa_32.png" id="6_r2y30"]
+[ext_resource type="Texture2D" uid="uid://cs3ghiku2gq3y" path="res://assets/tilesets/agua_profunda_32.png" id="7_kn48h"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_xo7r0"]
 texture = ExtResource("1_hymbs")

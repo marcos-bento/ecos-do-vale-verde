@@ -443,7 +443,7 @@ func _make_visual(cell: Vector2i, tree_stage: String, look: int) -> void:
 	if tree_stage == "bolota" or tree_stage == "broto":
 		var sprite := Sprite2D.new()
 		sprite.name = "Tronco"
-		sprite.texture = YOUNG
+		sprite.texture = _seasonal(YOUNG)
 		sprite.hframes = 2
 		sprite.frame = 0 if tree_stage == "bolota" else 1
 		sprite.centered = false
@@ -485,6 +485,7 @@ func _make_visual(cell: Vector2i, tree_stage: String, look: int) -> void:
 
 
 ## Sprite com região do props_32 (na pedreira, da borda refeita em 2x, como o desenho do mapa).
+## Com a arte da estação (11/12): a folha da estação e, no inverno, a sombra da copa mais rala.
 func _region_sprite(region: Rect2) -> Sprite2D:
 	var sprite := Sprite2D.new()
 	sprite.texture = _texture
@@ -493,7 +494,14 @@ func _region_sprite(region: Rect2) -> Sprite2D:
 	var k := 1.0 / _texture_scale
 	sprite.region_rect = Rect2(region.position * k, region.size * k)
 	sprite.scale = Vector2.ONE * _texture_scale
+	if SeasonArt.is_outdoor(map):
+		SeasonArt.apply_sprite(sprite, GameState.season())
 	return sprite
+
+
+## Textura da estação (só nos mapas ao ar livre).
+func _seasonal(texture: Texture2D) -> Texture2D:
+	return SeasonArt.texture_for(texture, GameState.season()) if SeasonArt.is_outdoor(map) else texture
 
 
 ## Para os testes e o editor: a árvore desenhada na célula (cenário ou plantada).

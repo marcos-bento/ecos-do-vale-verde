@@ -270,11 +270,18 @@ func _test_weather_fx() -> void:
 	GameState.weather_today = "chuva"
 	_main.weather_fx.refresh("farm")
 	_check(_main.weather_fx.particles.emitting and _main.weather_fx.tint.visible, "Fazenda na chuva: gotas e tom escuro")
+	var splashes: CPUParticles2D = _main.weather_fx.splashes
+	_check(splashes.emitting and splashes.visible and splashes.is_inside_tree() and splashes.get_parent() == _main.get_node("World") and not splashes.local_coords,
+			"Chuva: respingos no chão, presos ao mundo (%d)" % splashes.amount)
+	var rain_amount: int = splashes.amount
+	GameState.weather_today = "tempestade"
+	_main.weather_fx.refresh("farm")
+	_check(splashes.emitting and splashes.amount > rain_amount, "Tempestade: mais respingos (%d > %d)" % [splashes.amount, rain_amount])
 	_main.weather_fx.refresh("house")
-	_check(not _main.weather_fx.particles.emitting and not _main.weather_fx.tint.visible, "Dentro de casa não chove")
+	_check(not _main.weather_fx.particles.emitting and not _main.weather_fx.tint.visible and not splashes.emitting and not splashes.visible, "Dentro de casa não chove (nem respinga)")
 	GameState.weather_today = "neve"
 	_main.weather_fx.refresh("village")
-	_check(_main.weather_fx.shown == "neve" and _main.weather_fx.particles.amount == 90, "Vila na neve: flocos")
+	_check(_main.weather_fx.shown == "neve" and _main.weather_fx.particles.amount == 90 and not splashes.emitting, "Vila na neve: flocos, sem respingos")
 	GameState.weather_today = "sol"
 	_main.weather_fx.refresh("farm")
 	_check(_main.weather_fx.shown == "", "Sol: nada na tela")

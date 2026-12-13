@@ -15,6 +15,12 @@ const TINT := {
 
 var tint: ColorRect
 var particles: CPUParticles2D
+## Respingos das gotas no chão (12/12): ficam no mundo (somem com a noite, ficam parados quando a
+## câmera anda) e são desenhados por cima de tudo, como a chuva caindo em telhados, gente e chão.
+var splashes: CPUParticles2D
+## Respingos por segundo e por 640x360 de tela, conforme o clima.
+const SPLASH_RATE := {"chuva": 240.0, "tempestade": 430.0}
+const SPLASH_LIFE := 0.36
 ## Clima mostrado agora ("" = nada).
 var shown := ""
 
@@ -32,6 +38,7 @@ func _ready() -> void:
 	add_child(particles)
 	get_viewport().size_changed.connect(_layout)
 	_layout()
+	_build_splashes()
 
 
 func _layout() -> void:
@@ -49,6 +56,7 @@ func refresh(map_id: String) -> void:
 	var falling := weather in ["chuva", "tempestade", "neve"]
 	particles.emitting = falling
 	particles.visible = falling
+	_set_splashes(weather)
 	if not falling:
 		return
 	var snow := weather == "neve"
@@ -64,6 +72,109 @@ func refresh(map_id: String) -> void:
 	particles.color = Color(0.8, 0.88, 1.0, 0.75) if not snow else Color(1, 1, 1, 0.95)
 	particles.texture = _flake() if snow else _drop()
 	particles.restart()
+
+
+## Respingos: emissor no World do jogo (fica sob o escurecer da noite e as luzes dos postes).
+func _build_splashes() -> void:
+	splashes = CPUParticles2D.new()
+	splashes.name = "RespingosChuva"
+	splashes.emitting = false
+	splashes.visible = false
+	splashes.local_coords = false
+	splashes.z_index = 1
+	splashes.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	splashes.direction = Vector2.UP
+	splashes.spread = 0.0
+	splashes.gravity = Vector2.ZERO
+	splashes.initial_velocity_min = 0.0
+	splashes.initial_velocity_max = 0.0
+	splashes.lifetime = SPLASH_LIFE
+	splashes.randomness = 0.6
+	splashes.texture = splash_sheet()
+	var mat := CanvasItemMaterial.new()
+	mat.particles_animation = true
+	mat.particles_anim_h_frames = SPLASH_FRAMES
+	mat.particles_anim_v_frames = 1
+	mat.particles_anim_loop = false
+	splashes.material = mat
+	splashes.anim_speed_min = 1.0
+	splashes.anim_speed_max = 1.0
+	splashes.color = Color(0.9, 0.95, 1.0, 1.0)
+	var world := get_parent().get_node_or_null("World") if get_parent() != null else null
+	if world != null:
+		world.add_child.call_deferred(splashes)
+	else:
+		add_child(splashes)
+
+
+func _set_splashes(weather: String) -> void:
+	if splashes == null:
+		return
+	var on := SPLASH_RATE.has(weather)
+	splashes.visible = on
+	if not on:
+		splashes.emitting = false
+		return
+	_follow_camera()
+	var view := _view_rect().size
+	var rate: float = SPLASH_RATE[weather] * (view.x * view.y) / (640.0 * 360.0)
+	var amount := clampi(int(rate * SPLASH_LIFE), 8, 400)
+	if splashes.amount != amount:
+		splashes.amount = amount
+	# Mapa novo ou clima novo: começa do zero (sem respingos do mapa anterior).
+	splashes.emitting = true
+	splashes.restart()
+
+
+func _process(_delta: float) -> void:
+	if splashes != null and splashes.emitting:
+		_follow_camera()
+
+
+## Área do mundo que aparece na tela agora.
+func _view_rect() -> Rect2:
+	var size := get_viewport().get_visible_rect().size
+	var cam := get_viewport().get_camera_2d()
+	if cam == null:
+		return Rect2(Vector2.ZERO, size)
+	var world_size := size / cam.zoom
+	return Rect2(cam.get_screen_center_position() - world_size / 2.0, world_size)
+
+
+## O emissor acompanha a câmera; os respingos já nascidos ficam onde caíram (coordenadas do mundo).
+func _follow_camera() -> void:
+	if not splashes.is_inside_tree():
+		return
+	var rect := _view_rect()
+	splashes.global_position = rect.get_center()
+	splashes.emission_rect_extents = rect.size / 2.0 + Vector2(8, 8)
+
+
+const SPLASH_FRAMES := 5
+const SPLASH_W := 11
+const SPLASH_H := 7
+
+
+## Respingo em 5 quadros de 11x7: a gota bate (ponto), sobe uma coroinha de pingos, que caem
+## enquanto um anel achatado se abre e some. Branco: a cor e a transparência vêm da partícula.
+static func splash_sheet() -> ImageTexture:
+	var img := Image.create(SPLASH_W * SPLASH_FRAMES, SPLASH_H, false, Image.FORMAT_RGBA8)
+	var frames := [
+		# quadro 0: impacto
+		[[5, 5, 1.0], [5, 6, 0.8], [4, 6, 0.45], [6, 6, 0.45]],
+		# quadro 1: coroa subindo
+		[[5, 6, 0.55], [4, 6, 0.7], [6, 6, 0.7], [3, 5, 0.9], [7, 5, 0.9], [5, 4, 0.6], [2, 4, 0.75], [8, 4, 0.75]],
+		# quadro 2: pingos no alto, anel começando
+		[[1, 2, 0.8], [9, 2, 0.8], [5, 2, 0.55], [3, 6, 0.6], [4, 6, 0.6], [6, 6, 0.6], [7, 6, 0.6], [2, 5, 0.5], [8, 5, 0.5]],
+		# quadro 3: pingos descendo, anel abrindo
+		[[0, 4, 0.55], [10, 4, 0.55], [5, 3, 0.35], [2, 6, 0.5], [3, 6, 0.4], [7, 6, 0.4], [8, 6, 0.5], [1, 5, 0.45], [9, 5, 0.45], [3, 4, 0.3], [7, 4, 0.3], [4, 4, 0.3], [6, 4, 0.3]],
+		# quadro 4: anel largo e fraco
+		[[1, 6, 0.25], [2, 6, 0.3], [8, 6, 0.3], [9, 6, 0.25], [0, 5, 0.25], [10, 5, 0.25], [2, 4, 0.2], [8, 4, 0.2], [3, 4, 0.2], [7, 4, 0.2], [4, 4, 0.18], [5, 4, 0.18], [6, 4, 0.18]],
+	]
+	for f in SPLASH_FRAMES:
+		for px: Array in frames[f]:
+			img.set_pixel(f * SPLASH_W + int(px[0]), int(px[1]), Color(1, 1, 1, minf(1.0, float(px[2]) * 1.3)))
+	return ImageTexture.create_from_image(img)
 
 
 ## Gota: risco branco de 1x6, mais forte embaixo.

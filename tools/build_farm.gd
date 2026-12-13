@@ -98,17 +98,17 @@ const VILLAGE_SIZE := Vector2i(42, 30)
 const VILLAGE_SEED := 77
 ## Onde o canto da vila antiga ficou no mapa novo (some isto a qualquer célula antiga).
 const VILLAGE_OLD := Vector2i(8, 6)
-## Caminho de pedra pintado com o tile (a praça antiga e o começo da rua norte já estão na arte
-## praca_vila.png; estes trechos emendam nela).
+## Caminho de pedra pintado com o tile. Desde 12/12 a vila inteira usa só esta pedra (a praça pintada
+## praca_vila.png saiu: eram dois estilos de calçamento lado a lado).
 const VILLAGE_PATH: Array[Rect2i] = [
-	Rect2i(20, 0, 2, 7), # rua de chegada (norte), até a arte
-	Rect2i(4, 13, 9, 2), # rua oeste: casa da Dona Cida
-	Rect2i(26, 13, 12, 2), # rua leste: feira
-	Rect2i(16, 17, 2, 5), # descida para a praça do coreto
+	Rect2i(20, 0, 2, 13), # rua de chegada (norte), até a praça
+	Rect2i(4, 13, 34, 2), # rua principal: casa da Dona Cida, praça, feira
+	Rect2i(14, 15, 8, 1), # alargamento da praça na frente do Empório
+	Rect2i(16, 15, 2, 7), # descida para a praça do coreto
 	Rect2i(11, 22, 17, 6), # praça do coreto (pavimentada)
 ]
-## Chão que a arte da praça já desenha (decoração não cai aí).
-const VILLAGE_ART_PATH: Array[Rect2i] = [Rect2i(20, 6, 2, 7), Rect2i(12, 13, 16, 3)]
+## Chão sem decoração além do caminho (vazio desde que a praça pintada saiu).
+const VILLAGE_ART_PATH: Array[Rect2i] = []
 ## Terreiro de terra árida em volta da praça antiga (a pedra fica por cima): [x inicial, x final] por linha.
 const VILLAGE_ARID_TOP := 12
 const VILLAGE_ARID_ROWS := [[10, 16], [10, 30], [9, 30], [10, 30], [11, 29], [14, 18], [15, 16]]
@@ -576,7 +576,6 @@ func _make_village(tileset: TileSet) -> bool:
 	_paint(path_layer, PATH, func(c: Vector2i) -> bool: return path_cells.has(c))
 	for rect in VILLAGE_ART_PATH:
 		path_cells.merge(_rect(rect))
-	_ground_art(village, shadows, "Praca", preload("res://assets/buildings/praca_vila.png"), Vector2(64, 0) + Vector2(VILLAGE_OLD * TILE))
 	_add_entries(entries, ground, VILLAGE_ENTRIES)
 	_add_warps(warps, VILLAGE_WARPS)
 	var building_cells := _place_buildings(buildings, obstacles, VILLAGE_BUILDINGS, VILLAGE_REGIONS)
