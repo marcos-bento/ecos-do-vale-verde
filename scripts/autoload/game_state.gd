@@ -161,6 +161,18 @@ var engaged := ""
 var married_day := 0
 var heart_events: Dictionary = {}
 var spouse_gift_day := 0
+## Diário (12/12): gostos descobertos ({"tastes": {npc: {item: reação}}}, ao dar o presente ou por
+## dica) e Ecos vistos ({"ecos": {eco_id: dia em que viu}}).
+var diary: Dictionary = {"tastes": {}, "ecos": {}}
+## Quests do roteiro (Pacote História 1, 14/12): {quest_id: {"step": n, "started": dia, "done": dia
+## (0 = em andamento), "base": contador no começo do passo, "events": [...]}}. Dados: QuestBook.
+var quests: Dictionary = {}
+## Falas por contexto (Pacote Falas, 14/12): {"heard": {npc: [hash da fala, ...]}, "day": {npc: dia da
+## última fala do dia}}. O morador não repete fala até esgotar as que valem; a 2ª conversa do dia é despedida.
+var falas: Dictionary = {"heard": {}, "day": {}}
+## Colheitas (itens de lavoura) vendidas pela caixa de envio, no jogo todo (História 2: com 30, o
+## Seu Tião dá a galinha Pipoca).
+var crops_shipped := 0
 ## Pacote T: receitas que já sabe (id -> dia em que aprendeu), efeitos de hoje (buff -> true),
 ## objetos postos no chão (mapa -> {"x,y": item}) e lenha/mato ({mapa: {"day", "cells": {"x,y": tipo}}}).
 var known_recipes: Dictionary = {}
@@ -305,6 +317,10 @@ func _reset() -> void:
 	married_day = 0
 	heart_events = {}
 	spouse_gift_day = 0
+	diary = {"tastes": {}, "ecos": {}}
+	quests = {}
+	falas = {"heard": {}, "day": {}}
+	crops_shipped = 0
 	weather_seed = randi() % 1000000 + 1
 	weather_today = "sol"
 	weather_tomorrow = roll_weather(START_DAY + 1)
@@ -1134,6 +1150,8 @@ func _letter_matches(letter: Dictionary) -> Array:
 		"restored":
 			var project := String(trigger.get("project", ""))
 			return [[id, project]] if int(restore["restored"].get(project, -1)) == day else []
+		"quest":
+			return [[id, ""]] if quest_status(String(trigger.get("quest", ""))) == "done" else []
 		"npc_arrived":
 			var npc := String(trigger.get("npc", ""))
 			var definition := GameData.get_npc(npc)
@@ -1250,6 +1268,30 @@ func buy_animal(kind: String) -> Dictionary:
 	return animal.duplicate()
 
 
+## Bicho dado por morador (a Pipoca do Seu Tião): de graça, com nome, se houver lugar no pasto.
+func give_animal(kind: String, animal_name: String = "") -> Dictionary:
+	var definition := GameData.get_animal(kind)
+	if definition == null or not pasture_has_room():
+		return {}
+	var animal := {"id": next_animal_id, "kind": kind, "name": animal_name if animal_name != "" else _free_name(definition),
+		"affection": 0, "fed_today": false, "petted_today": false, "product": "", "days": 0}
+	next_animal_id += 1
+	animals.append(animal)
+	animals_changed.emit()
+	check_achievements()
+	return animal.duplicate()
+
+
+## O Empório vende bicho depois que o Seu Tião dá a Pipoca (ou se a fazenda já tem algum).
+func animals_unlocked() -> bool:
+	return quest_status("pipoca") != "" or not animals.is_empty()
+
+
+## A Mina Velha abre com o mapa do pai da Joana (ou para quem já desceu num save antigo).
+func mine_open() -> bool:
+	return quest_status("mapa_do_pai") == "done" or mine_deepest() > 0
+
+
 func _free_name(definition: AnimalDefinition) -> String:
 	var used := animals.map(func(a: Dictionary) -> String: return a["name"])
 	for candidate: String in definition.names:
@@ -1277,6 +1319,8 @@ func pet_animal(animal_id: int) -> bool:
 	animal["petted_today"] = true
 	animal["affection"] = mini(int(animal["affection"]) + 1, GameData.MAX_AFFECTION)
 	animals_changed.emit()
+	if animal["name"] == "Pipoca":
+		quest_event("pipoca", "carinho")
 	return true
 
 
@@ -1442,6 +1486,8 @@ func end_day(fainted: bool = false, faint_reason: String = "clock") -> Dictionar
 		# Primeira venda: o preço passa a aparecer (o resumo da manhã avisa).
 		var discovered := not price_known(entry["item_id"])
 		known_prices[GameData.base_of(String(entry["item_id"]))] = true
+		if GameData.get_item(entry["item_id"]).kind == ItemDefinition.Kind.CROP:
+			crops_shipped += int(entry["quantity"])
 		sold.append({"item_id": entry["item_id"], "quantity": entry["quantity"], "earned": value,
 			"price": GameData.get_item(entry["item_id"]).sell_price, "discovered": discovered})
 		earned += value
@@ -1555,6 +1601,65 @@ func register_talk(npc_id: String) -> int:
 	return npc_talks[npc_id]
 
 
+
+# ---------------------------------------------------------------- falas por contexto (Pacote Falas)
+
+## A fala da conversa de hoje com `npc_id` em `map_id`: {"pages": [...], "kind": "fala" | "despedida"}.
+## Vazio quando o morador não tem falas de contexto (o jogo usa as falas antigas). Marca a fala como
+## ouvida, e uma fala com "taste" ensina o gosto ao Diário.
+func fala_for(npc_id: String, map_id: String) -> Dictionary:
+	var lines := Falas.lines_of(npc_id)
+	if lines.is_empty():
+		return {}
+	if int(falas["day"].get(npc_id, 0)) == day:
+		var byes := Falas.farewells_of(npc_id)
+		if byes.is_empty():
+			return {}
+		var bye_index := int(falas_rng(npc_id).randi() % byes.size())
+		return {"pages": Falas.pages(String(byes[bye_index])), "kind": "despedida"}
+	var valid: Array = []
+	for entry: Array in lines:
+		if Falas.matches(npc_id, entry[1], map_id):
+			valid.append(entry)
+	if valid.is_empty():
+		return {}
+	var heard: Array = falas["heard"].get(npc_id, [])
+	var fresh := valid.filter(func(e: Array) -> bool: return not heard.has(String(e[0]).hash()))
+	if fresh.is_empty():
+		# Esgotou o grupo que vale agora: ele volta a valer (as outras falas continuam ouvidas).
+		for entry: Array in valid:
+			heard.erase(String(entry[0]).hash())
+		fresh = valid
+	var total := 0
+	for entry: Array in fresh:
+		total += Falas.weight(entry[1])
+	var roll := int(falas_rng(npc_id).randi() % total)
+	var chosen: Array = fresh[0]
+	for entry: Array in fresh:
+		roll -= Falas.weight(entry[1])
+		if roll < 0:
+			chosen = entry
+			break
+	heard.append(String(chosen[0]).hash())
+	falas["heard"][npc_id] = heard
+	falas["day"][npc_id] = day
+	var taste: Array = chosen[1].get("taste", [])
+	if taste.size() == 2:
+		learn_taste(npc_id, String(taste[0]), String(taste[1]))
+	return {"pages": Falas.pages(String(chosen[0])), "kind": "fala"}
+
+
+## Sorteio estável por save, dia e morador (recarregar o jogo não troca a fala).
+func falas_rng(npc_id: String) -> RandomNumberGenerator:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("%d:%d:%s:%d" % [weather_seed, day, npc_id, (falas["heard"].get(npc_id, []) as Array).size()])
+	return rng
+
+
+## Quantas falas diferentes o morador já disse.
+func falas_heard_count(npc_id: String) -> int:
+	return (falas["heard"].get(npc_id, []) as Array).size()
+
 # ---------------------------------------------------------------- amizade e pedidos (Pacote K)
 
 func _friend(npc_id: String) -> Dictionary:
@@ -1604,8 +1709,226 @@ func give_gift(npc_id: String, item_id: String) -> Dictionary:
 	if birthday:
 		points *= GameData.BIRTHDAY_MULTIPLIER
 	_friend(npc_id)["gift_day"] = day
+	learn_taste(npc_id, GameData.base_of(item_id), reaction)
 	add_friendship(npc_id, points)
 	return {"ok": true, "reaction": reaction, "points": points, "birthday": birthday}
+
+
+# ---------------------------------------------------------------- Diário: gostos e Ecos (12/12)
+
+## Anota o que o morador acha de um item (a ficha do Diário só mostra o que já foi descoberto).
+## "neutral" não entra na ficha; descobrir de novo não muda nada.
+func learn_taste(npc_id: String, item_id: String, reaction: String) -> void:
+	if reaction == "neutral" or not GameData.GIFT_POINTS.has(reaction) or GameData.get_npc(npc_id) == null:
+		return
+	var tastes: Dictionary = diary["tastes"].get(npc_id, {})
+	if tastes.get(item_id, "") == reaction:
+		return
+	tastes[item_id] = reaction
+	diary["tastes"][npc_id] = tastes
+	journal_changed.emit()
+
+
+## Gostos já descobertos: item -> reação.
+func known_tastes(npc_id: String) -> Dictionary:
+	return diary["tastes"].get(npc_id, {})
+
+
+func eco_seen(eco_id: String) -> bool:
+	return diary["ecos"].has(eco_id)
+
+
+func eco_seen_day(eco_id: String) -> int:
+	return int(diary["ecos"].get(eco_id, 0))
+
+
+## Marca o Eco como visto (a primeira vez guarda o dia). false se o Eco não existe.
+func see_eco(eco_id: String) -> bool:
+	if not GameData.ECOS.has(eco_id):
+		return false
+	if not diary["ecos"].has(eco_id):
+		diary["ecos"][eco_id] = day
+		journal_changed.emit()
+	return true
+
+
+func ecos_seen_count() -> int:
+	return diary["ecos"].size()
+
+
+# ---------------------------------------------------------------- quests do roteiro (14/12)
+
+## "" (não começou), "active" ou "done".
+func quest_status(quest_id: String) -> String:
+	if not quests.has(quest_id):
+		return ""
+	return "done" if int(quests[quest_id]["done"]) > 0 else "active"
+
+
+## O passo atual (Dictionary do QuestBook) de uma quest em andamento; {} se não houver.
+func quest_step(quest_id: String) -> Dictionary:
+	if quest_status(quest_id) != "active":
+		return {}
+	var steps: Array = QuestBook.QUESTS[quest_id]["steps"]
+	return steps[int(quests[quest_id]["step"])]
+
+
+## Pode mostrar a pista no Jornal: conheceu o morador, tem os corações da pista e as condições.
+func quest_hint_visible(quest_id: String) -> bool:
+	if quest_status(quest_id) != "":
+		return false
+	var q: Dictionary = QuestBook.QUESTS[quest_id]
+	var npc_id: String = q["npc"]
+	if int(friendship.get(npc_id, {}).get("met_day", 0)) <= 0 or not GameData.npc_present(npc_id):
+		return false
+	return hearts(npc_id) >= int(q["hint"].get("hearts", 0)) and QuestBook.needs_met(q["hint"].get("needs", []))
+
+
+## A quest do morador começa agora (conversando com ele em `map_id`)? Uma por morador por vez.
+func quest_can_start(quest_id: String, map_id: String) -> bool:
+	if quest_status(quest_id) != "":
+		return false
+	var q: Dictionary = QuestBook.QUESTS[quest_id]
+	var npc_id: String = q["npc"]
+	var start: Dictionary = q["start"]
+	if not GameData.npc_present(npc_id) or hearts(npc_id) < int(start.get("hearts", 0)):
+		return false
+	if int(friendship.get(npc_id, {}).get("met_day", 0)) >= day:
+		return false
+	for other: String in QuestBook.ORDER:
+		if other != quest_id and quest_status(other) == "active" and QuestBook.QUESTS[other]["npc"] == npc_id:
+			return false
+	return QuestBook.needs_met(start.get("needs", [])) and QuestBook.window_ok(start, map_id)
+
+
+## Começa a quest (dá o que o morador entrega). Devolve o Eco a tocar quando o 1º passo é só uma
+## cena (sem objetivo nem conversa) e termina na hora; "" no resto.
+func start_quest(quest_id: String) -> String:
+	if quest_status(quest_id) != "":
+		return ""
+	quests[quest_id] = {"step": 0, "started": day, "done": 0, "base": 0, "events": []}
+	_begin_step(quest_id)
+	var q: Dictionary = QuestBook.QUESTS[quest_id]
+	var gifts: Dictionary = q.get("start_items", {})
+	for item_id: String in gifts:
+		add_item(item_id, int(gifts[item_id]))
+	if q.has("start_animal"):
+		give_animal(String(q["start_animal"]["kind"]), String(q["start_animal"].get("name", "")))
+	journal_changed.emit()
+	var step := quest_step(quest_id)
+	if not step.has("goal") and not step.has("talk"):
+		return advance_quest(quest_id)
+	return ""
+
+
+func _begin_step(quest_id: String) -> void:
+	var step := quest_step(quest_id)
+	quests[quest_id]["base"] = QuestBook.goal_base(step.get("goal", {}))
+
+
+## Objetivo do passo atual: {"done", "have", "need", "missing"}.
+func quest_goal_progress(quest_id: String) -> Dictionary:
+	var step := quest_step(quest_id)
+	if step.is_empty():
+		return {"done": false, "have": 0, "need": 0, "missing": ""}
+	return QuestBook.goal_progress(quest_id, step.get("goal", {}))
+
+
+## Algo aconteceu no mapa para a quest (o chafariz à noite...). Passos sem conversa avançam sozinhos.
+func quest_event(quest_id: String, event: String) -> bool:
+	if quest_status(quest_id) != "active":
+		return false
+	var step := quest_step(quest_id)
+	if String(step.get("goal", {}).get("event", "")) != event:
+		return false
+	(quests[quest_id]["events"] as Array).append(event)
+	_auto_advance(quest_id)
+	journal_changed.emit()
+	return true
+
+
+## Passo sem "talk" com o objetivo cumprido: segue para o próximo.
+func _auto_advance(quest_id: String) -> void:
+	var step := quest_step(quest_id)
+	if not step.is_empty() and not step.has("talk") and quest_goal_progress(quest_id)["done"]:
+		advance_quest(quest_id)
+
+
+## Termina o passo atual (entregando os itens, se o objetivo for entrega) e segue; no último, conclui
+## e dá a recompensa. Devolve o Eco a tocar ("" = nenhum).
+func advance_quest(quest_id: String) -> String:
+	var step := quest_step(quest_id)
+	if step.is_empty():
+		return ""
+	var goal: Dictionary = step.get("goal", {})
+	if String(goal.get("type", "")) == "items":
+		for item_id: String in goal["items"]:
+			remove_item(item_id, int(goal["items"][item_id]))
+	elif String(goal.get("type", "")) == "variety":
+		for item_id: String in QuestBook.variety_items(int(goal["count"])):
+			remove_item(item_id, 1)
+	var eco := String(step.get("eco", ""))
+	var q: Dictionary = quests[quest_id]
+	q["step"] = int(q["step"]) + 1
+	if int(q["step"]) >= (QuestBook.QUESTS[quest_id]["steps"] as Array).size():
+		q["step"] = (QuestBook.QUESTS[quest_id]["steps"] as Array).size() - 1
+		q["done"] = day
+		_quest_reward(quest_id)
+	else:
+		_begin_step(quest_id)
+		_auto_advance(quest_id)
+	journal_changed.emit()
+	return eco
+
+
+func _quest_reward(quest_id: String) -> void:
+	var q: Dictionary = QuestBook.QUESTS[quest_id]
+	var reward: Dictionary = q.get("reward", {})
+	if int(reward.get("money", 0)) > 0:
+		earn_money(int(reward["money"]))
+	var items: Dictionary = reward.get("items", {})
+	for item_id: String in items:
+		add_item(item_id, int(items[item_id]))
+	if int(reward.get("friendship", 0)) > 0:
+		add_friendship(q["npc"], int(reward["friendship"]))
+	if reward.has("flag"):
+		set_flag(String(reward["flag"]))
+
+
+## O que a conversa com o morador faz pelas quests, agora, em `map_id`:
+## {"kind": "start"|"report"|"remind", "quest": id, "lines": [...]} ou {} (nada de quest).
+func quest_talk(npc_id: String, map_id: String) -> Dictionary:
+	for quest_id: String in QuestBook.ORDER:
+		if quest_status(quest_id) != "active":
+			continue
+		var step := quest_step(quest_id)
+		var talk: Dictionary = step.get("talk", {})
+		if talk.is_empty() or String(talk["npc"]) != npc_id:
+			continue
+		var progress := quest_goal_progress(quest_id)
+		if progress["done"] and QuestBook.window_ok(talk, map_id):
+			return {"kind": "report", "quest": quest_id, "lines": step.get("lines", [])}
+		if step.has("remind") and not progress["done"]:
+			var remind := String(step["remind"])
+			return {"kind": "remind", "quest": quest_id, "lines": [remind % progress["missing"] if remind.contains("%s") else remind]}
+	for quest_id: String in QuestBook.ORDER:
+		if QuestBook.QUESTS[quest_id]["npc"] == npc_id and quest_can_start(quest_id, map_id):
+			return {"kind": "start", "quest": quest_id, "lines": QuestBook.QUESTS[quest_id]["start_lines"]}
+	return {}
+
+
+## Moradores que o jogador já conheceu, na ordem em que conheceu (empate: ordem do jogo).
+func met_npcs() -> Array[String]:
+	var out: Array[String] = []
+	for npc_id: String in GameData.NPCS:
+		if int(friendship.get(npc_id, {}).get("met_day", 0)) > 0:
+			out.append(npc_id)
+	var order: Array = GameData.NPCS.keys()
+	out.sort_custom(func(a: String, b: String) -> bool:
+		var da := int(friendship[a]["met_day"])
+		var db := int(friendship[b]["met_day"])
+		return da < db or (da == db and order.find(a) < order.find(b)))
+	return out
 
 
 # ---------------------------------------------------------------- restaurar o vale
@@ -1997,8 +2320,13 @@ func active_bait(map_id: String) -> String:
 	return ""
 
 
-func roll_fish(rng: RandomNumberGenerator, bait_id: String = "") -> String:
+func roll_fish(rng: RandomNumberGenerator, bait_id: String = "", map_id: String = "") -> String:
+	# Quest "O Tucunaré Velho" (14/12): na janela certa, metade das mordidas na lagoa da fazenda é dele.
+	if map_id == "farm" and quest_status("tucunare_velho") == "active" and not quest_goal_progress("tucunare_velho")["done"] \
+			and season() == "summer" and is_wet_today() and minutes >= 1080 and minutes < 1200 and rng.randf() < 0.5:
+		return "tucunare_velho"
 	var weights := GameData.fish_weights(season(), minutes, is_wet_today())
+	weights.erase("tucunare_velho")
 	# Sorte e isca (Pacote T; C4: cada isca dobra os raros quantas vezes diz GameData.BAITS).
 	var boosts := (1 if has_luck() else 0) + (int(GameData.BAITS[bait_id]["rare"]) if GameData.BAITS.has(bait_id) else 0)
 	for fish_id: String in weights:
@@ -2471,7 +2799,15 @@ func speed_multiplier() -> float:
 
 ## Preço no Empório (Lábia: 10% de desconto, arredondado).
 func price(base: int) -> int:
-	return roundi(base * GameData.BUFF_DISCOUNT) if has_buff("charisma") and base > 0 else base
+	if base <= 0:
+		return base
+	var value := float(base)
+	if has_buff("charisma"):
+		value *= GameData.BUFF_DISCOUNT
+	# O livro-caixa (História 2): a Cida espalhou que você é freguesia de confiança.
+	if has_flag("freguesia"):
+		value *= GameData.FREGUESIA_DISCOUNT
+	return roundi(value)
 
 
 ## Sortudo (comida) ou amuleto de quartzo na mochila.
@@ -3516,6 +3852,10 @@ func to_dict() -> Dictionary:
 			"map": player_map_id if is_mounted() else String(horse["map"]),
 			"cell": cell_to_key(player_cell if is_mounted() and has_player_cell else horse_cell())},
 		"golems": golems.duplicate(true),
+		"diary": diary.duplicate(true),
+		"quests": quests.duplicate(true),
+		"falas": falas.duplicate(true),
+		"crops_shipped": crops_shipped,
 		"next_golem_id": next_golem_id,
 		"fish_records": fish_records.duplicate(),
 		"day": day,
@@ -3567,6 +3907,25 @@ func apply_dict(data: Dictionary) -> void:
 	player_name = String(data["profile"]["player_name"])
 	play_seconds = float(data["profile"]["play_seconds"])
 	forge = {"upgrade": String(data["forge"]["upgrade"]), "ready_day": int(data["forge"]["ready_day"])}
+	diary = {"tastes": {}, "ecos": {}}
+	for npc_id: String in data["diary"]["tastes"]:
+		var tastes := {}
+		for item_id: String in data["diary"]["tastes"][npc_id]:
+			tastes[item_id] = String(data["diary"]["tastes"][npc_id][item_id])
+		diary["tastes"][npc_id] = tastes
+	for eco_id: String in data["diary"]["ecos"]:
+		diary["ecos"][eco_id] = int(data["diary"]["ecos"][eco_id])
+	quests = {}
+	for quest_id: String in data["quests"]:
+		var q: Dictionary = data["quests"][quest_id]
+		quests[quest_id] = {"step": int(q["step"]), "started": int(q["started"]), "done": int(q["done"]), "base": int(q["base"]),
+			"events": Array(q["events"]).map(func(e) -> String: return String(e))}
+	crops_shipped = int(data["crops_shipped"])
+	falas = {"heard": {}, "day": {}}
+	for npc_id: String in data["falas"]["heard"]:
+		falas["heard"][npc_id] = Array(data["falas"]["heard"][npc_id]).map(func(h) -> int: return int(h))
+	for npc_id: String in data["falas"]["day"]:
+		falas["day"][npc_id] = int(data["falas"]["day"][npc_id])
 	horse = {"owned": bool(data["horse"]["owned"]), "name": String(data["horse"]["name"]), "mounted": false,
 		"map": String(data["horse"]["map"]), "cell": key_to_cell(String(data["horse"]["cell"]))}
 	festival_games = {}

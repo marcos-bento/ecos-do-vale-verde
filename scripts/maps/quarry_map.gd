@@ -23,6 +23,7 @@ func _ready() -> void:
 	_sync_gate()
 	GameState.inventory_changed.connect(_sync_gate)
 	GameState.state_replaced.connect(_sync_gate)
+	GameState.journal_changed.connect(_sync_gate)
 	_refine_border()
 	mining = MiningLayer.new()
 	mining.name = "Mining"
@@ -98,26 +99,59 @@ func _build_mine_entrance() -> void:
 	entry.position = ground.map_to_local(MINE_ENTRY)
 	get_node("Entries").add_child(entry)
 
-## A compra da picareta libera o acesso. Quem já visitou a mina em um save
-## anterior conserva a passagem, inclusive se entrou antes de comprar a ferramenta.
+## História 2 (16/12): a Mina Velha abre quando a Joana escora a entrada com o mapa do pai (quest
+## "O mapa do pai", que pede a picareta). Quem já desceu num save anterior conserva a passagem.
 func _sync_gate() -> void:
-	var locked := not GameState.has_shop_tool(GameData.PICKAXE) and GameState.mine_deepest() == 0
-	gate.visible = locked
+	var locked := not GameState.mine_open()
+	# Portão lavrado do Codex (19/12): se a mina abre com o jogador aqui, a trava sai e o portão abre.
+	if not locked and gate.visible and is_inside_tree() and BedRoutine.animate and ResourceLoader.exists(OPEN_GATE):
+		_open_gate()
+	else:
+		gate.visible = locked
 	if locked and locked_door == null:
 		locked_door = Interactable.new()
 		locked_door.kind = Interactable.Kind.DOOR
 		locked_door.display_name = "Portão da mina"
-		locked_door.locked_message = "Mina fechada. Compre uma picareta no Empório para liberar a entrada."
+		locked_door.locked_message = _locked_message()
 		locked_door.cells.assign(MINE_ENTRANCE)
 		add_interactable(locked_door)
 		var wall := MINE_ENTRANCE[0] + Vector2i.LEFT
 		for cell in MINE_ENTRANCE:
 			obstacles.set_cell(cell, obstacles.get_cell_source_id(wall), obstacles.get_cell_atlas_coords(wall), obstacles.get_cell_alternative_tile(wall))
+	elif locked:
+		locked_door.locked_message = _locked_message()
 	elif not locked and locked_door != null:
 		remove_interactable(locked_door)
 		locked_door = null
 		for cell in MINE_ENTRANCE:
 			obstacles.erase_cell(cell)
+
+
+const OPEN_GATE := "res://assets/buildings/portas/porta_lavrada_2x.png"
+
+
+## Abre o portão uma vez (12 quadros a 12 fps: a trava sai nos 4 primeiros) e some no fim.
+func _open_gate() -> void:
+	var still := gate.texture
+	gate.texture = load(OPEN_GATE)
+	gate.hframes = 12
+	gate.vframes = 2
+	var tween := create_tween()
+	tween.tween_method(func(f: float) -> void: gate.frame_coords = Vector2i(int(f), 0), 0.0, 11.99, 1.0)
+	tween.tween_callback(func() -> void:
+		gate.visible = false
+		gate.texture = still
+		gate.hframes = 1
+		gate.vframes = 1)
+
+
+## O que o portão fechado diz: o caminho até a Joana abrir a mina.
+func _locked_message() -> String:
+	if not GameState.has_shop_tool(GameData.PICKAXE):
+		return "O portão da Mina Velha está fechado desde o desabamento. Sem picareta, nem adianta chegar perto."
+	if GameState.quest_status("mapa_do_pai") == "active":
+		return "O portão continua fechado. A Joana espera as pedras e o cobre para escorar a entrada."
+	return "O portão da Mina Velha está fechado e a escora está podre. A Joana, a ferreira, conhece essas galerias."
 
 
 func get_warp(cell: Vector2i) -> Warp:

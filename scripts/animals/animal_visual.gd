@@ -39,3 +39,100 @@ static func react(sprite: Sprite2D, kind: String) -> void:
 	tween.tween_property(sprite, "scale", base, 0.22)
 
 	tween.finished.connect(sprite.remove_meta.bind("animal_reaction"), CONNECT_ONE_SHOT)
+
+
+# ---------------------------------------------------------------- cuidados (arte do Codex, 19/12)
+
+const CARE_DIR := "res://assets/animals/cuidados/"
+## Nome do bicho nos arquivos de cuidados.
+const CARE_NAMES := {"chicken": "galinha", "cow": "vaca", "sheep": "ovelha", "pig": "porco", "dog": "cao",
+	"cat": "gato", "horse": "cavalo"}
+const CARE_FPS := 10.0
+const CARE_FRAMES := 16
+## Coração do carinho: 16 quadros de 32×32, sincronizado com o gesto.
+const CARE_HEART := "res://assets/animals/cuidados/coracao_carinho.png"
+
+
+static func care_path(kind: String, action: String) -> String:
+	return CARE_DIR + "%s_%s.png" % [CARE_NAMES.get(kind, kind), action]
+
+
+static func can_care(kind: String, action: String) -> bool:
+	return CARE_NAMES.has(kind) and ResourceLoader.exists(care_path(kind, action))
+
+
+## Toca o carinho ("carinho") ou a comida ("alimentacao") uma vez (16 quadros a 10 fps) e volta à folha
+## de sempre. A folha de cuidado tem 16 px a mais de cada lado; o sprite é centrado, então o centro e o
+## offset vertical não mudam. with_food: o petisco atrás do bicho (só onde não há cocho nem pote).
+## Devolve a duração (0 sem arte); quem chama não deve andar o bicho nesse meio-tempo.
+static func play_care(sprite: Sprite2D, kind: String, action: String, with_food := false, heart := false) -> float:
+	if sprite == null or not can_care(kind, action):
+		return 0.0
+	stop_care(sprite)
+	var reference: WeakRef = sprite.get_meta("animal_reaction") if sprite.has_meta("animal_reaction") else null
+	var previous: Tween = reference.get_ref() if reference != null else null
+	if previous != null and previous.is_valid():
+		previous.kill()
+	sprite.scale = SCALE
+	sprite.set_meta("care_restore", [sprite.texture, sprite.hframes, sprite.vframes, sprite.offset])
+	sprite.texture = load(care_path(kind, action))
+	sprite.hframes = CARE_FRAMES
+	sprite.vframes = 1
+	sprite.offset = Vector2(0, -sprite.texture.get_height() / 2.0 + 16)
+	sprite.frame = 0
+	if with_food:
+		var food_path := care_path(kind, "alimento")
+		if ResourceLoader.exists(food_path):
+			var food := Sprite2D.new()
+			food.name = "Alimento"
+			food.texture = load(food_path)
+			food.offset = sprite.offset
+			food.flip_h = sprite.flip_h
+			food.show_behind_parent = true
+			food.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			sprite.add_child(food)
+	if heart and ResourceLoader.exists(CARE_HEART):
+		var love := Sprite2D.new()
+		love.name = "CoracaoCarinho"
+		love.texture = load(CARE_HEART)
+		love.hframes = 16
+		love.position = Vector2(0, sprite.offset.y - sprite.texture.get_height() / 2.0 - 12)
+		love.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		sprite.add_child(love)
+	var duration := CARE_FRAMES / CARE_FPS
+	var tween := sprite.create_tween()
+	sprite.set_meta("care_tween", weakref(tween))
+	tween.tween_method(func(f: float) -> void:
+		sprite.frame = int(f)
+		var love_node := sprite.get_node_or_null("CoracaoCarinho") as Sprite2D
+		if love_node != null:
+			love_node.frame = int(f), 0.0, CARE_FRAMES - 0.01, duration)
+	tween.tween_callback(stop_care.bind(sprite))
+	return duration
+
+
+static func is_caring(sprite: Sprite2D) -> bool:
+	return sprite != null and sprite.has_meta("care_restore")
+
+
+## Volta à folha de caminhada (quadro 0 de repouso) e tira petisco e coração.
+static func stop_care(sprite: Sprite2D) -> void:
+	if sprite == null or not sprite.has_meta("care_restore"):
+		return
+	var reference: WeakRef = sprite.get_meta("care_tween") if sprite.has_meta("care_tween") else null
+	var running: Tween = reference.get_ref() if reference != null else null
+	if running != null and running.is_valid():
+		running.kill()
+	var saved: Array = sprite.get_meta("care_restore")
+	sprite.texture = saved[0]
+	sprite.hframes = saved[1]
+	sprite.vframes = saved[2]
+	sprite.offset = saved[3]
+	sprite.frame = 0
+	sprite.remove_meta("care_restore")
+	if sprite.has_meta("care_tween"):
+		sprite.remove_meta("care_tween")
+	for child_name in ["Alimento", "CoracaoCarinho"]:
+		var child := sprite.get_node_or_null(child_name)
+		if child != null:
+			child.queue_free()

@@ -1,0 +1,80 @@
+## Falas do Seu Zeca, 70 anos (Pacote Falas). Conta causo; peixe, riacho e o irmão Dito.
+## Formato e condições: ver scripts/story/falas.gd.
+extends RefCounted
+
+const LINES := [
+	# Estação e clima
+	["Primavera o lambari fica atrevido, pula na isca antes de ela encostar na água. | Uma vez um pulou direto no meu chapéu. Juro por Deus. Fritei ali mesmo.", {"s": "spring"}],
+	["Dia de sol na primavera é dia de tilápia na beira. Ela gosta de água morna e de sombra. | Joga a isca perto do capim e espera. Peixe é igual freguês da Cida: desconfiado no começo.", {"s": "spring", "w": "sol"}],
+	["Peixe gosta de chuva, {player}. Dia molhado, a carpa e o bagre saem da toca. | Eu pesco de capa e chapéu. Já peguei mais peixe na chuva do que no sol a vida inteira.", {"s": "spring", "w": "chuva"}],
+	["Vem chegando o meu aniversário, sabia? Setenta primaveras. Ou setenta e uma, perdi a conta. | Peixe eu nunca perco a conta. Aniversário, perco sempre.", {"s": "spring", "h": 2}],
+	["Verão é tempo do tucunaré. Peixe brabo, bonito, que briga até o fim. | O melhor presente que alguém já me deu foi um tucunaré. Meu irmão Dito. Faz muito tempo.", {"s": "summer", "taste": ["tucunare", "love"]}],
+	["Sol forte assim, o peixe vai pro fundo. Pesca cedo ou no fim da tarde, que no meio do dia só tem calor. | Meio-dia é hora de rede e de causo. E causo eu tenho de sobra.", {"s": "summer", "w": "sol"}],
+	["Trovoada de verão é a melhor hora pra traíra. Ela fica nervosa e morde qualquer coisa. | Só não fica com a vara levantada no raio. Já vi vara virar tição.", {"s": "summer", "w": "chuva", "taste": ["traira", "like"]}],
+	["A Festa da Lagoa é amanhã! Concurso de pesca. Eu ganhei vinte e três vezes. | Esse ano eu não vou concorrer pra dar chance pros novos. Mentira, vou sim.", {"s": "summer", "vespera": true}],
+	["No outono o bagre engorda pro inverno. Fica preguiçoso e fácil de pegar. | É o melhor caldo do ano, {player}. Caldo de bagre de outono cura até saudade.", {"s": "autumn", "taste": ["bagre", "like"]}],
+	["Céu limpo de outono e o riacho clarinho. Dá pra ver o peixe passando e rindo da gente. | Esses são os piores. Peixe que vê a gente não morde. Tem que ser mais esperto.", {"s": "autumn", "w": "sol"}],
+	["Chuva de outono é fria e o peixe fica lento. Mas eu pesco igual. Peixe lento é peixe que não foge. | Uma vez pesquei quarenta lambaris numa chuva dessas. Meu balde transbordou.", {"s": "autumn", "w": "chuva"}],
+	["Amanhã tem Festa da Colheita. Eu levo peixe defumado e ninguém entende por quê. | Colheita do riacho também é colheita, ora. O riacho planta e eu colho.", {"s": "autumn", "vespera": true}],
+	["No inverno o peixe fica no fundo, quieto, esperando o sol. Pesca devagar, com isca miúda. | Quem tem pressa no inverno volta pra casa de balde vazio.", {"s": "winter"}],
+	["Neve no riacho! A água fica tão clara que parece vidro. | Meu pai dizia que peixe pescado na neve dá sorte o ano inteiro. Vou tentar o dia todo.", {"s": "winter", "w": "neve"}],
+	["Frio bom pra fazer moqueca. Peixe, dendê, coentro e um tanto de paciência no fogo. | Se alguém me trouxesse uma moqueca pronta no inverno, eu chorava de alegria.", {"s": "winter", "w": "sol", "taste": ["moqueca", "love"]}],
+	["Festa do Pinhão amanhã. Eu vou levar caldo de peixe pra todo mundo. | Caldo de peixe é a minha especialidade. Se você fizer um, me traz, que eu digo se está bom.", {"s": "winter", "vespera": true, "taste": ["caldo_de_peixe", "love"]}],
+	# Hora e lugar
+	["Bom dia! Já estou aqui desde as sete. Peixe acorda cedo e quem quer pegar acorda antes. | Quer café? Tenho na garrafa. É fraco, mas é quente.", {"t": "manha", "m": "road"}],
+	["Tarde no rancho é hora de arrumar linha e contar causo pra quem passa. | Senta aí. Tenho um de um peixe que cantava. Não acredita? Ninguém acredita.", {"t": "tarde", "m": "road"}],
+	["Fim de tarde eu largo a vara e venho pra praça do coreto. Os ossos pedem banco. | Mas a cabeça continua no riacho. Peixe não sai do pensamento de pescador.", {"t": "noite", "m": "village"}],
+	["Vim visitar a sua lagoa. Dizem que tem peixe gordo aí, mas ninguém pesca há trinta anos. | Peixe velho de lagoa esquecida é o mais esperto que existe. Boa sorte.", {"m": "farm"}],
+	["O Empório da Cida tem isca, mas a minha é melhor. Ela vende em embalagem bonita. | Peixe não liga pra embalagem, {player}. Liga pra minhoca.", {"m": "shop"}],
+	["A praça é bonita, mas aqui não tem água. Eu fico nervoso longe de água corrente. | Vou voltar pro rancho já já. Só vim comprar fumo de corda e ouvir fofoca.", {"m": "village"}],
+	["Domingo eu levo o Tião e a Lina pra pescar. A menina faz um barulho que espanta até o peixe do vizinho. | Mas ela ri tanto que eu não consigo ficar bravo. Pescaria boa é a que tem riso.", {"wd": [0]}],
+	["Noite é hora do bagre. Ele sai pra comer quando todo mundo dorme. | Eu não durmo muito, então a gente se entende.", {"t": "noite"}],
+	# Amizade
+	["Opa! Zeca, pescador do riacho desde menino. Se precisar de isca ou vara, o rancho é aqui. | E se precisar de causo, também tenho. Esse é de graça.", {"hx": 2}],
+	["Couve eu não como nem amarrado. Na minha casa só entra verde se for folha de bananeira pra embrulhar peixe. | E pedra também não me dá, que eu já carrego as minhas no rim.", {"hx": 2, "taste": ["kale", "dislike"]}],
+	["Pescar é paciência no bolso e isca na água. O resto é sorte e mentira pra contar depois. | Você já pescou? Se não pescou, a vara do rancho é barata. Pra você, mais barata ainda.", {"hx": 2}],
+	["Você está pegando o jeito da vara, hein? Vi você no riacho ontem. Puxou devagar, certinho. | Pescador bom é aquele que respeita o peixe. Você respeita.", {"h": 3, "hx": 5}],
+	["Milho cozido e pamonha. Não é peixe, mas é coisa que eu como de olho fechado. | Minha mãe fazia pamonha toda sexta. Cheiro de pamonha é cheiro de casa.", {"h": 3, "hx": 5, "taste": ["pamonha", "like"]}],
+	["Eu tenho um filho, sabia? O Rafa. Foi pra cidade estudar fotografia e nunca mais voltou. | Ele manda carta no Natal. Eu respondo no Natal seguinte. A gente é parecido nisso.", {"h": 3, "hx": 5}],
+	["Vou te ensinar um segredo: assovia baixinho antes de lançar a linha. Assim. Fiu-fiu. | Não muda nada no peixe. Mas acalma o pescador. E pescador calmo pega mais.", {"h": 6, "hx": 8}],
+	["Eu tinha um irmão, o Dito. A gente pescava junto desde moleque. Ele era melhor que eu. | Ele foi trabalhar na mina pra ganhar mais. E a mina... bom, a mina não devolveu.", {"h": 6, "hx": 8}],
+	["Você é a primeira pessoa em trinta anos que eu deixo sentar no meu lugar no rancho. | Não vai se acostumar, que ele é meu. Mas hoje pode.", {"h": 6, "hx": 8}],
+	["A vara de bambu que eu nunca empresto era do Dito. Ele que fez, com bambu do riacho. | Um dia ela vai ser sua. Não agora. Mas quando eu não tiver mais força pra segurar.", {"h": 9}],
+	["Você me lembra o Dito, sabia? Não na cara, que ele era feio. Mas no jeito de olhar pra água. | Ele dizia que o riacho falava. Eu dizia que ele era doido. Hoje eu escuto o riacho também.", {"h": 9}],
+	["Se um dia vierem querer secar esse riacho, eu deito na frente da máquina. | E sei que você deita do meu lado. Não sei? Eu sei.", {"h": 9}],
+	# O que o jogador fez
+	["O chafariz voltou! Fui lá ver se tinha peixe. Não tinha. Mas joguei uma moedinha mesmo assim. | Pedi um tucunaré de dez quilos. Vamos ver se o chafariz entende de pesca.", {"need": ["restored:chafariz"]}],
+	["Agora tem feira de sábado e eu vendo peixe defumado na barraca. Vendi tudo em meia hora! | Faz trinta anos que eu não ganhava tanto. Vou comprar uma linha nova. Das boas.", {"need": ["restored:feira"]}],
+	["Com os postes acesos eu posso voltar do rancho mais tarde. O bagre agradece. | Bom, o bagre não agradece. Mas o meu balde sim.", {"need": ["restored:luz"]}],
+	["Você pescou o Tucunaré Velho! Eu passei quarenta anos atrás daquele peixe. | Fiquei com raiva por um minuto. Depois fiquei orgulhoso. Ele escolheu bem quem ia pegar ele.", {"need": ["quest:tucunare_velho"]}],
+	["O Juca me contou da moedinha que achou no chafariz. O menino não parava de pular. | Eu disse que era sorte de pescador. Quem acha coisa na água tem o dom.", {"need": ["quest:moedinha"]}],
+	["Ouvi dizer que você está descendo fundo na mina. Toma cuidado, {player}. Por favor. | Eu já perdi gente lá dentro. Não preciso perder mais ninguém.", {"need": ["mina:5"]}],
+	["Lá no andar dez da mina tem galeria velha, do tempo do Dito. Se você achar um lampião de cobre lá embaixo... | Esquece. Coisa de velho. Mas se achar, me avisa.", {"need": ["mina:10"]}],
+	["Casou! Meus parabéns. Casamento é que nem pescaria: paciência, isca boa e muito silêncio na hora certa. | E nunca, nunca conte quanto pesava o peixe que escapou. Isso vira briga.", {"need": ["married"]}],
+	["A sua lagoa voltou a ter vida? Vi uma garça lá ontem. Garça só pousa onde tem peixe. | É sinal bom. Lagoa viva, fazenda viva.", {"need": ["animais"]}],
+	["Vi o seu ajudante de pedra regando na chuva. Até ele trabalha com água! | Eu gostei dele. Não fala, não reclama e não espanta o peixe. É o companheiro perfeito.", {"need": ["golem"]}],
+	# Fofoca da vila
+	["O Tião diz que eu exagero nos causos. Ele diz que pescou um dourado de dois metros em 1982. | Era um bagre. De quarenta centímetros. Mas eu não conto pra ninguém.", {}],
+	["O Juca fica aqui no rancho a tarde inteira. Não consegue ficar quieto nem por um minuto. | Mas ele tem o olho bom pra água. Vai ser pescador, você vai ver. A Joana que me perdoe.", {}],
+	["A Cida vende isca mais barata que eu. Eu sei porque a minhoca dela vem do meu quintal. | Ela paga o Juca pra cavar lá. Eu fiz de conta que não vi.", {}],
+	["A Helena veio aqui e eu ensinei ela a assoviar pros peixes. Ela levou a sério. | Pegou um lambari no assovio. Agora ela acha que é mágica. Eu não desmenti.", {}],
+	["A Joana passou aqui pra afiar meus anzóis. De graça. Disse que era pro Juca não se machucar. | Mulher dura, coração mole. Igual ferro quente.", {}],
+	["Ouvi dizer que o meu filho, o Rafa, mandou carta dizendo que vem pro vale. Não acredito. | Mas eu limpei o quarto dele. Só por precaução.", {"s": "autumn"}],
+	["Amanhã é festa e eu vou levar o meu melhor chapéu. Aquele com o anzol de prata. | Era do meu pai. Só uso em festa e em velório. Hoje é festa, graças a Deus.", {"vespera": true}],
+	["Dizem que veio uma moça da universidade estudar o riacho. Bióloga, sei lá. | Se for pra cuidar do riacho, ela tem o meu respeito. Se for pra mexer, tem o meu chinelo.", {"s": "summer"}],
+	# Memória e história
+	["Tinha um tempo em que o riacho tinha tanta gente pescando que a gente tinha que marcar lugar com pedra. | Depois do ano em que o vale calou, sobrou eu. Eu e os peixes.", {}],
+	["A sua avó pescava? Pescava, sim! Melhor que muito homem deste vale. | Ela pegava traíra com linha de costura. Eu vi com estes olhos. Ninguém acredita.", {}],
+	["O Dito trabalhava na galeria funda quando a mina desabou. Eu estava aqui no riacho. | Ouvi o estrondo e o vale todo ficou mudo. Nem passarinho cantou naquele dia.", {"h": 5}],
+	["Na época boa, o Tião, o Bastião, o Dito e eu pescávamos todo sábado. Quatro varas, um balde. | Agora sobrou o Tião e eu. E a gente pesca menos e conta mais.", {"h": 3}],
+	["Tem noite em que eu ouço uma risada do outro lado do riacho. Parece a do Dito. | O Tião diz que é eco. Eu digo que o riacho lembra de quem amou ele.", {"need": ["eco:chafariz"]}],
+	["Teve uma Festa da Lagoa, em 1980, que a Aurora pescou o maior peixe e deu pra mim. | Disse: \"Zeca, você precisa mais da vitória do que eu.\" Nunca esqueci isso.", {"h": 4}],
+]
+
+const FAREWELLS := [
+	"Vou voltar pra vara, que o peixe não espera conversa.",
+	"Já te contei causo demais por hoje. Amanhã tem mais, e maior.",
+	"Vai lá, {player}. E se pescar alguma coisa grande, vem me mostrar.",
+	"Isca na água e paciência no bolso. Até amanhã.",
+	"Tenho linha pra arrumar. Passa bem.",
+]

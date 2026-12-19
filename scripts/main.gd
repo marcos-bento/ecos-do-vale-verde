@@ -35,6 +35,8 @@ var current_map: GameMap
 var tutorial: Tutorial
 ## Chuva/neve na tela (Pacote I).
 var weather_fx: WeatherFx
+## Ferramenta que evolui e conquista que se revela (arte do Codex, 19/12).
+var progress_fx: ProgressFx
 ## Agenda dos moradores no mapa atual (Pacote K).
 var npc_director: NpcDirector
 ## Lenha e mato da fazenda (Pacote T); null fora da fazenda.
@@ -43,6 +45,8 @@ var debris_layer: DebrisLayer
 var tree_layer: TreeLayer
 ## Morador da última conversa (para o botão Presentear).
 var _gift_npc := ""
+## Morador da conversa em curso (gesticula até a conversa fechar).
+var _talk_npc: Npc
 ## Pesca na lagoa (Pacote L); a boia fica no mundo, acima da água.
 var fishing: Fishing
 ## HUD da briga com o peixe e a ficha dele (espécie, raridade, tamanho e recorde).
@@ -109,6 +113,9 @@ func _ready() -> void:
 	weather_fx = WeatherFx.new()
 	weather_fx.name = "WeatherFx"
 	add_child(weather_fx)
+	progress_fx = ProgressFx.new()
+	progress_fx.name = "ProgressFx"
+	add_child(progress_fx)
 	GameState.weather_changed.connect(func() -> void:
 		weather_fx.refresh(String(current_map.map_id))
 		_refresh_music()
@@ -179,6 +186,11 @@ func _ready() -> void:
 	day_end.retry_save_requested.connect(_on_retry_save)
 	day_end.finished.connect(_on_day_end_finished)
 	trade.closed.connect(_close_modal)
+	trade.gifted.connect(_on_gifted)
+	# Ferramenta nova (arte do Codex, 19/12): a antiga vira a nova com brilho, só depois de pagar.
+	trade.bought.connect(func(what: String) -> void:
+		if what.begins_with("upgrade:"):
+			progress_fx.play(ProgressFx.evolution_path(what.trim_prefix("upgrade:"))))
 	trade.debug_warp_requested.connect(func(map_id: String, entry: String) -> void:
 		trade.close()
 		if map_id == "mine":
@@ -190,6 +202,10 @@ func _ready() -> void:
 		go_to_mine_floor(floor_number))
 	dialogue.finished.connect(_close_modal)
 	dialogue.choice_chosen.connect(_on_dialogue_choice)
+	eco_scene = EcoScene.new()
+	eco_scene.name = "EcoScene"
+	add_child(eco_scene)
+	eco_scene.finished.connect(func(_id: String) -> void: _close_modal())
 	GameState.achievement_unlocked.connect(_on_achievement_unlocked)
 	GameState.exhausted.connect(_on_exhausted)
 	GameState.recipe_learned.connect(_on_recipe_learned)
@@ -198,7 +214,9 @@ func _ready() -> void:
 	world.add_child(fishing)
 	fishing.finished.connect(_on_fishing_finished)
 	fishing_hud = FishingHud.attach(self, fishing)
+	fishing.rod_tip = func() -> Vector2: return player.motions.rod_tip()
 	fishing.hooked.connect(func(fish_id: String) -> void:
+		_fish_pose("pesca_fisgada")
 		hud.show_message("Fisgou um %s! Segure Usar para trazer." % GameData.item_name(fish_id).to_lower()))
 	pause_menu.save_requested.connect(_on_save_requested)
 	pause_menu.load_requested.connect(_on_load_requested)
@@ -337,6 +355,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		open_map()
 		get_viewport().set_input_as_handled()
 		return
+	if event.is_action_pressed("journal"):
+		open_journal()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("hotbar_next"):
 		GameState.cycle_equipped(1)
 	elif event.is_action_pressed("hotbar_previous"):
@@ -386,12 +408,22 @@ func change_map(map_id: String, entry_id: String, through_door: bool = true, rel
 	_transitioning = true
 	_open_modal()
 	Sfx.play("porta" if through_door else "passo")
+	# Portas do Codex (19/12): saindo de um mapa ao ar livre, a porta da fachada abre antes do escuro.
+	var fx := current_map.get_node_or_null("BuildingFx") as BuildingFx if current_map != null else null
+	if through_door and fx != null:
+		var opening := fx.open_door(player.global_position)
+		if opening > 0.0 and BedRoutine.animate:
+			await get_tree().create_timer(minf(opening, 0.5), true, false, true).timeout
 	await screen_fade.fade_out()
 	_load_map(map_id, reload)
 	_place_at_entry(entry_id, player.facing)
 	hud.show_message(current_map.display_name)
 	if through_door:
 		Sfx.play("porta_fechar")
+		# Chegando de dentro de uma casa: a porta atrás do jogador fecha.
+		fx = current_map.get_node_or_null("BuildingFx") as BuildingFx
+		if fx != null:
+			fx.close_door(player.global_position + Vector2(0, -16))
 	await screen_fade.fade_in()
 	_close_modal()
 	_transitioning = false
@@ -414,8 +446,17 @@ func _load_map(map_id: String, reload: bool = false) -> void:
 
 ## Reaplica a arte da estação no mapa atual (dia novo, restauro do vale, festa).
 func _refresh_season_art() -> void:
+	player.apply_season()
 	if current_map != null:
+		var view := current_map.get_node_or_null("WindowView") as WindowView
+		if view != null:
+			view.apply_season()
+		var wind := current_map.get_node_or_null("WindFx") as WindFx
+		if wind != null:
+			wind.scan()
 		SeasonArt.apply_map(current_map)
+		for npc: Npc in current_map.find_children("*", "Npc", true, false):
+			npc.refresh_season()
 
 
 func _on_map_loaded() -> void:
@@ -443,6 +484,12 @@ func _on_map_loaded() -> void:
 	HouseExtras.attach(current_map)
 	# Arte da estação por cima de tudo que já foi trocado para 2x (grama, árvores, chãos, telhados).
 	SeasonArt.apply_map(current_map)
+	player.apply_season()
+	# Arte do Codex (19/12): luzes noturnas das fachadas, fumaça das chaminés e a brasa da forja.
+	BuildingFx.attach(current_map)
+	PuddleLayer.attach(current_map)
+	AmbientFauna.attach(current_map, player)
+	WindFx.attach(current_map)
 	DebugRoom.attach(current_map)
 	horse_layer = HorseLayer.attach(current_map)
 	_refresh_riding()
@@ -585,6 +632,8 @@ func _on_player_interact_requested() -> void:
 	# Prato na mão (Pacote R): come, em qualquer lugar.
 	if GameData.is_food(GameState.equipped):
 		var ate := GameState.eat_food(GameState.equipped)
+		if ate != "" and not ate.contains("sem fome"):
+			player.motions.consume("comer", Player.SHEET_ROW[player.facing])
 		if ate != "":
 			hud.show_message(ate)
 			Sfx.play("colher")
@@ -592,6 +641,8 @@ func _on_player_interact_requested() -> void:
 	# Chá de ervas na mão (Pacote K): bebe, em qualquer lugar.
 	if GameData.is_medicine(GameState.equipped):
 		var drank := GameState.drink_medicine(GameState.equipped)
+		if drank != "" and drank.contains("energia"):
+			player.motions.consume("beber", Player.SHEET_ROW[player.facing])
 		if drank != "":
 			hud.show_message(drank)
 			Sfx.play("toque")
@@ -637,6 +688,12 @@ func _use_interactable(interactable: Interactable) -> void:
 			else:
 				change_map(interactable.target_map, interactable.target_entry)
 		Interactable.Kind.NOTICE:
+			# Quest "A moedinha do chafariz" (14/12): à noite, a moeda antiga aparece no fundo.
+			if String(interactable.name) == "Chafariz" and GameState.minutes >= 1200 and GameState.minutes < 1320 \
+					and GameState.quest_event("moedinha", "moeda"):
+				Sfx.play("conquista")
+				hud.show_message("Entre as moedinhas novas, uma brilha diferente: uma moeda de 1965! Vale mostrar ao Seu Tião.")
+				return
 			var notice := ValleyRestoration.notice_text(interactable)
 			hud.show_message(notice if notice != "" else interactable.locked_message)
 		Interactable.Kind.RESTORE:
@@ -750,6 +807,10 @@ func talk_to(npc: Npc) -> void:
 	npc.face(-player.facing)
 	Sfx.play("conversa")
 	var npc_id := npc.npc_id
+	# Arte do Codex (19/12): o morador cumprimenta e gesticula enquanto fala; o rosto aparece na caixa.
+	_talk_npc = npc
+	npc.start_talk()
+	dialogue.set_face(GameData.npc_portrait(npc_id))
 	# Pedido de casamento (Pacote S): pingente na mão ao falar com a pretendente.
 	if GameState.equipped == GameData.PENDANT and GameData.MARRIAGE_CANDIDATES.has(npc_id):
 		_propose_to(npc)
@@ -775,6 +836,11 @@ func talk_to(npc: Npc) -> void:
 	var request_id := GameState.open_request(npc_id)
 	var festival := GameState.festival_now()
 	var board_request := GameState.board_request_for(npc_id)
+	# Quests do roteiro (14/12): dar, relatar e lembrar vêm antes da conversa de sempre.
+	if festival == "" and heart_event <= 0 and friend_recipe == "" and GameState.spouse != npc_id:
+		var quest := GameState.quest_talk(npc_id, String(current_map.map_id))
+		if not quest.is_empty() and _quest_dialogue(npc, quest):
+			return
 	if festival != "":
 		var fest_default := npc.definition.festival_line if npc.definition.festival_line != "" else line
 		line = String(GameData.festival(festival)["lines"].get(npc_id, fest_default))
@@ -792,14 +858,64 @@ func talk_to(npc: Npc) -> void:
 		choice = CONTEST_CHOICE
 		if not GameState.contest_entry(festival).is_empty():
 			line = _contest_done_line(festival)
+	# Falas por contexto (Pacote Falas): sem cena, festa, pedido ou recado no lugar, o morador diz
+	# a fala do momento (estação, clima, hora, amizade, o que você fez) ou, na 2ª conversa, se despede.
+	var pages: Array[String] = [line]
+	if talk > 1 and line == npc.definition.line_for(talk):
+		var fala := GameState.fala_for(npc_id, String(current_map.map_id))
+		if not fala.is_empty():
+			pages = fala["pages"]
 	var speaker := _speaker_for(npc)
 	_gift_npc = npc_id
 	_open_modal()
 	_dialogue_choice = choice
-	dialogue.open(speaker, [line] as Array[String], "fala", choice)
+	dialogue.open(speaker, pages, "fala", choice)
 
 
 var _dialogue_choice := ""
+## Cena de Eco do roteiro (a primeira vez que cada um toca; o "Rever" é o do Diário).
+var eco_scene: EcoScene
+
+
+## Conversa de quest (14/12): o morador dá a quest, recebe o relato (e o Eco toca depois da fala) ou
+## lembra o que falta. Devolve false se não há nada a dizer (a conversa segue normal).
+func _quest_dialogue(npc: Npc, quest: Dictionary) -> bool:
+	var lines: Array[String] = []
+	for line in quest["lines"]:
+		lines.append(String(line))
+	if lines.is_empty():
+		return false
+	var quest_id: String = quest["quest"]
+	var title := String(QuestBook.QUESTS[quest_id]["title"])
+	var eco := ""
+	match String(quest["kind"]):
+		"start":
+			eco = GameState.start_quest(quest_id)
+			if GameState.quest_status(quest_id) == "done":
+				Sfx.play("conquista")
+				hud.show_message("História concluída: %s!" % title)
+			else:
+				hud.show_message("Nova história no Jornal: %s (tecla %s)." % [title, Controls.key_label("journal")])
+		"report":
+			eco = GameState.advance_quest(quest_id)
+			if GameState.quest_status(quest_id) == "done":
+				Sfx.play("conquista")
+				hud.show_message("História concluída: %s!" % title)
+	_gift_npc = npc.npc_id
+	_open_modal()
+	_dialogue_choice = GIFT_CHOICE if quest["kind"] == "remind" and _has_gift_items() else ""
+	if eco != "":
+		dialogue.finished.connect(play_eco.bind(eco), CONNECT_ONE_SHOT)
+	dialogue.open(_speaker_for(npc), lines, "fala", _dialogue_choice)
+	return true
+
+
+## Toca um Eco pela primeira vez (marca como visto no fim). Pausa o jogo enquanto toca.
+func play_eco(eco_id: String) -> bool:
+	if eco_scene.is_playing() or not GameData.ECOS.has(eco_id):
+		return false
+	_open_modal()
+	return eco_scene.play(eco_id, true)
 
 
 ## Nome na caixa de fala, com os corações e, para quem casou, "sua esposa".
@@ -823,6 +939,10 @@ func _propose_to(npc: Npc) -> void:
 		line = npc.definition.line_for(1)
 	Sfx.play("conquista" if result["ok"] else "conversa")
 	_open_modal()
+	# Romance do Codex (19/12): aceito, o pedido de joelhos e o abraço desenhados juntos.
+	if result["ok"] and BedRoutine.animate and CoupleScene.has_art(npc.npc_id):
+		var feet := (player.global_position + npc.global_position) / 2.0
+		await CoupleScene.perform(current_map, npc.npc_id, feet, ["pedido", "abraco"], [player, npc])
 	_dialogue_choice = ""
 	dialogue.open(_speaker_for(npc), [line] as Array[String], "fala", "")
 
@@ -898,6 +1018,7 @@ func _on_achievement_unlocked(achievement_id: String) -> void:
 		return
 	hud.show_message("Conquista: %s" % GameData.achievement_title(achievement_id))
 	Sfx.play("conquista")
+	progress_fx.play(ProgressFx.achievement_path(achievement_id))
 
 
 ## Empório fechado: em dia de festa a Dona Cida está na praça.
@@ -1005,11 +1126,13 @@ func open_npc_shop(shop_id: String) -> void:
 ## Alguma tela, conversa, noite ou troca de mapa em andamento.
 func _is_busy() -> bool:
 	return _sleeping or _transitioning or day_end.is_open() or trade.is_open() or dialogue.is_open() \
+		or (eco_scene != null and eco_scene.is_playing()) \
 		or (inventory_screen != null and inventory_screen.is_open()) or (golem_screen != null and golem_screen.is_open()) \
 		or (map_screen != null and map_screen.is_open()) or (tv_screen != null and tv_screen.is_open()) \
 		or (mail_screen != null and mail_screen.is_open()) or (pet_choice != null and pet_choice.is_open()) \
 		or (festival_game != null and festival_game.is_open()) \
-		or (name_prompt != null and name_prompt.is_open())
+		or (name_prompt != null and name_prompt.is_open()) \
+		or (pause_menu != null and pause_menu.journal_screen != null and pause_menu.journal_screen.is_open())
 
 
 ## Mochila (I / Y, ou pela pausa): pausa o jogo enquanto está aberta.
@@ -1033,6 +1156,18 @@ func open_map() -> bool:
 	return true
 
 
+## Diário direto do jogo (tecla J, 12/12): pausa como a mochila e o mapa e abre na aba Jornal.
+func open_journal() -> bool:
+	if _is_busy() or pause_menu.is_open() or fishing.is_active() or current_map == null:
+		return false
+	if build.is_active():
+		build.cancel()
+	_open_modal()
+	pause_menu.journal_screen.open()
+	pause_menu.journal_screen.closed.connect(_close_modal, CONNECT_ONE_SHOT)
+	return true
+
+
 func _open_modal() -> void:
 	player.motions.stop()
 	touch_controls.reset()
@@ -1043,6 +1178,15 @@ func _open_modal() -> void:
 func _close_modal() -> void:
 	pause_menu.locked = false
 	get_tree().paused = false
+	if is_instance_valid(_talk_npc):
+		_talk_npc.end_talk()
+	_talk_npc = null
+
+
+## Presente entregue (trade): o morador ri se adorou ou gostou.
+func _on_gifted(npc_id: String, reaction: String) -> void:
+	if is_instance_valid(_talk_npc) and _talk_npc.npc_id == npc_id and reaction in ["love", "like"]:
+		_talk_npc.play_gesture("rir", "conversar")
 
 
 ## Música do lugar, da hora e do clima (Pacote M).
@@ -1108,7 +1252,11 @@ func _end_the_day(fainted: bool, faint_reason: String = "clock") -> void:
 	Sfx.play("dormir")
 	if fainted:
 		await player.motions.collapse(Player.SHEET_ROW[player.facing], day_end.fade_time * 2.4)
+	elif BedRoutine.animate and BedRoutine.bed(current_map) != null:
+		# Rotina do Codex (19/12): deita na cama e dorme um pouquinho antes do escuro.
+		await BedRoutine.play(current_map, player, BedRoutine.SLEEP, 1.6, true)
 	await day_end.fade_out()
+	BedRoutine.finish(current_map, player)
 	player.motions.stop()
 	var report := GameState.end_day(fainted, faint_reason)
 	day_ended.emit()
@@ -1123,10 +1271,38 @@ func _on_retry_save() -> void:
 
 
 func _on_day_end_finished() -> void:
+	# Acorda na cama: senta, boceja e se espreguiça; depois fica de pé ao lado dela.
+	var in_bed := BedRoutine.animate and BedRoutine.begin(current_map, player, BedRoutine.WAKE)
 	await day_end.fade_in()
+	if in_bed:
+		await BedRoutine.play(current_map, player, BedRoutine.WAKE, 3.2, false)
+		BedRoutine.finish(current_map, player)
+	await _wedding_scene()
 	_sleeping = false
 	_close_modal()
 	hud.show_message("Dia %d." % GameState.day)
+
+
+## Manhã do casamento (romance do Codex, 19/12): na praça, a cerimônia com o Seu Tião, a Lina, a Cida
+## e o arco de flores, e o beijo com chuva de pétalas. Uma vez só; sem arte, nada muda.
+const WEDDING_CELL := Vector2i(19, 17)
+
+func _wedding_scene() -> void:
+	if not BedRoutine.animate or GameState.spouse == "" or GameState.married_day != GameState.day:
+		return
+	if GameState.has_flag("cena_casamento") or not CoupleScene.has_art(GameState.spouse):
+		return
+	GameState.set_flag("cena_casamento")
+	await screen_fade.fade_out()
+	_load_map("village")
+	player.global_position = current_map.cell_to_world(WEDDING_CELL)
+	await screen_fade.fade_in()
+	var hide: Array = [player]
+	for npc: Npc in current_map.find_children("*", "Npc", true, false):
+		if npc.npc_id in [GameState.spouse, "tiao", "lina", "cida"]:
+			hide.append(npc)
+	await CoupleScene.perform(current_map, GameState.spouse, player.global_position, ["cerimonia", "beijo"], hide, true)
+	hud.show_message("Vocês se casaram! A vila inteira veio à praça.")
 
 
 func _save_message(result: SaveManager.Result) -> String:
@@ -1789,12 +1965,19 @@ func start_fishing(target: Vector2i) -> bool:
 	player.velocity = Vector2.ZERO
 	player.set_physics_process(false)
 	fishing.cast(current_map.cell_to_world(target), String(current_map.map_id))
+	_fish_pose("pesca_lancamento")
 	Sfx.play("passo")
 	hud.show_message("Boia na água%s... Puxe quando ela afundar." % (" (com %s)" % GameData.item_name(fishing.bait_id).to_lower() if fishing.bait_id != "" else ""))
 	return true
 
 
+## Pose da pesca virada para a água, com a vara do nível atual (arte do Codex, 19/12).
+func _fish_pose(stage: String) -> void:
+	player.motions.fishing_pose(stage, Player.SHEET_ROW[player.facing], maxi(1, GameState.upgrade_level("fishing_rod")))
+
+
 func _on_fishing_finished(result: Dictionary) -> void:
+	player.motions.stop_fishing_pose()
 	player.set_physics_process(true)
 	hud.show_message(result["message"])
 	Sfx.play("colher" if result["ok"] else "recusa")
@@ -1803,6 +1986,7 @@ func _on_fishing_finished(result: Dictionary) -> void:
 func _stop_fishing() -> void:
 	if fishing.is_active():
 		fishing.cancel()
+		player.motions.stop_fishing_pose()
 		player.set_physics_process(true)
 
 

@@ -24,6 +24,10 @@ var _shown := 0.0
 var _choice := ""
 ## Botão extra que aparece na última fala completa (criado aqui, fora da cena).
 var choice_button: Button
+## Retrato de quem fala (19/12, retratos e expressões do Codex): some sem retrato.
+var face_rect: TextureRect
+## Retrato por fala (índice → textura), para trocar a expressão no meio da conversa.
+var _faces := {}
 
 
 ## Pacote J: mantém os painéis fora do recorte da câmera e da barra de gestos.
@@ -47,6 +51,25 @@ func _ready() -> void:
 	choice_button.visible = false
 	choice_button.pressed.connect(choose)
 	more_label.get_parent().add_child(choice_button)
+	# Retrato à esquerda do texto: a VBox da cena vai para dentro de uma linha com o rosto.
+	var vbox := $Catcher/Panel/VBox
+	var row := HBoxContainer.new()
+	row.name = "Row"
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 8)
+	$Catcher/Panel.add_child(row)
+	face_rect = TextureRect.new()
+	face_rect.name = "Face"
+	face_rect.custom_minimum_size = Vector2(48, 48)
+	face_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	face_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	face_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	face_rect.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	face_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	face_rect.visible = false
+	row.add_child(face_rect)
+	vbox.reparent(row, false)
+	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	Controls.device_changed.connect(func(_g: bool) -> void: _refresh_hints())
 	Controls.bindings_changed.connect(_refresh_hints)
 
@@ -57,6 +80,14 @@ func is_open() -> bool:
 
 ## line_sound: som de cada fala nova ("fala" nas conversas, "pagina" na carta).
 ## choice: texto do botão extra na última fala ("" = sem botão; avançar sempre fecha).
+## Rosto da próxima conversa (null = sem retrato); faces: índice da fala → outra expressão. Vale até fechar.
+func set_face(texture: Texture2D, faces: Dictionary = {}) -> void:
+	face_rect.texture = texture
+	face_rect.visible = texture != null
+	_faces = faces.duplicate()
+	_faces[-1] = texture
+
+
 func open(speaker: String, lines: Array[String], line_sound: String = "fala", choice: String = "") -> void:
 	if lines.is_empty():
 		return
@@ -85,6 +116,7 @@ func advance() -> void:
 	if _index >= _lines.size():
 		catcher.visible = false
 		choice_button.visible = false
+		_clear_face()
 		finished.emit()
 	else:
 		_show_line()
@@ -96,8 +128,15 @@ func choose() -> void:
 		return
 	catcher.visible = false
 	choice_button.visible = false
+	_clear_face()
 	Sfx.play("clique")
 	choice_chosen.emit()
+
+
+func _clear_face() -> void:
+	face_rect.texture = null
+	face_rect.visible = false
+	_faces = {}
 
 
 func _update_choice() -> void:
@@ -111,6 +150,10 @@ func is_line_complete() -> bool:
 func _show_line() -> void:
 	Sfx.play(_line_sound)
 	text_label.text = _lines[_index]
+	if face_rect.visible or _faces.has(_index):
+		var texture: Texture2D = _faces.get(_index, _faces.get(-1))
+		face_rect.texture = texture
+		face_rect.visible = texture != null
 	_shown = 0.0
 	text_label.visible_characters = 0 if chars_per_second > 0.0 else -1
 	more_label.visible = chars_per_second <= 0.0

@@ -1051,6 +1051,185 @@ func _run() -> void:
 				_main.player.global_position = _main.current_map.cell_to_world(spot[2])
 				await _frames(30)
 				await _shot("estacoes_%s_%s" % [spot[0], season[0]], tag)
+	if _wants("diario"):
+		# Diário novo (12/12): abas Jornal, Moradores e Ecos, e a cena de um Eco.
+		GameState.new_game()
+		GameState.clock_enabled = false
+		GameState.minutes = 10 * 60
+		await _main.change_map("village", "saida_estrada", false, true)
+		for npc_id: String in ["tiao", "lina", "cida", "helena", "joana", "zeca"]:
+			GameState.register_talk(npc_id)
+		GameState.day += 1
+		GameState.mark_request_asked("tiao_sopa")
+		GameState.add_item("turnip", 5, false)
+		for gift: Array in [["joana", "dandelion"], ["lina", "strawberry"], ["cida", "tomato"], ["helena", "dandelion"], ["zeca", "corn"], ["tiao", "potato"]]:
+			GameState.add_item(gift[1], 1, false)
+			GameState.give_gift(gift[0], gift[1])
+		GameState.add_friendship("helena", 420)
+		GameState.add_friendship("tiao", 250)
+		for eco_id: String in ["chafariz", "livro", "lampiao"]:
+			GameState.see_eco(eco_id)
+		var journal: JournalScreen = _main.pause_menu.journal_screen
+		_main.open_journal()
+		await _frames(4)
+		await _shot("diario_jornal", tag)
+		journal.show_tab(JournalScreen.Tab.RESIDENTS)
+		await _frames(4)
+		await _shot("diario_moradores", tag)
+		journal.show_tab(JournalScreen.Tab.ECOS)
+		await _frames(4)
+		await _shot("diario_ecos", tag)
+		journal.replay_eco("lampiao")
+		journal.eco_scene.advance()
+		await _frames(4)
+		await _shot("diario_eco_cena", tag)
+		journal.close()
+		await _frames(2)
+	if _wants("quests"):
+		# Quests do roteiro (14/12): a Lina dá "Sete borboletas" na fazenda; Jornal com Histórias e Pistas.
+		GameState.new_game()
+		GameState.clock_enabled = true
+		GameState.day = 4
+		GameState.weather_today = "sol"
+		GameState.register_talk("lina")
+		GameState.register_talk("joana")
+		GameState.register_talk("zeca")
+		GameState.day = 5
+		GameState.add_friendship("lina", 220)
+		GameState.add_friendship("joana", 120)
+		GameState.set_flag("pickaxe")
+		GameState.set_minutes(15 * 60 + 40)
+		await _main.change_map("farm", "porta_casa", false, true)
+		await get_tree().create_timer(1.5).timeout
+		var lina: Npc = _main.current_map.find_npc("lina")
+		if lina != null:
+			_main.player.global_position = lina.global_position + Vector2(0, 28)
+			await _frames(3)
+			var recipe := GameState.pending_friend_recipe("lina")
+			if recipe != "":
+				GameState.learn_recipe(recipe)
+			_main.talk_to(lina)
+			for i in 40:
+				await _frames(2)
+			await _shot("quest_lina_inicio", tag)
+			for i in 20:
+				if not _main.dialogue.is_open():
+					break
+				_main.dialogue.advance()
+				await _frames(2)
+			_main._close_modal()
+		if not GameState.farms.has("farm"):
+			GameState.farms["farm"] = {}
+		for i in 3:
+			GameState.farms["farm"][Vector2i(60 + i, 60)] = {"crop_id": "daisy", "growth_days": 99}
+		_main.open_journal()
+		await _frames(4)
+		await _shot("quest_jornal", tag)
+		_main.pause_menu.journal_screen.close()
+		GameState.clock_enabled = false
+		await _frames(2)
+	if _wants("historia2"):
+		# História 2 (16/12): o Seu Tião dá a Pipoca, o Empório antes dela, o portão da mina e o Eco do livro-caixa.
+		GameState.new_game()
+		GameState.day = 6
+		GameState.register_talk("tiao")
+		GameState.day = 7
+		GameState.weather_today = "sol"
+		GameState.wallet = 800
+		_main.open_trade(TradeScreen.Mode.SHOP)
+		for i in 20:
+			await _frames(2)
+		await _frames(4)
+		await _shot("h2_emporio_sem_bichos", tag)
+		_main.trade.close()
+		await _frames(2)
+		GameState.crops_shipped = 30
+		GameState.clock_enabled = true
+		GameState.set_minutes(9 * 60)
+		await _main.change_map("village", "saida_estrada", false, true)
+		await get_tree().create_timer(1.0).timeout
+		var tiao: Npc = _main.current_map.find_npc("tiao")
+		if tiao != null:
+			_main.player.global_position = tiao.global_position + Vector2(0, 28)
+			var recipe := GameState.pending_friend_recipe("tiao")
+			if recipe != "":
+				GameState.learn_recipe(recipe)
+			_main.talk_to(tiao)
+			for i in 60:
+				await _frames(2)
+			await _shot("h2_pipoca", tag)
+			for i in 20:
+				if not _main.dialogue.is_open():
+					break
+				_main.dialogue.advance()
+				await _frames(2)
+		GameState.clock_enabled = false
+		GameState.set_flag(GameData.PICKAXE)
+		await _main.change_map("quarry", "saida_estrada", false, true)
+		await _frames(10)
+		var quarry := _main.current_map as QuarryMap
+		_main.player.global_position = quarry.cell_to_world(QuarryMap.MINE_ENTRANCE[0] + Vector2i(0, 2))
+		_main.player.facing = Vector2i.UP
+		await _frames(6)
+		_main.hud.show_message(quarry.locked_door.locked_message)
+		await _frames(10)
+		await _shot("h2_portao_mina", tag)
+		_main.eco_scene.play("livro", false)
+		for i in 40:
+			await _frames(2)
+		_main.eco_scene.advance()
+		for i in 30:
+			await _frames(2)
+		await _shot("h2_eco_livro", tag)
+		while _main.eco_scene.is_playing():
+			_main.eco_scene.advance()
+			await _frames(2)
+		await _frames(2)
+	if _wants("falas"):
+		# Falas por contexto (14/12): o Seu Tião numa manhã de inverno, fala de 2 páginas e a despedida.
+		GameState.new_game()
+		GameState.clock_enabled = true
+		GameState.day = 3 * 28 + 4
+		GameState.register_talk("tiao")
+		GameState.day = 3 * 28 + 5
+		GameState.weather_today = "sol"
+		GameState.set_minutes(9 * 60)
+		await _main.change_map("village", "saida_estrada", false, true)
+		GameState.weather_changed.emit()
+		await get_tree().create_timer(1.5).timeout
+		var tiao: Npc = _main.current_map.find_npc("tiao")
+		if tiao != null:
+			_main.player.global_position = tiao.global_position + Vector2(0, 28)
+			await _frames(3)
+			var recipe := GameState.pending_friend_recipe("tiao")
+			if recipe != "":
+				GameState.learn_recipe(recipe)
+			if GameState.open_request("tiao") != "":
+				GameState.mark_request_asked(GameState.open_request("tiao"))
+			_main.talk_to(tiao)
+			for i in 60:
+				await _frames(2)
+			await _shot("falas_tiao_p1", tag)
+			_main.dialogue.advance()
+			for i in 60:
+				await _frames(2)
+			await _shot("falas_tiao_p2", tag)
+			for i in 20:
+				if not _main.dialogue.is_open():
+					break
+				_main.dialogue.advance()
+				await _frames(2)
+			_main.talk_to(tiao)
+			for i in 40:
+				await _frames(2)
+			await _shot("falas_tiao_despedida", tag)
+			for i in 20:
+				if not _main.dialogue.is_open():
+					break
+				_main.dialogue.advance()
+				await _frames(2)
+		GameState.clock_enabled = false
+		await _frames(2)
 	if _wants("vila_inteira"):
 		# Vila inteira (12/12): vista afastada para conferir caminhos e calçamento de uma vez.
 		GameState.new_game()
@@ -1090,6 +1269,199 @@ func _run() -> void:
 				await _shot("vitrine_estacoes_p%d_%s" % [page + 1, season], tag)
 		showcase.close()
 		await _frames(2)
+	if _wants("arte_nova"):
+		# Vitrine "Arte nova" (19/12): todas as páginas; casas no inverno e luzes à noite também.
+		GameState.new_game()
+		await _main.change_map("debug_room", "", false, true)
+		await _frames(5)
+		var room2 := _main.current_map.get_node("DebugRoom") as DebugRoom
+		var codex := room2.open_codex_showcase()
+		for page in codex.pages.size():
+			codex.show_page(page)
+			var section: String = codex.sections[codex.pages[page][0]][0]
+			codex.set_season("spring")
+			if codex.night:
+				codex.toggle_night()
+			if section.begins_with("Luzes"):
+				codex.toggle_night()
+			for i in 8:
+				await _frames(2)
+			await _shot("arte_nova_p%02d" % (page + 1), tag)
+			if section.begins_with("Casas") or section.begins_with("Abrigos"):
+				codex.set_season("winter")
+				await _frames(3)
+				await _shot("arte_nova_p%02d_inverno" % (page + 1), tag)
+		codex.close()
+		await _frames(2)
+	if _wants("arte_jogo"):
+		# Arte do Codex no jogo (19/12): festa na praça, luzes e fumaça à noite, ofícios dos moradores.
+		GameState.new_game()
+		GameState.clock_enabled = true
+		var shots := [["festa", 12, 720, "village", Vector2i(19, 17)], ["festa_ano2", 12 + 112, 720, "village", Vector2i(19, 17)],
+			["noite_vila", 5, 1230, "village", Vector2i(19, 17)], ["noite_ferraria", 5, 1230, "village", Vector2i(33, 11)],
+			["noite_fazenda", 5, 1230, "farm", Vector2i(12, 12)], ["oficio_tiao", 5, 900, "village", Vector2i(28, 17)],
+			["oficio_joana_lina", 5, 600, "village", Vector2i(26, 12)], ["oficio_zeca", 5, 600, "road", Vector2i(25, 15)],
+			["oficio_cida", 5, 600, "shop", Vector2i(4, 4)], ["chuva_vila", 6, 700, "village", Vector2i(19, 17), "chuva"],
+			["tempestade_estrada", 6, 700, "road", Vector2i(20, 12), "tempestade"], ["outono_folhas", 61, 700, "village", Vector2i(19, 17)],
+			["primavera_petalas", 7, 700, "farm", Vector2i(12, 12)], ["vaga_lumes", 7, 1260, "farm", Vector2i(12, 12)]]
+		for shot: Array in shots:
+			GameState.day = int(shot[1])
+			GameState.weather_today = String(shot[5]) if shot.size() > 5 else "sol"
+			GameState.set_minutes(int(shot[2]))
+			await _main.change_map(String(shot[3]), "", false, true)
+			await get_tree().create_timer(0.4).timeout
+			_main.player.global_position = _main.current_map.cell_to_world(shot[4])
+			for i in 40:
+				await _frames(2)
+			for npc: Npc in _main.current_map.find_children("*", "Npc", true, false):
+				if npc.anim.is_empty() and npc.can_work():
+					npc.play_work()
+			await _frames(6)
+			await _shot("jogo_" + String(shot[0]), tag)
+		GameState.clock_enabled = false
+	if _wants("arte_19b"):
+		# Entrega do Codex de 19/12 (2ª parte): vento, trajes e caminho por estação, janelas, portas,
+		# acordar e comer, carinho nos bichos e efeitos de progresso.
+		var crop_ids := ["carrot", "corn", "tomato", "sunflower", "lettuce", "pumpkin", "strawberry", "chili"]
+		for season_day: Array in [["primavera", 5], ["verao", 33], ["outono", 61], ["inverno", 89]]:
+			GameState.new_game()
+			GameState.clock_enabled = true
+			GameState.day = int(season_day[1])
+			GameState.weather_today = "sol"
+			GameState.set_minutes(600)
+			GameState.give_animal("cow", "Mimosa")
+			GameState.give_animal("chicken", "Pipoca")
+			var k := 0
+			for x in range(18, 26):
+				for y in range(13, 15):
+					if not GameState.farms.has("farm"):
+						GameState.farms["farm"] = {}
+					GameState.farms["farm"][Vector2i(x, y)] = {"tilled": true, "watered_today": true,
+						"crop_id": crop_ids[k % crop_ids.size()], "growth_days": k % 5}
+					k += 1
+			await _main.change_map("farm", "porta_casa", false, true)
+			_main.player.global_position = _main.current_map.cell_to_world(Vector2i(21, 12))
+			await get_tree().create_timer(0.8).timeout
+			await _shot("vento_fazenda_" + String(season_day[0]), tag)
+			var wind_fx := _main.current_map.get_node_or_null("WindFx") as WindFx
+			if wind_fx != null:
+				wind_fx.gust()
+				await get_tree().create_timer(1.2).timeout
+				await _shot("rajada_fazenda_" + String(season_day[0]), tag)
+			await _main.change_map("village", "saida_estrada", false, true)
+			_main.player.global_position = _main.current_map.cell_to_world(Vector2i(19, 15))
+			await get_tree().create_timer(1.0).timeout
+			await _shot("vila_" + String(season_day[0]), tag)
+			await _main.change_map("house", "", false, true)
+			await get_tree().create_timer(0.4).timeout
+			await _shot("quarto_" + String(season_day[0]), tag)
+		# Porta do Empório abrindo, comer, acordar, carinho e efeitos (primavera).
+		GameState.new_game()
+		GameState.clock_enabled = false
+		GameState.give_animal("cow", "Mimosa")
+		await _main.change_map("village", "saida_estrada", false, true)
+		var door_fx := _main.current_map.get_node_or_null("BuildingFx") as BuildingFx
+		if door_fx != null and not door_fx.doors.is_empty():
+			var first: Sprite2D = door_fx.doors[0]["sprite"]
+			_main.player.global_position = first.global_position + Vector2(20, 50)
+			for d: Dictionary in door_fx.doors:
+				door_fx._play(d, 0)
+			await get_tree().create_timer(0.45).timeout
+			await _shot("portas_abrindo", tag)
+			await get_tree().create_timer(0.6).timeout
+			await _shot("portas_abertas", tag)
+		await _main.change_map("house", "", false, true)
+		_main.player.global_position = _main.current_map.cell_to_world(Vector2i(4, 5))
+		_main.player.set_physics_process(false)
+		_main.player.motions.consume("comer", 0)
+		await get_tree().create_timer(1.0).timeout
+		await _shot("comer", tag)
+		_main.player.motions.consume("beber", 0)
+		await get_tree().create_timer(1.0).timeout
+		await _shot("beber", tag)
+		_main.player.motions.stop()
+		BedRoutine.begin(_main.current_map, _main.player, BedRoutine.SLEEP)
+		await get_tree().create_timer(0.3).timeout
+		await _shot("dormir", tag)
+		BedRoutine.play(_main.current_map, _main.player, BedRoutine.WAKE, 3.2, false)
+		await get_tree().create_timer(1.8).timeout
+		await _shot("acordar", tag)
+		await get_tree().create_timer(1.6).timeout
+		BedRoutine.finish(_main.current_map, _main.player)
+		_main.player.set_physics_process(true)
+		await _main.change_map("farm", "porta_casa", false, true)
+		await get_tree().create_timer(0.3).timeout
+		var herd: Array = _main.current_map.find_children("*", "FarmAnimal", true, false)
+		if not herd.is_empty():
+			var cow := herd[0] as FarmAnimal
+			_main.player.global_position = cow.global_position + Vector2(-40, 0)
+			cow.pet(_main.player.global_position.x)
+			await get_tree().create_timer(0.8).timeout
+			await _shot("carinho_vaca", tag)
+			await get_tree().create_timer(1.0).timeout
+			cow.eat()
+			await get_tree().create_timer(0.7).timeout
+			await _shot("comendo_vaca", tag)
+		_main.progress_fx.play(ProgressFx.evolution_path("hoe_2"))
+		await get_tree().create_timer(1.0).timeout
+		await _shot("evolucao_enxada", tag)
+		await get_tree().create_timer(1.5).timeout
+		_main.progress_fx.play(ProgressFx.achievement_path("primeira_colheita"))
+		await get_tree().create_timer(1.6).timeout
+		await _shot("conquista", tag)
+		await get_tree().create_timer(1.0).timeout
+	if _wants("fauna"):
+		# Fauna de enfeite (19/12): aves pousando e ciscando, esquilo perto das árvores.
+		GameState.new_game()
+		GameState.clock_enabled = true
+		GameState.day = 8
+		GameState.weather_today = "sol"
+		GameState.set_minutes(600)
+		await _main.change_map("village", "", false, true)
+		await get_tree().create_timer(0.3).timeout
+		_main.player.global_position = _main.current_map.cell_to_world(Vector2i(19, 17))
+		var fauna := _main.current_map.get_node_or_null("Fauna") as AmbientFauna
+		if fauna != null:
+			for i in 8:
+				fauna._spawn()
+		for i in 3:
+			await get_tree().create_timer(1.5).timeout
+			await _shot("fauna_%d" % i, tag)
+	if _wants("pesca_arte"):
+		# Pesca com a arte do Codex (19/12): lançamento, espera e briga, linha até a boia, vara de cada nível.
+		GameState.new_game()
+		GameState.clock_enabled = false
+		GameState.weather_today = "sol"
+		await _main.change_map("farm", "", false, true)
+		await get_tree().create_timer(0.3).timeout
+		var spot := Vector2i(-1, -1)
+		var dirs := {Vector2i.DOWN: "frente", Vector2i.LEFT: "esquerda", Vector2i.RIGHT: "direita", Vector2i.UP: "costas"}
+		for level in [1, 4]:
+			GameState.upgrades["fishing_rod"] = level
+			for dir: Vector2i in dirs:
+				for y in range(2, 40):
+					for x in range(2, 40):
+						var c := Vector2i(x, y)
+						if spot.x < 0 and _main.current_map.is_water(c) and not _main.current_map.is_blocked(c - dir) and not _main.current_map.is_water(c - dir):
+							spot = c
+				_main.player.global_position = _main.current_map.cell_to_world(spot - dir)
+				_main.player.facing = dir
+				GameState.energy = 100
+				var cam: Camera2D = _main.player.get_viewport().get_camera_2d()
+				if cam != null:
+					cam.reset_smoothing()
+				var cast_ok: bool = _main.start_fishing(spot)
+				print("PESCA ", level, " ", dirs[dir], " spot=", spot, " ok=", cast_ok, " screen=", _main.player.get_global_transform_with_canvas().origin)
+				await get_tree().create_timer(0.25).timeout
+				await _shot("pesca_n%d_%s_lanca" % [level, dirs[dir]], tag)
+				await get_tree().create_timer(0.8).timeout
+				await _shot("pesca_n%d_%s_espera" % [level, dirs[dir]], tag)
+				_main.fishing.state = Fishing.State.BITE
+				_main.fishing.reel()
+				await get_tree().create_timer(0.9).timeout
+				await _shot("pesca_n%d_%s_briga" % [level, dirs[dir]], tag)
+				_main._stop_fishing()
+				spot = Vector2i(-1, -1)
 	if _wants("maquinas_prontas"):
 		# Produto pronto DENTRO de cada máquina (06/12): as nove em fila, todas prontas, e uma trabalhando.
 		GameState.new_game()

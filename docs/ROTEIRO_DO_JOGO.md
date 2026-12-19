@@ -97,6 +97,8 @@ Toda novidade grande tem um gatilho do jogador e um morador que a apresenta. Nad
 | Cooperativa do Vale | Ano 3 e 2.000 itens vendidos | Seu Elias | Novo |
 | Pousada da Praça | Ano 3 e 8 feiras boas seguidas | Dona Nena | Novo |
 
+**Já no jogo (16/12).** A galinha Pipoca: com 30 colheitas vendidas pela caixa de envio, o Seu Tião dá a Pipoca na conversa, e só então o Empório passa a vender bichos (o Jornal mostra a contagem na pista). A Mina Velha: o portão da Pedreira só abre quando a Joana escora a entrada (O mapa do pai), e no dia seguinte chega a carta do Zeca sobre a mina. Saves antigos: quem já desceu na mina ou já tem bichos continua com o acesso, e as colheitas já colhidas contam como vendidas.
+
 **Regra de ouro.** Um desbloqueio grande por semana de jogo, no máximo, para cada novidade ter o seu momento (carta, cena ou visita). Os gatilhos são "ou": quem joga devagar chega pelo tempo, quem joga rápido chega pela ação.
 
 ## Calendário do vale
@@ -170,22 +172,26 @@ São 16 quests únicas, uma ou duas por morador. Cada uma só começa numa janel
 
 | Morador | Quest | Quando começa | O que o jogador faz | Recompensa |
 | --- | --- | --- | --- | --- |
-| Seu Tião | A semente da Aurora | Outono, dia 1, 6h a 8h, porteira da fazenda, com 3 corações | Plantar o milho crioulo da Aurora e colher sem deixar secar um dia | Semente rara Milho da Aurora (só ela vale ouro garantido) + Eco 2 |
+| Seu Tião | A semente da Aurora | Verão, de manhã (6h às 12h), conversando com ele, com 3 corações | Plantar as 5 sementes de milho crioulo que ele dá e colher 5 espigas | 300 moedas, amizade e o Eco 2 |
 | Seu Tião | O banco vazio | Qualquer dia de sol, 18h, praça, depois do Dia da Aurora | Sentar no banco com ele (novo: ação sentar) e ouvir | Cena e carta "O que a Aurora queria" |
-| Lina | Sete borboletas | Primavera, dias de sol, 15h a 17h, na fazenda, com 2 corações | Ter 3 tipos de flor plantados juntos; contar borboletas com ela | Desenho da Lina (decoração) + rede de borboleta |
+| Lina | Sete borboletas | Primavera, dias de sol, 15h a 17h, na fazenda, com 2 corações | Cultivar 5 margaridas até florescerem e contar as borboletas com ela | 10 sementes de margarida e amizade |
 | Lina | Carta para a cidade | Qualquer dia 28, 17h, casa do Tião | Levar a carta dela até o Seu Elias numa quarta | Os pais da Lina visitam na Festa da Colheita (cena) |
 | Dona Cida | O livro-caixa | Dia 28 de cada estação, 18h, Empório, com 4 corações | Ajudar a conferir o estoque: entregar 1 item de cada cultura da estação | Desconto fixo de 5% + Eco 3 (a meta de vendas da Aurora) |
 | Helena | Chá de lua cheia | Dia 15 de qualquer estação (lua cheia), 20h a 22h, lagoa da fazenda, com 3 corações | Colher erva-cidreira à noite e preparar o chá no fogão | Receita Chá do Luar (energia máxima +10 no dia) |
 | Helena | A carta que ela não mandou | Inverno, dia 1, 9h, praça, com 5 corações | Ouvir e decidir: incentivar a ida à cidade ou pedir que fique | Muda as falas dela; abre a cena de 6 corações |
-| Seu Zeca | O Tucunaré Velho | Verão, dia de chuva, 18h a 20h, riacho, depois da Festa da Lagoa | Fisgar o Tucunaré Velho (peixe lendário, isca especial do Zeca) | Vara do Mestre mais barata + o peixe vira troféu em casa |
+| Seu Zeca | O Tucunaré Velho | Verão, depois da Festa da Lagoa, com 2 corações e vara; o peixe só morde na lagoa da fazenda, com chuva, das 18h às 20h | Fisgar o Tucunaré Velho (lendário, briga difícil) e mostrar ao Zeca | 600 moedas, amizade e o peixe |
 | Seu Zeca | O irmão Dito | Primeira vez que o jogador desce ao andar 5 da mina | Achar o lampião do Dito no andar 7 e levá-lo ao Zeca | Eco 5 + o Zeca passa a ir à boca da mina às terças |
-| Joana | O mapa do pai | Verão, terça ou quinta, 10h a 16h, forja, com 2 corações e picareta | Juntar 50 pedras e 10 cobre para escorar a entrada | Abre a Mina Velha (ver Desbloqueios) |
-| Juca | A moedinha do chafariz | Noite (20h a 22h), depois do Projeto Chafariz | Pescar com a vara dentro do chafariz | Moeda de 1965 + Eco 1 (o chafariz no dia da inauguração) |
+| Joana | O mapa do pai | Terça ou quinta, 10h a 16h, com 2 corações e picareta | Juntar 50 pedras e 10 cobre para escorar a entrada | 400 moedas, amizade e o Eco 6 (a Mina Velha abre aqui) |
+| Juca | A moedinha do chafariz | Depois do Projeto Chafariz, com 1 coração; a moeda só aparece das 20h às 22h | Procurar no chafariz à noite e mostrar a moeda ao Seu Tião | 200 moedas, amizade e o Eco 1 (o chafariz no dia da inauguração) |
 | Juca | Cem galinhas | Verão, após ter 4 galinhas, 14h, na fazenda | Deixar o Juca cuidar das galinhas por um dia (ele erra tudo) | Juca vira "ajudante": recolhe ovos aos domingos |
 | Prof. Rosa | Aula de campo | Ano 2, quarta de sol, 9h a 11h, na fazenda | Receber 6 crianças e mostrar planta, bicho e máquina | A escola encomenda flores toda semana (renda fixa) |
 | Tonho | A Moda do Vale | Ano 2, depois do aniversário dele, sextas às 18h | Juntar 5 "causos" (falas especiais de Tião, Zeca, Cida, Joana e Helena) | Estreia da Moda do Vale no coreto; vira a música da festa |
 | Dita (novo) | A viga mestra | Verão, Ano 1, 7h, na porteira, logo que ela chega | Cortar uma árvore grande e levar a madeira de lei | Primeira obra pela metade do preço |
 | Enf. Bia (novo) | Coração de pescador | Ano 2, inverno, quando o Zeca falta ao Rancho dois dias seguidos | Levar chá e peixe até a casa dele; chamar a Bia | O Zeca volta e ensina a "pesca de inverno" (peixes novos) |
+
+**Já no jogo (14/12):** Sete borboletas, O mapa do pai, A moedinha do chafariz, A semente da Aurora e O Tucunaré Velho, mais a carta da Vó Aurora, que chega no dia 2. Elas aparecem no Jornal do Diário (Histórias e Pistas).
+
+**Já no jogo (16/12):** O livro-caixa (Cida, no Empório no dia 28 de cada estação, das 16h às 18h: 5 colheitas diferentes, Eco 3 e desconto de freguesia de 5% nas compras) e O banco vazio (Seu Tião, com o coreto reformado, na praça ao fim da tarde de sol, com 5 corações: o Eco 4 toca na própria conversa). Com elas, os 4 Ecos da vila estão no jogo.
 
 **Os 8 Ecos.** Cada um é aberto por uma das quests acima ou da mina:
 
@@ -364,6 +370,8 @@ Hoje cada morador tem só de 3 a 5 falas gerais, que se repetem em rodízio a pa
 - O texto é escrito por morador, com a voz de cada um: o Tião fala devagar e com ditado; a Lina exagera; a Cida fala de preço; o Zeca conta causo; a Joana é curta e seca, até confiar.
 - Falas que entregam um gosto ("o Zeca só come peixe de água corrente") alimentam a ficha do morador.
 - Uma fala é dita uma vez por dia, no máximo. A segunda conversa do mesmo dia dá uma fala curta de despedida ("Já vou indo, a forja não espera").
+
+**Já no jogo (14/12).** Os 7 moradores do Ano 1 têm 60 falas cada e a Rosa e o Tonho têm 40 (460 no total), cada uma com 2 a 4 frases. Elas ficam em `scripts/story/falas/<morador>.gd` e valem conforme a estação, o clima (sol, chuva ou neve), a hora, o mapa, os corações (0 a 2, 3 a 5, 6 a 8, 9 ou mais), a véspera de festa e o que o jogador fez (projeto restaurado, história concluída, Eco visto, andar da mina, bichos, golem, casamento, morador que já chegou). O sorteio dá mais peso às falas mais específicas e não repete até esgotar as que valem; a segunda conversa do dia é uma despedida curta. Cerca de 50 falas revelam um gosto e já marcam a ficha do morador no Diário. O save passou para a versão 37. A saudação da 1ª conversa, as cenas, os pedidos, as festas e os aniversários continuam tendo prioridade; as falas antigas (`lines`) só aparecem para quem não tem arquivo de falas.
 
 ## Como implementar e em que ordem
 

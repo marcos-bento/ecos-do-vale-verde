@@ -331,6 +331,9 @@ func toggle_demo(cell: Vector2i) -> String:
 	if demo["kind"] == "estacoes":
 		open_season_showcase()
 		return "Vitrine das estações: ←/→ página, 1–4 estação, Esc fecha."
+	if demo["kind"] == "arte_nova":
+		open_codex_showcase()
+		return "Arte nova: ←/→ página, ↑/↓ seção, 1–4 estação, N noite, Esc fecha."
 	demo["on"] = not demo["on"]
 	_apply_demo(demo)
 	return "%s: %s (teste)." % [demo["name"], demo["states"][1 if demo["on"] else 0]]
@@ -758,12 +761,26 @@ const MENU_DEMO_SIZE := Vector2(176, 99)
 const MENU_SWITCH := Vector2i(146, 7)
 ## Alavanca da vitrine "Estações" (11/12): abre a tela com toda a arte sazonal (SeasonShowcase).
 const SEASON_SWITCH := Vector2i(140, 7)
+## Alavanca da vitrine "Arte nova" (19/12): a entrega grande do Codex (CodexShowcase).
+const CODEX_SWITCH := Vector2i(143, 7)
 
 
 func _build_season_lever() -> void:
 	_add_toggle([SEASON_SWITCH], {"kind": "estacoes", "name": "Vitrine das estações", "states": ["fechada", "aberta"]}, Vector2(0, 12))
 	map.obstacles.set_cell(SEASON_SWITCH, 0, OBSTACLE_ATLAS)
 	(toggle_demos[SEASON_SWITCH]["label"] as Label).text = "Estações"
+	_add_toggle([CODEX_SWITCH], {"kind": "arte_nova", "name": "Vitrine da arte nova", "states": ["fechada", "aberta"]}, Vector2(0, 12))
+	map.obstacles.set_cell(CODEX_SWITCH, 0, OBSTACLE_ATLAS)
+	(toggle_demos[CODEX_SWITCH]["label"] as Label).text = "Arte nova"
+
+
+## Abre a vitrine da arte nova do Codex (pausa o jogo até fechar).
+func open_codex_showcase() -> CodexShowcase:
+	var showcase := CodexShowcase.new()
+	showcase.name = "VitrineArteNova"
+	add_child(showcase)
+	showcase.open()
+	return showcase
 
 
 ## Abre a vitrine das estações (pausa o jogo até fechar).

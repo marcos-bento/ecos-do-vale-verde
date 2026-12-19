@@ -8,6 +8,8 @@
 script = ExtResource("1_npc")
 id = "tonho"
 display_name = "Tonho Violeiro"
+role = "Violeiro do coreto"
+home = "Perto do coreto"
 sheet = ExtResource("2_sheet")
 sprite_scale = 0.5
 greeting = "Boa tarde! Tonho, violeiro. Vim de longe atrás de um lugar com coreto e gente que goste de moda de viola."

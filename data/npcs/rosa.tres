@@ -9,6 +9,8 @@
 script = ExtResource("1_npc")
 id = "rosa"
 display_name = "Professora Rosa"
+role = "Professora da escolinha"
+home = "Escolinha do vale"
 sheet = ExtResource("2_sheet")
 sprite_scale = 0.5
 greeting = "Muito prazer! Sou a Rosa, a professora nova da escolinha do vale. As crianças só falam da sua fazenda!"

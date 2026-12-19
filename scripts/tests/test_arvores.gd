@@ -268,7 +268,7 @@ func _test_use_flow() -> void:
 	GameState.energy = GameState.max_energy
 	Sfx.history.clear()
 	_main._on_player_interact_requested()
-	_check(player.motions.texture == PlayerMotions.AXE, "Usar com o machado: golpe")
+	_check(SeasonArt.base_path(player.motions.texture.resource_path) == PlayerMotions.AXE.resource_path, "Usar com o machado: golpe")
 	await get_tree().create_timer(0.5).timeout
 	_check(int(layer.hits.get(cell, 0)) == 1 and Sfx.history.has("golpe_ar") and Sfx.history.has("machado"), "O golpe acerta a árvore no impacto")
 	# Bolota na mão: planta na grama à frente.

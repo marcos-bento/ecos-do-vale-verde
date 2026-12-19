@@ -260,8 +260,11 @@ func _test_talk() -> void:
 	box.advance()
 	_check(not box.is_open() and not get_tree().paused and not _main.pause_menu.locked, "Avançar a última fala fecha e despausa")
 	_player.interact_requested.emit()
-	_check(box.text_label.text == tiao.definition.lines[0] and GameState.talk_count("tiao") == 2, "Segunda conversa: próxima fala")
-	box.advance()
+	# Falas por contexto (14/12): a segunda conversa já traz uma fala do momento (1ª página dela).
+	var first_pages := Falas.lines_of("tiao").map(func(e: Array) -> String: return Falas.pages(String(e[0]))[0])
+	_check(first_pages.has(box.text_label.text) and GameState.talk_count("tiao") == 2, "Segunda conversa: fala de contexto")
+	while box.is_open():
+		box.advance()
 
 
 func _test_typewriter() -> void:

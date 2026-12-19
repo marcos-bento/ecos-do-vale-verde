@@ -94,14 +94,14 @@ func _test_farm() -> void:
 	await _go(SUMMER, "farm", "porta_casa")
 	map = _main.current_map
 	_check(_path(map.get_node("Grama")).ends_with("grama_32_2x_verao.png") and _path(map.get_node("GramaClara")).ends_with("grama_32_verao.png"), "Verão: as duas gramas")
-	var summer_crowns: Array = map.get_node("Copas").find_children("*", "Sprite2D", true, false)
+	var summer_crowns: Array = map.get_node("Copas").find_children("*", "Sprite2D", true, false).filter(func(s: Sprite2D) -> bool: return s.name != "Vento")
 	_check(summer_crowns.all(func(s: Sprite2D) -> bool: return s.texture.resource_path.ends_with("props_32_2x_verao.png")) and _path(map.get_node("TerreiroDaCasa")).ends_with("terreiro_fazenda_2x.png"), "Verão: copas de verão, terreiro de sempre")
 	_check(_props_sprites(SeasonArt.WINTER_HIDDEN.keys()).all(func(s: Sprite2D) -> bool: return s.visible), "Verão: flores à mostra")
 	await _go(AUTUMN, "farm", "porta_casa")
 	map = _main.current_map
 	_check(_path(map.get_node("Grama")).ends_with("grama_32_2x_outono.png") and _path(map.get_node("GramaClara")).ends_with("grama_32_outono.png"), "Outono: as duas gramas")
 	_check(_path(map.get_node("TerreiroDaCasa")).ends_with("terreiro_fazenda_2x_outono.png"), "Outono: terreiro")
-	var crowns: Array = map.get_node("Copas").find_children("*", "Sprite2D", true, false)
+	var crowns: Array = map.get_node("Copas").find_children("*", "Sprite2D", true, false).filter(func(s: Sprite2D) -> bool: return s.name != "Vento")
 	_check(not crowns.is_empty() and crowns.all(func(s: Sprite2D) -> bool: return s.texture.resource_path.ends_with("props_32_2x_outono.png")), "Outono: copas das árvores (%d)" % crowns.size())
 	var house := _building("casa_fazenda_2x")
 	_check(house != null and house.texture.resource_path.ends_with("casa_fazenda_2x.png"), "Outono: casa sem neve (só há variante de inverno)")
@@ -154,7 +154,7 @@ func _building(base_name: String) -> Sprite2D:
 func _test_village() -> void:
 	await _go(WINTER, "village", "saida_estrada")
 	var map: Node = _main.current_map
-	_check(map.get_node_or_null("Praca") == null and map.get_node("Caminho").tile_set.get_source(4).texture.resource_path.ends_with("caminho_32_2x.png"), "Inverno na vila: calçamento em peças, sem a praça pintada")
+	_check(map.get_node_or_null("Praca") == null and map.get_node("Caminho").tile_set.get_source(4).texture.resource_path.ends_with("caminho_32_2x_inverno.png"), "Inverno na vila: calçamento em peças com neve nas bordas, sem a praça pintada")
 	var coreto := _building("coreto_velho_2x")
 	var emporio := _building("emporio_2x")
 	_check(coreto != null and coreto.texture.resource_path.ends_with("_inverno.png") and emporio != null and emporio.texture.resource_path.ends_with("_inverno.png"), "Inverno na vila: coreto e Empório com neve")
@@ -165,8 +165,9 @@ func _test_village() -> void:
 func _test_indoor() -> void:
 	await _go(WINTER, "house", "")
 	var seasonal: Array = _main.current_map.find_children("*", "Sprite2D", true, false).filter(func(s: Sprite2D) -> bool:
-		return s.texture != null and SeasonArt.base_path(s.texture.resource_path) != s.texture.resource_path)
-	_check(seasonal.is_empty(), "Dentro de casa nada muda")
+		return s.texture != null and SeasonArt.base_path(s.texture.resource_path) != s.texture.resource_path \
+			and not s.has_meta("window_view") and not (s.get_parent() is Player or s.get_parent() is Npc or s is PlayerMotions))
+	_check(seasonal.is_empty(), "Dentro de casa nada muda (fora a roupa das pessoas e a vista das janelas) %s" % [seasonal])
 
 
 ## Vitrine "Estações" da Debug Room: abre pela alavanca, pausa, troca a estação de toda a arte e fecha.

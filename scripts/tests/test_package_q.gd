@@ -214,7 +214,11 @@ func _test_screen() -> void:
 	pause.journal_button.pressed.emit()
 	await get_tree().process_frame
 	var journal: JournalScreen = pause.journal_screen
-	_check(journal.is_open() and journal.tab == JournalScreen.Tab.COLLECTIONS, "Abre o Diário nas coleções")
+	# Desde 12/12 o Diário abre no Jornal; as coleções estão na quarta aba.
+	_check(journal.is_open() and journal.tab == JournalScreen.Tab.JOURNAL, "Abre o Diário no Jornal")
+	journal.collections_button.pressed.emit()
+	await get_tree().process_frame
+	_check(journal.tab == JournalScreen.Tab.COLLECTIONS, "Aba de coleções")
 	var texts := journal.row_texts()
 	_check(texts.has("Colheitas  1/%d" % GameData.CROPS.size()) and texts.has("Peixes  1/%d" % GameData.FISH.size()) and texts.has("Minérios  0/%d" % (4 + GameData.MINE_FINDS.size())), "Cabeçalhos com o que já achou: %s" % [texts])
 	var turnip := _tile(journal, "turnip")

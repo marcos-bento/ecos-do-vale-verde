@@ -16,12 +16,14 @@ const REBINDABLE := [
 	["move_up", "Andar para cima"], ["move_down", "Andar para baixo"],
 	["move_left", "Andar para a esquerda"], ["move_right", "Andar para a direita"],
 	["interact", "Usar / conversar"], ["run", "Correr"], ["secondary", "Presentear (na conversa)"],
-	["hotbar_next", "Próximo item"], ["hotbar_previous", "Item anterior"], ["inventory", "Mochila"], ["map", "Mapa"], ["mount", "Montar / descer do cavalo"], ["pause", "Pausa"],
+	["hotbar_next", "Próximo item"], ["hotbar_previous", "Item anterior"], ["inventory", "Mochila"], ["map", "Mapa"], ["journal", "Diário"], ["mount", "Montar / descer do cavalo"], ["pause", "Pausa"],
 ]
 ## Ação nova do Pacote N (botão extra da conversa, "Presentear").
 const SECONDARY_KEY := KEY_F
 ## Mochila (inventário completo): I no teclado, Y no controle.
 const INVENTORY_KEY := KEY_I
+## Diário (12/12): J no teclado.
+const JOURNAL_KEY := KEY_J
 ## Mapa: M no teclado, Back/Select no controle.
 const MAP_KEY := KEY_M
 ## D2: montar e descer do cavalo: R no teclado, L3 (aperta o analógico esquerdo) no controle.
@@ -206,7 +208,7 @@ func _set_keys(action: String, keys: Array) -> void:
 
 ## Ações que não estão no project.godot: "secondary" (Pacote N), "inventory" (mochila) e "map".
 func _ensure_secondary_action() -> void:
-	for pair: Array in [["secondary", SECONDARY_KEY], ["inventory", INVENTORY_KEY], ["map", MAP_KEY], ["mount", MOUNT_KEY]]:
+	for pair: Array in [["secondary", SECONDARY_KEY], ["inventory", INVENTORY_KEY], ["map", MAP_KEY], ["mount", MOUNT_KEY], ["journal", JOURNAL_KEY]]:
 		if InputMap.has_action(pair[0]):
 			continue
 		InputMap.add_action(pair[0], 0.2)

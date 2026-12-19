@@ -1,5 +1,7 @@
 ## Enfeites da festa na praça da vila (Fase 7, Pacote P): varais de bandeirinhas e mastros,
-## só no dia de um festival. Desenho provisório por código; o Codex pode trocar por sprites.
+## só no dia de um festival. Arte do Codex (19/12): varais animados por festa, a barraca e o enfeite
+## principal de cada festa e, a partir do Ano 2, o adicional (quermesse, regata, festa do milho,
+## arraiá). Sem a arte, volta o desenho por código.
 class_name FestivalDecor
 extends Node2D
 
@@ -16,8 +18,25 @@ const PALETTES := {
 }
 const SAG := 10.0
 const FLAG_STEP := 9.0
+const ART_DIR := "res://assets/village/festas/"
+## Peças de cada festa: [barraca, enfeite principal, adicional do Ano 2].
+const PROPS := {
+	"primavera": ["barraca_primavera", "arco_flores", "quermesse_pescaria"],
+	"lagoa": ["barraca_lagoa", "trofeu_pesca", "regata_canoas"],
+	"colheita": ["barraca_colheita", "arranjo_colheita", "festa_milho"],
+	"pinhao": ["barraca_pinhao", "tacho_pinhao", "arraia_argolas"],
+}
+## Células da praça (pé da peça) para a barraca, o enfeite e o adicional.
+const PROP_CELLS: Array[Vector2i] = [Vector2i(25, 14), Vector2i(12, 14), Vector2i(21, 20)]
+## Varal 2x: 4 quadros de 608×80 em linha, 5 fps; canto do quadro a (−8, −38) do centro do 1º mastro.
+const VARAL_OFFSET := Vector2(-8, -38)
+const VARAL_FRAMES := 4
+const VARAL_FPS := 5.0
 
 var map: GameMap
+## Sprites da festa (varais e peças), recriados a cada refresh.
+var props: Array[Sprite2D] = []
+var _clock := 0.0
 
 
 ## Põe os enfeites no mapa (um por mapa; só a vila recebe).
@@ -40,8 +59,70 @@ func _ready() -> void:
 
 ## Visível o dia todo da festa (a praça já amanhece enfeitada).
 func refresh() -> void:
-	visible = GameState.festival_today() != ""
+	var festival := GameState.festival_today()
+	visible = festival != ""
+	_build_props(festival)
 	queue_redraw()
+
+
+## Arte do Codex: varais animados (acima de tudo, com o resto da decoração) e as peças no chão, no
+## y-sort do mapa (o jogador passa na frente e atrás).
+func _build_props(festival: String) -> void:
+	if props.size() > 0 and String(get_meta("festival", "")) == festival:
+		return
+	for sprite in props:
+		if is_instance_valid(sprite):
+			sprite.queue_free()
+	props.clear()
+	set_meta("festival", festival)
+	if festival == "" or map == null or not PROPS.has(festival):
+		return
+	var varal := ART_DIR + "varal_%s_anim_2x.png" % festival
+	if ResourceLoader.exists(varal):
+		for pair: Array in STRINGS:
+			var sprite := Sprite2D.new()
+			sprite.name = "Varal"
+			sprite.texture = load(varal)
+			sprite.hframes = VARAL_FRAMES
+			sprite.centered = false
+			sprite.scale = Vector2.ONE * 0.5
+			sprite.position = map.cell_to_world(pair[0]) - global_position + VARAL_OFFSET
+			sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			add_child(sprite)
+			props.append(sprite)
+	var pieces: Array = PROPS[festival]
+	for i in pieces.size():
+		if i == 2 and GameState.year() < 2:
+			continue
+		var path := ART_DIR + "%s_2x.png" % pieces[i]
+		if not ResourceLoader.exists(path):
+			continue
+		var texture := load(path) as Texture2D
+		var piece := Sprite2D.new()
+		piece.name = "Festa_" + String(pieces[i])
+		piece.texture = texture
+		piece.centered = false
+		piece.scale = Vector2.ONE * 0.5
+		piece.offset = Vector2(-texture.get_width() / 2.0, -texture.get_height())
+		piece.position = map.to_local(map.cell_to_world(PROP_CELLS[i])) + Vector2(0, 14)
+		piece.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		map.add_child(piece)
+		props.append(piece)
+
+
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	_clock += delta
+	for sprite in props:
+		if is_instance_valid(sprite) and sprite.hframes > 1:
+			sprite.frame = int(_clock * VARAL_FPS) % sprite.hframes
+
+
+func _exit_tree() -> void:
+	for sprite in props:
+		if is_instance_valid(sprite) and sprite.get_parent() != self:
+			sprite.queue_free()
 
 
 func is_showing() -> bool:
@@ -51,6 +132,9 @@ func is_showing() -> bool:
 func _draw() -> void:
 	var festival := GameState.festival_today()
 	if festival == "" or map == null:
+		return
+	# Com os varais do Codex, o desenho por código sai.
+	if ResourceLoader.exists(ART_DIR + "varal_%s_anim_2x.png" % festival):
 		return
 	var colors: Array = PALETTES.get(festival, PALETTES["primavera"])
 	var tile := float(map.ground.tile_set.tile_size.x)

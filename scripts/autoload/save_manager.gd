@@ -5,7 +5,7 @@ extends Node
 
 enum Result { OK, NO_SAVE, READ_ERROR, PARSE_ERROR, INVALID, INCOMPATIBLE_VERSION, WRITE_ERROR }
 
-const SCHEMA_VERSION := 34
+const SCHEMA_VERSION := 38
 const DEFAULT_DIR := "user://saves/"
 ## Arquivo do slot 1. O save único de antes (A1) já se chamava assim: vira o slot 1 sem cópia.
 const SLOT_FILE := "slot_01.json"
@@ -318,6 +318,24 @@ func _validate_file(path: String) -> Dictionary:
 			data["upgrades"]["stable"] = 1
 		data["horse"] = {"owned": false, "name": "", "mounted": false, "map": "farm",
 			"cell": GameState.cell_to_key(GameData.STABLE_HOME)}
+	if version <= 34:
+		# v35 (Diário, 12/12): nenhum gosto descoberto e nenhum Eco visto.
+		data["diary"] = {"tastes": {}, "ecos": {}}
+	if version <= 35:
+		# v36 (quests do roteiro, 14/12): nenhuma quest começada.
+		data["quests"] = {}
+	if version <= 36:
+		# v37 (falas por contexto, 14/12): nenhuma fala ouvida.
+		data["falas"] = {"heard": {}, "day": {}}
+	if version <= 37:
+		# v38 (História 2, 16/12): save antigo não contava as vendas; vale o que já foi colhido, para
+		# quem jogou bastante não ter de vender 30 colheitas de novo pela Pipoca.
+		var harvested := 0
+		var journal = data.get("journal")
+		if journal is Dictionary and journal.get("harvested") is Dictionary:
+			for item_id in journal["harvested"]:
+				harvested += int(journal["harvested"][item_id])
+		data["crops_shipped"] = harvested
 	if not validate_data(data):
 		return {"result": Result.INVALID, "data": {}}
 	return {"result": Result.OK, "data": data}
@@ -641,6 +659,52 @@ static func validate_data(data: Dictionary) -> bool:
 			or not (horse.get("map") is String) or not GameData.MAPS.has(horse["map"]) or not (horse.get("cell") is String) \
 			or not GameState.is_valid_cell_key(horse["cell"]):
 		return false
+	# Diário (v35): gostos descobertos por morador e Ecos vistos (dia).
+	var diary = data.get("diary")
+	if not (diary is Dictionary) or not (diary.get("tastes") is Dictionary) or not (diary.get("ecos") is Dictionary):
+		return false
+	for npc_id in diary["tastes"]:
+		if not (npc_id is String) or GameData.get_npc(npc_id) == null or not (diary["tastes"][npc_id] is Dictionary):
+			return false
+		for item_id in diary["tastes"][npc_id]:
+			var reaction = diary["tastes"][npc_id][item_id]
+			if not (item_id is String) or GameData.get_item(item_id) == null or not (reaction is String) \
+					or not GameData.TASTE_ORDER.has(reaction):
+				return false
+	for eco_id in diary["ecos"]:
+		if not (eco_id is String) or not GameData.ECOS.has(eco_id) or not _is_int_at_least(diary["ecos"][eco_id], 1):
+			return false
+	# Quests do roteiro (v36).
+	var quest_data = data.get("quests")
+	if not (quest_data is Dictionary):
+		return false
+	for quest_id in quest_data:
+		var q = quest_data[quest_id]
+		if not (quest_id is String) or not QuestBook.QUESTS.has(quest_id) or not (q is Dictionary):
+			return false
+		if not _is_int_at_least(q.get("step"), 0) or int(q["step"]) >= (QuestBook.QUESTS[quest_id]["steps"] as Array).size() \
+				or not _is_int_at_least(q.get("started"), 1) or not _is_int_at_least(q.get("done"), 0) \
+				or not _is_int_at_least(q.get("base"), 0) or not (q.get("events") is Array):
+			return false
+		for event in q["events"]:
+			if not (event is String):
+				return false
+	# Colheitas vendidas pela caixa (v38).
+	if not _is_int_at_least(data.get("crops_shipped"), 0):
+		return false
+	# Falas por contexto (v37).
+	var falas = data.get("falas")
+	if not (falas is Dictionary) or not (falas.get("heard") is Dictionary) or not (falas.get("day") is Dictionary):
+		return false
+	for npc_id in falas["heard"]:
+		if not (npc_id is String) or GameData.get_npc(npc_id) == null or not (falas["heard"][npc_id] is Array):
+			return false
+		for h in falas["heard"][npc_id]:
+			if not (h is int or h is float):
+				return false
+	for npc_id in falas["day"]:
+		if not (npc_id is String) or GameData.get_npc(npc_id) == null or not _is_int_at_least(falas["day"][npc_id], 0):
+			return false
 	var games = data.get("festival_games")
 	if not (games is Dictionary):
 		return false

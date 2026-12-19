@@ -19,6 +19,12 @@ var leaves: CPUParticles2D
 var _flies: Array[Dictionary] = []
 var _rng := RandomNumberGenerator.new()
 var _map_id := ""
+## Segundo emissor do outono (folha cobre junto da ouro).
+var leaves2: CPUParticles2D
+var _fly_sprites: Array[Sprite2D] = []
+const LEAF_ART := {"autumn": ["res://assets/fx/clima/folha_ouro_anim_2x.png", "res://assets/fx/clima/folha_cobre_anim_2x.png"],
+	"spring": ["res://assets/fx/clima/petala_rosa_anim_2x.png"]}
+const FIREFLY_ART := "res://assets/fx/vaga_lume_anim_2x.png"
 
 
 func _ready() -> void:
@@ -34,6 +40,8 @@ func _ready() -> void:
 	leaves.emitting = false
 	leaves.amount = 18
 	leaves.lifetime = 7.0
+	# Ao entrar no mapa as folhas já estão no ar (não começam todas lá no alto).
+	leaves.preprocess = 6.0
 	leaves.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
 	leaves.direction = Vector2(-0.4, 1.0)
 	leaves.spread = 25.0
@@ -45,6 +53,9 @@ func _ready() -> void:
 	leaves.scale_amount_min = 3.0
 	leaves.scale_amount_max = 5.0
 	add_child(leaves)
+	leaves2 = leaves.duplicate() as CPUParticles2D
+	leaves2.name = "Leaves2"
+	add_child(leaves2)
 
 
 ## O que mostrar agora (mapa, estação, hora e clima).
@@ -89,11 +100,14 @@ func _update() -> void:
 	fireflies.visible = effect == "fireflies"
 	leaves.emitting = effect == "leaves"
 	leaves.visible = effect == "leaves"
+	leaves2.emitting = false
+	leaves2.visible = false
 	if effect == "fireflies":
 		_flies.clear()
 		var view := _view_rect()
 		for i in FIREFLY_COUNT:
 			_flies.append({"pos": _random_point(view), "vel": Vector2.ZERO, "phase": _rng.randf() * TAU})
+		_build_fly_sprites()
 	if effect == "leaves":
 		var palette: Array = LEAF_COLORS[GameState.season()]
 		var ramp := Gradient.new()
@@ -101,16 +115,71 @@ func _update() -> void:
 		ramp.set_color(1, palette[-1])
 		leaves.color_initial_ramp = ramp
 		leaves.amount = 28 if GameState.season() == "autumn" else 14
+		var art: Array = LEAF_ART.get(GameState.season(), [])
+		if not art.is_empty() and ResourceLoader.exists(art[0]):
+			_leaf_art(leaves, art[0])
+			if art.size() > 1:
+				_leaf_art(leaves2, art[1])
+				leaves.amount = 16
+				leaves2.amount = 12
+				leaves2.emitting = true
+				leaves2.visible = true
 		_place_leaves()
 
 
 func _place_leaves() -> void:
 	var view := _view_rect()
-	leaves.position = Vector2(view.get_center().x + 60.0, view.position.y - 10.0)
-	leaves.emission_rect_extents = Vector2(view.size.x * 0.6, 4.0)
+	for emitter: CPUParticles2D in [leaves, leaves2]:
+		emitter.position = Vector2(view.get_center().x + 60.0, view.position.y - 10.0)
+		emitter.emission_rect_extents = Vector2(view.size.x * 0.6, 4.0)
+
+
+## Folha do Codex no emissor: 12 quadros girando em ciclo, metade do tamanho, sem tinta por cima.
+func _leaf_art(emitter: CPUParticles2D, path: String) -> void:
+	emitter.texture = load(path)
+	var mat := CanvasItemMaterial.new()
+	mat.particles_animation = true
+	mat.particles_anim_h_frames = 12
+	mat.particles_anim_v_frames = 1
+	mat.particles_anim_loop = true
+	emitter.material = mat
+	emitter.anim_speed_min = 6.0
+	emitter.anim_speed_max = 9.0
+	emitter.anim_offset_max = 1.0
+	emitter.scale_amount_min = 0.5
+	emitter.scale_amount_max = 0.5
+	emitter.angular_velocity_min = 0.0
+	emitter.angular_velocity_max = 0.0
+	emitter.color_initial_ramp = null
+	emitter.color = Color.WHITE
+	emitter.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+
+## Vaga-lumes do Codex: um sprite por inseto (16 quadros, 6 fps, fase própria).
+func _build_fly_sprites() -> void:
+	for sprite in _fly_sprites:
+		sprite.queue_free()
+	_fly_sprites.clear()
+	if not ResourceLoader.exists(FIREFLY_ART):
+		return
+	var texture := load(FIREFLY_ART) as Texture2D
+	for f in _flies:
+		var sprite := Sprite2D.new()
+		sprite.texture = texture
+		sprite.hframes = 4
+		sprite.vframes = 4
+		sprite.scale = Vector2.ONE * 0.5
+		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		fireflies.add_child(sprite)
+		_fly_sprites.append(sprite)
 
 
 func _draw_fireflies() -> void:
+	if not _fly_sprites.is_empty():
+		for i in mini(_flies.size(), _fly_sprites.size()):
+			_fly_sprites[i].position = _flies[i]["pos"]
+			_fly_sprites[i].frame = int(float(_flies[i]["phase"]) * 6.0) % 16
+		return
 	for f: Dictionary in _flies:
 		var glow := 0.5 + 0.5 * sin(f["phase"] * 2.4)
 		var p: Vector2 = f["pos"]

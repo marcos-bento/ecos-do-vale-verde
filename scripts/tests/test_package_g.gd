@@ -207,6 +207,8 @@ func _test_use_by_player() -> void:
 func _test_shop_screen() -> void:
 	GameState.new_game()
 	GameState.wallet = 900
+	# História 2: o Empório só vende bicho depois da Pipoca do Seu Tião.
+	GameState.quests["pipoca"] = {"step": 0, "started": 1, "done": 1, "base": 0, "events": []}
 	_main.open_trade(TradeScreen.Mode.SHOP)
 	await get_tree().process_frame
 	var chicken: Dictionary = _main.trade.get_row_buttons("animal:chicken")

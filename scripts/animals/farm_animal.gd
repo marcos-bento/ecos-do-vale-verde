@@ -47,7 +47,8 @@ func refresh(animal: Dictionary) -> void:
 
 
 func is_walking() -> bool:
-	return _walk_time >= 0.0
+	# Durante um cuidado (comer, carinho) o bicho fica parado no lugar.
+	return _walk_time >= 0.0 or AnimalVisual.is_caring(sprite)
 
 
 ## Anda até a célula vizinha (o controlador escolhe uma livre).
@@ -79,6 +80,20 @@ func place(target: Vector2i, target_position: Vector2) -> void:
 func react(from_x: float) -> void:
 	sprite.flip_h = from_x < global_position.x
 	AnimalVisual.react(sprite, kind)
+
+
+## Carinho (arte do Codex, 19/12): vira para o jogador e toca a folha de carinho com o coração; sem a
+## arte, o pulinho de sempre.
+func pet(from_x: float) -> void:
+	sprite.flip_h = from_x < global_position.x
+	if AnimalVisual.play_care(sprite, kind, "carinho", false, true) <= 0.0:
+		AnimalVisual.react(sprite, kind)
+
+
+## Comendo do cocho (o petisco fica no cocho, então sem camada de alimento).
+func eat() -> void:
+	if not is_walking():
+		AnimalVisual.play_care(sprite, kind, "alimentacao")
 
 
 func _process(delta: float) -> void:

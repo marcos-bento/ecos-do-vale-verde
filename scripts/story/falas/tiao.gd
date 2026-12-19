@@ -1,0 +1,80 @@
+## Falas do Seu Tião (Pacote Falas). Fala devagar, com ditado; guarda a memória do vale e da Aurora.
+## Formato e condições: ver scripts/story/falas.gd.
+extends RefCounted
+
+const LINES := [
+	# Estação e clima
+	["Primavera é a estação da paciência, {player}. A terra acorda devagar, igual velho de manhã. | Planta o que é ligeiro primeiro, que o dinheiro do nabo paga a semente da batata.", {"s": "spring"}],
+	["Sente esse cheiro? É flor de laranjeira lá do Empório. Quando eu era moço, a primavera cheirava assim o vale inteiro. | Quem planta flor colhe visita, dizia a minha mãe.", {"s": "spring", "w": "sol"}],
+	["Chuva de primavera vale ouro, {player}. Hoje o regador descansa e você também devia. | Mas descansar não é ficar parado: aproveita pra limpar mato e pensar na lavoura.", {"s": "spring", "w": "chuva"}],
+	["A Lina já está contando os dias pra Festa da Primavera. Todo ano ela me faz plantar uma flor a mais. | Leva o seu melhor legume pra praça, que o Concurso da Horta é coisa séria por aqui.", {"s": "spring", "vespera": true}],
+	["Calor de verão amolece até pedra. Rega cedo, antes do sol subir, que a água não some no ar. | Quem rega ao meio-dia está regando o céu, não a planta.", {"s": "summer"}],
+	["Verão é tempo de milho alto e de criança no riacho. O Juca e a Lina vão sumir a tarde inteira. | Eu fico aqui no banco, que alguém precisa vigiar a praça.", {"s": "summer", "w": "sol"}],
+	["Trovão de verão é igual cachorro bravo: faz barulho e passa. | Mas não fica debaixo de árvore, viu? Meu avô dizia que raio gosta de ponta alta.", {"s": "summer", "w": "chuva"}],
+	["A abóbora boa nasce no fim do verão e cresce no outono. Planta cedo, que ela é demorada. | E se sobrar uma bem grande, você sabe onde eu moro.", {"s": "summer", "taste": ["pumpkin", "love"]}],
+	["Outono é a estação de colher o que se plantou com juízo. Quem não plantou, colhe arrependimento. | O vale fica dourado nessa época. A Aurora dizia que era o vale pagando a conta.", {"s": "autumn"}],
+	["Folha caindo é a árvore se despedindo pra voltar mais forte. A gente devia aprender com elas. | Junta essas folhas, que elas viram adubo bom.", {"s": "autumn", "w": "sol"}],
+	["Chuva fria de outono dói no joelho. Ainda bem que a Cida deixa eu esperar no Empório. | Ela cobra o café, mas pelo menos é quentinho.", {"s": "autumn", "w": "chuva"}],
+	["Quase dia da Festa da Colheita. Antigamente a Fazenda do Alto levava três carroças pra praça. | Não precisa de tanto, {player}. Leva o que tiver de melhor, com orgulho.", {"s": "autumn", "vespera": true}],
+	["Inverno a terra dorme, mas o fazendeiro não. É hora de consertar cerca e pensar na primavera. | E de tomar sopa de nabo bem quente. Não tem coisa melhor no frio.", {"s": "winter", "taste": ["sopa_de_nabo", "love"]}],
+	["Olha a neve! Fazia anos que não caía assim. A Lina vai querer fazer boneco na praça. | Eu fico olhando de longe. Osso velho e neve não combinam.", {"s": "winter", "w": "neve"}],
+	["Geada queima a folha mas não mata a raiz. Gente também é assim, {player}. | O ano em que o vale calou foi um inverno comprido. E olha nós aqui.", {"s": "winter", "w": "sol"}],
+	["Festa do Pinhão chegando. A Cida já está separando o pinhão desde o outono. | Leva um quitute pro concurso. Tem gente aqui que só come doce uma vez por ano.", {"s": "winter", "vespera": true}],
+	# Hora e lugar
+	["Bom dia! O banco da praça é meu desde as oito. Já vi o sol nascer, a Cida abrir o Empório e o Juca passar correndo. | De manhã o vale fala baixinho. Quem acorda cedo escuta.", {"t": "manha", "m": "village"}],
+	["Fim de tarde na praça é o melhor horário do vale. Todo mundo passa por aqui, nem que seja pra fofocar. | Senta um pouco, {player}. A enxada espera.", {"t": "tarde", "m": "village"}],
+	["Já é noite e eu ainda aqui fora. A Lina vai brigar comigo, ela é mais mandona que a avó dela era. | Vai pra casa também, que fazendeiro cansado planta torto.", {"t": "noite"}],
+	["Você subiu até a fazenda velha e ainda tem fôlego pra prosear? Na sua idade eu também tinha. | Bonita a terra lá de cima. Faz bem pra ela ter gente de novo.", {"m": "farm"}],
+	["Vim ver a sua lavoura de perto. Tá bem cuidada, {player}. Planta reta, terra solta. | A Aurora ficaria feliz. Ela não gostava de canteiro torto.", {"m": "farm", "h": 3}],
+	["Na Estrada eu não venho muito, que o caminho cansa. Mas gosto do barulho do riacho. | O Zeca diz que o riacho conversa. Eu acho que é ele que fala sozinho.", {"m": "road"}],
+	["A Cida diz que o Empório é o coração do vale. Eu digo que é o estômago. | Mas que tem cheiro bom aqui dentro, isso tem.", {"m": "shop"}],
+	["Domingo é dia de pescar com a Lina e o Zeca, se o tempo deixar. Ela nunca pega nada e sempre ri. | Peixe é o de menos, {player}. O bom é a companhia.", {"wd": [0]}],
+	# Amizade
+	["Você ainda não conhece todo mundo, né? Vai devagar. Gente do interior desconfia de pressa. | Um bom dia por vez e logo o vale inteiro sabe o seu nome.", {"hx": 2}],
+	["Eu fui vizinho da Aurora a vida toda. Ver a casa dela acesa de novo me deu um aperto bom no peito. | Se precisar de conselho de lavoura, é só chamar o velho Tião.", {"hx": 2}],
+	["Muita gente chega no vale e vai embora antes do inverno. Não estou dizendo que você vai, só estou dizendo. | Terra se conquista devagar, igual amizade.", {"hx": 2}],
+	["Sabe que eu já me acostumei a ver você subindo a estrada toda manhã? O vale estava precisando disso. | Gente nova é igual chuva: traz vida.", {"h": 3, "hx": 5}],
+	["A Lina fala de você no jantar. \"{player} isso, {player} aquilo.\" | Cuidado, que criança que gosta da gente vira responsabilidade. E das boas.", {"h": 3, "hx": 5}],
+	["Eu guardo umas sementes antigas da Fazenda do Alto, sabia? Vieram da Aurora, de muito tempo atrás. | Um dia eu te mostro. Semente velha também guarda história.", {"h": 3, "hx": 5}],
+	["Na minha mesa você tem lugar, {player}. Feijão tropeiro todo sábado, se a Lina não comer tudo antes. | Não precisa trazer nada. Mas se trouxer, eu não reclamo.", {"h": 6, "hx": 8, "taste": ["feijao_tropeiro", "love"]}],
+	["Às vezes eu falo com a Aurora quando passo pela sua cerca. Digo que a terra está em boas mãos. | Velho pode falar sozinho, é direito adquirido.", {"h": 6, "hx": 8}],
+	["Você virou parte do vale sem perceber. É assim que acontece: um dia você é visita, no outro é vizinho. | E vizinho, aqui, é quase família.", {"h": 6, "hx": 8}],
+	["Se eu tivesse que escolher alguém pra cuidar da Lina se um dia eu faltar, eu escolheria você. | Não precisa responder nada. Só queria que você soubesse.", {"h": 9}],
+	["A terra fala, {player}. Eu sempre disse isso e todo mundo ria. Mas você escuta, eu sei que escuta. | A Aurora escutava também. Vocês têm o mesmo jeito de olhar pro chão.", {"h": 9}],
+	["Quando eu partir, quero ser enterrado olhando pra fazenda. Brincadeira... ou não. | O que eu quero dizer é que agora eu morro tranquilo. Mas não tão cedo, que a Lina precisa de mim.", {"h": 9}],
+	# O que o jogador fez
+	["O chafariz voltou a jorrar! Eu sentei aqui e fiquei ouvindo a água a manhã inteira. | Tem barulho que a gente só percebe que sentia falta quando volta.", {"need": ["restored:chafariz"]}],
+	["Feira de sábado de novo no vale. Comprei uma bolota de mascate que nem sei pra que serve. | Não importa. O importante é ter onde gastar e com quem conversar.", {"need": ["restored:feira"]}],
+	["Os postes acesos de noite... Faz trinta anos que eu não via a praça iluminada. | Agora eu fico até mais tarde no banco. A Lina reclama, mas fica comigo.", {"need": ["restored:luz"]}],
+	["O coreto pronto, {player}. Eu tive que sentar quando vi. Foi ali que eu dancei com a minha falecida, em 1974. | O vale voltou a ter onde se encontrar. Isso não tem preço.", {"need": ["restored:coreto"]}],
+	["A Lina me mostrou as sete borboletas que vocês contaram. Ela anotou tudo no caderno de desenho. | Obrigado por dar atenção pra ela. Criança que é escutada cresce melhor.", {"need": ["quest:borboletas"]}],
+	["Você achou a semente da Aurora! Eu jurava que ela tinha levado aquele segredo com ela. | Planta com carinho. Tem coisa que só nasce quando a gente acredita.", {"need": ["quest:semente_aurora"]}],
+	["Ouvi dizer que você já anda pelos andares fundos da mina. Cuidado lá embaixo, {player}. | A mina já levou gente boa deste vale. Eu não quero perder mais ninguém.", {"need": ["mina:10"]}],
+	["Bicho na fazenda de novo! Ouvi o mugido daqui do banco, ou foi impressão. | Vaca bem tratada dá leite grande. E leite grande, se sobrar, eu aceito.", {"need": ["animais"], "taste": ["milk_large", "love"]}],
+	["Aquele ajudante de pedra que anda pela sua roça... Parece coisa do Bastião, o marido da Aurora. | Ele vivia rabiscando máquinas no caderno. Dizia que um dia ninguém ia descer sozinho na mina.", {"need": ["golem"]}],
+	["Agora que você casou, a casa da Aurora tem duas vozes de novo. Ela ia gostar disso. | Casamento é igual lavoura, {player}: rega todo dia, mesmo quando não chove.", {"need": ["married"]}],
+	# Fofoca da vila
+	["A Cida diz que não cobra o fiado de ninguém, mas anota tudo num caderninho. | Eu devo três cafés desde 1998. Ela me lembra toda semana.", {}],
+	["A Helena chegou pra passar um verão e já faz dois anos. A Cida finge que não percebeu. | Tem lugar que segura a gente pelo pé. O vale é assim.", {}],
+	["O Zeca conta que pescou um tucunaré do tamanho do braço. Todo ano o braço cresce um pouco. | Não conta pra ele que eu falei, que ele fica bravo.", {}],
+	["A Joana trabalha demais. Desde que voltou da cidade, a forja não apaga. | Ela é igual ao pai dela, o ferreiro da mina. Teimoso que só, mas o melhor ferro do estado.", {}],
+	["O Juca e a Lina estão bolando alguma coisa no riacho. Vi os dois cochichando ontem. | Criança cochichando é sinal de aventura ou de bronca. Às vezes dos dois.", {}],
+	["Dizem que vai chegar gente nova no vale. A Cida já está calculando quanto de semente vai vender. | Eu só quero saber se joga dominó.", {"need": ["restored:feira"]}],
+	["Dia de festa amanhã! O vale inteiro vai estar na praça. Eu já separei a minha camisa boa. | Faz anos que não uso. Espero que ainda sirva.", {"vespera": true}],
+	["O Tonho toca no coreto toda tarde agora. A Lina dança, a Cida bate o pé e o Zeca finge que não gosta. | Música faz bem pro vale, {player}. Faz bem pra mim também.", {"need": ["present:tonho"]}],
+	# Memória e história
+	["Teve um ano em que o vale calou, {player}. A mina desabou, depois veio a seca, e os moços foram embora. | A Aurora ficou. Foi a última a apagar a luz e a primeira a acender de manhã.", {}],
+	["Na Festa da Colheita de 1979, a Aurora ganhou com uma abóbora que precisou de dois homens pra carregar. | Eu era um deles. Tenho a foto lá em casa, um dia te mostro.", {"h": 2}],
+	["O chafariz da praça foi presente do pai da Cida pro vale. A gente jogava moedinha e fazia pedido. | Quando ele secou, parece que os pedidos secaram junto.", {}],
+	["O Bastião, marido da Aurora, era engenheiro da mina. Homem quieto, mão boa pra desenho. | Depois do desabamento ele não falou mais da mina. Só desenhava, noite adentro.", {"h": 4}],
+	["A Aurora me disse uma vez: \"Tião, eu não quero que salvem a fazenda. Quero que o vale volte a ser lugar de ficar.\" | Eu não entendi na hora. Acho que agora eu entendo.", {"h": 5}],
+	["Eu ouvi um eco ontem perto do chafariz. Juro que era a voz da Aurora rindo. | Pode rir de mim, mas a terra lembra de quem cuidou dela.", {"need": ["eco:chafariz"]}],
+]
+
+const FAREWELLS := [
+	"Vai lá, {player}. Dia de fazendeiro é curto e a conversa de velho é comprida.",
+	"Já te tomei tempo demais. A lavoura não se rega sozinha, como diz o ditado.",
+	"Volta amanhã que eu tenho mais causo. Hoje a garganta já cansou.",
+	"Vou ficar aqui olhando o movimento. Passa bem, {player}.",
+	"Devagar se vai ao longe. Vai indo, que eu fico.",
+]

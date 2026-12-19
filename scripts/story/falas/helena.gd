@@ -1,0 +1,80 @@
+## Falas da Helena (Pacote Falas). Calma, observadora, veio da cidade e ficou; ervas, chá e a lagoa.
+## Formato e condições: ver scripts/story/falas.gd.
+extends RefCounted
+
+const LINES := [
+	# Estação e clima
+	["Na primavera a erva-cidreira brota tão rápido que dá pra ver crescer, se você tiver paciência. | Eu tenho. Foi a primeira coisa que o vale me ensinou.", {"s": "spring", "taste": ["lemon_balm", "love"]}],
+	["Dente-de-leão por todo lado. Na cidade é mato, aqui é chá, salada e remédio. | Engraçado como a mesma planta muda de nome quando muda de lugar. Gente também.", {"s": "spring", "w": "sol", "taste": ["dandelion", "like"]}],
+	["Chuva de primavera tem cheiro de terra acordando. Eu abro a janela dos fundos só pra sentir. | A tia Cida reclama da corrente de ar. Eu finjo que não escuto.", {"s": "spring", "w": "chuva"}],
+	["Amanhã tem Festa da Primavera. Eu vou ajudar a tia na barraca de chá gelado. | Se você passar por lá, eu guardo um copo. Sem açúcar, do jeito que é bom.", {"s": "spring", "vespera": true}],
+	["No verão eu acordo às cinco pra colher as ervas antes do sol. Depois das dez elas murcham e perdem o cheiro. | É o único horário em que o vale é só meu. Bom, meu e dos passarinhos.", {"s": "summer"}],
+	["A lagoa da sua fazenda fica dourada no fim da tarde de verão. Eu poderia ficar ali até escurecer. | Às vezes eu fico, na verdade. Espero que você não se importe.", {"s": "summer", "w": "sol"}],
+	["Temporal de verão me assustava na cidade. Aqui eu acho bonito. O trovão ecoa na serra. | Parece que o vale está conversando com ele mesmo.", {"s": "summer", "w": "chuva"}],
+	["Pitanga madura é a fruta mais bonita do verão. Vermelha, brilhante, azedinha. | Se você achar alguma no caminho, lembra de mim. Eu guardo as sementes.", {"s": "summer", "taste": ["pitanga", "like"]}],
+	["Outono é a estação de secar as ervas. O varal dos fundos do Empório vira um jardim pendurado. | A casa inteira cheira a hortelã e camomila. Eu durmo melhor no outono.", {"s": "autumn"}],
+	["Essa luz de outono, meio baixa e dourada... Na cidade eu nunca prestava atenção na luz. | Aqui eu reparo em tudo. Acho que eu estava com pressa demais pra ver.", {"s": "autumn", "w": "sol"}],
+	["Chuva de outono pede chá quente e livro. Hoje eu dispensei as ervas e fiquei lendo. | Às vezes não fazer nada é a coisa mais difícil que eu aprendi a fazer.", {"s": "autumn", "w": "chuva"}],
+	["Na véspera da Festa da Colheita a tia fica impossível. Conta e reconta a pamonha. | Eu fico na cozinha descascando milho e ouvindo. É o jeito dela de ficar animada.", {"s": "autumn", "vespera": true}],
+	["No inverno as ervas dormem e eu fico mais no Empório. Ajudo a tia com as contas. | Ela diz que eu sou péssima em matemática. Eu sou ótima, só que diferente dela.", {"s": "winter"}],
+	["A neve deixa o vale tão silencioso que dá pra ouvir o riacho lá da praça. | Na cidade eu nunca ouvia o silêncio. Não sabia que ele tinha som.", {"s": "winter", "w": "neve"}],
+	["Chá de ervas quente com mel é o meu remédio de inverno pra tudo. Frio, tristeza, saudade. | Funciona pra quase tudo. Pra saudade funciona um pouco menos.", {"s": "winter", "w": "sol", "taste": ["herbal_tea", "like"]}],
+	["A Festa do Pinhão é a minha preferida. Fogueira, quentão e todo mundo junto. | Ano passado o Tião contou a mesma história três vezes. Eu ouvi as três como se fosse a primeira.", {"s": "winter", "vespera": true}],
+	# Hora e lugar
+	["Bom dia. Eu venho cuidar das flores da praça de manhã, antes de o vale acordar de vez. | A Lina me ajuda às vezes. Ela dá nome pra cada flor. Eu não tenho coragem de arrancar nenhuma.", {"t": "manha", "m": "village"}],
+	["Você me pegou aqui de novo, na beira da sua lagoa. A água acalma o meu pensamento. | Prometo que não espanto os peixes. Eu só fico olhando.", {"m": "farm", "t": "tarde"}],
+	["A sua fazenda tem um cheiro diferente de manhã. Terra molhada, capim cortado. | Eu passo pela cerca e respiro fundo. Espero que isso não seja estranho.", {"m": "farm"}],
+	["Ajudar no Empório é bom porque eu vejo o vale inteiro passar. Cada um compra o que precisa e conta o que sente. | A tia ouve os preços. Eu ouço o resto.", {"m": "shop"}],
+	["Fim de tarde na praça. É a hora em que o vale inteiro respira junto. | Eu gosto de ficar aqui sem falar nada. Você também pode ficar, se quiser.", {"t": "noite", "m": "village"}],
+	["A Estrada é bonita de tarde, com a luz passando entre as árvores. Eu venho às vezes só pra caminhar. | Na cidade eu caminhava pra chegar. Aqui eu caminho pra caminhar.", {"m": "road"}],
+	["Terça eu subo até a Pedreira pra colher ervas. Lá em cima tem um tipo de melissa que só nasce entre as pedras. | Dizem que a sua avó também subia pra colher. Talvez a gente tenha pisado nas mesmas pedras.", {"wd": [2]}],
+	["Já é tarde. A tia vai trancar a porta dos fundos e eu vou ter que bater feito criança. | Ela sempre abre. Mas reclama. Faz parte.", {"t": "noite"}],
+	# Amizade
+	["Eu sou a Helena, a sobrinha da Cida. Vim pra passar um verão e... bom, ainda estou aqui. | Você também veio de fora, não foi? A gente se reconhece.", {"hx": 2}],
+	["Pedra, minério... por favor, não me dá pedra de presente. Eu sei que é útil. Mas eu não sei o que fazer com ela. | Uma flor, uma erva, um peixe bem feito. Coisa viva, sabe?", {"hx": 2, "taste": ["stone", "dislike"]}],
+	["Você parece estar sempre com pressa, sempre correndo. Eu era assim também. | Não estou dizendo pra parar. Só pra lembrar de olhar em volta de vez em quando.", {"hx": 2}],
+	["Peixe assado com ervas. É o prato que eu mais gosto de fazer e de comer. | Quando eu cozinho pra alguém, é porque gosto da pessoa. Só pra você saber.", {"h": 3, "hx": 5, "taste": ["peixe_assado", "love"]}],
+	["Na cidade eu tinha um emprego que me engolia. Saía de noite, chegava de noite, nunca via o sol. | Um dia eu simplesmente não consegui levantar. Foi aí que a tia me chamou pra cá.", {"h": 3, "hx": 5}],
+	["Eu tenho um caderno onde anoto cada erva do vale. Nome, onde nasce, pra que serve. | Já são setenta e três. A sua fazenda tem quatro que eu não achei em nenhum outro lugar.", {"h": 3, "hx": 5}],
+	["Às vezes eu me pergunto se fiquei no vale por coragem ou por medo de voltar. | Acho que no começo foi medo. Agora... agora eu acho que é outra coisa.", {"h": 6, "hx": 8}],
+	["Conversar com você é fácil. Não preciso explicar por que eu gosto de ficar parada olhando a água. | Na cidade, todo mundo achava que eu estava triste. Eu só estava ouvindo.", {"h": 6, "hx": 8}],
+	["Eu plantei um pé de erva-cidreira atrás do Empório e pensei em você. Não sei explicar por quê. | Talvez porque nós chegamos aqui pra cuidar de alguma coisa e acabamos sendo cuidados.", {"h": 6, "hx": 8}],
+	["Quando eu olho pra sua fazenda, eu vejo um lugar onde alguém escolheu ficar. | Eu também quero escolher ficar. Com alguém. Acho que você entende o que eu quero dizer.", {"h": 9}],
+	["Eu escrevi pra minha mãe e disse que não vou voltar pra cidade. Pela primeira vez, sem \"por enquanto\". | Ela perguntou o motivo. Eu disse que tinha encontrado um lugar. E uma pessoa.", {"h": 9}],
+	["Você lembra do primeiro dia em que a gente conversou? Eu estava tão sem jeito. | Agora parece que eu te conheço há anos. O vale tem dessas coisas com o tempo.", {"h": 9}],
+	# O que o jogador fez
+	["O chafariz voltou. Eu fiquei a manhã toda ouvindo a água e lembrei de quando eu era criança e visitava a tia. | Eu jogava moeda e pedia pra voltar. Acho que o pedido demorou, mas funcionou.", {"need": ["restored:chafariz"]}],
+	["Na feira de sábado eu montei uma barraquinha de mudas de ervas. Vendi tudo em uma hora! | A tia ficou com ciúmes. Disse que eu estou roubando a freguesia dela.", {"need": ["restored:feira"]}],
+	["Os postes acesos mudaram as noites do vale. Dá pra caminhar até a lagoa depois do jantar. | Quer dizer, até a beira da sua cerca. Eu não entro sem convite.", {"need": ["restored:luz"]}],
+	["O coreto tem música de novo. Eu não danço muito bem, mas na Festa eu dancei com o Tião. | Ele dança melhor do que diz. Pisou no meu pé só duas vezes.", {"need": ["restored:coreto"]}],
+	["Vi as galinhas soltas na sua fazenda. Elas comem as minhas ervas preferidas, sabia? | Tudo bem. Ovo de galinha que come ervas fica mais gostoso. É uma troca justa.", {"need": ["animais"]}],
+	["A semente da Aurora brotou, não foi? O Tião não para de falar disso na praça. | Tem coisas que esperam a pessoa certa pra acordar. Até uma semente.", {"need": ["quest:semente_aurora"]}],
+	["Você desceu de novo na mina? Volta com terra até na orelha. | Eu deixei um sachê de alecrim na sua caixa de correio. Ajuda a tirar o cheiro de pedra.", {"need": ["mina:5"]}],
+	["Agora que você casou, a sua casa tem duas luzes acesas de noite. Dá pra ver daqui. | Fico feliz por você. De verdade. Cuida bem de quem escolheu ficar com você.", {"need": ["married"]}],
+	["O seu ajudante de pedra rega com tanto cuidado. Parece que ele entende de planta. | O Tião diz que foi o seu avô que desenhou. Família de gente cuidadosa, a sua.", {"need": ["golem"]}],
+	["A Lina me mostrou o caderno das borboletas que vocês fizeram juntos. Ela estava tão feliz. | Você leva jeito com ela. Sabe ouvir criança, e isso é raro.", {"need": ["quest:borboletas"]}],
+	# Fofoca da vila
+	["A tia finge que não liga pra nada, mas guarda o fiado de todo mundo num caderninho. | Eu vi ela riscar a dívida da Joana sem avisar. Ela não sabe que eu vi.", {}],
+	["O Seu Zeca me ensinou a assoviar pros peixes. Não funcionou, mas a gente riu muito. | Ele contou do irmão dele naquele dia. Acho que ele precisava contar pra alguém.", {}],
+	["A Joana é a pessoa mais forte que eu conheço. Por fora e por dentro. | Mas às vezes, quando acha que ninguém vê, ela senta na porta da forja e fica olhando pro nada.", {}],
+	["O Juca e a Lina inventaram uma língua secreta. É basicamente português de trás pra frente. | Eu entendi tudo, mas fingi que não. Eles ficaram tão orgulhosos.", {}],
+	["O Tião conversa com as plantas da praça quando acha que ninguém está ouvindo. | Eu converso também. Talvez seja contagioso.", {}],
+	["Dizem que vai chegar uma bióloga pra estudar o riacho. Finalmente alguém pra conversar sobre plantas! | Espero que ela goste de chá. Se não gostar, eu ensino.", {"s": "summer"}],
+	["Véspera de festa e o vale inteiro está agitado. Até o Tião acordou mais cedo. | Eu gosto dessa energia. Na cidade, festa era barulho. Aqui é encontro.", {"vespera": true}],
+	["O Tonho toca uma moda triste no fim da tarde que me faz chorar toda vez. | Ele diz que é sobre um lugar que ele nunca encontrou. Acho que agora encontrou.", {"need": ["present:tonho"]}],
+	# Memória e história
+	["A tia diz que a sua avó fazia um chá de folha de laranjeira que curava qualquer tristeza. | Eu procurei a receita no Empório inteiro. Nunca achei. Talvez esteja na sua casa.", {}],
+	["Quando eu era pequena e vinha visitar, o vale era cheio. A praça tinha banda, a feira tinha fila. | Eu voltei depois de adulta e não reconheci. Era como se alguém tivesse abaixado o volume.", {}],
+	["A tia me contou do ano em que o vale calou. Ela não gosta de falar disso. | Mas quando fala, fala da sua avó. Diz que a Aurora segurou o vale nos ombros sozinha.", {"h": 3}],
+	["Eu achei umas sementes de erva secas dentro de um livro velho no Empório. Estava escrito \"A.\" na capa. | A tia disse que era da Aurora. Eu plantei uma. Nasceu. Tem coisas que não desistem.", {"h": 4}],
+	["Tem uma melodia que eu escuto perto da lagoa de vez em quando. Ninguém mais escuta. | O Tião disse que é o vale lembrando. Eu acho que acredito nele.", {"need": ["eco:semente"]}],
+	["Quando o chafariz voltou, eu ouvi um eco de riso perto da água. A tia disse que era imaginação. | Mas ela ficou com o olho marejado. Acho que ela ouviu também.", {"need": ["eco:chafariz"]}],
+]
+
+const FAREWELLS := [
+	"Vou deixar você seguir. Mas passa na lagoa mais tarde, se puder.",
+	"Tenho chá no fogo. Se eu demorar mais, a tia vai reclamar do cheiro de queimado.",
+	"Até mais, {player}. Bom resto de dia.",
+	"Já conversamos hoje, mas foi bom te ver de novo.",
+	"Vou voltar pras ervas. Cuida de você, tá?",
+]

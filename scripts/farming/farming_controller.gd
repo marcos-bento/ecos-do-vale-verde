@@ -393,6 +393,9 @@ func _update_crop_sprite(cell: Vector2i, tile: Dictionary) -> void:
 		previous_frame = sprite.frame
 	crop.setup_sprite(sprite, soil.map_to_local(cell))
 	sprite.frame = crop.stage_for(tile["growth_days"])
+	# Vento do Codex (19/12): o WindFx do mapa põe a folha animada por cima (o estágio continua aqui).
+	if crop.stages_texture_2x != null:
+		sprite.set_meta("wind_crop", crop.id)
 	# Geada: a planta fica azulada (não morre, mas a colheita sai sem qualidade).
 	sprite.self_modulate = FROST_TINT if tile.get("frosted", false) else Color.WHITE
 	if previous_frame >= 0 and sprite.frame != previous_frame:

@@ -1,3 +1,33 @@
+## 19/12/2026 (noite): 2ª entrega instalada (Claude)
+
+Já funcionam no jogo:
+- cuidados dos animais;
+- casamento com a Helena;
+- ferramenta nova, conquistas e medalhas;
+- portas e o portão da pedreira;
+- trajes das quatro estações dos 16 moradores e do protagonista;
+- caminho de pedra por estação;
+- vistas das janelas;
+- vento nas copas e nas lavouras;
+- rotina de dormir, acordar, comer e beber.
+
+O resto fica na vitrine "Arte nova" da Debug Room. Detalhes no fim de `Pendente para o Claude.md`. Não há pedido de arte novo.
+
+## 19/12/2026: entrega de 16 a 19/12 instalada (Claude)
+
+Toda a arte de 16 a 19/12 está no projeto. Já funcionam no jogo:
+- ofícios;
+- gestos;
+- retratos e expressões;
+- interface do Diário e dos Ecos;
+- luzes noturnas, chaminés, brasa e lanterna;
+- festas;
+- respingos, poças, folhas e pétalas;
+- fauna;
+- pesca do jogador.
+
+Casas, interiores, móveis, abrigos, moradores novos, foice, peixes e itens novos ficam na vitrine "Arte nova" do Debug Room até chegarem os pacotes de história deles. Detalhes em "Feito pelo Claude — 19/12/2026" no fim de `Pendente para o Claude.md`. Não há pedido de arte novo.
+
 ## 12/12/2026, ~23h — NOVO PEDIDO: arte do roteiro (moradores, casas, móveis, abrigos, peixes e Ecos)
 
 O Marcos aprovou o roteiro do jogo (`docs/ROTEIRO_DO_JOGO.md`). A lista completa, com tamanhos e descrições, está em **`docs/arte_roteiro_moradores.md`**. Comece pela Prioridade 1 (Ano 1), na ordem do arquivo:

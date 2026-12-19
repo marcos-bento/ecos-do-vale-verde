@@ -9,6 +9,8 @@ extends CanvasLayer
 
 signal closed
 signal bought(item_id: String)
+## Presente entregue (para o morador reagir no mapa).
+signal gifted(npc_id: String, reaction: String)
 ## Painel de debug: "Ir para" pede à cena principal para trocar de mapa.
 signal debug_warp_requested(map_id: String, entry: String)
 ## Elevador da mina (Pacote U): andar escolhido (0 = Pedreira).
@@ -104,6 +106,9 @@ func open(new_mode: Mode, note: String = "", npc_id: String = "", new_shop_id: S
 	sel_side = ""
 	sel_item = ""
 	status_label.text = note
+	var gift_face := status_label.get_parent().get_node_or_null("GiftFace") as TextureRect
+	if gift_face != null:
+		gift_face.visible = false
 	if note == "" and (new_mode == Mode.CHEST or new_mode == Mode.SHIPPING):
 		status_label.text = "Clique num item para passar a pilha toda para o outro lado (botão direito: só 1)."
 	Sfx.play("abrir")
@@ -257,8 +262,12 @@ func _build_shop() -> void:
 		var where := "fogão" if GameData.recipe_kind(recipe_id) == "cook" else "bancada"
 		var row := _row("livro:" + recipe_id, "Livro: " + GameData.item_name(recipe_id), "%d moedas  ·  ensina a receita (%s)" % [book_cost, where])
 		_button(row, "Comprar", GameState.wallet >= book_cost).pressed.connect(_buy_book.bind(recipe_id))
-	# Animais (Pacote G): vão direto para o pasto da fazenda.
-	for kind: String in GameData.ANIMALS:
+	# Animais (Pacote G): vão direto para o pasto da fazenda. História 2: só depois que o Seu Tião
+	# dá a galinha Pipoca (30 colheitas vendidas pela caixa de envio).
+	if not GameState.animals_unlocked():
+		_note("Bichos: a Cida só vende depois que a sua fazenda engrenar. O Seu Tião tem um plano (%d de %d colheitas vendidas)." % [
+			mini(GameState.crops_shipped, QuestBook.PIPOCA_SHIPPED), QuestBook.PIPOCA_SHIPPED])
+	for kind: String in GameData.ANIMALS if GameState.animals_unlocked() else []:
 		var animal := GameData.get_animal(kind)
 		var product := GameData.get_item(animal.product_item_id)
 		var animal_cost := GameState.price(animal.buy_price)
@@ -836,6 +845,24 @@ func _gift(item_id: String) -> void:
 		line = GameData.birthday_thanks(gift_npc)
 	status_label.text = "%s: %s" % [definition.display_name, line]
 	Sfx.play("recusa" if result["reaction"] == "dislike" else "comprar")
+	_show_gift_face(GameData.npc_expression(gift_npc, GameData.GIFT_EXPRESSIONS.get(result["reaction"], "")))
+	gifted.emit(gift_npc, String(result["reaction"]))
+
+
+## Rosto do morador com a expressão da reação, ao lado do recado (some ao trocar de tela).
+func _show_gift_face(texture: Texture2D) -> void:
+	var face := status_label.get_parent().get_node_or_null("GiftFace") as TextureRect
+	if face == null:
+		face = TextureRect.new()
+		face.name = "GiftFace"
+		face.custom_minimum_size = Vector2(32, 32)
+		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		face.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		status_label.get_parent().add_child(face)
+		status_label.get_parent().move_child(face, status_label.get_index())
+	face.texture = texture
+	face.visible = texture != null
 
 
 func _deliver(request_id: String) -> void:

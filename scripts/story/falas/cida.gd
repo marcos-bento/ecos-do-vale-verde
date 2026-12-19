@@ -1,0 +1,80 @@
+## Falas da Dona Cida (Pacote Falas). Fala de preço, de conta e de fiado; brava por fora, mole por dentro.
+## Formato e condições: ver scripts/story/falas.gd.
+extends RefCounted
+
+const LINES := [
+	# Estação e clima
+	["Primavera é quando o Empório mais vende semente. Nabo, batata, cenoura: sai tudo. | Compra cedo, que semente boa acaba e o caminhão da cidade só passa quando quer.", {"s": "spring"}],
+	["Dia bonito assim, freguesia passa e não entra. Fica tudo na praça tomando sol. | Eu não reclamo, não. Gente feliz compra mais no fim da tarde.", {"s": "spring", "w": "sol"}],
+	["Chuva na primavera é bom pra lavoura e ruim pro caixa. Ninguém sai de casa pra comprar. | Aproveita que o Empório está vazio e escolhe as sementes com calma.", {"s": "spring", "w": "chuva"}],
+	["Na véspera da Festa da Primavera eu vendo mais fita e chapéu do que semente o ano inteiro. | Se for concorrer, tomate bonito chama atenção. Mas eu sou suspeita, adoro tomate.", {"s": "spring", "vespera": true, "taste": ["tomato", "love"]}],
+	["Verão é melão, milho e tomate. Quem planta certo no verão paga as contas do inverno. | Melancia eu não vendo e não como. Muita água, pouco sabor e um preço que não compensa.", {"s": "summer", "taste": ["watermelon", "dislike"]}],
+	["Esse calor estraga verdura em dois dias. Leva o que colher direto pra caixa de envio, que o caminhão paga melhor fresco. | Produto murcho vale metade. Isso é matemática, não opinião.", {"s": "summer", "w": "sol"}],
+	["Temporal de verão derrubou a placa do Empório de novo. A Joana vai cobrar pra soldar, eu sei. | Pelo menos a lavoura bebeu de graça. Uma coisa paga a outra.", {"s": "summer", "w": "chuva"}],
+	["Na Festa da Lagoa o pessoal compra isca como se fosse doce. O Zeca vende no rancho, mas eu vendo mais barato. | Não conta pra ele. Concorrência saudável, eu chamo.", {"s": "summer", "vespera": true}],
+	["Outono é o mês da conta, {player}. A colheita entra, o fiado sai. Ou deveria sair. | Abóbora e batata-doce vendem bem agora. Planta enquanto dá.", {"s": "autumn"}],
+	["Esse sol de outono é o melhor pra secar ervas. A Helena enche o varal dos fundos. | O Empório fica cheirando a hortelã e eu cobro mais caro pelo chá. Cheiro também é produto.", {"s": "autumn", "w": "sol"}],
+	["Chuva fria e o Tião aqui dentro de novo, tomando o café que ele nunca paga. | Três cafés desde 1998. Eu anoto tudo, {player}. Tudo.", {"s": "autumn", "w": "chuva"}],
+	["A Festa da Colheita é amanhã e eu já estou com a pamonha no fogo desde cedo. | Pamonha boa precisa de milho verde de verdade. Se tiver, me traz, que eu pago bem.", {"s": "autumn", "vespera": true, "taste": ["pamonha", "love"]}],
+	["No inverno o movimento cai pela metade. Eu aproveito pra fazer o inventário. | Contei quarenta e dois sacos de semente e um rato. O rato não estava na lista.", {"s": "winter"}],
+	["Neve na porta do Empório. Vou ter que pagar o Juca pra limpar. Ele cobra em bala. | É a mão de obra mais barata do vale, e a mais lenta.", {"s": "winter", "w": "neve"}],
+	["Inverno é tempo de conserva e geleia. Quem guardou a colheita no outono agora come bem. | Quem não guardou vem aqui e paga o preço de inverno. É a lei do Empório.", {"s": "winter", "w": "sol"}],
+	["Festa do Pinhão amanhã. Separei o pinhão desde abril, guardado no saco de juta. | Vou vender cozido na barraca. Primeiro saquinho é de graça pra quem me trouxer um ovo grande.", {"s": "winter", "vespera": true, "taste": ["egg_large", "love"]}],
+	# Hora e lugar
+	["Bom dia! Abri às nove em ponto, igual meu pai fazia. Quarenta anos e nunca atrasei. | Tá, uma vez. Mas foi o dia que a Helena chegou e eu fui buscar na estrada.", {"t": "manha", "m": "shop"}],
+	["Tarde no Empório é o horário da prosa. A freguesia vem mais pra conversar do que pra comprar. | Prosa de graça, café pago. É assim que se mantém um negócio de pé.", {"t": "tarde", "m": "shop"}],
+	["Fechei o caixa e vim respirar na praça. Contar moeda o dia inteiro cansa a vista. | O fim de tarde é a única hora em que eu não penso em preço. Quase não penso.", {"t": "noite", "m": "village"}],
+	["O que você está fazendo aqui na praça a essa hora, sem nada na mão? | Fazendeiro que passeia muito não planta. Mas tudo bem, hoje eu deixo.", {"m": "village", "t": "tarde"}],
+	["Olha só, a Cida na sua fazenda. Vim ver de perto o que eu vou vender no Empório. | Terra bem cuidada. Isso aí vira dinheiro, {player}. Pode escrever.", {"m": "farm"}],
+	["Na Estrada eu só venho buscar mercadoria quando o caminhão não sobe. Os pneus dele são mais velhos que o Tião. | Já falei pro motorista trocar. Ele disse que pneu novo é caro. Olha quem fala de preço.", {"m": "road"}],
+	["Domingo de tarde o Empório fecha. Preciso de um dia pra lembrar que eu também sou gente. | Mas se você precisar de semente urgente, bate na porta dos fundos. Eu cobro taxa de domingo.", {"wd": [0]}],
+	["Sábado de feira o Empório vende o dobro. Quem passa pela feira lembra que precisa de farinha. | Feira e loja não brigam, {player}. Uma puxa freguesia pra outra.", {"wd": [6], "need": ["restored:feira"]}],
+	# Amizade
+	["Freguesia nova! Boas-vindas, mas aqui não tem desconto de boas-vindas. | Desconto, no Empório, se ganha com o tempo. E com pagamento em dia.", {"hx": 2}],
+	["Nabo pra quem tem pressa, batata pra quem é paciente, cenoura pra quem quer lucro. | Decora isso e você não precisa de mim pra nada. Mas vai precisar, que eu sei.", {"hx": 2}],
+	["Ovo, nabo, couve e leite. Coisa simples, coisa boa. Eu gosto de tudo que alimenta e não enfeita. | Quem me traz coisa assim ganha a minha simpatia. Não o meu desconto, a minha simpatia.", {"hx": 2, "taste": ["egg", "like"]}],
+	["Você paga em dia. Você sabe quantos neste vale pagam em dia? Eu conto nos dedos de uma mão. | E sobra dedo. Continua assim, {player}.", {"h": 3, "hx": 5}],
+	["A Helena gosta de você. Ela não me disse nada, mas eu conheço a minha sobrinha. | Ela faz chá a mais quando sabe que você vem. Chá a mais é custo, e eu deixo.", {"h": 3, "hx": 5}],
+	["Eu herdei o Empório do meu pai. Ele dizia: \"Cida, o vale come o que a gente vende. Não deixa faltar.\" | E eu nunca deixei. Nem no ano em que ninguém podia pagar.", {"h": 3, "hx": 5}],
+	["Metade do vale me deve, sabia? E eu não cobro. Anoto, mas não cobro. | Se eu cobrar, eles vão embora. E aí pra quem eu vendo? Fiado também é investimento.", {"h": 6, "hx": 8}],
+	["Se o dinheiro apertar, me fala. Eu não dou desconto, mas espero o pagamento. | Fala baixo, que se o Tião ouvir vai querer o mesmo trato.", {"h": 6, "hx": 8}],
+	["Eu tenho um caderno velho do Empório, do tempo da sua avó. Ali está quanto a Fazenda do Alto vendia por mês. | Um dia eu te mostro. É uma meta, {player}. Pra você ver até onde dá pra chegar.", {"h": 6, "hx": 8}],
+	["Eu nunca disse isso pra ninguém, mas eu tinha medo de fechar o Empório antes de você chegar. | Agora o caixa fecha positivo todo mês. E não é só por causa do dinheiro.", {"h": 9}],
+	["Vou mandar fazer uma placa nova: \"Produtos da Fazenda do Alto\". Sem cobrar nada de você. | Não se acostuma, é a única coisa de graça que eu já fiz na vida.", {"h": 9}],
+	["Você é a única pessoa no vale que eu deixo pegar coisa da prateleira sem anotar na hora. | Isso, pra mim, é mais que amizade. É confiança de caixa.", {"h": 9}],
+	# O que o jogador fez
+	["O chafariz voltou! O meu pai que deu aquele chafariz pro vale, sabia? | Eu passei a manhã olhando a água e esqueci de abrir o Empório. Dez minutos de atraso. Tudo culpa sua.", {"need": ["restored:chafariz"]}],
+	["A feira de sábado trouxe gente de fora. Gente de fora traz dinheiro de fora. | Vendi mais em um sábado do que no mês passado inteiro. Obrigada, {player}. De verdade.", {"need": ["restored:feira"]}],
+	["Com os postes acesos eu posso fechar mais tarde. Mais hora aberta, mais venda. | E dá pra voltar pra casa sem tropeçar no gato do Tião. Ele não tem gato, mas tropeçar eu tropeçava.", {"need": ["restored:luz"]}],
+	["Coreto pronto e banda tocando. Agora o pessoal fica na praça até tarde e compra pipoca. | Pipoca eu não vendia. Agora vendo. Tem que acompanhar o movimento.", {"need": ["restored:coreto"]}],
+	["Vi que você está criando bicho. Ovo de galinha bem tratada vende caro no Empório. | Ovo grande então, é ouro. Se sobrar, você sabe onde eu estou.", {"need": ["animais"]}],
+	["O caminhão da cidade disse que a Fazenda do Alto está mandando mais que qualquer outra da região. | Eu fiz as contas. Você está chegando perto do que a Aurora mandava. Continua.", {"need": ["restored:feira", "restored:chafariz"]}],
+	["Você desceu fundo na mina, é? Minério bruto eu não compro, mas a Joana compra. | Ouro eu gosto de ver. Só ver. Pegar dá trabalho e eu tenho prateleira pra arrumar.", {"need": ["mina:10"]}],
+	["Casamento é investimento a longo prazo, {player}. Retorno incerto, mas quando dá certo... | Parabéns. Mandei um saco de semente pra casa de vocês. Esse é presente, não anota.", {"need": ["married"]}],
+	["A moedinha antiga que o Juca achou no chafariz? Era do tempo do meu pai. Ele dava troco com ela. | Guarda bem, que hoje ela vale mais pela história que pelo metal.", {"need": ["quest:moedinha"]}],
+	["Mousse de maracujá. Se você um dia aprender a fazer, eu fecho o Empório pra comer em paz. | Não espalha, que vão achar que eu tenho ponto fraco.", {"h": 4, "taste": ["mousse_de_maracuja", "love"]}],
+	# Fofoca da vila
+	["O Tião me deve três cafés desde 1998. Ele acha que eu esqueci. Eu não esqueço nada. | Mas eu também não cobro. É o jeito dele de dizer que vem aqui todo dia.", {}],
+	["A Helena veio pra passar um verão. Já são dois anos. Eu não falo nada pra ela não perceber. | Se ela perceber, vai querer ir embora só de teimosia. É sangue da família.", {}],
+	["A Joana está guardando dinheiro pra ampliar a forja. Comprou fiado aqui só uma vez, e pagou no dia seguinte. | Mulher séria. Eu gosto de gente séria. Principalmente na hora de pagar.", {}],
+	["O Zeca vende isca no rancho. Eu também vendo. Ele diz que a dele é melhor. | A dele é minhoca do quintal. A minha também. Mas a minha vem em embalagem.", {}],
+	["O Juca entrou aqui ontem com a mão cheia de lama e pediu bala. Eu disse que só se lavasse a mão. | Ele lavou no chafariz e voltou. Ganhou duas. Gosto de quem cumpre trato.", {}],
+	["Dizem que vem um caminhoneiro novo morar no vale. Se for verdade, a mercadoria chega mais rápido. | E mais barata, se eu souber negociar. E eu sei.", {"s": "autumn"}],
+	["Véspera de festa é quando o vale inteiro lembra que precisa de alguma coisa. | Chapéu, fita, farinha, vela. Eu já deixei tudo separado na prateleira da frente.", {"vespera": true}],
+	["A professora Rosa compra caderno aqui pra escola. Eu cobro preço de custo. | Não é bondade, {player}. É investimento. Criança que estuda vira freguesia que sabe fazer conta.", {"need": ["present:rosa"]}],
+	# Memória e história
+	["No ano em que o vale calou, eu anotei fiado de todo mundo. Ninguém podia pagar. | Eu também não podia comprar. Mas fiquei aberta. O Empório nunca fechou. Nem um dia.", {}],
+	["A sua avó pagava tudo em produto. Um saco de batata, uma dúzia de ovo, uma abóbora. | Eu vendia e ficava com a diferença. Ela sabia e deixava. Era o jeito dela de me ajudar.", {}],
+	["Meu pai e o Bastião, o marido da Aurora, jogavam truco toda sexta aqui no Empório. | Depois do desabamento o Bastião não veio mais. A mesa ficou ali, vazia, até hoje.", {"h": 4}],
+	["Tinha um tempo em que a Fazenda do Alto mandava três carroças de verdura por semana pro Empório. | O vale comia bem e eu vendia o resto pra cidade. Era um bom tempo, {player}.", {}],
+	["A Aurora deixou um livro-caixa comigo antes de morrer. Disse: \"Cida, um dia alguém vai precisar disso.\" | Acho que esse alguém é você. Mas ainda não é a hora. Tudo tem o seu preço e o seu tempo.", {"h": 5}],
+	["Ouvi a fonte cantar ontem de noite e juro que era a voz do meu pai contando moeda. | Não ri, {player}. Tem coisa nesse vale que nem eu sei cobrar.", {"need": ["eco:chafariz"]}],
+]
+
+const FAREWELLS := [
+	"Vai lá, que conversa não paga a conta de luz do Empório.",
+	"Tenho freguesia pra atender. Volta amanhã, e traz dinheiro.",
+	"Chega de prosa por hoje. O caixa não se fecha sozinho.",
+	"Já te dei mais tempo do que dou pro Tião. E olha que ele paga em café.",
+	"Até amanhã, {player}. E não esquece: semente boa acaba cedo.",
+]

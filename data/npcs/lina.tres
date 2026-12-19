@@ -8,6 +8,8 @@
 script = ExtResource("1_npc")
 id = "lina"
 display_name = "Lina"
+role = "Neta do Seu Tião"
+home = "Casa do Seu Tião"
 sheet = ExtResource("2_sheet")
 sprite_scale = 0.5
 greeting = "Oi! Eu sou a Lina. Você viu as borboletas? Elas adoram as flores da sua fazenda!"

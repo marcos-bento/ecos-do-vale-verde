@@ -22,6 +22,10 @@ const MASKS := {
 	"res://assets/interior/fundo_casa_cida_v3_2x.png": preload("res://assets/interior/fundo_casa_cida_v3_2x_janelas.png"),
 	"res://assets/interior/interior_32.png": preload("res://assets/interior/interior_32_janelas.png"),
 }
+## Vistas da estação (arte do Codex, 19/12): assets/interior/vistas/<nome>_<estação>.png (só as janelas,
+## transparente no resto) com a máscara <nome>_<estação>_janelas.png. A primavera e a falta do par usam a
+## arte e a máscara originais. O fundo de baixo nunca muda; só a cópia "Vista" troca de textura.
+const VIEWS_DIR := "res://assets/interior/vistas/"
 ## Tiles do atlas interior_32.png com vidro: janela (1,1) e topo em arco da janela alta (1,3).
 const WINDOW_TILES: Array[Vector2i] = [Vector2i(1, 1), Vector2i(1, 3)]
 const WINDOW_TILE := Vector2i(1, 1)
@@ -44,6 +48,9 @@ const OVERCAST_LIGHT := Color(0.78, 0.84, 0.92)
 static var debug_weather := ""
 
 var material := ShaderMaterial.new()
+## Um material por par de arte e máscara (o primeiro é `material`); a hora e o clima vão para todos.
+var materials: Array[ShaderMaterial] = []
+var _material_for := {}
 ## Vidros cobertos (para os testes e a Debug Room).
 var overlays: Array[Sprite2D] = []
 ## Manchas de sol no chão (a camada LuzDasJanelas e as que este nó cria nas casas sem ela).
@@ -87,7 +94,7 @@ func _process(_delta: float) -> void:
 func _scan(map: GameMap) -> void:
 	var has_backdrop := false
 	for child in map.get_children():
-		if child is Sprite2D and MASKS.has((child as Sprite2D).texture.resource_path if (child as Sprite2D).texture else ""):
+		if child is Sprite2D and mask_for((child as Sprite2D).texture.resource_path if (child as Sprite2D).texture else "") != null:
 			_cover(child, Rect2())
 			has_backdrop = true
 	var patches := map.get_node_or_null("LuzDasJanelas") as CanvasItem
@@ -108,7 +115,7 @@ func _scan(map: GameMap) -> void:
 			if layer.get_cell_source_id(cell) != 0 or not WINDOW_TILES.has(layer.get_cell_atlas_coords(cell)):
 				continue
 			var source := layer.tile_set.get_source(0) as TileSetAtlasSource
-			if source == null or not MASKS.has(source.texture.resource_path):
+			if source == null or mask_for(source.texture.resource_path) == null:
 				continue
 			var holder := Sprite2D.new()
 			holder.texture = source.texture
@@ -142,11 +149,63 @@ func _cover(sprite: Sprite2D, region: Rect2, own := false) -> void:
 		glass.region_enabled = true
 		glass.region_rect = region
 	glass.name = "Vista"
-	glass.material = material
 	glass.set_meta("window_view", true)
 	glass.set_meta("glass_region", region)
-	material.set_shader_parameter("glass_mask", MASKS[glass.texture.resource_path])
+	glass.set_meta("view_base", glass.texture.resource_path)
 	overlays.append(glass)
+	_dress(glass, GameState.season())
+
+
+## Máscara dos vidros de uma arte (as registradas, a <nome>_janelas.png ao lado, ou a da oficina).
+static func mask_for(path: String) -> Texture2D:
+	if path.is_empty():
+		return null
+	if MASKS.has(path):
+		return MASKS[path]
+	for candidate: String in [path.get_basename() + "_janelas.png", VIEWS_DIR + path.get_file().get_basename() + "_janelas.png"]:
+		if ResourceLoader.exists(candidate):
+			return load(candidate)
+	return null
+
+
+## Arte e máscara da vista na estação: [textura, máscara].
+static func view_for(base_path: String, season: String) -> Array:
+	var suffix: String = SeasonArt.SUFFIX.get(season, "")
+	if suffix != "":
+		var art := VIEWS_DIR + base_path.get_file().get_basename() + suffix + ".png"
+		var mask := VIEWS_DIR + base_path.get_file().get_basename() + suffix + "_janelas.png"
+		if ResourceLoader.exists(art) and ResourceLoader.exists(mask):
+			return [load(art), load(mask)]
+	return [load(base_path), mask_for(base_path)]
+
+
+## Veste a vista da estação num vidro (material próprio por par de arte e máscara).
+func _dress(glass: Sprite2D, season: String) -> void:
+	var pair := view_for(String(glass.get_meta("view_base")), season)
+	glass.texture = pair[0]
+	var key: String = (pair[1] as Texture2D).resource_path
+	if not _material_for.has(key):
+		var mat := material if materials.is_empty() else (material.duplicate() as ShaderMaterial)
+		mat.shader = SHADER
+		mat.set_shader_parameter("glass_mask", pair[1])
+		_material_for[key] = mat
+		materials.append(mat)
+	glass.material = _material_for[key]
+
+
+## Estação nova (acordar dentro de casa, carregar o save): troca as vistas.
+func apply_season(season := "") -> void:
+	if season.is_empty():
+		season = GameState.season()
+	for glass in overlays:
+		if is_instance_valid(glass):
+			_dress(glass, season)
+	update()
+
+
+func _param(param: String, value: Variant) -> void:
+	for mat in materials:
+		mat.set_shader_parameter(param, value)
 
 
 ## Caixas dos vidros (em pixels da textura) dentro de uma região da máscara: colunas com vidro,
@@ -198,9 +257,9 @@ func _build_beams(map: GameMap) -> void:
 		map.move_child(_beam_layer, anchor.get_index() + 1)
 	var images := {}
 	for glass in overlays:
-		var path := glass.texture.resource_path
+		var path := String(glass.get_meta("view_base"))
 		if not images.has(path):
-			images[path] = (MASKS[path] as Texture2D).get_image()
+			images[path] = mask_for(path).get_image()
 		var region: Rect2 = glass.get_meta("glass_region")
 		var area := Rect2i(region) if region.has_area() else Rect2i(Vector2i.ZERO, glass.texture.get_size())
 		for box: Rect2i in glass_boxes(images[path], area):
@@ -272,12 +331,12 @@ func update() -> void:
 		night = 1.0
 		tint = DayNight.KEYS[-1][1]
 	var spec: Array = WEATHER[weather()]
-	material.set_shader_parameter("outside_tint", Vector3(tint.r, tint.g, tint.b))
-	material.set_shader_parameter("night", night)
-	material.set_shader_parameter("overcast", spec[0])
-	material.set_shader_parameter("rain", spec[1])
-	material.set_shader_parameter("snow", spec[2])
-	material.set_shader_parameter("frost", spec[3])
+	_param("outside_tint", Vector3(tint.r, tint.g, tint.b))
+	_param("night", night)
+	_param("overcast", spec[0])
+	_param("rain", spec[1])
+	_param("snow", spec[2])
+	_param("frost", spec[3])
 	# Luz que entra: a do dia (sem a escuridão da noite), menos no tempo fechado; tinge com a hora.
 	daylight = (1.0 - night) * float(spec[4])
 	var light_color := Color(tint.r, tint.g, tint.b).lerp(OVERCAST_LIGHT, float(spec[0]) * 0.7)

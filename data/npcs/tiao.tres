@@ -8,6 +8,8 @@
 script = ExtResource("1_npc")
 id = "tiao"
 display_name = "Seu Tião"
+role = "Lavrador aposentado; guarda a memória do vale"
+home = "Casa do telhado vermelho, na rua leste"
 sheet = ExtResource("2_sheet")
 sprite_scale = 0.5
 greeting = "Então foi você que ficou com a fazenda lá de cima? Faz anos que aquela terra não vê uma enxada. Seja bem-vindo ao Vale Verde!"

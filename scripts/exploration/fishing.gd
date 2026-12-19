@@ -34,9 +34,13 @@ var fish_target := 0.3
 var progress := GameData.FISH_BAR_START
 ## C4: isca desta pescaria ("" = nenhuma) e o nível da vara.
 var bait_id := ""
+## Mapa onde a boia caiu (quest do Tucunaré Velho, 14/12).
+var cast_map := ""
 var rod_level := 1
 ## Testes: força segurar/soltar (null = lê o botão Usar).
 var hold_override: Variant = null
+## Ponta da vara na mão do personagem (posição global; arte do Codex, 19/12). Sem ela, não há linha.
+var rod_tip := Callable()
 
 var _bob := 0.0
 var _fish_timer := 0.0
@@ -65,6 +69,7 @@ func cast(at: Vector2, map_id: String = "") -> void:
 	rod_level = GameState.upgrade_level("fishing_rod")
 	# Isca (Pacote T; C4: só com vara de nível 2+, e cada isca do seu jeito): o peixe morde mais rápido.
 	bait_id = GameState.active_bait(map_id)
+	cast_map = map_id
 	if bait_id != "":
 		timer *= float(GameData.BAITS[bait_id]["wait"])
 	visible = true
@@ -76,7 +81,7 @@ func cast(at: Vector2, map_id: String = "") -> void:
 func reel() -> Dictionary:
 	match state:
 		State.BITE:
-			_hook(GameState.roll_fish(rng, bait_id))
+			_hook(GameState.roll_fish(rng, bait_id, cast_map))
 			return {"ok": false, "hooked": true, "item_id": fish_id, "message": ""}
 		State.WAITING:
 			return _finish({"ok": false, "item_id": "", "message": "Puxou cedo demais e o peixe se assustou."})
@@ -237,6 +242,17 @@ func _finish(result: Dictionary) -> Dictionary:
 
 func _draw() -> void:
 	var sink := 3.0 if state == State.BITE else roundf(sin(_bob * 3.0))
+	if rod_tip.is_valid():
+		# A linha: da ponta da vara até a boia, com uma barriguinha que estica na briga.
+		var tip: Vector2 = to_local(rod_tip.call())
+		var end := Vector2(0, sink - 1.0)
+		var sag := 2.0 if state == State.FIGHT else 6.0
+		var mid := (tip + end) * 0.5 + Vector2(0, sag)
+		var points := PackedVector2Array()
+		for i in 9:
+			var t := i / 8.0
+			points.append(tip.lerp(mid, t).lerp(mid.lerp(end, t), t))
+		draw_polyline(points, Color(0.92, 0.92, 0.86, 0.75), 1.0)
 	if state == State.FIGHT:
 		# Boia sendo arrastada: afunda e balança de lado, com respingos.
 		sink = 2.0 + roundf(sin(_bob * 11.0))

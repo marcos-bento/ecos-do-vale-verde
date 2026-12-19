@@ -202,11 +202,39 @@ func show_summary(report: Dictionary, saved: bool, save_message: String) -> void
 	if report.get("sick", false):
 		lines.append("Você dormiu esgotado e acordou gripado: metade da energia hoje.")
 	sales_label.text = "\n".join(lines)
+	_show_medals(report.get("achievements", []))
 	set_save_status(saved, save_message)
 	summary_panel.visible = true
 	if int(report["earned"]) > 0:
 		Sfx.play("comprar") # moedas da caixa de envio
 	continue_button.grab_focus()
+
+
+## Medalhas das conquistas da noite (arte do Codex, 19/12), numa fileira logo abaixo do texto.
+func _show_medals(ids: Array) -> void:
+	var row := sales_label.get_parent().get_node_or_null("Medalhas") as HBoxContainer
+	if row == null:
+		row = HBoxContainer.new()
+		row.name = "Medalhas"
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		sales_label.get_parent().add_child(row)
+		sales_label.get_parent().move_child(row, sales_label.get_index() + 1)
+	for child in row.get_children():
+		child.queue_free()
+	var added := 0
+	for achievement_id: String in ids:
+		var medal := ProgressFx.medal(achievement_id)
+		if medal == null:
+			continue
+		var icon := TextureRect.new()
+		icon.texture = medal
+		icon.custom_minimum_size = Vector2(32, 32)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		row.add_child(icon)
+		added += 1
+	row.visible = added > 0
 
 
 func set_save_status(saved: bool, message: String) -> void:

@@ -90,7 +90,7 @@ func use_animal(node: FarmAnimal) -> String:
 		var special := item_id == GameData.get_animal(animal["kind"]).special_product_item_id
 		return "Pegou: %s%s" % [GameData.item_name(item_id), "!" if special else "."]
 	if GameState.pet_animal(node.animal_id):
-		node.react(node.global_position.x)
+		node.pet(_player_x(node))
 		acted.emit("carinho")
 		var after := GameState.get_animal(node.animal_id)
 		return "%s gostou do carinho! %s" % [after["name"], _hearts(after["affection"])]
@@ -108,17 +108,30 @@ func use_trough() -> String:
 		return "Sem ração. Compre no Empório, na vila."
 	if not GameState.has_energy(feed_energy_cost):
 		return FarmingController.message_for(FarmingController.Outcome.NO_ENERGY)
+	var hungry_before := GameState.animals.filter(func(a: Dictionary) -> bool: return not a["fed_today"]).map(func(a: Dictionary) -> int: return int(a["id"]))
 	var result := GameState.feed_animals()
 	if result["fed"] == 0:
 		return "A ração não dá para ninguém: a vaca come %d por dia." % GameData.get_animal("cow").feed_per_day
 	GameState.spend_energy(feed_energy_cost)
 	acted.emit("cocho")
 	_update_trough()
+	# Quem acabou de comer abaixa a cabeça e mastiga (arte do Codex, 19/12).
+	for animal_id: int in hungry_before:
+		if bool(GameState.get_animal(animal_id).get("fed_today", false)) and _nodes.has(animal_id):
+			(_nodes[animal_id] as FarmAnimal).eat()
 	var text := "Cocho abastecido: %d %s (%d %s)." % [result["fed"], "animal comeu" if result["fed"] == 1 else "animais comeram",
 		result["used"], "ração" if result["used"] == 1 else "rações"]
 	if result["hungry"] > 0:
 		text += " Falta ração para %d." % result["hungry"]
 	return text
+
+
+## x do jogador (para o bicho virar para ele); sem jogador, o lado de quem está ao lado.
+func _player_x(node: FarmAnimal) -> float:
+	var main := get_tree().current_scene
+	if main != null and "player" in main and main.player != null:
+		return (main.player as Node2D).global_position.x
+	return node.global_position.x
 
 
 static func _hearts(affection: int) -> String:

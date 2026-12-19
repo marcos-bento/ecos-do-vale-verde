@@ -8,6 +8,11 @@
 script = ExtResource("1_npc")
 id = "juca"
 display_name = "Juca"
+role = "Filho da Joana; quer ser fazendeiro"
+home = "Casa da Ferraria"
+allergies = PackedStringArray("mel_silvestre", "mel_margarida", "mel_girassol", "mel_cravo", "hidromel")
+allergy_label = "mel e coisas da colmeia"
+allergy_line = "Ih, %s... minha mãe disse que eu não posso, que dá alergia e eu fico todo empolado. Mas valeu!"
 sheet = ExtResource("2_sheet")
 sprite_scale = 0.46
 greeting = "Oi! Eu sou o Juca! Minha mãe é a ferreira. Você tem bicho na fazenda? Eu quero ver a vaca!"

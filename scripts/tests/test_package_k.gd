@@ -309,6 +309,9 @@ func _test_gift_screen() -> void:
 	box.advance()
 	GameState.add_item("corn", 2)
 	_main._on_player_interact_requested()
+	# Falas por contexto (14/12): fala de 2 páginas mostra o botão na última.
+	while box.is_open() and box._index < box._lines.size() - 1:
+		box.advance()
 	_check(box.is_open() and box.choice_button.visible and box.choice_button.text.begins_with("Presentear"), "Com colheita na mochila: botão Presentear")
 	box.choose()
 	var trade: TradeScreen = _main.trade

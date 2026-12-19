@@ -22,6 +22,16 @@ extends Resource
 @export var like_line := "Que bom, %s! Obrigado."
 @export var neutral_line := "Ah, %s. Obrigado pela lembrança."
 @export var dislike_line := "Hum... %s. Obrigado, mas não é muito a minha."
+## Alergias (Diário, 12/12): itens que fazem mal. Valem mais que "adora/gosta/não gosta" e tiram o
+## dobro de um "não gosta". `allergy_label` é o nome na ficha ("pólen", "mel"); `allergy_line`, a fala.
+@export var allergies: PackedStringArray = []
+@export var allergy_label := ""
+@export var allergy_line := "Ai, %s... eu tenho alergia. Melhor não. Mas obrigado por lembrar de mim."
+
+@export_group("Ficha (Diário, 12/12)")
+## O que a pessoa faz no vale e onde mora (aba Moradores do Diário).
+@export var role := ""
+@export var home := ""
 
 @export_group("Vila (B1: moradores definidos só em dados)")
 ## Os 4 primeiros moradores guardam isto em GameData (tabelas antigas); os novos, aqui.
@@ -50,8 +60,10 @@ extends Resource
 @export var simple_requests := false
 
 
-## "love", "like", "dislike" ou "neutral".
+## "allergy", "love", "like", "dislike" ou "neutral".
 func reaction_to(item_id: String) -> String:
+	if allergies.has(item_id):
+		return "allergy"
 	if loves.has(item_id):
 		return "love"
 	if likes.has(item_id):
@@ -62,7 +74,7 @@ func reaction_to(item_id: String) -> String:
 
 
 func gift_line(reaction: String, item_name: String) -> String:
-	var template: String = {"love": love_line, "like": like_line, "dislike": dislike_line}.get(reaction, neutral_line)
+	var template: String = {"love": love_line, "like": like_line, "dislike": dislike_line, "allergy": allergy_line}.get(reaction, neutral_line)
 	var line := template % item_name.to_lower() if template.contains("%s") else template
 	return line.left(1).to_upper() + line.substr(1)
 
@@ -79,4 +91,5 @@ func current_sheet() -> Texture2D:
 	var outfit := String(GameState.npc_outfits.get(id, ""))
 	if outfit != "" and outfits.get(outfit) is Texture2D:
 		return outfits[outfit]
-	return sheet
+	# Traje da estação (arte do Codex, 19/12): npc_<id>_<estação>.png; roupa de evento vem antes.
+	return SeasonArt.texture_for(sheet, GameState.season())

@@ -8,6 +8,8 @@
 script = ExtResource("1_npc")
 id = "helena"
 display_name = "Helena"
+role = "Ervas e chá do Empório"
+home = "Casa da Dona Cida (sobrinha)"
 sheet = ExtResource("2_sheet")
 sprite_scale = 0.5
 greeting = "Oi! Você é quem assumiu a fazenda velha? Eu sou a Helena, sobrinha da Dona Cida. Vim da cidade cuidar das ervas do chá dela."

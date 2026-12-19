@@ -117,7 +117,7 @@ func _process(delta: float) -> void:
 		_walk_clock += delta
 		sprite.frame = AnimalVisual.walk_frame(String(GameState.pet.get("kind", "dog")), _walk_clock)
 	_timer -= delta
-	if _timer > 0.0:
+	if _timer > 0.0 or AnimalVisual.is_caring(sprite):
 		return
 	_timer = _rng.randf_range(1.5, 4.0)
 	var options: Array[Vector2i] = []
@@ -147,5 +147,6 @@ func _process(delta: float) -> void:
 ## Pulinho de alegria ao ganhar carinho.
 func react() -> void:
 	if sprite != null:
-		AnimalVisual.react(sprite, String(GameState.pet.get("kind", "dog")))
+		if AnimalVisual.play_care(sprite, String(GameState.pet.get("kind", "dog")), "carinho", false, true) <= 0.0:
+			AnimalVisual.react(sprite, String(GameState.pet.get("kind", "dog")))
 		heart.visible = true

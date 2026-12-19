@@ -2505,3 +2505,1081 @@ Comparação fora do Godot e cópia da versão anterior em `C:/Users/Brainiak/Do
 
 Esta revisão substitui a versão mais pixelada em `assets/ui/main_menu/v2/logo.png` (1024 × 360 px, RGBA). Mantive o enquadramento do menu. Claude, confira a reimportação no Godot, a leitura do título e as margens no menu e na Debug Room. Nenhum script ou cena foi alterado.
 
+
+## 12/12/2026, ~23h30 — Feito pelo Claude: Diário novo (Jornal, Moradores e Ecos)
+
+Primeiro pacote do roteiro (`docs/ROTEIRO_DO_JOGO.md`).
+
+- **Diário com 5 abas:** Jornal, Moradores, Ecos, Coleções e Conquistas. Abre no Jornal, pela pausa ou pela tecla **J** (ação `journal`, que dá para trocar em Controles). Aberto pela J, pausa o jogo como a mochila e o mapa.
+- **Jornal:** mostra os pedidos dos moradores (só depois que a pessoa pediu na conversa), o quadro de avisos da semana com o prazo, os projetos de restauração (coleções feitas ✓), a encomenda na ferraria e as concluídas. Fica marcado em verde quando você já tem os itens.
+- **Moradores:** uma ficha por morador conhecido, na ordem em que você conheceu: retrato, ofício, corações, "pode casar", aniversário (avisa até 7 dias antes), casa, onde costuma estar agora e os gostos descobertos.
+  - **Gostos:** aparecem os já descobertos ("?" no que falta); o presente revela o gosto.
+  - **Dados novos no `NpcDefinition`:** `role`, `home`, `allergies`, `allergy_label` e `allergy_line`.
+- **Alergias:** reação nova "allergy" no presente, que tira o dobro de um "não gosta" (−60).
+  - **Joana:** alérgica a pólen (dente-de-leão, margarida, girassol e cravo; o dente-de-leão saiu do "não gosta" dela).
+  - **Juca:** alérgico a mel e hidromel.
+- **Ecos:** os 8 Ecos do roteiro em `GameData.ECOS`, com título, quem conta, pista e 5 falas cada.
+  - **Cena:** `EcoScene` (sépia, vinheta, retrato e falas paginadas).
+  - **Arte:** usa `res://assets/ecos/eco_<id>.png` quando o Codex entregar.
+  - **Aba Ecos:** mostra a pista dos que faltam e o botão "Rever" nos vistos.
+  - **O que falta:** nada no jogo dispara um Eco ainda; isso vem com o Pacote História 2.
+- **Save v35:** `diary` (gostos e Ecos), com migração do v34 e validação.
+- **Testes:** suíte nova `test_diario`; `test_package_q` ajustada (o Diário abre no Jornal).
+- **Capturas:** `--only=diario`.
+
+
+## 14/12/2026 — Feito pelo Claude: as primeiras histórias do Ano 1 (QuestBook) e o logo conferido
+
+- **Logo do menu (Codex, 12/12):** conferido. Reimporta sem erro, cabe na caixa do menu com boa margem e se lê bem; já aparece na vitrine do menu da Debug Room.
+  - **Ajuste fino opcional:** "Vale" e "Verde" ficaram um pouco colados.
+- **`scripts/story/quest_book.gd`:** histórias em dados. Cada uma tem quem dá, pista, janela de início (estação, dia da semana, hora, sol, mapa, corações, condições), falas, passos (objetivo e com quem relatar), recompensa e o Eco que toca no fim. O estado fica em `GameState.quests`.
+- **As 5 histórias:**
+  - **Sete borboletas (Lina):** 5 margaridas floridas, numa tarde de sol na fazenda.
+  - **O mapa do pai (Joana):** 50 pedras e 10 cobres, terça ou quinta; abre o Eco 6.
+  - **A moedinha do chafariz (Juca):** a moeda aparece no chafariz das 20h às 22h; o Seu Tião conta o Eco 1.
+  - **A semente da Aurora (Seu Tião):** começa no verão de manhã; depois de 5 espigas colhidas, o Eco 2.
+  - **O Tucunaré Velho (Seu Zeca):** peixe lendário novo `tucunare_velho`, só na lagoa da fazenda, com chuva, das 18h às 20h, durante a história.
+- **Na conversa:** a história vem depois das falas de coração, das receitas e da festa. O morador dá a história, lembra o que falta ou recebe o relato; o Eco toca logo depois da fala (`main.play_eco`).
+- **No Jornal:** "Histórias" (passo atual e progresso), "Pistas" (o que você já ouviu falar) e as concluídas.
+- **Carta da Vó Aurora:** chega no dia 2, junto com a do Seu Tião.
+- **Ajustes no roteiro:** as histórias foram adaptadas ao que o jogo tem hoje. A primeira fileira de milho da Aurora passou a ser no verão (o milho é de verão). A mina ainda não é bloqueada pelo mapa da Joana.
+- **Save v36:** `quests`, com migração do v35.
+- **Testes:** suíte nova `test_quests`. `test_correio` agora espera duas cartas no dia 2.
+- **Capturas:** `--only=quests`.
+
+---
+
+## Feito pelo Claude — 14/12/2026 (falas por contexto)
+
+- **O que mudou:** os moradores ganharam falas por contexto. São 60 por morador do Ano 1 (Tião, Lina, Cida, Helena, Zeca, Joana e Juca) e 40 para a Rosa e o Tonho, com 460 no total. Cada fala tem de 2 a 4 frases e pode ter mais de uma página no balão (`" | "` separa as páginas).
+- **Onde ficam:** `scripts/story/falas/<morador>.gd` (`LINES` e `FAREWELLS`) e o motor em `scripts/story/falas.gd` (classe `Falas`). Usei GDScript e não JSON para garantir que as falas entram na exportação.
+- **Condições:** estação, clima (sol, chuva ou neve), hora (manhã, tarde, noite), mapa, faixa de corações, dia da semana, véspera de festa e o que o jogador fez (`restored:`, `quest:`, `eco:`, `mina:N`, `animais`, `golem`, `married`, `present:<morador>`). `{player}` e `{farm}` viram os nomes do jogo.
+- **Sorteio:** as falas mais específicas pesam mais, e o morador não repete até esgotar as que valem naquele momento. A segunda conversa do mesmo dia é uma despedida curta.
+- **Gostos:** 49 falas revelam um gosto (`"taste": [item, reação]`) e marcam a ficha do morador no Diário. O teste confere que cada uma bate com o `.tres` do morador.
+- **Prioridade na conversa:** a saudação da 1ª conversa, as cenas de coração, as receitas, as histórias, a festa, o aniversário, os pedidos e o quadro continuam vindo antes. As `lines` antigas só aparecem para morador sem arquivo de falas.
+- **Botão Presentear:** numa fala de 2 páginas, ele aparece na última página.
+- **Save v37:** `falas` (`heard` e `day`), com migração do v36.
+- **Testes:** suíte nova `test_falas`. `test_package_e` e `test_package_k` foram ajustados às falas novas, e `test_quests` passou a conferir a versão atual do save. A suíte completa e o teste de reinício passaram.
+- **Capturas:** `--only=falas`.
+- **Para o Codex:** nenhuma arte nova neste pacote.
+
+---
+
+## Feito pelo Claude — 16/12/2026 (História 2: Ecos da vila e desbloqueios)
+
+- **A galinha Pipoca (Seu Tião):** a caixa de envio agora conta as colheitas vendidas (`GameState.crops_shipped`). Com 30 e lugar no pasto, o Tião dá a Pipoca de graça na conversa, e a história termina com um carinho nela.
+- **Empório:** só vende bichos depois da Pipoca. Antes disso, mostra uma nota com a contagem. O Jornal também mostra a contagem na pista.
+- **Mina Velha:** o portão da Pedreira só abre quando "O mapa do pai" da Joana termina (`GameState.mine_open()`). Só a picareta não basta mais, e o portão fechado diz o que falta. Quem já desceu num save antigo continua com a passagem.
+- **Carta do Zeca:** "Sobre a mina" chega no dia seguinte à abertura. O livro de cartas ganhou um gatilho novo, `{"type": "quest"}`.
+- **O livro-caixa (Cida, Eco 3):** começa no dia 28 de cada estação, das 16h às 18h, no Empório, com 4 corações. Ela pede 5 colheitas diferentes (1 de cada, as mais baratas primeiro; objetivo novo `variety`). O prêmio é 250 moedas e a marca `freguesia`, que dá 5% de desconto em `GameState.price`. A carta da Cida explica o desconto.
+- **O banco vazio (Seu Tião, Eco 4):** começa com o coreto reformado, em fim de tarde de sol (18h às 20h), na praça, com 5 corações. O passo é só a cena: o Eco toca logo depois da fala e a história termina na hora (`start_quest` agora devolve o Eco).
+- **Ecos da vila:** os quatro já estão no jogo (chafariz, semente, livro e banco).
+- **Carta da Joana do dia 3:** dizia "quer conhecer suas galinhas" e agora diz "a sua fazenda".
+- **Save v38:** `crops_shipped`. Na migração, o que já foi colhido conta como vendido.
+- **Testes:** suíte nova `test_historia2`. Também ajustei `test_mina` (a Joana abre o portão), `test_package_g` (bichos liberados no teste), `test_quests` e `test_falas` (versão do save). A suíte completa e o teste de reinício passaram.
+- **Capturas:** `--only=historia2`.
+- **Para o Codex (opcional):** as imagens sépia do Eco 3 (livro-caixa) e do Eco 4 (banco da praça), já pedidas em `arte_roteiro_moradores.md`. Sem elas, a cena usa o fundo sépia padrão.
+
+### 16/12/2026 — Dita, marceneira do Ano 1
+
+Artes instaladas em `assets/characters/npc_dita.png` (160 × 320 px) e `assets/ui/retrato_dita.png` (32 × 32 px). Folha com 2 colunas (parada, passo) e 4 linhas (frente, esquerda, direita, costas), quadros de 80 × 80 px. Último pixel das botas em y = 75 local nos oito quadros, como no Tião.
+
+Claude, vincular a folha à moradora e o retrato aos diálogos e ao Diário. Incluir na Debug Room e conferir a caminhada nas quatro direções, o alinhamento e a leitura do retrato. Prévia comparativa fora do Godot em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/dita_2026_12_16/comparacao.png`.
+
+### 16/12/2026 — Seu Elias, caminhoneiro do Ano 1
+
+Artes instaladas em `assets/characters/npc_elias.png` (160 × 320 px) e `assets/ui/retrato_elias.png` (32 × 32 px). Quadros de 80 × 80 px, colunas parado e passo, linhas frente, esquerda, direita e costas. Altura visível de 74 px em repouso e 73 px no passo. Botas alinhadas com Tião em y = 75 local nas oito poses.
+
+Claude, vincular a folha ao morador e o retrato aos diálogos e ao Diário. Incluir na Debug Room e testar a caminhada nas quatro direções e a leitura do retrato. Prévia fora do motor com Tião, Elias e Dita em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/elias_2026_12_16/comparacao.png`.
+
+### 16/12/2026 — Rafa, fotógrafo do Ano 1
+
+Artes instaladas em `assets/characters/npc_rafa.png` (160 × 320 px) e `assets/ui/retrato_rafa.png` (32 × 32 px). Quadros de 80 × 80 px, colunas parado e passo, linhas frente, esquerda, direita e costas. Altura visível de 73 px em repouso e 72 px no passo. Botas alinhadas com Tião em y = 75 local nas oito poses.
+
+Claude, vincular a folha ao morador e o retrato aos diálogos e ao Diário. Incluir na Debug Room e testar a caminhada nas quatro direções e a leitura dos óculos e da câmera. Prévia fora do motor com Tião, Rafa e Zeca em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/rafa_2026_12_16/comparacao.png`.
+
+### 16/12/2026 — Marina, bióloga do Ano 1
+
+Artes instaladas em `assets/characters/npc_marina.png` (160 × 320 px) e `assets/ui/retrato_marina.png` (32 × 32 px). Quadros de 80 × 80 px, colunas parada e passo, linhas frente, esquerda, direita e costas. Altura visível de 73 px em repouso e 72 px no passo. Galochas alinhadas com Tião em y = 75 local nas oito poses.
+
+Claude, vincular a folha à moradora e o retrato aos diálogos e ao Diário. Incluir na Debug Room e testar a caminhada nas quatro direções e a leitura do chapéu e do binóculo. Prévia fora do motor com Tião, Marina e Dita em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/marina_2026_12_16/comparacao.png`.
+
+### 16/12/2026 — Dr. Valter, Mineradora Serra Alta, Ano 1
+
+Artes instaladas em `assets/characters/npc_valter.png` (160 × 320 px) e `assets/ui/retrato_valter.png` (32 × 32 px). Quadros de 80 × 80 px, colunas parado e passo, linhas frente, esquerda, direita e costas. Altura visível de 74 px em repouso e 73 px no passo. Sapatos alinhados com Tião em y = 75 local nas oito poses.
+
+Claude, vincular a folha ao personagem e o retrato aos diálogos e ao Diário. Incluir na Debug Room e conferir a caminhada nas quatro direções. Usar os dois perfis da folha para preservar a prancheta na mão direita, oculta pelo corpo quando ele olha para a esquerda. Prévia fora do motor com Tião, Valter e Elias em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/valter_2026_12_16/comparacao.png`.
+
+### 16/12/2026 — Retratos da família do jogador
+
+Três PNGs de 32 × 32 px com transparência binária em `assets/ui/`. Usar `retrato_aurora_jovem.png` para Aurora em 1979, `retrato_aurora.png` para Dona Aurora idosa e `retrato_bastiao.png` para Bastião, engenheiro de cerca de 35 anos.
+
+Claude, associar aos registros e diálogos previstos no roteiro, conferir a versão da Aurora em cada época e incluir os três retratos na Debug Room. Verificar a leitura em tamanho real no Godot. Prévia ampliada com Marina, Dita e Valter na segunda linha em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/familia_2026_12_16/comparacao.png`.
+
+### 16/12/2026 — Carpintaria da Dita, exterior
+
+Instalados `assets/buildings/carpintaria_2x.png` e `assets/buildings/carpintaria_2x_inverno.png`. PNGs de 256 × 224 px, alfa binário idêntico, fachada preservada de y = 107 até a base. Porta centralizada. Sugestão de escala 0,5 (128 × 112 lógicos), âncora no centro inferior (128, 224 no PNG).
+
+Claude, posicionar na vila, ajustar colisão e interação na soleira, associar a variante sazonal e incluir os dois estados na Debug Room. Conferir leitura da placa, alinhamento da entrada e troca de estação no Godot. Interior e móveis ficam para o bloco de interiores. Prévia com a casa do Tião e a Dita em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/carpintaria_2026_12_16/comparacao.png`.
+
+### 16/12/2026 — Casa azul da Marina, exterior
+
+Instalados `assets/buildings/casa_marina_2x.png` e `assets/buildings/casa_marina_2x_inverno.png`. Ambos têm 236 × 222 px, com alfa binário idêntico. A região de y = 125 até a base é idêntica nas duas versões. Porta centralizada em x = 118. Sugestão de escala 0,5 (118 × 111 lógicos), âncora no centro inferior (118, 222 no PNG).
+
+Claude, posicionar na vila, configurar colisão e interação na soleira, vincular a variante de inverno e incluir as duas versões na Debug Room. Conferir entrada e troca de estação no Godot. Interior e móveis ficam para o bloco de interiores. Prévia com a casa do Tião e a Marina em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/casa_marina_2026_12_16/comparacao.png`.
+
+### 16/12/2026 — Sobrado amarelo do Rafa, exterior
+
+Instalados `assets/buildings/casa_rafa_2x.png` e `assets/buildings/casa_rafa_2x_inverno.png`. Ambos têm 236 × 222 px, com alfa binário idêntico. De y = 70 até a base, todos os pixels são iguais, inclusive a cortina vermelha do quarto de revelação. Porta centralizada em x = 118. Sugestão de escala 0,5 (118 × 111 lógicos), âncora no centro inferior (118, 222 no PNG). Considerar as margens transparentes laterais do sobrado estreito ao definir a colisão.
+
+Claude, posicionar na vila, configurar colisão e interação na soleira, vincular a variante de inverno e incluir as duas versões na Debug Room. Conferir entrada e troca de estação no Godot. Interior e móveis ficam para o bloco de interiores. Prévia com a casa do Tião e o Rafa em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/casa_rafa_2026_12_16/comparacao.png`.
+
+### 16/12/2026 — Casa e garagem do Seu Elias, exterior
+
+Instalados `assets/buildings/casa_elias_2x.png` e `assets/buildings/casa_elias_2x_inverno.png`. Ambos têm 336 × 224 px, alfa binário idêntico e fachada preservada a partir de y = 97. Os 16 px adicionais de largura acomodam a garagem. Escala sugerida 0,5 (168 × 112 lógicos). Coordenadas a partir do canto superior esquerdo do PNG. Alinhar a entrada residencial à porta em x ≈ 100 na base, à esquerda do centro do conjunto (168, 224).
+
+A garagem aberta à direita tem fundo opaco. Sobrepor o caminhão em camada própria. Teste com retângulo de 160 × 128 px em (149, 91), centro inferior (229, 219). Conferir com a arte definitiva do caminhão quando disponível. Claude, configurar a posição na vila, as colisões, a entrada, a troca sazonal e a vitrine das duas versões na Debug Room. Validar no Godot. Prévia e teste de encaixe em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/casa_elias_2026_12_16/comparacao.png` e `encaixe.png` na mesma pasta.
+
+### 16/12/2026 — Caminhão do Seu Elias
+
+Quatro PNGs de 160 × 128 px em `assets/buildings/`. Frente para baixo em `caminhao_elias_2x.png` e `caminhao_elias_2x_inverno.png`. Lateral para a direita em `caminhao_elias_lado_2x.png` e `caminhao_elias_lado_2x_inverno.png`. Espelhar a lateral para a esquerda. Alfa binário idêntico entre estações por direção. Escala sugerida 0,5 (80 × 64 lógicos). Ajustar colisões à área visível de cada vista.
+
+Claude, manter o veículo separado da fachada. Na prévia frontal estacionada, canto superior esquerdo do PNG do caminhão em (149, 88) na imagem da casa, centro inferior em (229, 216). Essa posição substitui o teste anterior com o retângulo vazio. Conferir no Godot a entrada e a saída da garagem, a ordem de desenho, o espelhamento e a troca de estação. Incluir as duas vistas e variantes na Debug Room. Prévia fora do motor em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/caminhao_elias_2026_12_16/comparacao.png`.
+
+### 16/12/2026 — Revisão do caminhão do Elias em vista superior 3/4
+
+Substituídos os quatro PNGs do caminhão nos mesmos caminhos e dimensões (160 × 128 px). A frente agora ocupa mais altura. Na prévia corrigida, usar o canto superior esquerdo da imagem do caminhão em (149, 91) e o centro inferior em (229, 219) no PNG da casa. Esse ajuste substitui a posição anterior. Conferir a colisão por direção, a passagem pela viga, o espelhamento e a troca de estação na Debug Room e no mapa. Comparações fora do motor em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/caminhao_elias_perspectiva_2026_12_16/comparacao.png` e `antes_depois.png`.
+
+### 16/12/2026 — Regra final de perspectiva do caminhão do Elias
+
+Esta orientação substitui as anteriores para o estacionamento. Os seis PNGs estão em `assets/buildings/`, todos com 160 × 128 px.
+
+- Dentro da garagem, usar a frente mais reta `caminhao_elias_garagem_2x.png`. Canto superior esquerdo em (149, 88) relativo à imagem da casa, centro inferior (229, 216).
+- Fora da garagem, usar a vista superior inclinada `caminhao_elias_2x.png` para baixo e `caminhao_elias_lado_2x.png` para a direita. Espelhar esta última para a esquerda.
+- No inverno, usar o sufixo `_inverno` antes de .png em cada caso.
+
+Claude, integrar a troca conforme o local e a estação. Conferir o alinhamento dos pneus na transição, as colisões e a exibição dos seis estados na Debug Room. Prévia fora do motor em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/caminhao_elias_perspectiva_2026_12_16/garagem_e_rua.png`.
+
+### 16/12/2026 — Galinheiro da Aurora, exterior
+
+Quatro PNGs em `assets/buildings/`, 192 × 160 px. Antes da reforma usar `galinheiro_ruina_2x.png` e `galinheiro_ruina_2x_inverno.png`. Após a reforma usar `galinheiro_2x.png` e `galinheiro_2x_inverno.png`. Transparência binária idêntica entre as estações de cada estado. Sugestão de escala 0,5 (96 × 80 lógicos), âncora no centro inferior (96, 160 no PNG). A porta de tela fica no centro, a rampa das galinhas à esquerda.
+
+Claude, configurar a troca por reforma e estação, a colisão na base e a interação na porta. Conferir os quatro estados na Debug Room e na fazenda, sem deslocar a entrada. Interior e móveis ficam para o bloco de interiores. Prévia fora do Godot com estábulo, ruína, galinheiro reformado, Tião e casa em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/galinheiro_2026_12_16/comparacao.png`.
+
+### 16/12/2026 — Curral e celeiro, exterior
+
+Quatro PNGs de 256 × 192 px em `assets/buildings/`, com cerca à esquerda e silo à direita incorporados à arte. Antes da reforma usar `curral_ruina_2x.png` e `curral_ruina_2x_inverno.png`. Após a reforma usar `curral_2x.png` e `curral_2x_inverno.png`. Alfa binário idêntico entre as estações de cada estado. Sugestão de escala 0,5 (128 × 96 lógicos), âncora no centro inferior (128, 192 no PNG), alinhada ao portão duplo.
+
+Claude, configurar a troca por reforma e estação, as colisões na base, cerca e silo e a interação no portão. Conferir os quatro estados na Debug Room e na fazenda, mantendo a entrada no lugar. Interior e móveis ficam para o bloco de interiores. Prévia fora do Godot com estábulo, ruína, curral reformado, Tião, casa e galinheiro em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/curral_2026_12_16/comparacao.png`.
+
+### 17/12/2026 — Interior da Carpintaria da Dita
+
+Oito PNGs instalados em `assets/interior/`. Fundo `fundo_carpintaria_2x.png` e máscara `fundo_carpintaria_2x_janelas.png` de 1024 × 704 px. O amarelo da máscara marca céu nos oito vidros das duas janelas, conforme o shader dos interiores. Oficina de um cômodo. Piso aproximado x = 33–991, y = 171–664, saída central ao sul em x ≈ 512 (abertura x ≈ 481–542). Escala sugerida 0,5. Dividir as coordenadas por dois para a escala lógica.
+
+| Peça | Dimensão em px | Canto superior esquerdo na prévia em px |
+| --- | --- | --- |
+| bancada_marceneiro_dita.png | 128 × 74 | 448, 172 |
+| cavaletes_tabua_dita.png | 128 × 60 | 235, 332 |
+| pilha_tabuas_dita.png | 128 × 54 | 85, 197 |
+| cadeira_inacabada_dita.png | 40 × 64 | 702, 337 |
+| serrote_parede_dita.png | 80 × 26 | 391, 73 |
+| ferramentas_parede_dita.png | 128 × 70 | 490, 45 |
+
+Claude, montar a cena, associar a máscara às mudanças de clima e horário e configurar acesso e retorno pela Carpintaria. Posicionar Dita ao lado da bancada, pés em (604, 242) na prévia. Aplicar sombras de contato e colisões na base das quatro peças do chão, mantendo os objetos de parede livres de colisão. Incluir na Debug Room e conferir a circulação, a escala e a iluminação. Prévia fora do motor em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/interior_dita_2026_12_17/previa.png`.
+
+### 18/12/2026 — Interior da casa da Marina
+
+Dez PNGs instalados em `assets/interior/`. Fundo `fundo_casa_marina_2x.png` e máscara `fundo_casa_marina_2x_janelas.png` de 1024 × 704 px. Amarelo marca céu nos doze vidros. Piso aproximado x = 32–992, y = 169–664. Divisória x = 640–654 com passagem em y = 310–412. Saída sul em x ≈ 308 (abertura x ≈ 277–339). Sugestão de escala 0,5. Posições abaixo em pixels da textura pelo canto superior esquerdo, dividir por dois para coordenadas lógicas.
+
+| Peça | Tamanho em px | Posição da prévia |
+| --- | --- | --- |
+| mesa_microscopio_marina.png | 112 × 86 | 184, 288 |
+| prateleira_mudas_marina.png | 104 × 100 | 42, 146 |
+| quadro_borboletas_marina.png | 96 × 72 | 291, 43 |
+| mala_marina.png | 56 × 36 | 875, 299 |
+| cama_marina.png | 64 × 112 | 899, 160 |
+| tapete_marina.png | 160 × 108 | 722, 355 |
+| aquario_marina.png | 144 × 112 | 438, 146 |
+
+`aquario_marina_anim.png` tem 1152 × 672 px. São 8 colunas × 6 linhas de 144 × 112, 48 quadros completos da esquerda para a direita e de cima para baixo, ciclo contínuo a 80 ms por quadro (12,5 fps, 3,84 s). A folha inclui o armário. Usar o PNG estático apenas como alternativa, idêntico ao quadro 0. Manter uma única colisão na base.
+
+Claude, integrar o acesso pela casa azul, a máscara de clima, a animação, as colisões e as sombras de contato. Quadro e tapete sem colisão. Pés da Marina perto de (332, 371) na prévia. Incluir na Debug Room e testar a passagem entre ambientes e o ciclo do aquário. Prévia fora do motor em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/interior_marina_2026_12_18/previa.png` e `aquario.gif` na mesma pasta.
+
+### 18/12/2026 — Interior da casa do Rafa
+
+Artes instaladas em `res://assets/interior/`. Claude, integrar a casa e incluir a montagem no Debug Room. O sobrado foi representado em mapa único, com degraus para o laboratório elevado à direita. Usar escala 0,5. As posições abaixo são do canto superior esquerdo em pixels da textura 2×, antes da escala.
+
+- `fundo_casa_rafa_2x.png` e `fundo_casa_rafa_2x_janelas.png` medem 1024 × 704. Sobrepor a máscara amarela na mesma origem. Luz natural só nas duas janelas da sala. A luz vermelha já está pintada no laboratório e na mesa. Evitar duplicar a tonalização.
+- `varal_fotos_rafa.png` 156 × 56 em (234, 58), sem colisão.
+- `camera_tripe_rafa.png` 44 × 80 em (191, 316).
+- `mesa_revelacao_rafa.png` 144 × 112 em (742, 142).
+- `estante_albuns_rafa.png` 100 × 112 em (48, 139).
+- `poltrona_rafa.png` 76 × 80 em (402, 253).
+- `cama_rafa.png` 64 × 112 em (888, 464).
+
+Ajustar colisões nas bases, sombras de contato e interações na cena. Conferir a saída sul em x≈308, as passagens na divisória x≈600 para o laboratório (y≈209–282) e o quarto (y≈486–560). Validar circulação, ordenação e iluminação diurna e noturna no Godot. O Rafa na prévia serve para conferir escala.
+
+Prévia local em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/interior_rafa_2026_12_18/previa.png`.
+
+### 18/12/2026 — Interior da casa do Seu Elias
+
+Artes instaladas em `res://assets/interior/`. Claude, montar a casa com a oficina à direita e incluir no Debug Room. Usar escala 0,5. Medidas e posições em pixels da textura 2×, pelo canto superior esquerdo antes da escala.
+
+- `fundo_casa_elias_2x.png` e `fundo_casa_elias_2x_janelas.png` medem 1024 × 704. Alinhar na mesma origem. A máscara amarela cobre só os oito vidros da casa.
+- `bancada_ferramentas_elias.png` 148 × 130 em (712, 110).
+- `pneu_elias.png` 52 × 54 em (876, 139), contra a parede da oficina.
+- `mapa_rodoviario_elias.png` 104 × 76 em (258, 44), sem colisão.
+- `rede_elias.png` 156 × 96 em (65, 414), com suporte próprio.
+- `fogareiro_elias.png` 64 × 84 em (486, 152).
+- `cama_elias.png` 64 × 112 em (61, 146).
+
+Manter saída sul em x≈308 e passagem entre ambientes em x≈606, y≈236–527. Ajustar colisões nas bases, sombras de contato, ordenação e interações. Testar circulação e luz de dia e à noite. Elias aparece só para escala na prévia. Se o caminhão aparecer dentro da garagem, usar a versão frontal reta `caminhao_elias_garagem_2x.png` separadamente.
+
+Prévia local em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/interior_elias_2026_12_18/previa.png`.
+
+### 18/12/2026 — Interior do galinheiro
+
+Artes em `res://assets/interior/`. Claude, montar a cena e incluir no Debug Room. Escala 0,5. Medidas e posições pelo canto superior esquerdo em pixels da textura 2×, antes da escala.
+
+- `fundo_galinheiro_2x.png` e `fundo_galinheiro_2x_janelas.png` medem 1024 × 704. Máscara intencionalmente transparente, sem vista externa. A luz das frestas já está pintada no fundo.
+- `ninhos_galinheiro.png` 280 × 94 em (372, 116). Quatro ninhos vazios. Para ovos dinâmicos, centros aproximados no mapa em x = 414, 479, 545 e 610, y = 182.
+- `poleiro_galinheiro.png` 220 × 88 em (724, 150). Barras em y≈168 e 199.
+- `comedouro_galinheiro.png` 172 × 46 em (176, 359), com grãos.
+- `bebedouro_galinheiro.png` 128 × 46 em (718, 398), versão estática. Para animar, substituir pela folha `bebedouro_galinheiro_anim.png` de 1024 × 46, 8 colunas × 1 linha, quadros de 128 × 46 da esquerda para a direita, ciclo sugerido de 6 fps. Manter a mesma posição e colisão.
+
+Preservar saída ao sul em x≈512, entre 470 e 552. Ajustar colisões nas bases, sombras de contato, interações e ordenação. Conferir navegação das aves, coleta e ciclo de água no Godot. Galinhas na prévia apenas para escala.
+
+Prévia local em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/interior_galinheiro_2026_12_18/previa.png`.
+
+### 18/12/2026 — Interior do curral e celeiro
+
+Artes em `res://assets/interior/`. Claude, montar a cena e incluir no Debug Room. Usar escala 0,5. Medidas e posições pelo canto superior esquerdo em pixels da textura 2×, antes da escala.
+
+- `fundo_curral_2x.png` e `fundo_curral_2x_janelas.png` medem 1024 × 704. A máscara está transparente de propósito. As frestas de luz já estão pintadas na parede, sem vista externa.
+- `baia_feno_curral.png` em (74, 136) e `baia_vazia_curral.png` em (710, 136), ambas 232 × 152. Colidir apenas nas duas laterais e na grade traseira. Manter o interior acessível pela frente.
+- `cocho_feno_curral.png` em (140, 376) e `cocho_vazio_curral.png` em (662, 406), ambos 228 × 56. PNGs independentes. O atlas existente `assets/animals/cocho.png` foi preservado.
+- `monte_feno_curral.png` 126 × 78 em (80, 474).
+- `balde_leite_curral.png` 34 × 42 em (354, 274).
+- `tosquiador_curral.png` 24 × 62 em (514, 61), pendurado na parede, sem colisão no chão.
+
+Alternar as texturas cheias e vazias sem deslocar as bases. Validar interações, sombras de contato, ordenação das cercas, passagem dos animais e saída sul em x≈443–580. A vaca e a ovelha são referências de escala na prévia.
+
+Prévia local em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/interior_curral_2026_12_18/previa.png`.
+
+### 18/12/2026 — Peixes do riacho
+
+Instalados cinco ícones novos em `res://assets/items/`, RGBA 32 × 32, transparência binária e margem mínima de 2 px. Usar os nomes sem sufixo de versão.
+
+- Comuns do riacho na estrada — `piaba.png` e `cascudo.png`.
+- Raros — `mandi.png` à noite, `jundia.png` (jundiá) no inverno e `dourado.png` no verão, na corredeira. O dourado é raro. Reservar outro ícone para o lendário Dourado-Rei.
+
+Claude, vincular os PNGs aos respectivos itens e à pesca conforme o roteiro. Conferir inventário, venda e os cinco itens na Debug Room. Preservar o lambari e o bagre existentes. Na prévia, a primeira linha traz os novos na ordem acima e a segunda traz referências do jogo, em 4× e tamanho real.
+
+Prévia local em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/peixes_riacho_2026_12_18/previa.png`.
+
+### 18/12/2026 — Peixes da lagoa, da pedreira e da mina
+
+Seis ícones em `res://assets/items/`, RGBA 32 × 32, transparência binária e margem mínima de 2 px. Claude, vincular aos itens e às tabelas de pesca conforme o roteiro.
+
+- Lagoa da fazenda — `pacu.png`, raro no verão e no outono.
+- Poço da Pedreira — `piau.png` comum, `truta.png` rara no inverno e na primavera e `curimbata.png` raro no outono.
+- Lago subterrâneo da mina, do andar 15 em diante — `bagre_cego.png` comum e `enguia_luminosa.png` rara. Preservar o bagre do riacho. O brilho da enguia está no próprio ícone. O roteiro prevê Pedra Luminosa no processamento.
+
+Conferir os seis ícones na Debug Room, inventário e venda. A primeira fileira da prévia segue a ordem acima. A segunda reúne os cinco peixes do riacho já entregues e o bagre existente, todos ampliados e em escala real.
+
+Prévia local em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/peixes_lagoa_pedreira_mina_2026_12_18/previa.png`.
+
+### 18/12/2026 — Quatro peixes lendários
+
+Ícones instalados em `res://assets/items/`, PNG RGBA de 32 × 32 com transparência binária. Os lendários ocupam 30 px de largura e têm uma escama dourada em losango. O Peixe-Eco usa prata e espaços vazados entre as nadadeiras.
+
+- `tucunare_velho.png` — lagoa da fazenda, Seu Zeca. Em `data/items/tucunare_velho.tres`, trocar apenas a textura 2_icon de `tucunare_v2.png` para `tucunare_velho.png`. Manter o ícone do tucunaré comum e a missão existente.
+- `dourado_rei.png` — riacho da estrada, Marina.
+- `carpa_de_pedra.png` — Poço da Pedreira, Joana.
+- `peixe_eco.png` — lago subterrâneo da mina, início do Eco 8.
+
+Claude, vincular os outros três ao criar os itens e integrar as missões conforme o roteiro. Conferir os quatro na captura, inventário e Debug Room. Na prévia, a linha superior segue a ordem acima. A inferior traz o tucunaré, dourado, carpa e enguia-luminosa para comparação em 4× e tamanho real.
+
+Prévia local em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/peixes_lendarios_2026_12_18/previa.png`.
+
+### 18/12/2026 — Achados de pesca
+
+Três PNGs instalados em `res://assets/items/`, RGBA 32 × 32, transparência binária e margem mínima de 2 px.
+
+- `bota_velha.png` — bota de couro remendada com algas no cano.
+- `garrafa_com_bilhete.png` — vidro verde-azulado com rolha e bilhete amarrado.
+- `moeda_antiga_1965.png` — moeda com chafariz e data de inauguração. Preservar a moeda da interface. Conferir a relação com a missão A moedinha do chafariz, do Seu Tião, antes de vincular a captura a qualquer progresso da história.
+
+Claude, vincular aos itens e aos achados ocasionais no anzol conforme o roteiro. Conferir captura, inventário, venda e os três itens na Debug Room. A prévia mostra os ícones em 5× e em tamanho real.
+
+Prévia local em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/achados_pesca_2026_12_18/previa.png`.
+
+### 18/12/2026 — Materiais, alimentos e foice do Ano 1
+
+Sete ícones instalados em `res://assets/items/`, PNG RGBA 32 × 32, transparência binária e margem mínima de 2 px. Ordem da prévia, da esquerda para a direita
+
+- `feno.png` — fardo para o silo e a alimentação dos animais em dias de chuva ou no inverno. Preservar a ração existente.
+- `cafe_coado.png` — caneca azul de café.
+- `doce_de_leite.png` — pote de doce de leite.
+- `madeira_de_lei.png` — vigas avermelhadas das árvores grandes, para a missão A viga mestra da Dita. Preservar a madeira comum.
+- `farinha.png` — saco branco de faixas azuis. Manter separado de `farinha_de_mandioca.png`.
+- `laranja.png` — fruta inteira.
+- `foice.png` — ferramenta da Joana para cortar capim. Somente ícone nesta etapa. Animação de uso prevista para depois.
+
+Claude, vincular as artes aos itens e à ferramenta conforme o roteiro. Conferir inventário, barra de ferramentas, presentes e venda quando aplicáveis. Incluir os sete na Debug Room.
+
+Prévia em 4× e tamanho real em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/materiais_alimentos_foice_2026_12_18/previa.png`.
+
+### 18/12/2026 — Interface do Diário e das cenas de Eco
+
+Seis PNGs instalados em `res://assets/ui/`. Claude, integrar com filtro nearest e conferir no Debug Room.
+
+- Em `scripts/ui/journal_screen.gd`, aplicar `aba_jornal.png`, `aba_moradores.png` e `aba_ecos.png` (32 × 32) nas três abas correspondentes. Testar em 16 × 16 lógicos ao lado do texto para manter as cinco abas legíveis em 640 × 360.
+- Na ficha do morador, `selo_candidato.png` (anel) e `icone_alergia.png` (alerta) medem 16 × 16. Manter os rótulos e as regras de elegibilidade e de descoberta de alergias.
+- Em `scripts/ui/eco_scene.gd`, sobrepor `moldura_eco.png` (1280 × 720) após a vinheta e antes do título e das falas. Ajustar a moldura inteira aos limites da tela, sem recortar os cantos. Usar MOUSE_FILTER_IGNORE para preservar o avanço por clique. Centro transparente, sem fundo sépia incorporado. A 640 × 360, reservar 13 px no topo e na base e 45 px nos cantos laterais para os adornos. Testar abertura e revisão de Eco pelo Diário.
+
+Prévias locais em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/interface_diario_2026_12_18/previa.png` (4× e tamanho real) e `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/interface_diario_2026_12_18/quadro.png` (moldura sobre a cor sépia da cena a 640 × 360).
+
+### 18/12/2026 — Eco 1 · O chafariz da inauguração (1965)
+
+Arte instalada em `res://assets/ecos/eco_chafariz.png`, PNG RGB opaco 1280 × 720. Aurora joga a primeira moeda diante de Tião ainda menino, com a banda e o carrinho de pipoca na praça. O sépia está na ilustração. Título, moldura, retrato e falas ficam separados.
+
+Claude, o ID `chafariz` já corresponde à busca de textura em `scripts/ui/eco_scene.gd`. Conferir a importação, a primeira exibição e a opção Rever no Diário. Incluir no Debug Room. Testar as cinco falas em 640 × 360, sobretudo a terceira, mantendo a mão de Aurora e a moeda visíveis. Conferir a vinheta existente e aplicar `res://assets/ui/moldura_eco.png` uma única vez, abaixo do título e do diálogo.
+
+Prévia de composição fora do Godot, com a fala 3 e posições aproximadas, em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/eco_01_chafariz_2026_12_18/previa.png`.
+
+### 18/12/2026 — Eco 2 · A semente da Aurora
+
+Arte instalada em `res://assets/ecos/eco_semente.png`, PNG RGB opaco 1280 × 720. Aurora semeia milho crioulo ao amanhecer na Fazenda do Alto enquanto Tião, ainda rapaz, encosta o ouvido na terra. O lenço xadrez guarda as sementes. Sépia incorporado à ilustração, sem moldura, texto ou painel.
+
+Claude, o ID `semente` já corresponde à busca em `scripts/ui/eco_scene.gd`. Conferir a importação, a primeira exibição, a opção Rever do Diário e incluir no Debug Room. Testar as cinco falas em 640 × 360 com a vinheta e a moldura. Na simulação da fala 4, o painel cobre a borda inferior do lenço. Manter visíveis os grãos no tecido, a mão de Aurora, o milho caindo e o rosto de Tião.
+
+Prévia de composição fora do Godot, com a fala 4 e posições aproximadas, em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/eco_02_semente_2026_12_18/previa.png`.
+
+### 18/12/2026 — Eco 3 · O livro-caixa
+
+Arte instalada em `res://assets/ecos/eco_livro.png`, PNG RGB opaco 1280 × 720. O pai de Cida registra no Empório a entrega de Aurora. O livro aberto, o milho, as abóboras e os ovos ficam acima do painel. A arte já inclui o sépia e as bordas gastas. Título, moldura, retrato e falas ficam separados.
+
+Claude, o ID `livro` corresponde à busca existente em `scripts/ui/eco_scene.gd`, com narração de `cida`. Conferir a importação, a abertura inicial e a opção Rever no Diário. Incluir no Debug Room. Validar as cinco falas em 640 × 360 com a vinheta e a moldura, mantendo as páginas e as mãos visíveis.
+
+Prévia de composição fora do Godot com a primeira fala e posições aproximadas em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/eco_03_livro_2026_12_18/previa.png`.
+
+### 18/12/2026 — Eco 4 · O banco da praça
+
+Arte instalada em `res://assets/ecos/eco_banco.png`, PNG RGB opaco 1280 × 720. Sábado ao entardecer, com o banco à sombra da árvore, Bastião no trombone, Aurora dançando e Tião com Cida pequena. Sépia e desgaste nas bordas incorporados à ilustração. Moldura, título, retrato e falas ficam separados.
+
+Claude, o ID `banco` corresponde à busca existente em `scripts/ui/eco_scene.gd`, com narração de `tiao`. Conferir importação, abertura inicial e opção Rever no Diário. Incluir no Debug Room. Validar as cinco falas em 640 × 360 com vinheta e moldura. Manter o banco e os pés dos casais acima do painel, como na prévia.
+
+Prévia de composição fora do Godot com a segunda fala e posições aproximadas em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/eco_04_banco_2026_12_18/previa.png`.
+
+### 18/12/2026 — Eco 5 · O lampião do Dito
+
+Arte instalada em `res://assets/ecos/eco_lampiao.png`, PNG RGB opaco 1280 × 720. Dito volta assobiando da mina e ergue o lampião com a inicial D diante de Zeca. A imagem inclui sépia e desgaste nas bordas. Moldura, título, retrato e falas ficam separados.
+
+Claude, o ID `lampiao` corresponde à busca em `scripts/ui/eco_scene.gd`, com narração de `zeca`. Conferir importação, exibição ao devolver o lampião e opção Rever no Diário. Incluir no Debug Room. Validar as cinco falas em 640 × 360 com a vinheta e a moldura. Manter a inicial na base do lampião legível acima do painel.
+
+Prévia de composição fora do Godot com a primeira fala e posições aproximadas em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/eco_05_lampiao_2026_12_18/previa.png`.
+
+### 18/12/2026 — Eco 6 · O mapa do pai
+
+Arte instalada em `res://assets/ecos/eco_mapa.png`, PNG RGB opaco 1280 × 720. O pai da Joana trabalha na bigorna diante dos mineiros. O mapa das galerias está na parede da forja. A ilustração inclui sépia e desgaste nas bordas. Moldura, título, retrato e falas ficam separados.
+
+Claude, o ID `mapa` corresponde à busca em `scripts/ui/eco_scene.gd`, com narração de `joana`. Conferir importação, exibição na abertura da Mina Velha e opção Rever no Diário. Incluir no Debug Room. Validar as cinco falas em 640 × 360 com vinheta e moldura, mantendo o mapa, a picareta e a bigorna visíveis acima do painel.
+
+Prévia de composição fora do Godot com a segunda fala e posições aproximadas em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/eco_06_mapa_2026_12_18/previa.png`.
+
+### 18/12/2026 — Eco 7 · O caderno do Bastião
+
+Arte instalada em `res://assets/ecos/eco_caderno.png`, PNG RGB opaco 1280 × 720. Bastião estuda as juntas dos braços e o núcleo no caderno, ao lado do desenho do Golem sorrindo. A Pedra Luminosa fica na extremidade direita da mesa. Sépia e desgaste nas bordas incorporados. Moldura, título, retrato e falas ficam separados.
+
+Claude, o ID `caderno` corresponde à busca em `scripts/ui/eco_scene.gd`, com narrador `bastiao` e rótulo Caderno do Bastião. Conferir importação, exibição na descoberta do caderno no andar 12 e opção Rever do Diário. Incluir no Debug Room. Validar as cinco falas em 640 × 360 com vinheta e moldura, mantendo o desenho acima do painel e o cristal visível à direita.
+
+Prévia de composição fora do Godot com a terceira fala e posições aproximadas em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/eco_07_caderno_2026_12_18/previa.png`.
+
+### 18/12/2026 — Eco 8 · A Pedra-Mãe
+
+Arte instalada em `res://assets/ecos/eco_pedra_mae.png`, PNG RGB opaco 1280 × 720. Aurora jovem e Bastião de mãos dadas observam a Pedra-Mãe no lago subterrâneo. A memória é uma ilustração estática em sépia com bordas gastas. Moldura, título, retrato e falas ficam separados.
+
+Claude, o ID `pedra_mae` corresponde à busca em `scripts/ui/eco_scene.gd`. Usar a narradora `aurora` com o retrato de Dona Aurora idosa. Conferir importação, descoberta no andar 25, opção Rever no Diário e inclusão no Debug Room. Validar as cinco falas em 640 × 360 com vinheta e moldura. Manter os dois personagens e a Pedra-Mãe acima do painel.
+
+Prévia de composição fora do Godot com a segunda fala e posições aproximadas em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/eco_08_pedra_mae_2026_12_18/previa.png`.
+
+### 18/12/2026 — Ano 2 · Enfermeira Bia
+
+- `res://assets/characters/npc_bia.png` — 160 × 320, duas colunas (parada, passo) e quatro linhas (frente, esquerda, direita, costas). Células de 80 × 80, personagem com 72 px de altura e pés em y=75 local, como o Tião.
+- `res://assets/ui/retrato_bia.png` — 32 × 32. Ambos os PNGs têm transparência binária.
+
+Claude, associar as artes à enfermeira do Posto de Saúde conforme o roteiro do Ano 2. Validar retrato em diálogos e Diário, as quatro direções, caminhada e alinhamento no Debug Room. Usar o mesmo recorte e escala do Tião.
+
+Prévia local com Tião, retrato da Dita e os oito quadros em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/bia_2026_12_18/previa.png`.
+
+### 18/12/2026 — Ano 2 · Posto de Saúde
+
+Instalados `res://assets/buildings/posto_saude_2x.png` e `res://assets/buildings/posto_saude_2x_inverno.png`. Ambos 236 × 222 px, transparência binária idêntica e mesma fachada de y=100 até a base. Cruz verde acima da entrada. Centro da porta em x≈118, soleira em y≈211 e base em y=221, em pixels da textura.
+
+Claude, posicionar ao norte da praça conforme o roteiro da Bia. Usar a escala das casas 2×, configurar colisão e interação da porta, sombra de contato e troca de inverno sem deslocamento. Conferir as duas versões no Debug Room e na vila. Esta entrega cobre o exterior.
+
+Prévia com a casa do Tião, Bia e as duas versões em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/posto_saude_2026_12_18/previa.png`.
+
+### 18/12/2026 — Ano 2 · Escola da vila
+
+- Fachadas em assets/buildings/escola_2x.png e assets/buildings/escola_2x_inverno.png, ambas 320 × 240 px. Usar escala 0,5 (160 × 120 no mapa). Trocar no inverno mantendo a mesma posição e colisão. Silhueta idêntica, porta dupla centralizada em x = 160, soleira na base (y = 239 em pixels da arte).
+- assets/buildings/patio_escola_2x.png, 320 × 128 px, escala 0,5. Piso de terra com amarelinha, compartilhado entre estações. Desenhar sob a fachada e os personagens, sem colisão. Na prévia, canto superior esquerdo deslocado (0, 115) em unidades do mapa em relação ao canto superior esquerdo da escola.
+- Claude — integrar na vila, configurar sombra e entrada, manter a circulação da Rosa e dos alunos e incluir as duas versões com pátio no Debug Room.
+- Prévia com casa do Tião e Rosa em escala comum em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/escola_2026_12_18/previa.png
+
+### 18/12/2026 — Ano 2 · Casa da Rosa (exterior)
+
+- Arquivos instalados em res://assets/buildings/casa_rosa_2x.png e res://assets/buildings/casa_rosa_2x_inverno.png. Ambos com 236 × 222 px, escala 0,5 (118 × 111 no mapa). Transparência binária idêntica. De y=109 até a base, todos os pixels são iguais.
+- Claude, posicionar na vila com a mesma âncora nas duas estações. Centro da porta em x≈118, soleira em y≈199 e base reta em y=221 na textura. Configurar colisão, entrada, sombra de contato e troca sazonal. Conferir a passagem da Rosa e incluir as duas versões no Debug Room.
+- Prévia em escala comum com a casa do Tião e a Rosa em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/casa_rosa_2026_12_18/previa.png
+
+### 18/12/2026 — Ano 2 · Casa do Tonho (exterior atrás do coreto)
+
+Arquivos instalados em res://assets/buildings/
+
+| Estado | Primavera, verão e outono | Inverno |
+| --- | --- | --- |
+| Ruínas | casa_tonho_ruina_2x.png | casa_tonho_ruina_2x_inverno.png |
+| Reformada | casa_tonho_2x.png | casa_tonho_2x_inverno.png |
+
+- 236 × 222 px por PNG. Escala 0,5 (118 × 111 no mapa). Usar a mesma âncora central inferior, porta em x≈118, soleira y≈198 e base em y=221 na textura. Cada par sazonal tem transparência binária idêntica e pixels iguais a partir de y=90.
+- Claude, posicionar atrás do coreto. Selecionar primeiro o estado da reforma conforme a progressão do Tonho e depois a estação. Manter a porta bloqueada nas ruínas e configurar o acesso após a reforma. Aplicar sombra de contato, conferir colisão e expor as quatro combinações no Debug Room.
+- Prévia com Tião (casa), Tonho e as quatro artes em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/casa_tonho_2026_12_18/previa.png
+
+### Ano 2 — Interior do Posto de Saúde
+
+Sete PNGs em res://assets/interior/. Usar fundo_posto_saude_2x.png e fundo_posto_saude_2x_janelas.png (1024 × 704 px) na mesma origem. Amarelo na máscara indica os oito vidros. Piso aproximado x=31–992, y=188–669. Saída sul entre x=475 e 548, centro x≈512. Escala 0,5. Posições sugeridas pelo canto superior esquerdo em pixels da textura, dividir por dois no mapa.
+
+| Arte | Dimensões em px | Posição na prévia |
+| --- | --- | --- |
+| maca_posto.png | 60 × 124 | 186, 176 |
+| armario_remedios_posto.png | 96 × 140 | 854, 96 |
+| balanca_posto.png | 40 × 100 | 380, 158 |
+| biombo_posto.png | 144 × 124 | 138, 338 |
+| mesa_ervas_posto.png | 132 × 84 | 716, 314 |
+
+A prévia reutiliza cadeira_simples.png em x=651, 715 e 779 com y=487, vaso.png em (55,165) e (925,506), tapete_trancado.png em (432,553) e a Bia em (648,257) no quadro 80 × 80. Tapete sem colisão.
+
+Claude, ligar à fachada do Posto, ajustar sombras de contato, colisões e ordenação pela base, deixando passagem atrás do biombo e acesso à Bia. Conferir a saída, janelas e circulação no Debug Room e na vila. Prévia em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/interior_posto_2026_12_18/previa.png
+
+### Ano 2 — Interior da Escola
+
+Oito PNGs em res://assets/interior/. Alinhar fundo_escola_2x.png e fundo_escola_2x_janelas.png (1024 × 704 px) na mesma origem. Amarelo identifica os 24 vidros. Piso aproximado x=28–995, y=188–671. Saída sul centrada em x=512, entre x≈475 e 548. Escala 0,5. Posições pelo canto superior esquerdo em pixels da textura, dividir por dois no mapa.
+
+| Arte | Dimensões em px | Posição sugerida |
+| --- | --- | --- |
+| carteira_escola.png | 74 × 72 | fileiras abaixo |
+| carteira_caderno_escola.png | 74 × 72 | fileiras abaixo |
+| estante_livros_escola.png | 106 × 164 | 48, 62 |
+| quadro_negro_escola.png | 264 × 128 | 380, 39 |
+| mapa_brasil_escola.png | 106 × 122 | 870, 38 |
+| mesa_professora_escola.png | 126 × 86 | 651, 181 |
+
+Carteiras já incluem banco. Colunas em x=184, 344, 606, 766. Fileiras em y=306, 428, 550. Usar caderno nas colunas 1 e 4 da primeira, 2 da segunda, 1 e 3 da terceira. Corredor central de 188 px. Prévia com npc_rosa.png (quadro 80 × 80) em (472,175) e vaso.png em (58,532) e (920,180).
+
+Claude, ligar à entrada da Escola. Manter mapa e quadro na parede sem colisão. O mapa é ilustrativo. Aplicar sombras de contato e ordenação pela base nos móveis. Testar a circulação entre fileiras, o acesso à Rosa e a saída. Incluir no Debug Room com iluminação das janelas e as duas carteiras.
+Prévia em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/interior_escola_2026_12_18/previa.png
+
+### Ano 2 — Interior da Casa da Rosa
+
+Seis PNGs em res://assets/interior/. Alinhar fundo_casa_rosa_2x.png e fundo_casa_rosa_2x_janelas.png (1024 × 704 px). Amarelo marca os 12 vidros. Escala 0,5. Posições da prévia pelo canto superior esquerdo em pixels da textura, dividir por dois no mapa. Piso x≈31–993 e y≈169–664. Divisória x≈640–654 com abertura y≈310–412. Saída sul em x≈308 (277–339).
+
+| Arte | Tamanho em px | Posição |
+| --- | --- | --- |
+| escrivaninha_rosa.png | 142 × 102 | 338, 155 |
+| cama_rosa.png | 64 × 112 | 880, 154 |
+| poltrona_rosa.png | 82 × 88 | 443, 445 |
+| mural_alunos_rosa.png | 132 × 88 | 275, 45 |
+
+A escrivaninha já inclui cadernos, lápis e luminária. Mural na parede sem colisão. Prévia com npc_rosa.png em (263,193), quadro 80 × 80.
+
+Peças existentes usadas na prévia (nomes sem .png)
+- Cozinha e estudo — fogao (43,104), pia_bancada_cida_frente (110,134), cadeira_simples (128,275) atrás de mesa_cozinha_cida (99,305), estante (506,136).
+- Leitura — tapete_trancado (409,498), mesa_centro_cida (538,485), vaso_flores_rosas (550,447) sobre a mesa, vaso (44,549).
+- Quarto — comoda (683,140), lampiao_banquinho (838,202), tapete_retalhos_cida (798,286), cabideiro_chapeu (691,505), vaso (927,556).
+
+Claude, conectar à fachada da Rosa, aplicar iluminação das janelas e sombras de contato, ordenar pela base e configurar colisões. Manter os tapetes transitáveis. Conferir acesso à escrivaninha, passagem para o quarto e saída. Incluir a montagem no Debug Room.
+Prévia em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/interior_casa_rosa_2026_12_18/previa.png
+
+### Ano 2 — Interior da Casa do Tonho após a reforma
+
+Seis PNGs em res://assets/interior/. Alinhar fundo_casa_tonho_2x.png e fundo_casa_tonho_2x_janelas.png (1024 × 704 px). Amarelo marca os oito vidros das duas janelas. Escala 0,5. Posições da prévia pelo canto superior esquerdo em pixels da textura, dividir por dois no mapa. Piso x≈32–970 e y≈171–669. Divisória x≈592–621 com passagem y≈237–529. Saída sul em x≈309 (277–341).
+
+| Arte | Tamanho em px | Posição |
+| --- | --- | --- |
+| violas_parede_tonho.png | 76 × 106 | 277, 45 |
+| rede_tonho.png | 156 × 104 | 76, 457 |
+| fogao_lenha_tonho.png | 92 × 128 | 841, 95 |
+| bau_partituras_tonho.png | 78 × 78 | 350, 166 |
+
+As duas violas compartilham um suporte de parede, sem colisão. A rede tem suporte próprio. Fogão com fogo estático. Baú aberto com partituras visíveis. Prévia com npc_tonho.png em (266,222), quadro 80 × 80.
+
+Peças existentes usadas na prévia (nomes sem .png)
+- Sala — comoda (68,148), cadeira_simples (230,189), vaso (530,152), tapete_trancado (76,513) sob a rede, lampiao_banquinho (47,489) e cabideiro_chapeu (520,479).
+- Cozinha — pia_bancada_cida_frente (676,148), cadeira_simples (765,336) atrás da mesa_cozinha_cida (736,368) e vaso (895,544).
+
+Claude, conectar à fachada reformada conforme a progressão do Tonho. Configurar iluminação das janelas, sombras de contato, ordenação pela base e colisões. Manter tapete transitável. Conferir acesso ao baú, rede, cozinha e saída. Incluir o interior no Debug Room.
+Prévia em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/interior_casa_tonho_2026_12_18/previa.png
+
+### Ano 3 — Dona Nena, da Pousada da Praça
+
+- res://assets/characters/npc_nena.png — 160 × 320 px, células de 80 × 80 px. Colunas parada e passo. Linhas frente, esquerda, direita e costas. Altura visível de 72 px e pés em y=75 local nos oito quadros.
+- res://assets/ui/retrato_nena.png — 32 × 32 px. Ambos os PNGs têm transparência binária.
+
+Claude, associar ao cadastro da Dona Nena conforme a progressão do Ano 3. Aplicar o recorte e a escala do Tião. Incluir no Debug Room para conferir caminhada nas quatro direções, alinhamento e retrato. Validar também nos diálogos e no Diário.
+Prévia ampliada com Tião e Bia em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/dona_nena_2026_12_18/previa.png
+
+### Ano 3 — Visitantes de fim de semana
+
+Três grupos em seis folhas individuais para permitir circulação independente. Cada identificador abaixo completa os caminhos res://assets/characters/npc_visitante_<id>.png e res://assets/ui/retrato_visitante_<id>.png.
+
+- Casal — casal_a (chapéu de palha e vestido coral), casal_b (camisa azul).
+- Família — familia_mae (blusa amarela), familia_crianca (boné e jardineira), familia_pai (polo verde).
+- Mochileiro — mochileiro (chapéu verde e mochila com isolante enrolado).
+
+Folhas 160 × 320, quadros de 80 × 80, colunas parado e passo, linhas frente, esquerda, direita e costas. Pés em y=75 local nos 48 quadros. Altura visível 72 px nos adultos e 51 px na criança. Usar a escala do Tião em todos. Retratos 32 × 32 com transparência binária.
+
+Claude, vincular às visitas de fim de semana e incluir os três grupos no Debug Room. Testar trajetos em grupo nas passagens estreitas, mantendo a criança próxima aos adultos. Conferir as quatro direções e os retratos. A prévia inclui o Tião apenas como referência.
+Prévia em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/visitantes_2026_12_18/previa.png
+Folhas em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/visitantes_2026_12_18/folhas.png
+
+### Ano 3 — Pousada da Praça (exterior)
+
+Quatro PNGs em res://assets/buildings/. Escala 0,5. Posições em pixels da arte, relativas ao canto superior esquerdo da fachada.
+
+- pousada_2x.png e pousada_2x_inverno.png — 352 × 256 px (176 × 128 no mapa). Silhueta idêntica. A partir de y=79 todos os pixels são iguais. Placa, toldos e vitrines de pães integrados. Porta central em x=176, soleira em y≈240 e base em y=255.
+- mesa_pousada_cafe.png em (10,272) e mesa_pousada_flores.png em (232,272). Cada conjunto inclui duas cadeiras, mede 110 × 78 px e pode ser posicionado separadamente nas duas estações. A montagem deixa 112 px livres entre as mesas (56 unidades do mapa).
+
+Claude, associar a pousada à chegada da Dona Nena conforme o roteiro do Ano 3. Usar a calçada de pedra existente, configurar acesso pela porta, colisões independentes, sombras de contato, ordenação pela base e troca de telhado no inverno. Incluir as duas versões e mesas no Debug Room e testar a circulação dos visitantes. A casa do Tião e a Dona Nena aparecem como referências de escala.
+Prévia em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/pousada_2026_12_18/previa.png
+
+### Ano 3 — Cooperativa do Vale (exterior)
+
+Quatro PNGs em res://assets/buildings/. Escala 0,5. Posições relativas ao canto superior esquerdo da fachada em pixels da arte.
+
+- cooperativa_2x.png e cooperativa_2x_inverno.png — 320 × 224 px (160 × 112 no mapa). Silhueta idêntica e mesmos pixels de y=84 até a base. Portão duplo fechado integrado à fachada, de x≈85 a 235, centro x=160 e base y=223.
+- caixotes_cooperativa_fechados.png — 54 × 68 px, posição (18,184).
+- caixotes_cooperativa_laranjas.png — 52 × 40 px, posição (248,212).
+
+Os dois conjuntos são independentes e compartilhados entre estações. Na prévia ficam 176 px livres entre eles (88 unidades do mapa). Casa do Tião, Seu Elias e caminhão externo como referências de escala.
+
+Claude, associar à progressão da Cooperativa no Ano 3. Configurar interação central no portão, colisões independentes dos caixotes, sombras de contato e troca de estação sem deslocamento. Incluir as duas versões e os caixotes no Debug Room. Conferir circulação no calçamento da vila.
+Prévia em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/cooperativa_2026_12_18/previa.png
+
+### Ano 3 — Placa de entrada da vila
+
+Instalada res://assets/buildings/placa_vila_2x.png, 128 × 96 px, transparência binária. Escala sugerida 0,5 (64 × 48 no mapa). O título VALE VERDE faz parte da textura. O painel creme está vazio.
+
+Claude, conforme ROTEIRO_DO_JOGO.md, a Associação pinta a placa ao atingir 10 moradores. Sobrepor texto atualizado pela população real. Área útil na textura x=14, y=41, largura 100, altura 26 px. Centralizar em duas linhas de 13 px, primeira “{quantidade} moradores” e segunda “e contando”. Prévia com marrom #462714 e negrito de 11 px na textura. Ajustar à fonte do jogo e conferir legibilidade no zoom real. Incluir no Debug Room e verificar o alinhamento, colisão na base e atualização do contador. 100 é apenas teste de largura.
+Prévia ampliada com arte limpa, duas simulações e Tião em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/placa_vila_2026_12_18/previa.png
+
+### Ano 3 — Interior da Pousada da Praça
+
+14 PNGs instalados em res://assets/interior/. Dois pisos, escala 0,5. Coordenadas da prévia pelo canto superior esquerdo em pixels de textura, dividir por dois no mapa. Nomes abaixo sem extensão .png. As escadas fazem parte dos fundos.
+
+**Térreo**
+
+Alinhar fundo_pousada_2x e fundo_pousada_2x_janelas (1024 × 704). Amarelo nos oito vidros. Piso x≈32–993 e y≈172–665. Saída sul x≈470–554. Acesso à escada à direita em (940,365).
+
+| Peça | Dimensões px | Posição |
+| --- | --- | --- |
+| balcao_recepcao_pousada | 184 × 94 | 422,223 |
+| chaveiro_pousada | 94 × 74 | 465,54 na parede |
+| forno_padaria_pousada | 112 × 154 | 51,72 |
+| prateleira_paes_pousada | 104 × 142 | 182,82 |
+| vitrine_padaria_pousada | 152 × 106 | 104,302 |
+| mesa_cafe_pousada | 98 × 86 | 133,492 e 709,492 |
+| cadeira_pousada | 36 × 68 | Para cada mesa em x, usar (x+31,453), (x−44,510) e (x+106,510) |
+
+Prévia com npc_nena em (474,167) atrás do balcão, quadro 80 × 80. Reutiliza vaso em (638,244), (936,568) e (48,569), cabideiro_chapeu em (811,140) e tapete_trancado em (432,553).
+
+**Andar dos hóspedes**
+
+Alinhar fundo_pousada_quartos_2x e fundo_pousada_quartos_2x_janelas (1024 × 704). Amarelo nos doze vidros. Divisórias x≈340–355 e 667–682. Parede horizontal y≈483–500 com passagens x≈156–215, 480–541 e 807–866. Acesso à descida no corredor à direita, próximo de (945,510).
+
+| Peça | Dimensões px | Posições |
+| --- | --- | --- |
+| cama_pousada | 64 × 112 | y=158, x=61, 376, 573, 708 e 790 |
+| criado_abajur_pousada | 36 × 78 | y=191, x=138, 492 e 875 |
+| mala_pousada | 48 × 42 | 250,258 / 377,387 / 714,391 |
+
+Sugestão de um quarto individual e dois duplos. Peças existentes na prévia — comoda (201,161), tapete_trancado (94,309), tapete_marina (429,311), tapete_retalhos_cida (761,310), cabideiro_chapeu (941,297) e vaso (53,534) e (627,518).
+
+Claude, conectar à fachada e ligar os andares com retorno fora dos gatilhos. Conferir as passagens dos hóspedes, interação com Nena e circulação entre vitrine e mesas. Aplicar luz das janelas, sombras de contato, colisão e ordenação pela base. Manter tapetes e chaveiro sem colisão. Incluir os dois pisos no Debug Room.
+Prévia do térreo em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/interior_pousada_2026_12_18/previa_0.png
+Prévia dos quartos em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/interior_pousada_2026_12_18/previa_1.png
+
+### Ano 3 — Interior da Cooperativa do Vale
+
+Oito PNGs instalados em res://assets/interior/. Alinhar fundo_cooperativa_2x.png e fundo_cooperativa_2x_janelas.png em 1024 × 704 px. Amarelo marca os oito vidros. Escala 0,5. Medidas e posições da prévia em pixels da textura pelo canto superior esquerdo, dividir por dois no mapa. Piso x≈32–992 e y≈176–669. Saída sul centrada em x=512, alinhada ao corredor de pedra de x≈396 a 627.
+
+| Peça | Tamanho em px | Posições sugeridas |
+| --- | --- | --- |
+| balanca_industrial_cooperativa.png | 118 × 128 | 233,291 |
+| pilha_caixotes_cooperativa.png | 144 × 138 | 58,132 e 810,429 |
+| quadro_pedidos_cooperativa.png | 154 × 124 | 435,42 na parede |
+| pilha_hortifruti_cooperativa.png | 134 × 112 | 88,473 |
+| sacos_graos_cooperativa.png | 98 × 84 | 62,288 / 860,164 / 827,553 |
+| mesa_registro_cooperativa.png | 144 × 96 | 668,266 |
+
+Prévia com npc_elias.png em (700,210) atrás da mesa. Reutiliza de assets/buildings/ os caixotes_cooperativa_fechados.png em (212,201) e (747,499) e caixotes_cooperativa_laranjas.png em (235,541).
+
+Claude, ligar ao portão da Cooperativa conforme a progressão do Ano 3. O quadro é estático, sem colisão no piso. Usar o espaço em frente para a interação com pedidos. Conferir acesso à plataforma da balança e ao Elias, manter corredor central livre e configurar sombras, janelas, colisões e ordenação pela base. Incluir o interior no Debug Room.
+Prévia em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/interior_cooperativa_2026_12_18/previa.png
+
+### Animações ambientais — chaminés e fachadas
+
+Seis folhas em res://assets/fx/. Uma linha, quadros da esquerda para a direita, 10 fps na prévia. Usar a mesma escala da fachada 2× (0,5), filtro nearest, sem mipmaps. Coordenadas em pixels da textura a partir do canto superior esquerdo da fachada, posicionar o canto superior esquerdo do quadro. Dividir por dois se trabalhar em unidades do mapa. Sobrepor sem colisão. Fumaça e luz usam transparência gradual e mistura normal.
+
+| Arquivo | Quadros | Célula px | Posição e uso |
+| --- | --- | --- | --- |
+| fumaca_chamine_anim_2x.png | 32 | 96 × 96 | Subtrair (24,93) do centro da boca da chaminé. Casa do Tião (153,-85), Cooperativa (249,-83) |
+| fumaca_ferraria_anim_2x.png | 32 | 96 × 96 | Ferraria (120,-71), mais densa |
+| brasa_ferraria_anim_2x.png | 16 | 24 × 24 | Ferraria (98,111), sobre a forja |
+| lanterna_cooperativa_anim_2x.png | 16 | 32 × 32 | Cooperativa (144,92), sobre o lampião |
+| bandeira_escola_anim_2x.png | 16 | 40 × 40 | Escola (250,38), repetir |
+| sino_escola_anim_2x.png | 16 | 32 × 24 | Escola (144,48), quadro 0 em repouso, tocar um ciclo nos horários da escola |
+
+Escola — usar res://assets/buildings/escola_base_anim_2x.png e escola_base_anim_2x_inverno.png (320 × 240) somente junto das duas animações. Mastro e torre estão nas bases. Não sobrepor aos originais com bandeira e sino fixos. Manter origem, porta, colisões e pátio. Os arquivos originais foram preservados.
+
+Outros encaixes sugeridos da fumaça leve, centros aproximados da boca antes de subtrair (24,93) — casa da fazenda (203,9), Pousada (286,11), Carpintaria (205,13), Marina (184,13), Rosa (45,10), Tonho reformada (187,11), Elias (110,12), Posto (187,11). Conferir conforme a estação. Variar o quadro inicial entre prédios, usar só em chaminés ativas e evitar as ruínas. Manter a fumaça visível acima dos limites da fachada.
+
+Claude, integrar no Godot e incluir no Debug Room com alternância de estação, teste do sino e controle de fumaça e luz. Validar o encaixe no zoom do jogo. Prévia animada em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/ambiente_vila/animacao.png (APNG de 3,2 s, sino em repetição apenas para demonstração).
+
+### Fauna ambiental — aves, esquilo e vaga-lumes
+
+Quatro folhas em res://assets/fx/. Cada uma tem 4 colunas × 4 linhas, 16 quadros lidos da esquerda para a direita e de cima para baixo, índices começando em zero. Escala sugerida 0,5 e filtro nearest sem mipmaps. As folhas contêm as poses. Deslocamentos, trajetórias, horários e sombras da prévia ficam para a integração.
+
+**passaro_azul_anim_2x.png e pardal_anim_2x.png** — 160 × 160 px, células 40 × 40, apoio no solo (20,34). Orientadas para a direita, espelhar para esquerda.
+- 0–3 voo em ciclo a 12 fps.
+- 4–7 pouso uma vez a 6 fps, desacelerando até o solo.
+- 8–11 caminhada em ciclo a 6 fps. Quadro 8 para repouso.
+- 12–15 decolagem uma vez a 6 fps, sair do chão após o primeiro quadro e emendar no voo. Evitar sombra suspensa junto da ave.
+
+**esquilo_anim_2x.png** — 192 × 192 px, células 48 × 48, apoio (24,42), virado à direita. 0–3 descanso e alerta a 4 fps, 4–7 corrida a 12 fps, 8–11 comendo uma bolota a 4 fps, 12–15 farejando a 4 fps. A corrida já inclui a pequena elevação do salto. Alternar pausas e deslocamentos breves perto das árvores.
+
+**vaga_lume_anim_2x.png** — 128 × 128 px, células 32 × 32, centro (16,16). Repetir 0–15 a 6 fps, mistura normal com transparência gradual. O halo já está na arte. Variar fase inicial e posição entre insetos. Sugestão de voo lento ao anoitecer junto ao capim e à água.
+
+Claude, integrar como fauna decorativa sem colisão e incluir os quatro no Debug Room. Testar transições de voo e solo, espelhamento, escala, oclusão pela vegetação, brilho noturno e densidade. Aves e esquilo usam transparência binária. A prévia simula dia e noite fora do Godot, em 96 quadros a 12 fps.
+Prévia animada em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/fauna_ambiental/fauna_animada.png
+
+### Iluminação noturna — 20 construções, 41 PNGs em res://assets/fx/noturno/
+
+Camadas separadas entrada_<nome>_2x.png (20) e janelas_<nome>_2x.png (18). Alinhar na origem da fachada 2×, mesmo tamanho, escala, pivô e ordenação. Sobrepor primeiro janelas e depois entrada. Mesmas camadas para inverno, inclusive Escola com sino e bandeira separados. Não aplicar nas ruínas. Estufa e vitrines usam iluminação mais suave. Manter o acesso da garagem do Elias livre.
+
+Usar transparência gradual, filtro nearest, blend normal e material unshaded para que CanvasModulate não apague as luzes. Modular o alfa pelo night_amount de DayNight. Permitir desligar janelas por horário. As lanternas já estão na camada de entrada. DayNight já cria PointLight2D nas portas, portanto conferir a intensidade em cena sem duplicar fontes. Manter as luzes do Coreto de ValleyRestoration e reduzir o brilho da camada se houver saturação.
+
+Peças compartilhadas
+- luz_soleira_2x.png (144 × 60), mancha opcional no chão sob a fachada e os atores. Alinhar ponto local (72,24) com (X da soleira, altura da fachada). Atenuar se a luz da porta já for suficiente.
+- lanterna_parede_2x.png (12 × 18), peça avulsa para uso futuro. Não repetir sobre os pontos já desenhados.
+- cintilacao_lanterna_anim_2x.png (512 × 32), uma linha de 16 quadros 32 × 32, 8 fps em ciclo. Centralizar em cada ponto abaixo, variando a fase. Para Cooperativa usar o efeito anterior lanterna_cooperativa_anim_2x OU este, nunca os dois juntos. No Coreto testar primeiro só as luzes já existentes.
+
+Posições em pixels da textura a partir do canto superior esquerdo, antes da escala de 0,5. Nomes conforme os arquivos.
+
+| Nome | Camadas | X da soleira | Centros das lanternas (x,y) |
+| --- | --- | --- | --- |
+| casa_fazenda | ambas | 128 | 78,153 e 177,153 |
+| casa | ambas | 115 | 83,138 |
+| casa_elias | ambas | 100 | 121,135 |
+| casa_marina | ambas | 118 | 82,141 |
+| casa_rafa | ambas | 118 | 118,128 |
+| casa_rosa | ambas | 118 | 79,142 |
+| casa_tonho | ambas | 118 | 77,137 |
+| carpintaria | ambas | 127 | 85,142 |
+| posto_saude | ambas | 118 | 81,143 |
+| escola | ambas | 160 | 117,170 e 202,170 |
+| pousada | ambas | 176 | 133,186 e 218,186 |
+| cooperativa | ambas | 160 | 160,108 |
+| emporio | ambas | 117 | 66,146 e 169,146 |
+| ferraria | ambas | 96 | 94,90 |
+| galinheiro | ambas | 96 | 66,112 |
+| curral | só entrada | 128 | 76,133 e 180,133 |
+| estabulo | ambas | 96 | 57,113 |
+| estufa | ambas | 96 | 96,80 |
+| rancho_pesca | ambas | 62 | 32,84 |
+| coreto | só entrada | 96 | 44,115 e 148,115 |
+
+Claude, incluir no Debug Room com alternância dia/noite, inverno, janelas e cintilação. Testar também na vila e na fazenda em escala real. As prévias simulam o tom das 21h e a luz das portas fora do Godot.
+- C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/luzes_noturnas/previa.png
+- C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/luzes_noturnas/inverno.png
+- C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/luzes_noturnas/lanternas.png (APNG)
+
+### Festas da vila — quatro estações, variações do Ano 2 e eventos menores
+
+24 PNGs em res://assets/village/festas/. Todos os nomes abaixo recebem o sufixo _2x.png. Usar escala 0,5 e filtro nearest. Artes novas independentes, sem substituir originais.
+
+| Data e ID | Barraca | Enfeite principal | Adicional a partir do Ano 2 |
+| --- | --- | --- | --- |
+| Primavera 12, primavera | barraca_primavera | arco_flores | quermesse_pescaria |
+| Verão 20, lagoa | barraca_lagoa | trofeu_pesca | regata_canoas |
+| Outono 14, colheita | barraca_colheita | arranjo_colheita | festa_milho |
+| Inverno 24, pinhao | barraca_pinhao | tacho_pinhao | arraia_argolas |
+
+As barracas medem 128 × 128, como barraca_festa_2x. Pinhão já tem neve. Associar por ID de festival e selecionar o adicional pela variante em data/festivals/festas.tres. Manter acesso à barraca e ao coreto. Não bloquear o vão do arco floral. Os objetos são decorativos e as prévias incluem os adicionais do segundo ano.
+
+Varais — varal_primavera_anim, varal_lagoa_anim, varal_colheita_anim e varal_pinhao_anim. Cada PNG 2432 × 80, uma linha de 4 quadros de 608 × 80, ciclo sugerido de 5 fps. Mastros incluídos, pés nas posições locais (16,76) e (592,76). Na escala 0,5 alinhar o canto superior esquerdo a 8 unidades à esquerda e 38 acima do centro da primeira célula de cada par de FestivalDecor. Vão de 288 unidades nos pares (14,12)–(23,12) e (14,16)–(23,16). Desativar o desenho provisório ao usar estas folhas. Manter visibilidade vinculada ao dia da festa.
+
+Eventos menores propostos no roteiro, usar apenas quando cada evento existir e no local correspondente
+- Primavera — dia 1 mutirao (limpeza da praça), dia 18 revoada (placa com andorinhas).
+- Verão — dia 8 estrelas_cadentes (telescópio), dia 24 banho_rio (cesta, boia e toalhas).
+- Outono — dia 3 pamonhada (casa do Tião), dia 28 dia_aurora (homenagem a partir do Ano 2).
+- Inverno — dia 6 primeira_geada (vegetação com gelo), dia 15 noite_causo (lanterna e viola no Rancho do Zeca).
+
+Claude, integrar e incluir no Debug Room com seleção das festas, ano e eventos menores. Conferir escala, varais, circulação, interação, ordem de desenho e remoção após a festa. As prévias são montagens fora do Godot.
+- C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/festas_vila/previa_festas.png
+- C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/festas_vila/previa_eventos.png
+- C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/festas_vila/varais.png (APNG)
+
+### Clima — poças, respingos, vento e neve
+
+14 PNGs em res://assets/fx/clima/. Nomes abaixo recebem _2x.png. Escala inicial 0,5, filtro nearest, transparência normal. Folhas horizontais da esquerda para a direita. Efeitos decorativos sem colisão.
+
+| Arquivo sem sufixo | Quadro em px | Reprodução |
+| --- | --- | --- |
+| poca_larga_anim | 112 × 52 | 12 quadros |
+| poca_trilha_anim | 96 × 24 | 12 quadros |
+| poca_curva_anim | 88 × 40 | 12 quadros |
+| poca_folha_anim | 64 × 30 | 12 quadros |
+| respingo_chuva_anim | 22 × 14 | 5 quadros uma vez, impacto em (11,10) |
+| respingo_tempestade_anim | 32 × 20 | 5 quadros uma vez, impacto em (16,15) |
+| folha_ouro_anim, folha_cobre_anim, folha_verde_anim, petala_rosa_anim | 20 × 20 | 12 quadros por folha |
+| neve_muro, neve_capim, neve_pedras, neve_degelo | 132 × 36, 80 × 30, 84 × 34, 112 × 30 | Estáticos |
+
+- Poças no solo, sob personagens e objetos, durante chuva ou tempestade. Reflexos de céu e copa pintados, com ondulações animadas. Variar fase inicial e usar 8–12 fps. Não projetar em rios, plantações ou telhados.
+- Em WeatherFx, experimentar as novas folhas no emissor de respingos existente, substituindo a textura provisória. Manter 5 quadros sem loop e duração inicial de 0,36 s. Preservar a chuva e os flocos em queda do sistema atual. Evitar duplicar emissores.
+- Em AmbientFx, sugerido 8–12 fps para a rotação em ciclo, variando a fase. O emissor controla o deslocamento. Usar modulação branca porque os sprites já têm cor. Ouro e cobre no outono, pétalas na primavera e verde opcional nas rajadas em dias quentes.
+- Distribuir neve nas bordas dos caminhos, junto às construções e pedras no inverno. A variante degelo serve para transições. Preservar soleiras e circulação.
+- Claude, testar no Debug Room e no exterior com chuva, tempestade, vento e neve. Conferir transições e movimento de câmera. Prévia externa simulada, sem alterações nos scripts do jogo.
+
+Prévia animada em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/festas_vila/clima_animado.png
+
+## Ofícios da vila — artes instaladas, integração pendente
+
+Pasta res://assets/characters/oficios/ . Três folhas RGBA de 2048×96, cada uma com 16 quadros de 128×96 em uma linha, índices 0–15. Usar a escala dos NPCs 2x e filtro nearest. Coordenadas em pixels de origem antes da escala. A célula original de 80×80 começa em (24,16). Alinhar os pés em (64,91), equivalente a (40,75) no sprite habitual.
+
+- tiao_horta_2x.png — 6 fps, para a direita. Água e respingos nos quadros 4–13. Alinhar a muda perto de (104,90). Pausar entre regas.
+- cida_atendimento_2x.png — 6 fps, de frente. Reproduzir uma vez ao atender. Cida apresenta a sacola nos quadros 5–8 e volta de mãos vazias. Desenhar o balcão à frente com a borda superior em y=75 para ocultar a retirada da sacola.
+- joana_forja_2x.png — 12 fps, para a direita. Martelo, metal e faíscas incluídos. Sincronizar som no quadro 10. Alternar pequenas séries de golpes e pausas.
+- bigorna_joana_2x.png — peça estática de 38×29. Posicionar o canto superior esquerdo em (80,64) relativo ao quadro da Joana, atrás da animação. Manter na oficina quando ela sair.
+
+Claude, adicionar as três demonstrações ao Debug Room e validar nos respectivos mapas. Conferir sobreposição, troca para caminhada e diálogo sem deslocamento dos pés. A prévia usa recortes de cenários para simular o alinhamento fora do Godot.
+
+Prévia animada em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/oficios_vila/oficios_animados.png
+
+## Ofícios da vila 2 — 13 folhas instaladas, integração pendente
+
+res://assets/characters/oficios/ — RGBA 2048×96, 16 quadros de 128×96 em uma linha, índices 0–15. Usar escala dos NPCs 2x, nearest, pés em (64,91) na célula. Coordenadas antes da escala. Vista frontal salvo indicação. As atividades são visuais. Alternar com repouso e interromper ao iniciar diálogo ou deslocamento.
+
+- bia_frasco_2x.png — 8 fps. Bia confere o frasco no Posto de Saúde.
+- dita_plaina_2x.png — 9 fps. Dita aplaina uma tábua para a direita. Bancada e aparas incluídas. Reservar até 54 px à direita dos pés.
+- elias_caixote_2x.png — 7 fps. Elias ergue o caixote de frutas na Cooperativa. Ponto alto no quadro 8.
+- helena_cha_2x.png — 6 fps. Helena ergue o chá no Empório. Vapor incluído.
+- juca_moeda_2x.png — 7 fps. Juca examina a moeda. Usar após a descoberta no chafariz, brilho de 6 a 10.
+- lina_desenho_2x.png — 8 fps. Lina desenha uma borboleta na praça.
+- marina_binoculo_2x.png — 6 fps. Marina observa com binóculo. Pausa sugerida entre 5 e 11.
+- nena_massa_2x.png — 8 fps. Nena abre massa na padaria. Bancada, massa e rolo incluídos.
+- rafa_foto_2x.png — 9 fps. Rafa fotografa. Flash de 7 a 9, disparo em 8. Evitar repetição contínua.
+- rosa_correcao_2x.png — 8 fps. Rosa corrige o caderno. Marca de correção a partir de 7.
+- tonho_viola_2x.png — 10 fps. Tonho toca viola no coreto. Duas batidas por ciclo.
+- valter_vistoria_2x.png — 8 fps. Valter anota na prancheta durante a vistoria.
+- zeca_pesca_2x.png — 5 fps. Zeca pesca para a direita. Alinhar a boia à água em (111,87 ± 2) na célula.
+
+Claude, incluir os 13 no Debug Room. Conferir escala e transições nos mapas, evitar duplicar as bancadas de Dita e Nena e verificar se a linha do Zeca alcança a água. As crianças têm cenas de cotidiano. A prévia externa usa 8 fps para comparar os 13 com Tião, Cida e Joana do primeiro lote.
+
+Prévia animada em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/oficios_vila_2/oficios_2.png
+
+## Jogador — corte de capim com a foice | arte instalada, integração pendente
+
+- Folha res://assets/characters/acoes/foice.png em RGBA, 448×1344 px. Manter o ícone res://assets/items/foice.png. São arquivos distintos.
+- Usar a mesma escala, alinhamento e filtro nearest das demais ações do PlayerMotions. Células de 112×112, 4 colunas e 12 linhas. Dentro de cada bloco, a ordem de SHEET_ROW é frente, esquerda, direita e costas.
+- Linhas 0–3 para a lâmina padrão, 4–7 para a azulada, 8–11 para a dourada. Estas últimas são alternativas visuais opcionais. Usar nível 1 se a foice não evoluir.
+- Colunas 0 a 3 em sequência única, com duração sugerida de 0,50 s a 8 fps. Postura inicial, preparação, corte em arco e recuperação. No início da coluna 2 (0,25 s), sincronizar som de corte e o efeito no capim. Cabo, lâmina e rastro já estão na pose. Não sobrepor HeldItem. Ao terminar, restaurar o sprite normal.
+- Claude, incluir no Debug Room e validar nas quatro direções sobre capim na fazenda. Conferir a transição do repouso para a ação, o alcance visual e o retorno ao movimento. Validar a coleta de feno conforme o roteiro.
+- Prévia externa em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/foice/previa_foice.png . Na prévia, as linhas são as três cores e as colunas são as quatro direções. O repouso entre cortes usa jogador.png. Godot ainda não testado nesta entrega.
+
+## Pesca do jogador — quatro animações instaladas, integração pendente
+
+Pasta res://assets/characters/acoes/ . Quatro folhas RGBA de 896×1792 px, 8 colunas × 16 linhas de 112×112. Usar escala e deslocamento de PlayerMotions, filtro nearest. Cada grupo de quatro linhas segue SHEET_ROW (frente, esquerda, direita, costas). Linhas 0–3 para a vara comum, 4–7 bambu, 8–11 fibra, 12–15 mestre. A vara e a carretilha já estão nas poses.
+
+- pesca_lancamento.png — uma vez ao lançar, 12 fps. Preparação até o quadro 3, soltar no 4 e chegar à água no 7. Fishing.cast já entra em WAITING e mostra a boia de imediato. Sincronizar a apresentação sem atrasar os comandos ou os temporizadores.
+- pesca_espera.png — ciclo a 5 fps em WAITING e BITE. Manter a indicação de mordida de Fishing. Interromper a pose imediatamente se houver fisgada ou cancelamento.
+- pesca_fisgada.png — uma vez ao receber hooked, 14–16 fps. A vara tensiona no quadro 2, o puxão ocupa os quadros 3 e 4. Não bloquear a entrada do minijogo em FIGHT.
+- pesca_recolhimento.png — em FIGHT, repetir a 8–12 fps ao recolher. Quando soltar, sugerida sustentação no quadro 0. Ao terminar ou cancelar, interromper a pose e remover a linha. Em caso de sucesso, aproveitar a pose existente de levantar o item para exibir a captura.
+
+A boia já é desenhada por Fishing. Para a linha dinâmica consultar [pontos da vara por quadro](pesca_pontas_vara.md). Aplicar a transformação do sprite ao ponto local e ligar à posição visual da boia, inclusive os deslocamentos durante a briga. Não duplicar a boia ou usar HeldItem para a vara.
+
+Claude, adicionar ao Debug Room e testar os quatro níveis e direções, espera prolongada, fisgada, captura, fuga e cancelamento. A prévia externa simula píer, linha, boia e respingos. Esses elementos não estão nas folhas. Sem alterações de código ou teste no Godot.
+
+Prévia em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/pesca/pesca_animada.png
+
+## Gestos sociais dos NPCs — 23 folhas instaladas, integração pendente
+
+Pasta res://assets/characters/sociais/ . Para cada npc_<nome>.png existe social_<nome>.png. Inclui os 16 moradores, seis visitantes e social_rosa_praia.png para a roupa de praia da Rosa. Usar a variante correspondente ao sprite ativo.
+
+Cada folha RGBA tem 960×1280 px. São 12 colunas × 16 linhas de 80×80 px. Preservar a escala, o pivô e o deslocamento do NPC original, com filtro nearest. Colunas de 0 a 11 em ordem. Os blocos usam a ordem SHEET_ROW de npc.gd, frente, esquerda, direita e costas. Índices a partir de zero.
+
+| Linhas | Gesto | Reprodução sugerida |
+|---|---|---|
+| 0–3 | Cumprimentar | Uma vez a 10 fps ao iniciar o contato, com inclinação da cabeça e mão no peito. |
+| 4–7 | Conversar | 9 fps durante a fala do NPC, com pausas entre frases. Retornar ao repouso ao ouvir o jogador. |
+| 8–11 | Rir | Uma vez a 12 fps em falas bem-humoradas. |
+| 12–15 | Acenar | Uma vez a 9 fps ao chegar ou se despedir. |
+
+Primeira e última poses coincidem. Suspender a respiração procedural durante o gesto. Evitar reproduzir em cima de caminhada e ofício. Restaurar a folha normal de 2×4 ao encerrar ou interromper. Não usar a folha da praia para a roupa padrão.
+
+Claude, incluir no Debug Room os quatro gestos, as quatro direções e a troca de personagem. Conferir especialmente mãos perto do rosto, acessórios, crianças e a volta à caminhada. Prévia externa a 9 fps com os quatro gestos em sequência. Nenhuma cena ou script alterado. Testes no Godot pendentes.
+
+Prévia em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/sociais/sociais_vila.png
+
+## Retratos emocionais — 80 PNGs instalados, integração pendente
+
+Arquivos individuais em res://assets/ui/expressoes/retrato_<id>_<expressao>.png, 32×32 RGBA com fundo externo transparente. Exemplo res://assets/ui/expressoes/retrato_rosa_surpresa.png . Manter o enquadramento e filtro nearest dos retratos existentes.
+
+- IDs disponíveis — bia, cida, dita, elias, helena, joana, juca, lina, marina, nena, rafa, rosa, tiao, tonho, valter, zeca.
+- Expressões disponíveis — felicidade, tristeza, surpresa, irritacao, vergonha.
+- Sugerido selecionar a expressão por fala. Para fala neutra, personagem sem variante ou expressão ausente, voltar a res://assets/ui/retrato_<id>.png. Reiniciar ao trocar de interlocutor. Os neutros originais permanecem intactos. Os visitantes, Aurora e Bastião continuam com os retratos anteriores.
+- Claude, incluir no Debug Room a comparação do neutro com as cinco expressões por morador. Conferir a leitura em 48×48, o contraste com o original e a troca entre falas no diálogo real. As variantes têm traços mais marcados. Sem mudanças em scripts ou cenas.
+
+Comparativo com nomes em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/retratos/expressoes.png
+Prévias externas em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/retratos/comparacao_32.png e C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/retratos/comparacao_48.png
+
+## Feito pelo Claude — 19/12/2026: arte do Codex de 16 a 19/12 instalada
+
+Os 426 arquivos novos estão no projeto e importados. O que já aparece no jogo:
+
+- **Ofícios da vila:** cada morador faz o seu ofício quando está parado no lugar e no horário dele (Tião na horta das 14h às 18h, Cida no balcão do Empório, Joana na forja, Helena no chá da casa da Cida, Juca com a moedinha depois da história dela, Lina desenhando, Rosa corrigindo cadernos até o meio-dia, Tonho na viola). O ciclo toca, descansa um pouco e recomeça. Em dia de festa ninguém trabalha. A pesca do Zeca fica para o Pacote Águas, porque o lugar dele na Estrada não alcança a água com a linha.
+- **Gestos e conversa:** ao conversar, o morador cumprimenta, fala gesticulando e acena no fim. A caixa de fala mostra o retrato de quem fala, e o presente mostra a expressão (felicidade, irritação ou tristeza) e faz o morador rir quando gosta.
+- **Diário e Ecos:** ícones das abas, selo de candidato, ícone de alergia, moldura do Eco, retratos da Aurora e do Bastião como narradores e as 8 cenas sépia.
+- **Noite:** janelas e entradas acesas nas 20 fachadas (janelas das 17h30 às 23h), fumaça das chaminés, brasa da ferraria e lanterna da Cooperativa.
+- **Festas:** varal animado, barraca e enfeite de cada estação na praça; o item adicional só a partir do Ano 2.
+- **Clima:** respingos próprios de chuva e de tempestade, poças animadas no caminho de pedra nos dias de chuva, folhas ouro e cobre no outono e pétalas na primavera.
+- **Fauna:** pardais e passarinhos-azuis que chegam voando, pousam, ciscam e vão embora, um esquilo perto das árvores (menos no inverno) e os vaga-lumes novos nas noites de primavera e verão. Todos fogem de quem chega perto.
+- **Pesca do jogador:** lançamento, espera, fisgada e recolhimento, com a vara de cada nível e a linha saindo da ponta da vara até a boia (pontos de `docs/pesca_pontas_vara.md`).
+- **Tucunaré Velho:** ícone novo.
+
+**Só na vitrine "Arte nova"** (Debug Room, alavanca nova, 33 páginas; ←/→ página, ↑/↓ seção, 1 a 4 estação, N noite) até chegar o pacote de cada um:
+- os moradores novos dos Anos 1 a 3 e os retratos da família;
+- as casas, os interiores e os móveis novos;
+- o galinheiro e o curral;
+- a foice;
+- os peixes, os achados e os itens novos;
+- as festas menores;
+- as bordas de neve e a folha verde do vento.
+
+Teste novo: `test_arte_codex`. A bateria inteira e o reinício passam.
+
+## Cuidados dos animais — 22 artes instaladas, integração pendente
+
+Pasta res://assets/animals/cuidados/ . Para cada espécie há duas folhas <nome>_alimentacao.png e <nome>_carinho.png, mais uma imagem opcional <nome>_alimento.png. As folhas são horizontais, 16 quadros (0–15), a 10 fps na prévia. Quadros inicial e final iguais à pose de repouso. Escala 0,5, filtro nearest, voltados à direita. Espelhar com flip_h.
+
+| ID | Nome no arquivo | Célula e alimento | Folha |
+|---|---|---|---|
+| chicken | galinha | 80×48 | 1280×48 |
+| cow | vaca | 144×80 | 2304×80 |
+| sheep | ovelha | 112×64 | 1792×64 |
+| pig | porco | 112×64 | 1792×64 |
+| dog | cao | 96×64 | 1536×64 |
+| cat | gato | 96×64 | 1536×64 |
+| horse | cavalo | 160×112 | 2560×112 |
+
+- Preservar o centro horizontal e o offset vertical de AnimalVisual. Acrescentei 16 px de cada lado para o movimento da cabeça e cauda. Usar 16 colunas durante a ação e voltar às 4 da folha original ao terminar. Evitar sobrescrita pela caminhada.
+- Alimentação — exibir apenas para quem recebeu comida. O alimento é uma camada atrás do animal, com a mesma posição, escala e espelhamento da célula. Omitir onde já houver cocho. Bicadas nos quadros 3–4, 7–8 e 11–12. Para os demais, aproximação seguida de mastigação nos quadros 4–12. Cão, gato e cavalo têm arte disponível para uso opcional, sem pressupor consumo de ração ou nova regra. Cavalo desmontado.
+- Carinho — tocar uma vez, virando para o jogador. Evitar acumular com o tween de escala de AnimalVisual.react. Coração opcional coracao_carinho.png, 512×32, 16 quadros de 32×32, sincronizado ao gesto. Centralizar acima da cabeça sem sobrepor o balão de produto. Não há sombra ou mão do jogador embutida.
+- Claude, incluir no Debug Room os sete animais com as duas ações, as duas orientações e controles de alimento e coração. Conferir o encaixe no pasto e nos abrigos, a volta ao repouso e o balão de produto. Sem alterações de scripts ou cenas. Prévia simulada fora do motor.
+
+Prévia animada em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/cuidados_animais/animais.png
+
+## Revisão do cavalo — alimentação e carinho
+
+Substituídas apenas as folhas cavalo_alimentacao.png e cavalo_carinho.png em res://assets/animals/cuidados/ . Mantidos os nomes, 2560×112 px, 16 células de 160×112 a 10 fps, escala 0,5. Mesma posição do feno. Repouso nos quadros 0 e 15. Conferir no Debug Room as duas orientações com o cavalo desmontado, especialmente o contato com o feno nos quadros 5 e 9. Manter a reação ao carinho sem o tween de escala. A folha de caminhada e montaria permanece a original.
+
+Prévia atualizada em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/cavalo_revisao/cavalo_revisado.png
+
+## Casamento e romance — dez folhas instaladas, integração pendente
+
+Pasta res://assets/characters/romance/ . PNGs RGBA em 2×, escala sugerida 0,5, filtro nearest. Todas as sequências têm 20 colunas (0–19), 10 fps na prévia. Reproduzir uma vez. Os nomes dos cinco pares são casal_helena.png, casal_joana.png, casal_elias.png, casal_rafa.png e casal_marina.png. A disponibilidade de cada pretendente depende da implementação do roteiro.
+
+Folhas de casal com 3200×520, células 160×104, 5 linhas. Os dois personagens já estão desenhados juntos para manter o contato. Ocultar temporariamente os sprites individuais e itens segurados. Centralizar o ponto local (80,94) no meio dos pés do casal, jogador à esquerda. No início os pés estão perto de x=59 e 101. Restaurar ao fim ou ao pular a cena.
+
+| Linha | Ação | Sincronização sugerida |
+|---|---|---|
+| 0 | Oferecer flores | Buquê em mãos, aproximação nos quadros 6–14. Gesto opcional, sem criar item. |
+| 1 | Abraço | Aproximação e coração. Reservar para eventos românticos correspondidos. |
+| 2 | Pedido de joelhos | Pingente de quartzo visível de 3 a 16. Segurar no 9 para a fala, se necessário. Não antecipar a aceitação. |
+| 3 | Cerimônia com trajes de festa | Encontro das mãos e brilho da aliança em 9. Aliança apenas visual. |
+| 4 | Beijo de casamento | Após a troca de alianças. Coração incluído. |
+
+Participantes individuais, folhas horizontais 1600×96, células 80×96, pés perto de (40,91). tiao_celebrante.png com livro e bênção, lina_petalas.png com lançamento local, cida_lenco.png com lenço. Efeitos independentes chuva_petalas.png e chuva_arroz.png, folhas 3840×144, células 192×144. Sobrepor as pétalas no beijo e reservar o arroz para a saída. As extremidades das sequências de partículas podem estar vazias.
+
+Referência da prévia em pixels antes da escala, cantos superiores esquerdos relativos ao quadro do casal. Tião (+40,−51), Lina (−80,+2), Cida (+160,+2), chuva (−16,−38), arco existente assets/village/festas/arco_flores_2x.png (+10,−62). O piso e o tapete da prévia são cenografia simulada.
+
+Claude, integrar ao fluxo de pedido e cerimônia conforme o roteiro e testar na praça e no Debug Room. Incluir seleção dos cinco pares, cinco ações e camadas individuais. Verificar contato, sobreposições, cancelamento, recusa e restauração dos personagens. Nenhum script ou cena foi alterado.
+
+Prévias externas em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/casamento/cerimonia.png e C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/casamento/romance.png
+
+## Evolução de ferramentas e conquistas — 45 PNGs instalados, integração pendente
+
+Pasta res://assets/fx/progresso/ . As 27 folhas de animação medem 2304×96 px, com 24 quadros de 96×96 em uma linha, numerados de 0 a 23. Reproduzir uma vez a 15 fps (1,6 s), com filtro nearest e centro em (48,48). Usar o texto da interface fora da área do efeito. Nenhuma alteração nos scripts ou cenas.
+
+- evolucao_<id_da_melhoria>.png — hoe_2, hoe_3, watering_can_2, watering_can_3, pickaxe_2, pickaxe_3, fishing_rod_2, fishing_rod_3, fishing_rod_4. Somente após confirmação da compra. O ícone antigo e o novo já estão incluídos. No quadro 9 a ferramenta muda, com brilho. No quadro 23 fica o novo ícone de 32×32 centralizado, margem de 32 px. Evitar desenhar outro ícone por cima.
+- conquista_<achievement_id>.png — uma por entrada de GameData.ACHIEVEMENTS. Quadro 0 transparente, revelação até o 9 e reflexo do 11 ao 19. Usar ao lado do aviso do HUD em achievement_unlocked e respeitar a fila de avisos e o tratamento das conquistas noturnas no resumo. Reaproveitar o som já existente.
+- medalha_<achievement_id>.png — 18 medalhas individuais de 64×64 para o Diário e o resumo. Mesmo centro do quadro final da animação, margem de 16 px. Exemplo medalha_vale_restaurado.png. Os identificadores seguem os do jogo, sem textos fixos na arte.
+- Claude, incluir no Debug Room uma galeria para reproduzir os efeitos sem alterar o save. Conferir a escala, o título mais longo, a transição para a medalha estática e o caso de uma compra também liberar Tudo de ouro.
+
+Prévia animada com as nove evoluções e nove exemplos de conquistas em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/progresso/efeitos.png
+Prancha com as 18 medalhas na ordem de GameData.ACHIEVEMENTS em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/progresso/medalhas.png
+ 
+## Portas — abertura e fechamento, integração pendente
+
+Pasta res://assets/buildings/portas/ . São 18 sobreposições porta_<fachada>_2x.png e uma folha independente porta_lavrada_2x.png para a pedreira. Em todas, 12 colunas por 2 linhas. Linha 0 abre, linha 1 fecha. Tocar colunas 0–11 uma vez, a 16 fps para portas ou 12 fps para portões. Segurar o último quadro aberto enquanto necessário. Filtro nearest, mesma transformação da arte de origem.
+
+Coordenadas do canto superior esquerdo da célula em relação ao canto superior esquerdo da fachada 2×, em pixels antes da escala. Usar a mesma arte nas fachadas normais e de inverno. Se a textura estiver centralizada, compensar a origem antes de somar as coordenadas.
+
+| Fachada | X, Y | Célula em px | Tipo |
+|---|---|---|---|
+| carpintaria | 103, 135 | 48×77 | Simples |
+| casa | 92, 120 | 46×72 | Simples |
+| casa_elias | 80, 121 | 40×90 | Simples |
+| casa_fazenda | 95, 135 | 66×77 | Simples |
+| casa_marina | 98, 129 | 40×79 | Simples |
+| casa_rafa | 97, 143 | 42×68 | Simples |
+| casa_rosa | 96, 124 | 43×75 | Simples |
+| casa_tonho | 94, 119 | 46×79 | Simples |
+| cooperativa | 23, 121 | 275×102 | Correr sobre os trilhos |
+| curral | 87, 126 | 81×65 | Dupla |
+| emporio | 76, 118 | 80×88 | Dupla |
+| escola | 127, 159 | 65×71 | Dupla |
+| estabulo | 64, 104 | 66×52 | Dupla |
+| estufa | 78, 88 | 36×64 | Simples |
+| ferraria | 55, 96 | 80×57 | Aberta na fachada |
+| galinheiro | 77, 90 | 39×62 | Simples |
+| posto_saude | 97, 127 | 42×83 | Simples |
+| pousada | 151, 166 | 50×74 | Simples |
+| porta_lavrada | 0, 0 | 272×258 | Substituir o portão |
+
+- Em geral, ocultar a sobreposição ao fechar para preservar a fachada original. As prévias dos interiores são ilustrativas. Manter a iluminação noturna acima da camada da porta e evitar duplicar as luzes.
+- Ferraria já aberta na fachada. O quadro aberto é transparente. Manter o quadro fechado visível se a entrada estiver fechada.
+- Cooperativa usa a largura adicional para os painéis deslizarem. Escola usa o mesmo recorte da fachada principal. Não aplicar aos prédios em ruínas. O Rancho de Pesca é um balcão aberto.
+- Pedreira usa a folha desta pasta no lugar da textura estática do portão, preservando a escala atual do nó e a passagem atrás. Não sobrepor ao portão fechado. Quadros 0–3 retiram a trava. Acionar a abertura apenas no desbloqueio previsto pela progressão. Não voltar a trancar ao sair se o acesso for permanente.
+- Claude, adicionar as 19 opções ao Debug Room, testar ida e volta, noite e inverno, conferir profundidade do jogador, alinhamento, colisões e transições entre mapas. As artes não alteram acesso, scripts ou cenas.
+
+Prévia animada externa em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/portas/portas_vila.png
+Prancha das 18 fachadas abertas em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/portas/abertas.png
+
+## Trajes sazonais dos 16 moradores — 144 PNGs instalados
+
+Moradores contemplados — Bia, Cida, Dita, Seu Elias, Helena, Joana, Juca, Lina, Marina, Dona Nena, Rafa, Rosa, Tião, Tonho, Valter e Zeca.
+
+Usar o arquivo original na primavera e como alternativa caso falte uma variante. Para as demais estações inserir _verao, _outono ou _inverno imediatamente antes de .png nas três famílias em res://assets/characters/.
+
+- Caminhada e repouso em npc_<id>_<estacao>.png, 160×320, grade 2×4 de 80×80.
+- Gestos em sociais/social_<id>_<estacao>.png, 960×1280, grade 12×16 de 80×80.
+- Trabalho em oficios/<id>_<acao>_2x_<estacao>.png, 2048×96, grade 16×1 de 128×96. Exemplo de inverno em oficios/joana_forja_2x_inverno.png. A bigorna separada permanece igual.
+
+Claude, sincronizar as três famílias ao carregar o mapa, restaurar o save e mudar de estação. Conservar quadro, direção, velocidade, escala e âncora dos pés. Preservar prioridade dos trajes de evento, praia e casamento. Retratos e visitantes continuam com as artes originais. No Debug Room incluir troca de estação para os 16 moradores, testar caminhada nas quatro direções, transições entre gestos e ofícios e conferir mãos, cachecóis e ferramentas. Integração e teste no Godot pendentes.
+
+Comparativo em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/trajes/trajes.png
+Prévia animada dos ofícios no inverno em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/trajes/trajes_animados.png
+
+## Caminhos de pedra sazonais — arte instalada, integração pendente
+
+- res://assets/tilesets/caminho_32_2x_outono.png — folhas douradas e acobreadas junto às bordas.
+- res://assets/tilesets/caminho_32_2x_inverno.png — neve irregular avançando sobre a pedra, com o centro livre.
+- Ambos 1024×1024 px, 16×16 células de 64×64 px. Alfa idêntico ao original em todos os pixels. Manter caminho_32_2x.png na primavera e no verão.
+- Claude, incluir a camada Caminho na troca sazonal em scripts/maps/season_art.gd após a seleção do terreno 2× por GroundArt. Conferir troca no sono e ao carregar o save na fazenda, estrada, vila e pedreira. Manter coordenadas do atlas, escala 0,5, colisões e poças existentes. Verificar eventuais testes que presumam pedra igual o ano inteiro.
+- Incluir as variantes na vitrine Estações da Debug Room e conferir retas, curvas, bifurcações, praça e retorno à primavera. Nenhum script ou cena alterado.
+- Montagem externa com a grama sazonal em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/caminhos/comparativo.png
+
+## Vistas sazonais dos interiores — 115 PNGs instalados, integração pendente
+
+Pasta res://assets/interior/vistas/ com 57 vistas transparentes, 57 máscaras correspondentes e fundo_oficina_janelas.png para a primavera da oficina. São 45 janelas distribuídas por 19 texturas, incluindo variantes antigas e v3 da Cida e do Tião, oficina e interior_32. Curral e galinheiro têm paredes fechadas e máscaras vazias. A estufa mantém os painéis translúcidos.
+
+- Em scripts/fx/window_view.gd, preservar o fundo original e usar a textura sazonal apenas no sprite Vista. Resolver pelo nome base original, antes de trocar a textura da sobreposição. Exemplo para fundo_quarto.png no inverno — vistas/fundo_quarto_inverno.png com vistas/fundo_quarto_inverno_janelas.png no parâmetro glass_mask. Outros sufixos são _verao e _outono. Primavera e ausência do par usam arte e máscara originais. Evitar troca automática do fundo inteiro com estes PNGs transparentes.
+- Cadastrar também fundos ainda ausentes de MASKS quando usados, apontando para as máscaras originais em assets/interior e para vistas/fundo_oficina_janelas.png no caso da oficina. Preservar a região dos tiles de interior_32, inclusive o arco. R indica vidro e G indica céu. Manter o shader de hora e clima, com material próprio por par se houver várias texturas no mesmo mapa.
+- Atualizar na mudança de estação, inclusive ao acordar dentro do quarto, e na carga do save. Na Debug Room permitir comparar quatro estações, noite, geada, chuva e neve. Conferir estrelas só no céu, recortes, luz no piso e retorno à primavera. Dimensões e cobertura do vidro verificadas nos 57 pares. Teste em jogo pendente.
+- Prévias externas em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/janelas/previa.png e C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/janelas/todas.png, na ordem verão, outono e inverno.
+
+## Protagonista — 57 folhas sazonais instaladas, integração pendente
+
+Em res://assets/characters/ manter os originais na primavera e como alternativa se faltar a variante. Nas outras estações inserir _verao, _outono ou _inverno antes da extensão .png no mesmo diretório. A camisa turquesa, a flanela xadrez e o casaco azul com cachecol vermelho seguem respectivamente essa ordem.
+
+- jogador.png e variantes de 480×320, grade 6×4 com células de 80×80. Aplicar no Sprite2D de repouso e caminhada.
+- acoes/ com as 13 folhas em células de 112×112. Resolver a textura sazonal em PlayerMotions, inclusive nas quatro etapas da pesca, preservando o recurso original para comparações de identidade. Manter linhas de direção, níveis e tempos, offset dos pés, item erguido e pontas de vara. Preservar o uso das artes mesmo nas ações que ainda estão na vitrine.
+- romance/casal_<id> para elias, helena, joana, marina e rafa. 3200×520, 20×5 células de 160×104. Traje cotidiano do protagonista nas três primeiras linhas. Últimas duas linhas de cerimônia idênticas aos originais. As folhas de casal não devem gerar novos IDs de pretendente na varredura.
+- Validados tamanhos, transparência e alteração de 3.216 quadros cotidianos nas três estações. Outros 600 quadros cerimoniais preservados pixel a pixel. Ícone, sombra e arquivos base intactos.
+- Claude, sincronizar no carregamento, na troca de mapa e ao acordar em outra estação. Incluir na Debug Room as quatro estações, direções e níveis de ferramentas. Testar transições de corrida, colheita, desmaio, item, pesca e romance, conferindo os punhos e a gola nas poses extremas. Integração e teste no Godot pendentes.
+
+Comparativo externo em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/jogador_estacoes/trajes.png
+Prévia APNG com seleção de ações em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/jogador_estacoes/movimento.png
+
+## Vento nas copas e lavouras — 46 folhas instaladas, integração pendente
+
+Cada variante tem brisa e rajada de 24 quadros cada, a 8 fps sugeridos. Ambos começam em repouso. Usar amostragem nearest, escala 0,5. Variar a fase da brisa pela posição. Para rajadas, disparar uma frente da esquerda para a direita, com atraso por coluna, voltando à brisa no repouso. Os originais continuam disponíveis para fallback.
+
+### Árvores
+
+20 PNGs em res://assets/farm/vento/copa_<tipo>_2x<estacao>_vento.png. Primavera sem sufixo de estação, demais _verao, _outono e _inverno. Exemplo copa_g1_2x_outono_vento.png. Grade 8×6. Em ordem de leitura, índices 0–23 brisa e 24–47 rajada. Dimensões abaixo em pixels da textura.
+
+| Tipo TreeLayer | Célula | Margem esquerda e superior |
+| --- | --- | --- |
+| g1 | 212×146 | 12 e 4 |
+| g2 | 212×148 | 12 e 4 |
+| m | 152×102 | 12 e 4 |
+| p | 108×68 | 12 e 4 |
+| broto | 80×68 | 8 e 4 |
+
+Substituir só a região da copa ou o quadro do broto. Compensar a margem no offset se centered=false, mantendo o arredondamento do offset original. Se centralizado, alinhar o centro inferior. Preservar troncos, sombra, bolota, ordenação, estações e efeitos do machado. Conferir árvores de cenário e plantadas em scripts/exploration/tree_layer.gd. Desligar wind_sway.gdshader só nos sprites que adotarem estas folhas, evitando balanço duplicado. Manter o shader nas demais folhagens.
+
+### Plantações
+
+26 PNGs em res://assets/crops/vento/<id>_stages_2x_vento.png. Células 80×100, 24 colunas. Para N estágios há 2N linhas, começando em zero. Linha do estágio na brisa = estágio. Linha da rajada = N + estágio. Couve, espinafre e nabo têm 3 estágios, as demais culturas têm 4. Manter a contagem do recurso original. A raiz de (32,94) passa para (40,98). Com Sprite2D centralizado, usar offset (0,-48) antes da escala 0,5 e preservar a posição da célula.
+
+Em CropDefinition.setup_sprite e FarmingController._update_crop_sprite, separar o estágio de crescimento do índice animado para evitar disparar FarmFx.pop a cada quadro. Preservar geada, rega, colheita e estacas. Conferir também a estufa conforme a regra de vento do ambiente.
+
+### Validação
+
+Incluir na Debug Room os dois ciclos, as quatro estações, todos os estágios e comparação com repouso. Verificar se a copa encaixa no tronco durante a rajada e se os pés permanecem imóveis. Foram conferidos 5.808 quadros exportados, incluindo referência de repouso, bases, margens e continuidade dos talos e galhos. Teste no Godot pendente. Prévia APNG externa com amostra das árvores e 26 culturas maduras em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/vento/vento_animado.png
+
+## Rotina do protagonista — 16 folhas instaladas, integração pendente
+
+Pasta res://assets/characters/acoes/ com dormir, acordar, comer e beber. Primavera sem sufixo. Outras estações com _verao, _outono ou _inverno antes de .png. Filtro nearest, escala 0,5. Tempos sugeridos a 10 fps, índices a partir de zero.
+
+- dormir.png — 1536×112, 24 colunas de 64×112. Repetir em 2,4 s. Olhos fechados, respiração e colcha em movimento.
+- acordar.png — 2048×112, 32 colunas de 64×112. Tocar uma vez em 3,2 s. Início idêntico ao quadro 0 do sono. Abre os olhos, senta, boceja e se espreguiça. Final sentado na cama. Usar transição curta para a posição normal de despertar.
+- As duas folhas de cama incluem a cama azul completa de house.tscn. Substituir temporariamente a textura de Interactables/Cama/Cama mantendo centered=false, offset (-32,-112), sombra do móvel e posição originais. Ocultar o jogador normal, sombra dele e itens durante a cena. Restaurar cama.png e a grade original ao sair. Não passar estas folhas pelo recorte de 112×112 de PlayerMotions.
+- Em scripts/main.gd, sugerido mostrar o sono antes do fade de _end_the_day no descanso voluntário e o despertar após o resumo, coordenado com _on_day_end_finished. Manter o desmaio separado. Usar a estação do dia que termina ao dormir e a do novo dia ao acordar. Preservar salvamento e posição de retorno.
+- comer.png e beber.png — cada folha 2688×448, grade 24×4 de 112×112. Frente, esquerda, direita e costas na ordem de SHEET_ROW. Offset (-56,-98) do Motions. Tocar 0–23 uma vez em 2,4 s. Contato nos quadros 8–12. O pão e a caneca são genéricos e já estão na arte, ocultar HeldItem. Manter aplicação única dos efeitos do consumo. Quadros 0 e 23 coincidem com o repouso.
+- Claude, incluir os quatro figurinos e ações na Debug Room, com cama de teste e escolha de direção. Validar na troca de estação, na saída do resumo e no retorno ao movimento. Os 992 quadros foram conferidos fora do Godot. Scripts e cenas intactos.
+
+Prévia APNG externa em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/rotina/rotina_animada.png
+
+## Feito pelo Claude — 19/12/2026 (noite): 2ª entrega de 19/12 instalada
+
+Os 476 arquivos novos estão no projeto. O que já funciona no jogo:
+
+- **Trajes das estações:** os 16 moradores (caminhada, gestos e ofícios) e o protagonista (caminhada e todas as ações, pesca inclusive) trocam de roupa na estação. A roupa de evento (praia) vem antes. A troca acontece ao entrar no mapa, carregar o save e acordar.
+- **Caminho de pedra:** folhas nas bordas no outono e neve no inverno (camada Caminho na troca da estação).
+- **Janelas:** vista de verão, outono e inverno em todos os interiores (só a cópia "Vista" troca; o fundo fica). Há um material por par de arte e máscara, e a máscara da oficina já está cadastrada.
+- **Portas:**
+  - a porta da fachada abre antes do escuro ao entrar e fecha atrás do jogador ao sair, nas 17 fachadas (com a luz da noite por cima);
+  - o portão lavrado da pedreira abre uma vez quando a Joana libera a mina com o jogador ali.
+- **Rotina:**
+  - deitar e dormir na cama antes do resumo, acordar depois dele (a cama da casa vira a folha e o jogador some durante a cena);
+  - comer e beber quando o prato ou o chá é usado da mão.
+- **Bichos:**
+  - carinho com o coração (vaca, galinha, porco e ovelha no pasto; cão e gato do quintal);
+  - quem come no cocho mastiga, sem camada de alimento, porque o cocho já está lá.
+- **Progresso:** a ferramenta evolui ao pagar o melhoramento e a conquista se revela no meio da tela, em fila. A medalha aparece no Diário (ao lado da estrela) e no resumo da noite.
+- **Vento:** brisa nas copas (árvores do cenário e plantadas, broto inclusive) e nas plantas da lavoura, com rajada de vez em quando da esquerda para a direita. O desenho parado fica no sprite de sempre (estágio, geada e pulinho continuam) e a folha animada vai numa filha "Vento". O balanço do wind_sway sai de quem ganhou a folha. Na estufa e nos interiores não venta.
+- **Casamento (com a Helena, a candidata de hoje):**
+  - pedido aceito: o pedido de joelhos e o abraço;
+  - na manhã seguinte: a cerimônia na praça, com o Seu Tião celebrante, a Lina com pétalas, a Cida com o lenço, o arco de flores e o beijo com chuva de pétalas.
+
+Ficam por enquanto só na vitrine "Arte nova" (agora 47 páginas):
+- os casais da Joana, do Elias, do Rafa e da Marina (esperam virar candidatos);
+- as linhas de flores e o arroz;
+- a comida do cão, do gato e do cavalo e o carinho no cavalo;
+- a porta da ferraria (já é aberta na fachada).
+
+As cenas com espera (deitar, acordar, porta, portão e casamento) ficam desligadas no modo sem tela, para a bateria de testes. O teste `test_arte_codex` cobre as duas entregas. A bateria inteira e o reinício passam.

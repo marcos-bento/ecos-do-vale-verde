@@ -351,6 +351,8 @@ func _scan_scene() -> void:
 					break
 		var leaves: Node = canopies.get_node_or_null("Folhas_%d_%d" % [cell.x, cell.y]) if canopies != null else null
 		_scene[cell] = {"kind": kind, "nodes": [trunk, crown, shade, leaves]}
+		if crown != null:
+			crown.set_meta("wind_tree", kind) # vento do Codex (WindFx)
 
 
 func _norm(sprite: Sprite2D) -> Rect2:
@@ -453,6 +455,7 @@ func _make_visual(cell: Vector2i, tree_stage: String, look: int) -> void:
 		root.add_child(sprite)
 		if tree_stage == "broto":
 			sprite.material = _wind
+			sprite.set_meta("wind_tree", "broto") # vento do Codex (WindFx)
 		return
 	var kind := "p" if tree_stage == "media" else ("g1" if look % 2 == 0 else "g2")
 	var look_data: Dictionary = LOOKS[kind]
@@ -466,6 +469,7 @@ func _make_visual(cell: Vector2i, tree_stage: String, look: int) -> void:
 	crown.name = "Copa"
 	crown.offset = Vector2(-rect.size.x / 2.0, -rect.size.y).round() / _texture_scale
 	crown.material = _wind
+	crown.set_meta("wind_tree", kind) # vento do Codex (WindFx)
 	root.add_child(crown)
 	var shadow_rect: Rect2 = look_data["shadow"]
 	var shade := _region_sprite(shadow_rect)

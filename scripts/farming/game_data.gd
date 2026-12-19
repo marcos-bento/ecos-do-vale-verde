@@ -99,6 +99,7 @@ const ITEMS := {
 	"traira": preload("res://data/items/traira.tres"),
 	"bagre": preload("res://data/items/bagre.tres"),
 	"tucunare": preload("res://data/items/tucunare.tres"),
+	"tucunare_velho": preload("res://data/items/tucunare_velho.tres"),
 	"blackberry": preload("res://data/items/blackberry.tres"),
 	"dandelion": preload("res://data/items/dandelion.tres"),
 	"pitanga": preload("res://data/items/pitanga.tres"),
@@ -344,6 +345,8 @@ const BUFF_SPEED := 1.25
 const BUFF_MAX_ENERGY := 30
 const BUFF_AFFINITY := 1.5
 const BUFF_DISCOUNT := 0.9
+## O livro-caixa (História 2): desconto de freguesia de confiança nas compras.
+const FREGUESIA_DISCOUNT := 0.95
 ## Sorte: chance de vir um a mais (minério, coleta, lenha) e peso dobrado dos peixes raros.
 const LUCK_EXTRA_CHANCE := 0.3
 const RARE_FISH_WEIGHT := 15
@@ -856,6 +859,75 @@ const HEART_EVENTS := {
 		8: "Eu gosto muito de você. Pronto, falei. Não precisa responder agora... mas a tia vende uns pingentes de quartzo lindos, sabia?",
 	},
 }
+## Ecos (roteiro, 12/12): as 8 lembranças do vale, na ordem do Diário. Cada uma: título, quem conta
+## (id de morador, ou "bastiao"/"aurora" para quem não é morador), a pista que o Diário mostra antes
+## de ver e as falas da cena. A arte de cada uma (quando o Codex entregar) fica em
+## res://assets/ecos/eco_<id>.png (1280x720, sépia); sem ela, a cena usa um fundo sépia liso.
+const ECO_ORDER := ["chafariz", "semente", "livro", "banco", "lampiao", "mapa", "caderno", "pedra_mae"]
+const ECO_ART_DIR := "res://assets/ecos/"
+const ECO_NARRATOR_NAMES := {"bastiao": "Caderno do Bastião", "aurora": "Dona Aurora"}
+const ECOS := {
+	"chafariz": {"title": "O chafariz da inauguração", "narrator": "tiao",
+		"hint": "Algo brilha no fundo do chafariz, à noite.",
+		"lines": ["Essa moedinha... é de 1965, o ano em que o chafariz foi inaugurado. Eu tinha a idade do Juca, imagina.",
+			"A praça encheu de gente de tudo quanto é canto do vale. Teve banda, bandeirinha e pipoca de graça pra criançada.",
+			"A sua avó jogou a primeira moeda e fez um pedido. Nunca contou qual foi. Dizia que pedido contado não vale.",
+			"Depois todo mundo jogou a sua. Eu joguei duas, porque era guloso até em pedido.",
+			"Quando a água secou, anos depois, a gente achou que os pedidos tinham secado junto. E olha só: a água voltou."]},
+	"semente": {"title": "A semente da Aurora", "narrator": "tiao",
+		"hint": "O Seu Tião guarda alguma coisa da sua avó, mas só fala disso quando o verão chega.",
+		"lines": ["Esse milho crioulo é da Aurora. Ela trouxe a semente da casa da mãe dela, amarrada num lenço.",
+			"Todo começo de verão ela plantava a primeira fileira sozinha, de madrugada, antes de o sol esquentar. Dizia que a terra gosta de ser cumprimentada.",
+			"Eu era rapazote e subia pra ajudar escondido do meu pai, que achava aquilo perda de tempo.",
+			"Ela me ensinou a encostar a orelha no chão. 'Escuta, Tião. A terra responde quando a gente cuida dela.' Passei a vida tentando ouvir.",
+			"Hoje, vendo você colher esse milho, eu juro que ouvi."]},
+	"livro": {"title": "O livro-caixa", "narrator": "cida",
+		"hint": "No fim de cada estação, a Dona Cida confere as contas do Empório até tarde.",
+		"lines": ["Esse livro era do meu pai. Olha a letra dele: 'Fazenda do Alto, 30 cestas de milho, 12 de abóbora, 40 dúzias de ovos.' Numa semana só.",
+			"Quando a sua avó descia com a carroça, a fila dobrava a esquina. O Empório vivia da Fazenda do Alto, e a vila vivia do Empório.",
+			"No ano em que o vale calou, as linhas foram ficando curtas. Depois, em branco.",
+			"Eu deixei o livro aberto nessa página, sabe? Feito quem deixa a luz da varanda acesa esperando alguém voltar.",
+			"Semana passada eu escrevi uma linha nova. Com o nome da sua fazenda."]},
+	"banco": {"title": "O banco da praça", "narrator": "tiao",
+		"hint": "O Seu Tião senta no banco da praça ao fim da tarde, olhando para o coreto.",
+		"lines": ["Senta aqui. Daqui se vê o coreto inteiro, do jeito que a gente via naquele tempo.",
+			"Sábado era dia de banda. O Bastião tocava trombone mal pra burro, e a Aurora ria tanto que perdia o passo da dança.",
+			"Eu dançava com quem sobrasse. Quase sempre sobrava a Cida pequena, que pisava no meu pé de propósito.",
+			"Quando a mina fechou, a banda foi embora junto com os rapazes. O coreto ficou só com os pombos.",
+			"Ouvir música aqui de novo... A Aurora ia dizer que agora sim o vale acordou."]},
+	"lampiao": {"title": "O lampião do Dito", "narrator": "zeca",
+		"hint": "Fundo na mina, alguém deixou uma luz que nunca voltou para casa.",
+		"lines": ["Esse lampião é do Dito. Tá vendo o D riscado com prego? Fui eu que risquei, quando a gente era menino.",
+			"Ele era o caçula e o mais corajoso. Descia primeiro e voltava assobiando, pra eu saber que estava tudo bem.",
+			"No dia do desabamento eu fiquei na boca da mina esperando o assobio. Esperei até escurecer.",
+			"Depois disso nunca mais desci. Fui pro riacho, onde a água corre e não prende ninguém.",
+			"Obrigado por trazer ele de volta, ao menos a luz dele. Vou pendurar no rancho. Assim ele vê o rio."]},
+	"mapa": {"title": "O mapa do pai", "narrator": "joana",
+		"hint": "A Joana guarda um papel velho na forja e olha para a Pedreira quando acha que ninguém vê.",
+		"lines": ["Meu pai fez esse mapa à mão. Cada galeria, cada escora, cada veio de ferro. Ele era o ferreiro da mina.",
+			"Toda picareta do vale passava pela bigorna dele. Dizia que ferramenta boa salva vida, e por isso nunca tinha pressa.",
+			"Depois do desabamento ele parou de falar da mina. Mas não parou de desenhar este mapa. Achei embaixo do colchão dele.",
+			"Voltei pro vale pra reabrir a forja. Acho que, no fundo, voltei pra terminar este mapa.",
+			"A entrada está escorada. Pode descer. Só me promete uma coisa: volta assobiando."]},
+	"caderno": {"title": "O caderno do Bastião", "narrator": "bastiao",
+		"hint": "Bem no fundo da mina, alguém trabalhava num projeto que nunca terminou.",
+		"lines": ["Diário de projeto. Depois do que aconteceu, uma regra só: ninguém mais desce sozinho.",
+			"Um ajudante de pedra, movido a Pedra Luminosa. Não cansa, não tem medo do escuro e não deixa ninguém para trás.",
+			"A Aurora diz que eu estou desenhando um amigo, não uma máquina. Deve ter razão: desenhei um sorriso no rosto dele.",
+			"Faltam as juntas dos braços e o programa. Se eu não terminar, que alguém da família termine. A pedra espera.",
+			"Para quem achar: o programa é simples. Cuide primeiro, colha depois."]},
+	"pedra_mae": {"title": "A Pedra-Mãe", "narrator": "aurora",
+		"hint": "Dizem que as Pedras Luminosas têm uma mãe, lá no fundo de tudo.",
+		"lines": ["Meu bem, se você chegou até aqui, desceu mais fundo do que eu jamais tive coragem.",
+			"O Bastião me trouxe aqui uma vez, antes de tudo. A Pedra-Mãe brilha como se respirasse. Ele disse que o vale tinha um coração, e era esse.",
+			"Quando a mina calou, achei que o coração tinha parado. Mas toda noite eu via um brilho fraquinho lá na Pedreira. Ele só estava esperando.",
+			"Eu não consegui manter o vale de pé sozinha. Ninguém consegue. É pra isso que existem as vilas.",
+			"Não cuide da fazenda por mim. Cuide do vale por vocês. E, de vez em quando, encosta a orelha no chão."]},
+}
+## Diário, aba Moradores: onde a agenda põe o morador agora, em palavras ("" = em casa).
+const PLACE_WORDS := {"": "em casa", "village": "na vila", "shop": "no Empório", "farm": "na sua fazenda",
+	"road": "na Estrada", "quarry": "na Pedreira", "casa_tiao": "em casa", "casa_cida": "em casa", "mine": "na mina"}
+
 ## Resumo da manhã do casamento: linhas curtas (o resumo não quebra linha).
 const WEDDING_LINES := ["Hoje foi o casamento com %s, na praça da vila!", "O Seu Tião celebrou, a Lina jogou pétalas e a Dona Cida chorou.", "Agora vocês moram juntos na fazenda."]
 const SPOUSE_LINES := [
@@ -873,7 +945,10 @@ const SPOUSE_GIFTS := ["sopa_de_nabo", "omelete", "salada", "pure_de_batata", "p
 const FRIENDSHIP_MAX := 1000
 const POINTS_PER_HEART := 100
 const TALK_POINTS := 10
-const GIFT_POINTS := {"love": 80, "like": 45, "neutral": 20, "dislike": -30}
+const GIFT_POINTS := {"love": 80, "like": 45, "neutral": 20, "dislike": -30, "allergy": -60}
+## Diário (12/12): ordem das reações na ficha do morador e o rótulo de cada uma.
+const TASTE_ORDER := ["love", "like", "dislike", "allergy"]
+const TASTE_TITLES := {"love": "Ama", "like": "Gosta", "dislike": "Não gosta", "allergy": "Alergia"}
 const REQUEST_POINTS := 100
 ## Aniversários: [estação, dia]. Longe das festas (primavera 12, verão 20, outono 14, inverno 24). No
 ## dia, o presente vale BIRTHDAY_MULTIPLIER vezes (para o bem e para o mal) e o morador comenta.
@@ -1082,6 +1157,20 @@ static func present_npcs() -> Array[String]:
 ## Retratos dos moradores (assets/ui/retratos.png, 32x32 cada, nesta ordem;
 ## tools/generate_calendar_placeholders.py).
 const PORTRAIT_ORDER := ["lina", "tiao", "cida", "helena"]
+
+
+## Retrato com expressão (Codex, 19/12): felicidade, tristeza, surpresa, irritacao ou vergonha.
+## Sem a variante (ou expressão ""), o retrato normal.
+static func npc_expression(npc_id: String, expression: String) -> Texture2D:
+	if expression != "":
+		var path := "res://assets/ui/expressoes/retrato_%s_%s.png" % [npc_id, expression]
+		if ResourceLoader.exists(path):
+			return load(path)
+	return npc_portrait(npc_id)
+
+
+## Expressão do rosto para a reação a um presente.
+const GIFT_EXPRESSIONS := {"love": "felicidade", "like": "felicidade", "dislike": "irritacao", "allergy": "tristeza"}
 
 
 static func npc_portrait(npc_id: String) -> Texture2D:
@@ -1344,6 +1433,10 @@ const FISH := {
 		"rarity": 1, "size": [25, 55], "difficulty": 0.55, "motion": "saltador"},
 	"bagre": {"seasons": ["spring", "summer", "autumn", "winter"], "from": 1080, "to": 1560, "weight": 15, "wet": 10,
 		"rarity": 1, "size": [25, 60], "difficulty": 0.4, "motion": "fundo"},
+	# Lendário (quest "O Tucunaré Velho", 14/12): peso 0 = nunca vem no sorteio comum; só a quest o
+	# faz morder (GameState.roll_fish), na lagoa da fazenda, no verão, com chuva, das 18h às 20h.
+	"tucunare_velho": {"seasons": ["summer"], "from": 1080, "to": 1200, "weight": 0, "wet": 0,
+		"rarity": 2, "size": [95, 120], "difficulty": 0.8, "motion": "saltador"},
 	"tucunare": {"seasons": ["summer"], "from": 360, "to": 1080, "weight": 4, "wet": 0,
 		"rarity": 2, "size": [30, 75], "difficulty": 0.75, "motion": "saltador"},
 }
@@ -2023,6 +2116,7 @@ static func weekday(day: int) -> int:
 
 
 const WEEKDAY_NAMES := ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
+const WEEKDAY_LONG := ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"]
 
 
 static func is_tv_cooking_day(day: int) -> bool:

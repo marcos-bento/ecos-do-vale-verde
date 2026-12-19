@@ -54,8 +54,11 @@ func _test_first_letters() -> void:
 	GameState.new_game()
 	_check(GameState.mail["inbox"].is_empty() and GameState.mail_unread() == 0, "Dia 1: correio vazio")
 	var report := GameState.end_day()
-	_check(int(report.get("mail", 0)) == 1 and GameState.mail_entry("correio_novo").get("day") == 2, "Dia 2 de manhã: chega a carta do Seu Tião")
-	_check(GameState.mail_unread() == 1, "Uma carta não lida")
+	_check(int(report.get("mail", 0)) == 2 and GameState.mail_entry("correio_novo").get("day") == 2
+		and GameState.mail_entry("carta_aurora").get("day") == 2, "Dia 2 de manhã: chegam a carta do Seu Tião e a da Vó Aurora (14/12)")
+	_check(GameState.mail_unread() == 2, "Duas cartas não lidas")
+	GameState.mail_read(String(GameState.mail_entry("carta_aurora")["key"]))
+	_check(GameState.mail_unread() == 1, "Lida a da Vó Aurora, falta a do Seu Tião")
 	var before := GameState.item_count("turnip_seed")
 	var take := GameState.mail_take("correio_novo")
 	_check(take["ok"] and GameState.item_count("turnip_seed") == before + 5 and GameState.mail_unread() == 0, "Pegar o anexo: 5 sementes de nabo (e conta como lida)")
@@ -141,6 +144,7 @@ func _test_mailbox() -> void:
 	GameState.day = 2
 	GameState.mail_new_day()
 	_check(flag.visible, "Carta nova: aviso por cima da caixa")
+	GameState.mail_read(String(GameState.mail_entry("carta_aurora")["key"]))
 	_main._use_interactable(box)
 	await get_tree().process_frame
 	var screen: MailScreen = _main.mail_screen

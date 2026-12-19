@@ -116,6 +116,13 @@ func _set_splashes(weather: String) -> void:
 		splashes.emitting = false
 		return
 	_follow_camera()
+	# Arte do Codex (19/12): respingo próprio de chuva e de tempestade (2x, 5 quadros, uma vez).
+	var art := "res://assets/fx/clima/respingo_%s_anim_2x.png" % ("tempestade" if weather == "tempestade" else "chuva")
+	if ResourceLoader.exists(art):
+		splashes.texture = load(art)
+		splashes.scale_amount_min = 0.5
+		splashes.scale_amount_max = 0.5
+		splashes.color = Color.WHITE
 	var view := _view_rect().size
 	var rate: float = SPLASH_RATE[weather] * (view.x * view.y) / (640.0 * 360.0)
 	var amount := clampi(int(rate * SPLASH_LIFE), 8, 400)

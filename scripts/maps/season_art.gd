@@ -13,8 +13,9 @@ const SUFFIX := {"spring": "", "summer": "_verao", "autumn": "_outono", "winter"
 const SEASON_SUFFIXES := ["_verao", "_outono", "_inverno"]
 ## Mapas que mudam de cara (os interiores e a mina não).
 const OUTDOOR := ["farm", "village", "road", "quarry"]
-## Camadas de grama (a base 2x e as manchas claras 1x por cima).
-const GRASS_LAYERS := ["Grama", "GramaClara"]
+## Camadas de chão com folha por estação: a grama (a base 2x e as manchas claras 1x por cima) e,
+## desde 19/12, o caminho de pedra (folhas no outono e neve nas bordas no inverno).
+const GRASS_LAYERS := ["Grama", "GramaClara", "Caminho"]
 ## Folha de plantas e árvores (regiões em props_32.json, em 1x; na 2x tudo em dobro).
 const PROPS_BASE := "res://assets/tilesets/props_32"
 ## Regiões (1x) que somem no inverno: flores e cogumelos (o Codex não desenhou versão de inverno).
@@ -58,7 +59,7 @@ static func texture_for(texture: Texture2D, season: String) -> Texture2D:
 	if texture == null or texture.resource_path.is_empty() or not texture.resource_path.begins_with("res://assets/"):
 		return texture
 	var path := variant_path(texture.resource_path, season)
-	if path == texture.resource_path:
+	if path == texture.resource_path or not ResourceLoader.exists(path):
 		return texture
 	if not _textures.has(path):
 		var loaded := load(path) as Texture2D
@@ -68,7 +69,11 @@ static func texture_for(texture: Texture2D, season: String) -> Texture2D:
 		if _textures[path] == null:
 			push_warning("%s: tamanho diferente do original; mantendo a primavera." % path)
 	var found: Texture2D = _textures[path]
-	return found if found != null else (load(base_path(path)) as Texture2D)
+	if found != null:
+		return found
+	# Sem par de primavera (arte que só existe numa estação, como as vistas das janelas): fica como está.
+	var base_tex := load(base_path(path)) as Texture2D if ResourceLoader.exists(base_path(path)) else null
+	return base_tex if base_tex != null else texture
 
 
 static func is_outdoor(map: Node) -> bool:

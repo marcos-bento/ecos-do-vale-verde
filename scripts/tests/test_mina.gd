@@ -120,9 +120,15 @@ func _test_entering() -> void:
 	for cell in QuarryMap.MINE_ENTRANCE:
 		_check(quarry.is_blocked(cell) and quarry.get_warp(cell) == null and quarry.get_interactable(cell) != null, "Portão fechado indica a picareta e impede entrada")
 	GameState.wallet = 2000
-	_check(GameState.buy_shop_tool(GameData.PICKAXE), "Compra a picareta para entrar")
+	_check(GameState.buy_shop_tool(GameData.PICKAXE), "Compra a picareta")
+	# História 2 (16/12): só a picareta não basta; a Joana escora a entrada ("O mapa do pai").
+	_check(quarry.get_warp(QuarryMap.MINE_ENTRANCE[0]) == null, "Só a picareta não abre o portão")
+	GameState.start_quest("mapa_do_pai")
+	GameState.add_item("stone", 50)
+	GameState.add_item("copper_ore", 10)
+	GameState.advance_quest("mapa_do_pai")
 	for cell in QuarryMap.MINE_ENTRANCE:
-		_check(not quarry.is_blocked(cell) and quarry.get_warp(cell) != null and quarry.get_interactable(cell) == null, "Compra libera os dois lados do portão")
+		_check(not quarry.is_blocked(cell) and quarry.get_warp(cell) != null and quarry.get_interactable(cell) == null, "A Joana escora e libera os dois lados do portão")
 	var warp: Warp = quarry.get_warp(QuarryMap.MINE_ENTRANCE[0])
 	_check(warp != null and warp.target_map == "mine" and warp.target_entry == "chegada" and quarry.get_node("Entries/mina") != null,
 		"Boca da mina na Pedreira")

@@ -36,6 +36,13 @@ var _horse_sprite: Sprite2D
 func _ready() -> void:
 	# A sombra dos pés segue o sol como as do cenário.
 	SunShadow.register_blob(get_node_or_null("Sombra") as Node2D, 40.0)
+	apply_season()
+
+
+## Roupa da estação (arte do Codex, 19/12): camisa na primavera, regata no verão, flanela no outono
+## e casaco com cachecol no inverno. Chamar ao trocar de mapa, carregar o save e acordar.
+func apply_season() -> void:
+	sprite.texture = SeasonArt.texture_for(sprite.texture, GameState.season())
 
 
 ## Mostra (ou tira) o cavalo embaixo do jogador.
