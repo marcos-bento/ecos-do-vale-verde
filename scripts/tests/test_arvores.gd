@@ -60,8 +60,8 @@ func _test_scene_trees() -> void:
 	var kinds := {}
 	for key: String in cells:
 		kinds[cells[key]["scene"]] = int(kinds.get(cells[key]["scene"], 0)) + 1
-	_check(layer != null and cells.size() == 5 and kinds.get("g1", 0) == 1 and kinds.get("g2", 0) == 2 and kinds.get("m", 0) == 1 and kinds.get("p", 0) == 1,
-		"Fazenda: as 5 árvores do desenho longe da cerca entram no estado; as 12 coladas na cerca saem (29/11) (%s)" % [kinds])
+	_check(layer != null and cells.size() == 4 and kinds.get("g1", 0) == 0 and kinds.get("g2", 0) == 2 and kinds.get("m", 0) == 1 and kinds.get("p", 0) == 1,
+		"Fazenda: as 4 árvores do desenho longe da cerca e dos abrigos entram no estado; as coladas na cerca e a do curral saem (%s)" % [kinds])
 	var all_blocked := true
 	for key: String in cells:
 		var cell := GameState.key_to_cell(key)
@@ -72,7 +72,7 @@ func _test_scene_trees() -> void:
 		var nodes: Array = layer._scene[cell]["nodes"]
 		if nodes[0] != null and nodes[1] != null and nodes[2] != null and nodes[3] != null:
 			with_parts += 1
-	_check(with_parts == 5, "Cada árvore achou tronco, copa, sombra e folhas (%d/5)" % with_parts)
+	_check(with_parts == 4, "Cada árvore achou tronco, copa, sombra e folhas (%d/4)" % with_parts)
 	_check(not (GameState.trees["farm"]["spots"] as Array).is_empty(), "Lugares para a bolota cair sozinha (%d)" % (GameState.trees["farm"]["spots"] as Array).size())
 	await _main.change_map("village", "saida_estrada")
 	_check((GameState.trees["village"]["cells"] as Dictionary).size() == 24 and (GameState.trees["village"]["spots"] as Array).is_empty(), "Vila: 24 árvores; lá a bolota não cai sozinha (%d)" % (GameState.trees["village"]["cells"] as Dictionary).size())
@@ -80,8 +80,8 @@ func _test_scene_trees() -> void:
 	_check((GameState.trees["road"]["cells"] as Dictionary).size() == 28 and not (GameState.trees["road"]["spots"] as Array).is_empty(),
 		"Estrada: 28 árvores, e a bolota cai sozinha (%d)" % (GameState.trees["road"]["cells"] as Dictionary).size())
 	await _main.change_map("quarry", "saida_estrada")
-	_check((GameState.trees["quarry"]["cells"] as Dictionary).size() == 4 and _layer()._texture_scale == (0.25 if ResourceLoader.exists("res://assets/mining/borda_pedreira_2x.png") else 0.5),
-		"Pedreira: 4 árvores (desenho da borda em 2x; 4x com a borda_pedreira_2x)")
+	_check((GameState.trees["quarry"]["cells"] as Dictionary).size() == 3 and _layer()._texture_scale == (0.25 if ResourceLoader.exists("res://assets/mining/borda_pedreira_2x.png") else 0.5),
+		"Pedreira: 3 árvores, a do poço saiu (desenho da borda em 2x; 4x com a borda_pedreira_2x)")
 	await _main.change_map("farm", "inicio")
 
 
@@ -117,10 +117,12 @@ func _test_cut_farm() -> void:
 	var got_acorns := GameState.item_count(GameData.ACORN) - acorns
 	_check(got_wood >= 7 and got_wood <= 8 and got_acorns >= 1 and got_acorns <= 2, "Grande dá 7 madeiras (+1 com sorte) e 1 a 2 bolotas (%d, %d)" % [got_wood, got_acorns])
 	_check(not layer.has_tree(big) and GameState.debris_at("farm", big) == "stump" and _main.current_map.is_blocked(big), "Na fazenda fica o toco no lugar (e ele bloqueia)")
-	_check(not (layer._scene[big]["nodes"][0] as CanvasItem).visible and layer.find_children("Caindo", "Node2D", false, false).size() == 1, "O desenho some e a árvore tomba")
+	_check(not (layer._scene[big]["nodes"][0] as CanvasItem).visible and layer.find_children("Queda", "Sprite2D", false, false).size() == 1 \
+		and layer.find_children("Caindo", "Node2D", false, false).is_empty(), "O desenho some e a árvore tomba (queda desenhada do Codex)")
 	_check(Sfx.history.has("madeira_racha"), "Sons do corte")
 	await get_tree().create_timer(1.4).timeout
-	_check(layer.find_children("Caindo", "Node2D", false, false).is_empty(), "Depois de tombar, a árvore some")
+	_check(layer.find_children("Caindo", "Node2D", false, false).is_empty() and layer.find_children("Queda", "Sprite2D", false, false).is_empty(),
+		"Depois de tombar, a árvore some")
 	# Média: 3 golpes, 3 madeiras, a célula abre.
 	var mid := _scene_tree(["m", "p"])
 	wood = GameState.item_count("wood")
@@ -338,7 +340,7 @@ func _test_save() -> void:
 	var file := FileAccess.open(SaveManager.get_save_path(), FileAccess.WRITE)
 	file.store_string(JSON.stringify(old))
 	file.close()
-	_check(SaveManager.load_game() == SaveManager.Result.OK and (GameState.trees.get("farm", {}).get("cells", {}) as Dictionary).size() == 5,
+	_check(SaveManager.load_game() == SaveManager.Result.OK and (GameState.trees.get("farm", {}).get("cells", {}) as Dictionary).size() == 4,
 		"Save v19 migra: as árvores do desenho entram de novo")
 
 

@@ -9,6 +9,7 @@ display_name = "Ferraria da Joana"
 keeper = "joana"
 keeper_map = "village"
 keeper_cell = Vector2i(34, 8)
+tools = PackedStringArray("sickle")
 forge_targets = PackedStringArray("hoe", "watering_can", "pickaxe")
 forge_days = {2: 1, 3: 2}
 closed_message = "A forja está apagada. A Joana trabalha das 8h às 19h."

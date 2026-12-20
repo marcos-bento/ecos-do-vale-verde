@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="PlaceDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/maps/place_definition.gd" id="1_place"]
+[ext_resource type="Texture2D" path="res://assets/buildings/carpintaria_2x.png" id="2_art"]
+
+[resource]
+script = ExtResource("1_place")
+id = "Carpintaria"
+map_id = "village"
+kind = 0
+display_name = "Carpintaria"
+cells = Array[Vector2i]([Vector2i(5, 7)])
+blocked = Array[Vector2i]([Vector2i(4, 7), Vector2i(6, 7), Vector2i(7, 7)])
+texture = ExtResource("2_art")
+texture_scale = 0.5
+foot = Vector2i(5, 7)
+target_map = "carpintaria"
+target_entry = "porta"
+condition = "npc:dita"
+entry_id = "porta_carpintaria"
+entry_cell = Vector2i(5, 8)
+clear_area = Rect2i(3, 4, 5, 4)

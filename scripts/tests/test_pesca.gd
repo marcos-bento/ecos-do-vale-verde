@@ -135,6 +135,7 @@ func _test_every_fish_catchable() -> void:
 			t += 1.0 / 30.0
 		all_ok = all_ok and GameState.item_count(fish_id) >= 1
 		times.append("%s %.1fs" % [fish_id, t])
+		GameState.remove_item(fish_id, GameState.item_count(fish_id)) # 18 espécies não cabem na mochila
 		fishing.cancel()
 	_check(all_ok, "Segurando certo, dá para pescar cada espécie (%s)" % ", ".join(times))
 	fishing.rng.seed = 3
@@ -145,7 +146,7 @@ func _test_every_fish_catchable() -> void:
 		fishing.hold_override = false
 		fishing._fight(1.0 / 30.0)
 		t += 1.0 / 30.0
-	_check(not fishing.is_active() and GameState.item_count("tucunare") == 1, "Sem segurar, o tucunaré escapa")
+	_check(not fishing.is_active() and GameState.item_count("tucunare") == 0, "Sem segurar, o tucunaré escapa")
 	_main.player.set_physics_process(true)
 
 

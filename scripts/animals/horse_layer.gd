@@ -36,10 +36,16 @@ func refresh() -> void:
 		return
 	if sprite == null:
 		sprite = Sprite2D.new()
-		sprite.texture = SHEET
+		var coat := String(GameState.horse.get("coat", ""))
+		sprite.texture = AnimalVisual.adult_sheet("horse", coat, SHEET)
+		AnimalVisual.set_coat(sprite, coat)
 		AnimalVisual.configure(sprite, "horse")
 		add_child(sprite)
 		AnimalVisual.add_shadow(sprite, "horse")
+	var current := String(GameState.horse.get("coat", ""))
+	if AnimalVisual.coat_of(sprite) != current:
+		sprite.texture = AnimalVisual.adult_sheet("horse", current, SHEET)
+		AnimalVisual.set_coat(sprite, current)
 	sprite.position = map.cell_to_world(GameState.horse_cell()) - map.global_position
 
 

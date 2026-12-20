@@ -52,13 +52,19 @@ func set_riding(riding: bool, multiplier: float) -> void:
 	if riding and _horse_sprite == null:
 		_horse_sprite = Sprite2D.new()
 		_horse_sprite.name = "Cavalo"
-		_horse_sprite.texture = HorseLayer.SHEET
+		var coat := String(GameState.horse.get("coat", ""))
+		_horse_sprite.texture = AnimalVisual.adult_sheet("horse", coat, HorseLayer.SHEET)
+		AnimalVisual.set_coat(_horse_sprite, coat)
 		AnimalVisual.configure(_horse_sprite, "horse")
 		_horse_sprite.show_behind_parent = true
 		add_child(_horse_sprite)
 	if _horse_sprite != null:
 		_horse_sprite.visible = riding
 		if riding:
+			var coat := String(GameState.horse.get("coat", ""))
+			if AnimalVisual.coat_of(_horse_sprite) != coat: # outro save: outra pelagem
+				_horse_sprite.texture = AnimalVisual.adult_sheet("horse", coat, HorseLayer.SHEET)
+				AnimalVisual.set_coat(_horse_sprite, coat)
 			_horse_sprite.flip_h = facing.x < 0
 			_horse_sprite.frame = AnimalVisual.walk_frame("horse", Time.get_ticks_msec() / 1000.0) if not velocity.is_zero_approx() else 0
 @onready var camera: Camera2D = $Camera2D

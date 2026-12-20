@@ -142,6 +142,9 @@ const ITEMS := {
 	"axe": preload("res://data/items/axe.tres"),
 	"wood": preload("res://data/items/wood.tres"),
 	"fiber": preload("res://data/items/fiber.tres"),
+	# Pacote Abrigos (19/12): feno do capim cortado com a foice da Joana.
+	"hay": preload("res://data/items/hay.tres"),
+	"sickle": preload("res://data/items/sickle.tres"),
 	"fertilizer": preload("res://data/items/fertilizer.tres"),
 	"sprinkler": preload("res://data/items/sprinkler.tres"),
 	# Máquinas de produtos e o que elas fazem.
@@ -183,6 +186,29 @@ const ITEMS := {
 	# C4: iscas novas (rancho do Zeca).
 	"isca_rara": preload("res://data/items/isca_rara.tres"),
 	"isca_riacho": preload("res://data/items/isca_riacho.tres"),
+	"piaba": preload("res://data/items/piaba.tres"),
+	"cascudo": preload("res://data/items/cascudo.tres"),
+	"mandi": preload("res://data/items/mandi.tres"),
+	"jundia": preload("res://data/items/jundia.tres"),
+	"dourado": preload("res://data/items/dourado.tres"),
+	"pacu": preload("res://data/items/pacu.tres"),
+	"piau": preload("res://data/items/piau.tres"),
+	"truta": preload("res://data/items/truta.tres"),
+	# História 3: o Empório passa a vender café coado e doce de leite (presentes do Rafa e do Elias).
+	"cafe_coado": preload("res://data/items/cafe_coado.tres"),
+	"doce_de_leite": preload("res://data/items/doce_de_leite.tres"),
+	"maca": preload("res://data/items/maca.tres"),
+	"acucar": preload("res://data/items/acucar.tres"),
+	"erva_do_amor": preload("res://data/items/erva_do_amor.tres"),
+	"maca_do_amor": preload("res://data/items/maca_do_amor.tres"),
+	"curimbata": preload("res://data/items/curimbata.tres"),
+	"bagre_cego": preload("res://data/items/bagre_cego.tres"),
+	"enguia_luminosa": preload("res://data/items/enguia_luminosa.tres"),
+	"bota_velha": preload("res://data/items/bota_velha.tres"),
+	"garrafa_com_bilhete": preload("res://data/items/garrafa_com_bilhete.tres"),
+	"moeda_antiga_1965": preload("res://data/items/moeda_antiga_1965.tres"),
+	"isca_minhoca": preload("res://data/items/isca_minhoca.tres"),
+	"isca_cupim": preload("res://data/items/isca_cupim.tres"),
 	"scarecrow": preload("res://data/items/scarecrow.tres"),
 	"fence": preload("res://data/items/fence.tres"),
 	"bait": preload("res://data/items/bait.tres"),
@@ -243,8 +269,8 @@ const ANIMALS := {
 	"pig": preload("res://data/animals/pig.tres"),
 	"sheep": preload("res://data/animals/sheep.tres"),
 }
-## Quantos animais cabem no pasto (sem a melhoria), e o carinho máximo (corações).
-const PASTURE_CAPACITY := 6
+## Quantos animais cabem em cada abrigo (sem a melhoria), e o carinho máximo (corações).
+const PASTURE_CAPACITY := 4
 const MAX_AFFECTION := 5
 ## Melhorias do Empório (Pacote H). Cada uma leva o alvo ao nível dela e precisa do nível anterior.
 ## A ordem é a de exibição.
@@ -261,8 +287,15 @@ const UPGRADES := {
 		"materials": {"iron_ore": 5, "quartz": 2}},
 	"field_2": {"target": "field", "level": 2, "price": 1200, "name": "Lavoura ampliada", "info": "campo novo abaixo do pasto",
 		"materials": {"stone": 20}},
-	"pasture_2": {"target": "pasture", "level": 2, "price": 800, "name": "Pasto maior", "info": "cabem 10 animais",
+	# Pacote Abrigos (19/12): a ampliação vale para os dois abrigos (galinheiro e curral).
+	"pasture_2": {"target": "pasture", "level": 2, "price": 800, "name": "Abrigos maiores", "info": "cabem 8 bichos em cada abrigo",
 		"materials": {"stone": 15}},
+	"pasture_3": {"target": "pasture", "level": 3, "price": 2500, "name": "Abrigos grandes", "info": "cabem 12 bichos em cada abrigo",
+		"materials": {"stone": 30, "copper_ore": 10}},
+	# Pacote Abrigos: o curral da Aurora em ruína; reformado, dá para ter vaca, ovelha e porco. Até a
+	# Dita chegar (História 3), a Dona Cida contrata a obra.
+	"barn_2": {"target": "barn", "level": 2, "price": 1500, "name": "Reforma do curral", "info": "abrigo para vaca, ovelha e porco",
+		"materials": {"wood": 40, "stone": 20}},
 	# Fase 7, Pacote R: ampliações da casa (o Tião faz a obra; compra-se no Empório).
 	"house_2": {"target": "house", "level": 2, "price": 2500, "name": "Cozinha", "info": "fogão a lenha para cozinhar",
 		"materials": {"stone": 30, "copper_ore": 10}},
@@ -353,6 +386,7 @@ const RARE_FISH_WEIGHT := 15
 
 ## Bancada (Pacote T): o que se fabrica, com os materiais e quantos saem de uma vez.
 const CRAFT_RECIPES := {
+	"maca_do_amor": {"materials": {"maca": 1, "acucar": 1, "erva_do_amor": 1}, "amount": 1},
 	"fence": {"materials": {"wood": 2}, "amount": 2},
 	"fertilizer": {"materials": {"fiber": 3}, "amount": 2},
 	"bait": {"materials": {"fiber": 1}, "amount": 3},
@@ -390,6 +424,7 @@ const CRAFT_RECIPES := {
 }
 ## Para que serve cada coisa da bancada (inventário e bancada).
 const CRAFT_INFO := {
+	"maca_do_amor": "Na mão, ofereça a um bicho adulto que tenha par do outro sexo: um filhote nasce em 3 dias.",
 	"loom": "Ponha na fazenda ou em casa: lã vira tecido em 8 horas (lã fina: tecido de ouro).",
 	"beehive": "Ponha na fazenda: dá mel a cada 3 dias (menos no inverno). Flores maduras a até 3 células mudam o mel.",
 	"fence": "Cerca de madeira para enfeitar ou fechar um canto da fazenda.",
@@ -473,7 +508,9 @@ const ARTISAN := {
 		"outputs": {"passion_fruit": "suco_de_maracuja"}},
 	"flour_oven": {"output": "farinha_de_mandioca", "minutes": 720, "inputs": {"cassava": [1, ""], "peanut": [3, ""]},
 		"outputs": {"peanut": "pacoca"}},
-	"mortar": {"output": "tempero_pronto", "minutes": 180, "inputs": {"garlic": [1, ""]}},
+	"mortar": {"output": "tempero_pronto", "minutes": 180, "inputs": {"garlic": [1, ""], "enguia_luminosa": [1, ""]},
+		# Pacote Águas: a enguia-luminosa no pilão dá Pedra Luminosa.
+		"outputs": {"enguia_luminosa": "glow_stone"}},
 }
 ## Produtos das máquinas (têm qualidade).
 const ARTISAN_PRODUCTS := ["queijo", "maionese", "geleia", "conserva", "hidromel", "tecido", "mel_silvestre", "mel_margarida", "mel_girassol", "mel_cravo",
@@ -570,7 +607,7 @@ const WORKBENCH_CELL := Vector2i(24, 4)
 ##   do diário (categoria, total, item opcional); book: livro à venda no Empório.
 const RECIPE_SOURCES := {
 	"sopa_de_nabo": {"type": "start"}, "omelete": {"type": "start"}, "salada": {"type": "start"},
-	"fence": {"type": "start"}, "fertilizer": {"type": "start"},
+	"fence": {"type": "start"}, "fertilizer": {"type": "start"}, "maca_do_amor": {"type": "start"},
 	"pure_de_batata": {"type": "tv"}, "pamonha": {"type": "tv"}, "caldo_de_peixe": {"type": "tv"},
 	"doce_de_abobora": {"type": "tv"}, "bolo_de_milho": {"type": "tv"},
 	"torta_de_morango": {"type": "friend", "npc": "cida", "hearts": 2,
@@ -671,7 +708,7 @@ const DEBRIS_FIRST_DAY := 8
 const DEBRIS_PER_DAY := 3
 const DEBRIS_MAX := 14
 ## Nível máximo de cada alvo de melhoria.
-const UPGRADE_MAX := {"hoe": 3, "watering_can": 3, "pasture": 2, "field": 2, "house": 3, "backpack": 4, "pickaxe": 3, "greenhouse": 2, "fishing_rod": 4, "stable": 2}
+const UPGRADE_MAX := {"hoe": 3, "watering_can": 3, "pasture": 3, "barn": 2, "field": 2, "house": 3, "backpack": 4, "pickaxe": 3, "greenhouse": 2, "fishing_rod": 4, "stable": 2}
 ## Melhorias que só aparecem com a ferramenta comprada (flag).
 const UPGRADE_NEEDS_FLAG := {"pickaxe": "pickaxe", "fishing_rod": "fishing_rod"}
 ## Lavoura ampliada (Pacote H-06): campo novo a sudeste, no gramado abaixo do pasto (o lado direito
@@ -679,7 +716,24 @@ const UPGRADE_NEEDS_FLAG := {"pickaxe": "pickaxe", "fishing_rod": "fishing_rod"}
 const FIELD_EXPANSION := Rect2i(18, 13, 8, 4)
 ## Células em linha que a enxada/regador alcançam por nível (a energia é a de um uso só).
 const TOOL_REACH := {1: 1, 2: 3, 3: 5}
-const PASTURE_CAPACITY_BY_LEVEL := {1: 6, 2: 10}
+## Pacote Abrigos (19/12): bichos por abrigo (galinheiro ou curral) em cada nível da ampliação.
+const PASTURE_CAPACITY_BY_LEVEL := {1: 4, 2: 8, 3: 12}
+## Abrigos dos animais (Pacote Abrigos, roteiro "Animais: onde dormem e quem vende"): quem mora em
+## cada um e o mapa de dentro. O galinheiro reabre com a Pipoca do Seu Tião; o curral, com a reforma.
+const SHELTERS := {
+	"galinheiro": {"name": "Galinheiro", "kinds": ["chicken"], "map": "galinheiro"},
+	"curral": {"name": "Curral", "kinds": ["cow", "sheep", "pig"], "map": "curral"},
+}
+## Rotina: em dia seco, fora do inverno, os bichos ficam no pasto do começo do dia (6h, quando o
+## jogador acorda) às 18h; no resto, dentro.
+const ANIMALS_OUT_FROM := 360
+const ANIMALS_OUT_TO := 1080
+## Bicho grande é encomenda (a Cida liga para a cidade): chega no sábado seguinte, na porteira.
+const ANIMAL_ORDER_WEEKDAY := 6
+## Foice (Joana) no mato: feno em vez de fibra.
+const SICKLE := "sickle"
+const HAY := "hay"
+const SICKLE_HAY := 2
 const NPCS := {
 	"tiao": preload("res://data/npcs/tiao.tres"),
 	"lina": preload("res://data/npcs/lina.tres"),
@@ -692,6 +746,11 @@ const NPCS := {
 	# D1: chegam no começo do ano 2 (arrives_year), avisados por carta.
 	"rosa": preload("res://data/npcs/rosa.tres"),
 	"tonho": preload("res://data/npcs/tonho.tres"),
+	# História 3 (19/12): chegam no Ano 1 pela história (arrives_day / arrives_flag), com carta.
+	"dita": preload("res://data/npcs/dita.tres"),
+	"marina": preload("res://data/npcs/marina.tres"),
+	"elias": preload("res://data/npcs/elias.tres"),
+	"rafa": preload("res://data/npcs/rafa.tres"),
 }
 ## TV da casa: começa desligada; Usar liga e pergunta o canal (TvScreen). Cada canal dá algo que
 ## vale a pena: 1 natureza (previsão de amanhã e um segredo da lagoa, do mato ou da roça), 2 receitas
@@ -744,8 +803,12 @@ static func tv_nature_tip(day: int) -> String:
 			var f: Dictionary = FISH[fish_id]
 			var rarity: String = FISH_RARITY[int(f["rarity"])]["name"]
 			var wet := " Em dia de chuva ele morde mais!" if int(f["wet"]) > 0 else ""
-			return "Segredo da lagoa: %s (%s) morde %s, das %dh às %dh.%s" % [item_name(fish_id).to_lower(), rarity.to_lower(),
-				seasons_text(PackedStringArray(f["seasons"])), int(f["from"]) / 60, (int(f["to"]) / 60) % 24, wet]
+			var waters := PackedStringArray()
+			for water: String in f.get("waters", []):
+				waters.append(String(WATERS[water]["name"]))
+			var deep := " Só no fundo: lance longe!" if String(f.get("zone", "")) == "fundo" else ""
+			return "Segredo das águas: %s (%s) morde %s, das %dh às %dh (%s).%s%s" % [item_name(fish_id).to_lower(), rarity.to_lower(),
+				seasons_text(PackedStringArray(f["seasons"])), int(f["from"]) / 60, (int(f["to"]) / 60) % 24, " e ".join(waters), deep, wet]
 		1:
 			var names := PackedStringArray()
 			for item_id: String in FORAGE[season]:
@@ -836,14 +899,70 @@ const SPOUSE_SCHEDULE := {
 	"doors": {"house": {"*": Vector2i(4, 6)}, "farm": {"*": Vector2i(21, 4)}, "village": {"*": Vector2i(20, 1)}},
 }
 
+## História 3: agenda de casado de quem continua no ofício (a Joana segue na forja de dia).
+const SPOUSE_SCHEDULES_BY := {
+	"joana": {
+		"dry": [[360, "house", Vector2i(3, 4), Vector2i.DOWN], [480, "village", Vector2i(34, 8), Vector2i.DOWN],
+			[1140, "house", Vector2i(6, 4), Vector2i.DOWN]],
+		"wet": [[360, "house", Vector2i(3, 4), Vector2i.DOWN], [540, "village", Vector2i(34, 8), Vector2i.DOWN],
+			[1080, "house", Vector2i(6, 4), Vector2i.DOWN]],
+		"doors": {"house": {"*": Vector2i(4, 6)}, "farm": {"*": Vector2i(21, 4)}, "village": {"*": Vector2i(20, 1)}},
+	},
+}
+
 ## Relacionamento e casamento (Fase 7, Pacote S). Pretendente: Helena. Para pedir em casamento:
 ## 8 corações, a casa com o Quarto ampliado e o Pingente de quartzo (Empório, aparece com 6
 ## corações) na mão ao falar com ela. Aceito o pedido, o casamento é na manhã seguinte.
-const MARRIAGE_CANDIDATES := ["helena"]
+## História 3: os 5 candidatos do roteiro (Helena, Joana, Seu Elias, Rafa e Marina).
+const MARRIAGE_CANDIDATES := ["helena", "joana", "elias", "rafa", "marina"]
+## Como a caixa de fala chama quem casou e quem está noivo (padrão: "sua esposa" e "noiva").
+const SPOUSE_TITLES := {"elias": ["seu marido", "noivo"], "rafa": ["seu marido", "noivo"]}
+## História 3: o Seu Elias põe um pedido da cidade no quadro toda semana (quantidade em dobro,
+## pagamento CITY_ORDER_BONUS vezes o do quadro).
+const CITY_TRADER := "elias"
+const CITY_ORDER_BONUS := 1.5
+## História 3: a carpinteira. Com obra em andamento ela trabalha na fazenda, neste lugar e horário.
+const CARPENTER := "dita"
+const CARPENTER_FARM_FROM := 8 * 60
+const CARPENTER_FARM_TO := 17 * 60
+const CARPENTER_FARM_CELL := Vector2i(19, 9)
 const PROPOSAL_HEARTS := 8
 const PROPOSAL_HOUSE_LEVEL := 3
 const PENDANT := "quartz_pendant"
 const PENDANT_SHOP_HEARTS := 6
+## Resposta do candidato ao pedido (accept, hearts, house, married).
+static func proposal_line(npc_id: String, reason: String) -> String:
+	var lines: Dictionary = PROPOSAL_LINES_BY.get(npc_id, PROPOSAL_LINES)
+	return String(lines.get(reason, lines.get("married", PROPOSAL_LINES["married"])))
+
+
+## Respostas ao pedido de cada candidato (quem não está aqui usa PROPOSAL_LINES, as da Helena).
+const PROPOSAL_LINES_BY := {
+	"joana": {
+		"accept": "...Eu passei a vida inteira segurando tudo sozinha. Sim. Aceito. Amanhã na praça, e o Juca vai querer carregar as alianças.",
+		"hearts": "Pingente bonito. Mas eu ainda nem te deixei segurar o martelo. Vamos devagar.",
+		"house": "E o Juca? Ele vai junto, sabia? Sua casa precisa de mais um quarto antes.",
+		"married": "Esse pingente eu tiro só para forjar. E ponho de volta logo depois.",
+	},
+	"elias": {
+		"accept": "Eu, que nunca parei num lugar só... Sim! Amanhã, na praça. Pode deixar que o caminhão leva os convidados.",
+		"hearts": "Que bonito. Mas a gente mal se conhece fora do quadro de pedidos, né? Ainda não.",
+		"house": "Eu topo! Mas cabe um caminhoneiro na sua casa? Amplia o quarto primeiro.",
+		"married": "Na cidade todo mundo pergunta do pingente. Eu digo que é do Vale Verde.",
+	},
+	"rafa": {
+		"accept": "Espera, deixa eu... não, não vou fotografar isso. Vou só viver. Sim! Amanhã na praça. Meu pai vai chorar.",
+		"hearts": "Que pingente lindo. Mas acho que ainda é cedo. Eu acabei de voltar, me dá um tempo.",
+		"house": "Sim, mas... e o quarto escuro pras fotos? Sua casa precisa crescer um pouco antes.",
+		"married": "Tirei umas cem fotos desse pingente. Nenhuma ficou à altura.",
+	},
+	"marina": {
+		"accept": "Minha bolsa acaba e eu tinha medo de ter que ir embora. Agora não tenho mais. Sim! Amanhã, na praça.",
+		"hearts": "É lindo... mas eu ainda nem sei se vou ficar no vale. Me deixa pensar mais um pouco.",
+		"house": "Eu adoraria! Mas onde eu ia pôr o aquário e as mudas? Amplia o quarto primeiro.",
+		"married": "Anotei no caderno: dia do pingente. Melhor registro da minha vida.",
+	},
+}
 const PROPOSAL_LINES := {
 	"accept": "...Isso é um pedido? Sim! Mil vezes sim! Amanhã cedo, na praça, com o Seu Tião celebrando. Eu levo as flores.",
 	"hearts": "Que pingente lindo... Mas acho que a gente ainda precisa se conhecer melhor. Guarda ele com você, tá?",
@@ -851,7 +970,32 @@ const PROPOSAL_LINES := {
 	"married": "Você já me deu o pingente mais bonito do vale. Eu uso todo dia, viu?",
 }
 ## Falas especiais que aparecem uma vez, na primeira conversa do dia em que os corações chegam lá.
+## História 3: os arcos dos 4 candidatos novos (2, 4, 6 e 8 corações), além da Helena.
 const HEART_EVENTS := {
+	"joana": {
+		2: "O martelo que eu uso era do meu pai. Ninguém mais pega nele. Só estou te contando porque você perguntou com jeito.",
+		4: "Às vezes eu queria que alguém segurasse a forja por um dia. Só um. Mas aí eu lembro do Juca e volto pro fogo.",
+		6: "Você me deixou ajudar quando eu é que devia ajudar. Faz tempo que ninguém fazia isso por mim.",
+		8: "Eu não sei pedir as coisas, então vou só dizer: gosto de você. Se quiser dizer alguma coisa de volta, a Cida vende pingente de quartzo.",
+	},
+	"elias": {
+		2: "Sabe por que as crianças me chamam de Seu? Porque eu cheguei de caminhão, de boné, com cara de cansado. Pegou.",
+		4: "A estrada é bonita, mas nunca é de ninguém. Aqui as coisas têm dono, têm nome. Estou começando a gostar disso.",
+		6: "Na última quarta eu quase não desci pra cidade. Fiquei pensando em quem ia achar a caixa de envio vazia.",
+		8: "Eu sempre fui embora de todo lugar. Daqui eu não quero ir. E acho que o motivo é você. A Cida tem um pingente, sabia?",
+	},
+	"rafa": {
+		2: "Meu pai guarda as fotos do tio Dito numa lata de biscoito. Ele nunca abriu na minha frente.",
+		4: "Fui embora porque achava que aqui não tinha nada pra fotografar. Eu estava errado sobre quase tudo.",
+		6: "Ontem meu pai abriu a lata. A gente ficou uma hora olhando o tio Dito jovem. Acho que foi por sua causa que ele abriu.",
+		8: "Tenho uma foto sua que eu nunca te mostrei. Fico olhando ela mais do que devia. Pronto, falei. A Cida vende uns pingentes, viu?",
+	},
+	"marina": {
+		2: "Você sabia que a borboleta-azul só aparece onde a água é limpa? Ela é tipo um termômetro do vale.",
+		4: "Minha bolsa acaba no fim do ano que vem. Eu achava que ia contar os dias pra voltar. Agora conto pra trás.",
+		6: "Escrevi no relatório que o riacho é o mais vivo da região. Não escrevi que o vale também me deixou mais viva.",
+		8: "Se eu ficar no vale, quero que seja por um motivo bom. Acho que encontrei. A Cida vende pingentes de quartzo, sabia?",
+	},
 	"helena": {
 		2: "Sabe que você é a primeira pessoa que pergunta das minhas ervas sem rir? Obrigada por isso.",
 		4: "Hoje acordei pensando na lagoa da sua fazenda... e em quem cuida dela. Bobagem minha.",
@@ -991,7 +1135,7 @@ static func birthday_on(day: int) -> String:
 	for npc_id: String in NPCS:
 		var date := birthday_of(npc_id)
 		if not date.is_empty() and date[0] == season_of(day) and int(date[1]) == day_of_season(day) \
-				and get_npc(npc_id).arrives_year <= year_of(day):
+				and npc_arrived_by(npc_id, day):
 			return npc_id
 	return ""
 
@@ -1052,6 +1196,8 @@ static func festival_spot(npc_id: String) -> Array:
 const SHOPS := {
 	"rancho": preload("res://data/shops/rancho.tres"),
 	"ferraria": preload("res://data/shops/ferraria.tres"),
+	# História 3: as obras da fazenda passam do Empório para a Dita quando ela chega.
+	"carpintaria": preload("res://data/shops/carpintaria.tres"),
 }
 const PLACES := {
 	"rancho": preload("res://data/places/rancho.tres"),
@@ -1061,6 +1207,16 @@ const PLACES := {
 	"estufa": preload("res://data/places/estufa.tres"),
 	"barraca_festa": preload("res://data/places/barraca_festa.tres"),
 	"estabulo": preload("res://data/places/estabulo.tres"),
+	# Pacote Abrigos (19/12): galinheiro e curral da Aurora, de ruína a reformado.
+	"galinheiro": preload("res://data/places/galinheiro.tres"),
+	"curral": preload("res://data/places/curral.tres"),
+	# História 3 (19/12): as casas dos moradores novos aparecem quando eles chegam (expansão da vila).
+	"carpintaria": preload("res://data/places/carpintaria.tres"),
+	"bancada_dita": preload("res://data/places/bancada_dita.tres"),
+	"casa_rafa": preload("res://data/places/casa_rafa.tres"),
+	"casa_elias": preload("res://data/places/casa_elias.tres"),
+	"caminhao_elias": preload("res://data/places/caminhao_elias.tres"),
+	"casa_marina": preload("res://data/places/casa_marina.tres"),
 }
 ## D2: cavalo. Onde ele espera em casa (frente do estábulo) e quanto mais rápido anda montado
 ## (na Estrada, mais ainda). Montado não usa ferramentas; portas e lugares fechados desmontam sozinho.
@@ -1131,18 +1287,37 @@ static func upgrade_shop_for(target: String) -> ShopDefinition:
 	return null
 
 
-## Loja que faz a melhoria deste alvo (ferramenta), ou null (então é no Empório).
+## Loja que faz a melhoria deste alvo (ferramenta), ou null (então é no Empório). Só conta a loja de
+## quem já mora no vale: antes da Dita chegar, as obras continuam no Empório.
 static func forge_shop_for(target: String) -> ShopDefinition:
 	for shop: ShopDefinition in SHOPS.values():
-		if shop.forge_targets.has(target):
+		if shop.forge_targets.has(target) and (shop.keeper == "" or npc_present(shop.keeper)):
 			return shop
 	return null
 
 
-## O morador já mora no vale (D1: alguns chegam no ano 2).
+## O morador já mora no vale (D1: alguns chegam no ano 2; História 3: por data ou por marca).
 static func npc_present(npc_id: String) -> bool:
+	return npc_arrived_by(npc_id, GameState.day)
+
+
+## O morador já morava no vale no dia `day`. A marca (arrives_flag) é a de agora: quem chega por
+## marca conta desde que a marca existe.
+static func npc_arrived_by(npc_id: String, day: int) -> bool:
 	var definition := get_npc(npc_id)
-	return definition != null and definition.arrives_year <= GameState.year()
+	if definition == null or definition.arrives_year > year_of(day):
+		return false
+	if definition.arrives_day <= 0 and definition.arrives_flag == "":
+		return true
+	if definition.arrives_day > 0 and day >= definition.arrives_day:
+		return true
+	return definition.arrives_flag != "" and arrival_flag_ok(definition.arrives_flag)
+
+
+static func arrival_flag_ok(flag: String) -> bool:
+	if flag.begins_with("restored:"):
+		return GameState.is_restored(flag.trim_prefix("restored:"))
+	return GameState.has_flag(flag)
 
 
 ## Moradores que já moram no vale, na ordem do catálogo.
@@ -1167,6 +1342,50 @@ static func npc_expression(npc_id: String, expression: String) -> Texture2D:
 		if ResourceLoader.exists(path):
 			return load(path)
 	return npc_portrait(npc_id)
+
+
+# ---------------------------------------------------------------- retratos HD do Codex (20/12)
+
+const HD_DIR := "res://assets/ui/retratos_hd/"
+const HD_EXPRESSION_DIR := "res://assets/ui/expressoes_hd/"
+const SEASON_SUFFIX := {"spring": "", "summer": "_verao", "autumn": "_outono", "winter": "_inverno"}
+## Votos na cerimônia: uma expressão por fala.
+const WEDDING_MOODS := ["ternura", "timidez", "emocao", "alegria"]
+const WEDDING_VOWS := ["Nem acredito que chegou o dia.", "Tô com as mãos tremendo... segura elas pra mim?",
+	"Prometo cuidar de você e desta terra, em todas as estações.", "Pronto! Agora é pra sempre. Vem, a vila toda tá esperando!"]
+
+
+## Busto HD 96×96 (fundo transparente) na roupa da estação. id: morador, "jogador", "aurora",
+## "aurora_jovem", "bastiao" ou "visitante_<x>". Expressão: a variante HD (os moradores só têm as
+## expressões na roupa de primavera; nas outras estações fica o neutro da estação, sem trocar de roupa
+## no meio da fala). null sem arte HD.
+static func hd_portrait(id: String, expression := "", season_id := "") -> Texture2D:
+	var season := season_id if season_id != "" else GameState.season()
+	var suffix := String(SEASON_SUFFIX.get(season, ""))
+	if expression != "":
+		var with_season := HD_EXPRESSION_DIR + "retrato_%s%s_%s.png" % [id, suffix, expression]
+		if ResourceLoader.exists(with_season):
+			return load(with_season)
+		if suffix == "":
+			var spring := HD_EXPRESSION_DIR + "retrato_%s_%s.png" % [id, expression]
+			if ResourceLoader.exists(spring):
+				return load(spring)
+	for path: String in [HD_DIR + "retrato_%s%s.png" % [id, suffix], HD_DIR + "retrato_%s.png" % id]:
+		if ResourceLoader.exists(path):
+			return load(path)
+	return null
+
+
+## Rosto de quem fala no diálogo: o busto HD; sem ele, o retrato 32×32 (com a expressão).
+static func npc_face(npc_id: String, expression := "") -> Texture2D:
+	var hd := hd_portrait(npc_id, expression)
+	return hd if hd != null else npc_expression(npc_id, expression)
+
+
+## Retrato da cerimônia (só no casamento): ternura, timidez, emocao ou alegria. hd: o busto 96×96.
+static func wedding_portrait(npc_id: String, mood: String, hd := true) -> Texture2D:
+	var path := "res://assets/ui/casamento/%sretrato_%s_%s.png" % ["hd/" if hd else "", npc_id, mood]
+	return load(path) if ResourceLoader.exists(path) else null
 
 
 ## Expressão do rosto para a reação a um presente.
@@ -1381,7 +1600,8 @@ const FISHING_ROD_PRICE := 300
 ## Ferramentas extras do Empório (uma de cada; viram flag ao comprar), na ordem da hotbar.
 const SHOP_TOOLS := {"fishing_rod": {"price": 300, "info": "pesca na lagoa da fazenda"},
 	"pickaxe": {"price": 500, "info": "quebra as pedras da Pedreira"},
-	"axe": {"price": 400, "info": "corta galhos e tocos da fazenda (madeira)"}}
+	"axe": {"price": 400, "info": "corta galhos e tocos da fazenda (madeira)"},
+	"sickle": {"price": 350, "info": "corta o capim (mato) e dá feno para os bichos"}}
 
 ## Mineração (Pacote L-08): na Pedreira nascem pedras quebráveis todo dia (o que sobrou some).
 ## Picareta na mão, Usar na pedra: cada golpe gasta energia; a pedra quebra com "hits" golpes e
@@ -1410,6 +1630,9 @@ const ROD_LEVELS := {
 ## a primeira desta lista que vale ali e que você tem na mochila.
 const BAITS := {
 	"isca_riacho": {"wait": 0.35, "rare": 1, "maps": ["road"]},
+	# Pacote Águas: cada água com a sua isca (a do riacho já existia).
+	"isca_minhoca": {"wait": 0.35, "rare": 1, "maps": ["farm"]},
+	"isca_cupim": {"wait": 0.35, "rare": 1, "maps": ["quarry"]},
 	"isca_rara": {"wait": 0.8, "rare": 2, "maps": []},
 	"bait": {"wait": 0.5, "rare": 1, "maps": []},
 }
@@ -1422,24 +1645,77 @@ const FISH_BITE_WINDOW := 0.9
 ## (0 = manso, 1 = brabo: zona verde menor, peixe mais rápido) e jeito de nadar:
 ##   "calmo"    sobe e desce devagar;  "misto" passeia e às vezes dá um tranco;
 ##   "fundo"    puxa para baixo e fica lá; "saltador" dá arrancadas para cima e para baixo.
+## Pacote Águas (19/12): cada peixe tem as águas onde vive ("waters", ver WATERS) e, se só morde no
+## fundo, "zone": "fundo" (lançar longe, vara de nível 2+). Sem "zone", morde na beira e no fundo.
 const FISH := {
 	"lambari": {"seasons": ["spring", "summer", "autumn", "winter"], "from": 360, "to": 1560, "weight": 40, "wet": 0,
-		"rarity": 0, "size": [6, 14], "difficulty": 0.15, "motion": "calmo"},
+		"rarity": 0, "size": [6, 14], "difficulty": 0.15, "motion": "calmo", "waters": ["lagoa", "riacho"]},
 	"tilapia": {"seasons": ["spring", "summer", "autumn"], "from": 360, "to": 1080, "weight": 25, "wet": 0,
-		"rarity": 0, "size": [15, 35], "difficulty": 0.3, "motion": "misto"},
+		"rarity": 0, "size": [15, 35], "difficulty": 0.3, "motion": "misto", "waters": ["lagoa"]},
 	"carpa": {"seasons": ["spring", "summer", "autumn", "winter"], "from": 360, "to": 1560, "weight": 15, "wet": 15,
-		"rarity": 1, "size": [30, 70], "difficulty": 0.45, "motion": "fundo"},
+		"rarity": 1, "size": [30, 70], "difficulty": 0.45, "motion": "fundo", "waters": ["lagoa", "poco"]},
 	"traira": {"seasons": ["summer", "autumn"], "from": 1020, "to": 1560, "weight": 15, "wet": 0,
-		"rarity": 1, "size": [25, 55], "difficulty": 0.55, "motion": "saltador"},
+		"rarity": 1, "size": [25, 55], "difficulty": 0.55, "motion": "saltador", "waters": ["lagoa"], "zone": "fundo"},
 	"bagre": {"seasons": ["spring", "summer", "autumn", "winter"], "from": 1080, "to": 1560, "weight": 15, "wet": 10,
-		"rarity": 1, "size": [25, 60], "difficulty": 0.4, "motion": "fundo"},
+		"rarity": 1, "size": [25, 60], "difficulty": 0.4, "motion": "fundo", "waters": ["riacho"]},
 	# Lendário (quest "O Tucunaré Velho", 14/12): peso 0 = nunca vem no sorteio comum; só a quest o
 	# faz morder (GameState.roll_fish), na lagoa da fazenda, no verão, com chuva, das 18h às 20h.
 	"tucunare_velho": {"seasons": ["summer"], "from": 1080, "to": 1200, "weight": 0, "wet": 0,
-		"rarity": 2, "size": [95, 120], "difficulty": 0.8, "motion": "saltador"},
+		"rarity": 2, "size": [95, 120], "difficulty": 0.8, "motion": "saltador", "waters": ["lagoa"]},
 	"tucunare": {"seasons": ["summer"], "from": 360, "to": 1080, "weight": 4, "wet": 0,
-		"rarity": 2, "size": [30, 75], "difficulty": 0.75, "motion": "saltador"},
+		"rarity": 2, "size": [30, 75], "difficulty": 0.75, "motion": "saltador", "waters": ["lagoa"]},
+	"pacu": {"seasons": ["summer", "autumn"], "from": 360, "to": 1080, "weight": 8, "wet": 0,
+		"rarity": 1, "size": [25, 60], "difficulty": 0.5, "motion": "misto", "waters": ["lagoa"], "zone": "fundo"},
+	# Riacho (Estrada): corrente.
+	"piaba": {"seasons": ["spring", "summer", "autumn", "winter"], "from": 360, "to": 1200, "weight": 35, "wet": 0,
+		"rarity": 0, "size": [5, 12], "difficulty": 0.1, "motion": "calmo", "waters": ["riacho"]},
+	"cascudo": {"seasons": ["spring", "summer", "autumn", "winter"], "from": 360, "to": 1560, "weight": 20, "wet": 5,
+		"rarity": 0, "size": [10, 30], "difficulty": 0.3, "motion": "fundo", "waters": ["riacho"]},
+	"mandi": {"seasons": ["spring", "summer", "autumn", "winter"], "from": 1080, "to": 1560, "weight": 10, "wet": 5,
+		"rarity": 1, "size": [15, 30], "difficulty": 0.4, "motion": "fundo", "waters": ["riacho"]},
+	"jundia": {"seasons": ["winter"], "from": 360, "to": 1560, "weight": 10, "wet": 0,
+		"rarity": 1, "size": [20, 50], "difficulty": 0.45, "motion": "fundo", "waters": ["riacho"]},
+	"dourado": {"seasons": ["summer"], "from": 360, "to": 1080, "weight": 4, "wet": 0,
+		"rarity": 2, "size": [40, 90], "difficulty": 0.8, "motion": "saltador", "waters": ["riacho"], "zone": "fundo"},
+	# Poço da Pedreira: fundo e frio, água de mina.
+	"piau": {"seasons": ["spring", "summer", "autumn", "winter"], "from": 360, "to": 1440, "weight": 30, "wet": 0,
+		"rarity": 0, "size": [15, 35], "difficulty": 0.3, "motion": "misto", "waters": ["poco"]},
+	"truta": {"seasons": ["winter", "spring"], "from": 360, "to": 1080, "weight": 10, "wet": 0,
+		"rarity": 1, "size": [25, 55], "difficulty": 0.55, "motion": "saltador", "waters": ["poco"]},
+	"curimbata": {"seasons": ["autumn"], "from": 360, "to": 1560, "weight": 8, "wet": 0,
+		"rarity": 1, "size": [30, 60], "difficulty": 0.5, "motion": "fundo", "waters": ["poco"], "zone": "fundo"},
+	# Lago subterrâneo (mina, andar 15 em diante): sem estação nem hora lá embaixo.
+	"bagre_cego": {"seasons": ["spring", "summer", "autumn", "winter"], "from": 360, "to": 1560, "weight": 40, "wet": 0,
+		"rarity": 0, "size": [15, 35], "difficulty": 0.3, "motion": "fundo", "waters": ["lago_subterraneo"]},
+	"enguia_luminosa": {"seasons": ["spring", "summer", "autumn", "winter"], "from": 360, "to": 1560, "weight": 6, "wet": 0,
+		"rarity": 2, "size": [40, 80], "difficulty": 0.7, "motion": "saltador", "waters": ["lago_subterraneo"], "zone": "fundo"},
 }
+## Pacote Águas: as águas de pesca. "maps": onde fica (a mina vale em qualquer andar com lago);
+## "fallback": o que morde quando nada mais está na hora.
+const WATERS := {
+	"lagoa": {"name": "Lagoa da fazenda", "maps": ["farm"], "fallback": "lambari"},
+	"riacho": {"name": "Riacho", "maps": ["road"], "fallback": "piaba"},
+	"poco": {"name": "Poço da Pedreira", "maps": ["quarry"], "fallback": "piau"},
+	"lago_subterraneo": {"name": "Lago subterrâneo", "maps": ["mine"], "fallback": "bagre_cego"},
+}
+## Caderno da Marina (Codex, 20/12): a ordem das águas nas páginas e as três borboletas do vale (as
+## cores de scripts/fx/butterflies.gd, na mesma ordem dos tints).
+const CADERNO_WATERS := ["lagoa", "riacho", "poco", "lago_subterraneo"]
+const CADERNO_BUTTERFLIES := [
+	{"id": "amarela", "name": "Borboleta-amarela", "note": "A mais comum. Pousa nos girassóis e some quando o tempo fecha."},
+	{"id": "lilas", "name": "Borboleta-lilás", "note": "Gosta das flores roxas. Voa baixinho, quase rente às pétalas."},
+	{"id": "branca", "name": "Borboleta-branca", "note": "Tímida: aparece de manhã cedo e foge da sombra de quem chega."},
+]
+## No fundo, os peixes raros pesam mais (multiplica) e saem maiores (curva do tamanho mais aberta).
+const DEEP_RARE_MULT := 2
+const DEEP_SIZE_CURVE := 1.2
+## O fundo fica a até tantas células além da beira, na direção em que se lança.
+const DEEP_CAST_REACH := 2
+## Lago subterrâneo: andar da mina a partir do qual o salão tem lago.
+const MINE_LAKE_FROM := 15
+## Achados no anzol: chance por mordida e o peso de cada objeto (vale pouco na venda).
+const FISH_FIND_CHANCE := 0.05
+const FISH_FINDS := {"bota_velha": 50, "garrafa_com_bilhete": 30, "moeda_antiga_1965": 20}
 ## Raridade: nome e cor (HUD da pesca).
 const FISH_RARITY := [
 	{"name": "Comum", "color": Color(0.78, 0.8, 0.76)},
@@ -1462,9 +1738,9 @@ const FISH_ZONE_MAX_SPEED := 1.0
 ## Coleta (Pacote L): o que nasce no mato de cada estação, na fazenda e na vila. Cada mapa ganha
 ## FORAGE_PER_DAY itens por dia, até FORAGE_MAX no chão; o que é de outra estação murcha.
 const FORAGE := {
-	"spring": ["blackberry", "dandelion"],
+	"spring": ["blackberry", "dandelion", "erva_do_amor"],
 	"summer": ["pitanga", "guava"],
-	"autumn": ["mushroom", "pinhao"],
+	"autumn": ["mushroom", "pinhao", "erva_do_amor"],
 	"winter": ["pinhao", "lemon_balm"],
 }
 const FORAGE_MAPS := ["farm", "village", "road"]
@@ -1554,7 +1830,7 @@ const ACHIEVEMENTS := {
 	"mao_na_terra": {"name": "Mão na terra", "info": "Colha 200 vezes.", "type": "count", "category": "harvested", "target": 200},
 	"horta_completa": {"name": "Horta completa", "info": "Colha cada uma das culturas do vale.", "type": "collection", "category": "harvested"},
 	"primeiro_peixe": {"name": "Fisgou!", "info": "Pesque um peixe.", "type": "count", "category": "caught", "target": 1},
-	"lagoa_inteira": {"name": "Conhece a lagoa", "info": "Pesque cada peixe da lagoa.", "type": "collection", "category": "caught"},
+	"lagoa_inteira": {"name": "Conhece as águas", "info": "Pesque cada peixe de cada água do vale.", "type": "collection", "category": "caught"},
 	"mateiro": {"name": "Mateiro", "info": "Colete cada coisa que nasce no mato.", "type": "collection", "category": "foraged"},
 	"pedra_sobre_pedra": {"name": "Pedra sobre pedra", "info": "Quebre 50 pedras na Pedreira.", "type": "count", "category": "mined", "target": 50},
 	"brilho_quartzo": {"name": "Brilho do quartzo", "info": "Ache um quartzo.", "type": "count", "category": "mined", "item": "quartz", "target": 1},
@@ -1588,6 +1864,14 @@ const MAPS := {
 	"casa_cida": "res://scenes/maps/casa_cida.tscn",
 	# C2: a estufa por dentro (montada em código, GreenhouseMap).
 	"greenhouse": "res://scenes/maps/greenhouse.tscn",
+	# Pacote Abrigos (19/12): galinheiro e curral por dentro (montados em código, ShelterMap).
+	"galinheiro": "res://scenes/maps/galinheiro.tscn",
+	"curral": "res://scenes/maps/curral.tscn",
+	# História 3: casas dos moradores novos.
+	"carpintaria": "res://scenes/maps/carpintaria.tscn",
+	"casa_marina": "res://scenes/maps/casa_marina.tscn",
+	"casa_rafa": "res://scenes/maps/casa_rafa.tscn",
+	"casa_elias": "res://scenes/maps/casa_elias.tscn",
 	# Pacote U: a mina (um mapa só; o andar vem de GameState.mine_floor e é gerado por código).
 	"mine": "res://scenes/maps/mine.tscn",
 	# Só em builds de depuração (alçapão na casa); ver DebugTools e DebugRoom.
@@ -1669,7 +1953,7 @@ const HOME_CLOSE := 1200
 const HOME_FRIEND_HEARTS := 6
 ## C2: lavouras de dentro (estufa): planta em qualquer estação, nada morre na virada, a chuva não rega.
 const INDOOR_FIELDS := ["greenhouse"]
-const MAP_MUSIC := {"casa_tiao": "casa", "casa_cida": "casa", "greenhouse": "fazenda", "farm": "fazenda", "house": "casa", "village": "vila", "shop": "emporio", "quarry": "vila", "road": "fazenda", "debug_room": "casa", "mine": "casa"}
+const MAP_MUSIC := {"galinheiro": "fazenda", "curral": "fazenda", "carpintaria": "casa", "casa_marina": "casa", "casa_rafa": "casa", "casa_elias": "casa", "casa_tiao": "casa", "casa_cida": "casa", "greenhouse": "fazenda", "farm": "fazenda", "house": "casa", "village": "vila", "shop": "emporio", "quarry": "vila", "road": "fazenda", "debug_room": "casa", "mine": "casa"}
 ## Pacote M: ao ar livre a música muda à noite (a partir das 19h) e nos dias de chuva.
 const OUTDOOR_MUSIC := ["farm", "village", "quarry", "road"]
 const NIGHT_MUSIC_FROM := 1140
@@ -1760,12 +2044,19 @@ static func _schedule_rows(npc_id: String, wet: bool, festival: bool = false) ->
 		return []
 	var spot := festival_spot(npc_id)
 	if festival and not spot.is_empty():
-		if schedule == SPOUSE_SCHEDULE:
+		if GameState.spouse == npc_id:
 			# Casados vão à festa saindo de casa e voltam para casa.
 			return [schedule["dry"][0], [FESTIVAL_START_MINUTES, "village", spot[0], spot[1]], schedule["dry"][-1]]
 		return [[DAY_START_MINUTES, ""], [FESTIVAL_START_MINUTES, "village", spot[0], spot[1]], [FESTIVAL_END_MINUTES, ""]]
-	# B1: rotina por estação ("summer_dry", "winter_wet"...), senão a de sempre.
 	var key := "wet" if wet else "dry"
+	# História 3: com obra da Carpintaria em andamento, a Dita passa o dia trabalhando na fazenda.
+	if npc_id == CARPENTER and GameState.works_pending() and not wet:
+		return [[DAY_START_MINUTES, ""], [CARPENTER_FARM_FROM, "farm", CARPENTER_FARM_CELL, Vector2i.UP], [CARPENTER_FARM_TO, ""]]
+	# História 3: rotina por dia da semana ("wed_dry": o Elias viaja às quartas), antes da estação.
+	var weekday_key := "%s_%s" % [WEEKDAY_KEYS[weekday(GameState.day)], key]
+	if schedule.has(weekday_key):
+		return schedule[weekday_key]
+	# B1: rotina por estação ("summer_dry", "winter_wet"...), senão a de sempre.
 	var seasonal := "%s_%s" % [GameState.season(), key]
 	return schedule.get(seasonal, schedule.get(key, []))
 
@@ -1773,7 +2064,7 @@ static func _schedule_rows(npc_id: String, wet: bool, festival: bool = false) ->
 ## Agenda do morador: a de casado (SPOUSE_SCHEDULE) para quem casou com o jogador.
 static func _schedule_of(npc_id: String) -> Dictionary:
 	if GameState.spouse == npc_id and npc_id != "":
-		return SPOUSE_SCHEDULE
+		return SPOUSE_SCHEDULES_BY.get(npc_id, SPOUSE_SCHEDULE)
 	if NPC_SCHEDULES.has(npc_id):
 		return NPC_SCHEDULES[npc_id]
 	var definition := get_npc(npc_id)
@@ -2061,15 +2352,40 @@ static func is_giftable(item_id: String) -> bool:
 		ItemDefinition.Kind.FISH, ItemDefinition.Kind.FORAGE, ItemDefinition.Kind.MINERAL, ItemDefinition.Kind.DISH]
 
 
-## Peixes que podem morder agora (estação e hora), com o peso de cada um no sorteio.
-static func fish_weights(season: String, minutes: int, wet: bool) -> Dictionary:
+## Peixes que podem morder agora (estação e hora), com o peso de cada um no sorteio. water: a água
+## (WATERS; "" = qualquer uma); deep: a boia está no fundo (sem isso, os peixes só de fundo não vêm).
+static func fish_weights(season: String, minutes: int, wet: bool, water: String = "", deep: bool = false) -> Dictionary:
 	var out := {}
 	for fish_id: String in FISH:
 		var f: Dictionary = FISH[fish_id]
-		if f["seasons"].has(season) and minutes >= int(f["from"]) and minutes < int(f["to"]):
+		if water != "" and not (f.get("waters", []) as Array).has(water):
+			continue
+		if water != "" and String(f.get("zone", "")) == "fundo" and not deep:
+			continue
+		# Lá embaixo não tem estação nem hora.
+		if water == "lago_subterraneo" or (f["seasons"].has(season) and minutes >= int(f["from"]) and minutes < int(f["to"])):
 			out[fish_id] = int(f["weight"]) + (int(f["wet"]) if wet else 0)
 	if out.is_empty():
-		out["lambari"] = 1
+		out[String(WATERS.get(water, {}).get("fallback", "lambari"))] = 1
+	return out
+
+
+## Pacote Águas: a água de pesca de um mapa ("" = nenhuma conhecida; a mina conta em qualquer andar).
+static func water_of(map_id: String) -> String:
+	if map_id.begins_with("mine"):
+		return "lago_subterraneo"
+	for water: String in WATERS:
+		if (WATERS[water]["maps"] as Array).has(map_id):
+			return water
+	return ""
+
+
+## Peixes de uma água (para o diário e a TV), na ordem do catálogo.
+static func fish_of_water(water: String) -> Array[String]:
+	var out: Array[String] = []
+	for fish_id: String in FISH:
+		if (FISH[fish_id].get("waters", []) as Array).has(water):
+			out.append(fish_id)
 	return out
 
 
@@ -2116,6 +2432,8 @@ static func weekday(day: int) -> int:
 
 
 const WEEKDAY_NAMES := ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
+## Chaves das rotinas por dia da semana (NpcDefinition.schedule: "wed_dry", "sat_wet"...).
+const WEEKDAY_KEYS := ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]
 const WEEKDAY_LONG := ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"]
 
 
@@ -2139,7 +2457,8 @@ static func is_placeable(item_id: String) -> bool:
 ## Vai para a hotbar (segura na mão): sementes, chá, pratos, pingente, adubo e o que se põe no chão.
 static func is_hand_item(item_id: String) -> bool:
 	return crop_for_seed(item_id) != "" or is_medicine(item_id) or is_food(item_id) or is_keepsake(item_id) \
-		or is_placeable(item_id) or item_id == FERTILIZER or is_machine(item_id) or item_id == GOLEM or item_id == ACORN
+		or is_placeable(item_id) or item_id == FERTILIZER or is_machine(item_id) or item_id == GOLEM or item_id == ACORN \
+		or item_id == LOVE_APPLE
 
 
 ## Efeitos do prato ("Pé ligeiro, Sortudo"); "" se não tiver.
@@ -2206,6 +2525,103 @@ const MINE_STONE_CHANCE := 0.25
 const MINE_ORE_DENSITY := 0.10
 const MINE_ORE_DENSITY_MAX := 0.22
 ## Veios: item, andar mínimo, peso e quadro do tile (linha 2 do mina_tiles.png).
+## Pelagens e plumagens do Codex (20/12): três por espécie além da de sempre. A folha fica em
+## res://assets/animals/pelagens/<id>/ (algumas cores se repetem entre espécies: use o par espécie e id).
+## Telas de carregamento do Codex (20/12): uma paisagem por região, escolhida pelo mapa e pelo
+## progresso. Interiores usam a região de fora (abrigos e estufa: a fazenda; casas da vila: a vila).
+const LOADING_DIR := "res://assets/ui/carregamento/"
+const LOADING_REGION := {"farm": "farm", "greenhouse": "farm", "galinheiro": "farm", "curral": "farm", "debug_room": "farm",
+	"backdrop": "farm", "house": "house", "road": "road", "village": "village", "shop": "shop", "quarry": "quarry",
+	"mine": "mine", "casa_tiao": "village", "casa_cida": "village", "carpintaria": "village", "casa_marina": "village",
+	"casa_rafa": "village", "casa_elias": "village"}
+const LOADING_NAMES := {"farm": "Fazenda do Alto", "house": "Casa", "road": "Estrada do Vale", "village": "Vila",
+	"shop": "Empório", "quarry": "Pedreira", "mine": "Mina Velha"}
+
+## Fotos do Rafa (álbum do Diário): as paisagens das regiões e as festas. Cada foto chega pelo Rafa
+## no dia seguinte em que fica possível (ele já mora no vale e o lugar ou a festa já existe).
+## need: "" (sempre), "restored:<id>", "mine_open", "festa:<id>:1" (a do ano 1, que o Seu Zeca
+## fotografou e o Rafa revelou) ou "festa:<id>:2" (a partir do ano 2).
+const PHOTOS := [
+	{"id": "farm", "path": "res://assets/ui/carregamento/farm.png", "title": "A fazenda do alto", "need": ""},
+	{"id": "house", "path": "res://assets/ui/carregamento/house.png", "title": "A casa da fazenda", "need": ""},
+	{"id": "road", "path": "res://assets/ui/carregamento/road.png", "title": "A Estrada do Vale", "need": ""},
+	{"id": "village_inicial", "path": "res://assets/ui/carregamento/village_inicial.png", "title": "A praça seca", "need": ""},
+	{"id": "village_chafariz", "path": "res://assets/ui/carregamento/village_chafariz.png", "title": "O chafariz de volta",
+		"need": "restored:chafariz"},
+	{"id": "village", "path": "res://assets/ui/carregamento/village.png", "title": "O coreto restaurado", "need": "restored:coreto"},
+	{"id": "shop", "path": "res://assets/ui/carregamento/shop.png", "title": "O Empório da Cida", "need": ""},
+	{"id": "quarry_fechada", "path": "res://assets/ui/carregamento/quarry_fechada.png", "title": "A pedreira fechada", "need": ""},
+	{"id": "quarry", "path": "res://assets/ui/carregamento/quarry.png", "title": "A pedreira aberta", "need": "mine_open"},
+	{"id": "mine", "path": "res://assets/ui/carregamento/mine.png", "title": "A Mina Velha", "need": "mine_open"},
+	{"id": "festa_primavera", "path": "res://assets/ui/festivais/primavera.png", "title": "Concurso da Horta", "need": "festa:primavera:1"},
+	{"id": "festa_quermesse", "path": "res://assets/ui/festivais/quermesse_primavera.png", "title": "Pescaria de prendas", "need": "festa:primavera:2"},
+	{"id": "festa_lagoa", "path": "res://assets/ui/festivais/lagoa.png", "title": "Concurso de Pesca", "need": "festa:lagoa:1"},
+	{"id": "festa_regata", "path": "res://assets/ui/festivais/regata_canoas.png", "title": "Regata de Canoas", "need": "festa:lagoa:2"},
+	{"id": "festa_colheita", "path": "res://assets/ui/festivais/colheita.png", "title": "A abóbora gigante", "need": "festa:colheita:1"},
+	{"id": "festa_milho", "path": "res://assets/ui/festivais/milho.png", "title": "Quitutes de milho", "need": "festa:colheita:2"},
+	{"id": "festa_pinhao", "path": "res://assets/ui/festivais/pinhao.png", "title": "O tacho de pinhão", "need": "festa:pinhao:1"},
+	{"id": "festa_arraia", "path": "res://assets/ui/festivais/arraia_pinhao.png", "title": "A quadrilha", "need": "festa:pinhao:2"},
+]
+const PHOTOGRAPHER := "rafa"
+
+
+static func photo(photo_id: String) -> Dictionary:
+	for entry: Dictionary in PHOTOS:
+		if entry["id"] == photo_id:
+			return entry
+	return {}
+
+
+## Ilustração da festa do Codex: a do ano 1 ou, a partir do ano 2, a da segunda edição.
+const FESTIVAL_PICTURES := {"primavera": ["primavera", "quermesse_primavera"], "lagoa": ["lagoa", "regata_canoas"],
+	"colheita": ["colheita", "milho"], "pinhao": ["pinhao", "arraia_pinhao"]}
+
+
+static func festival_picture(festival_id: String, year: int) -> String:
+	var pair: Array = FESTIVAL_PICTURES.get(festival_id, [])
+	return "" if pair.is_empty() else "res://assets/ui/festivais/%s.png" % pair[0 if year <= 1 else 1]
+
+
+## Dia absoluto da festa no ano `year`.
+static func festival_day(festival_id: String, year: int) -> int:
+	var f: Dictionary = FESTIVALS[festival_id]
+	return (year - 1) * DAYS_PER_SEASON * SEASONS.size() + SEASONS.find(f["season"]) * DAYS_PER_SEASON + int(f["day"])
+
+
+# ---------------------------------------------------------------- filhotes e cria (20/12)
+
+## Todo bicho comprado (ou encomendado) chega filhote: cresce com YOUNG_CARE_DAYS dias em que comeu E
+## ganhou carinho; filhote não produz. Cada um é macho ou fêmea. Um casal adulto da mesma espécie
+## que ganha a maçã do amor tem um filhote BIRTH_DAYS dias depois (se houver lugar no abrigo).
+const YOUNG_CARE_DAYS := 4
+const BIRTH_DAYS := 3
+const LOVE_APPLE := "maca_do_amor"
+const BREEDS := ["chicken", "cow", "sheep", "pig"]
+const SEX_NAMES := {"m": "macho", "f": "fêmea"}
+const SEX_ICONS := {"m": "res://assets/ui/sexo_macho.png", "f": "res://assets/ui/sexo_femea.png"}
+const BABY_NAMES := {"chicken": "pintinho", "cow": "bezerro", "sheep": "cordeiro", "pig": "leitão", "dog": "filhote",
+	"cat": "filhote", "horse": "potro"}
+
+
+## Silo de feno do curral (Codex, 20/12): com o curral reformado, o feno da foice vai para o silo
+## (o que não cabe, para a mochila) e o cocho tira dele primeiro. Capacidade por nível do curral.
+const SILO_PER_LEVEL := 120
+const SILO_CELL := Vector2i(26, 11)
+const SILO_HATCH := Vector2(185, 134)
+
+
+## Descanso: das 20h às 6h, dentro do abrigo, os bichos dormem.
+const ANIMALS_SLEEP_FROM := 1200
+const ANIMALS_SLEEP_TO := 360
+const ANIMAL_COATS := {
+	"chicken": ["cobre", "azul", "dourada"],
+	"cow": ["holandesa", "caramelo", "chocolate"],
+	"sheep": ["prata", "carvao", "canela"],
+	"pig": ["marfim", "ardosia", "ruivo"],
+	"dog": ["creme", "chocolate", "preto"],
+	"cat": ["prata", "castanho", "creme"],
+	"horse": ["dourado", "preto", "tordilho"],
+}
 const MINE_ORES := {
 	"copper": {"drop": "copper_ore", "from": 1, "weight": 40, "frame": 0},
 	"iron": {"drop": "iron_ore", "from": 4, "weight": 25, "frame": 1},

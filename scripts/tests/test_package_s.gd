@@ -42,7 +42,8 @@ func run() -> int:
 func _test_data() -> void:
 	var helena: NpcDefinition = GameData.NPCS.get("helena")
 	_check(helena != null and helena.display_name == "Helena" and helena.sheet != null and helena.lines.size() >= 4, "Helena no catálogo, com folha e falas")
-	_check(GameData.MARRIAGE_CANDIDATES == ["helena"] and not GameData.MARRIAGE_CANDIDATES.has("lina"), "Só a Helena (adulta) pode casar")
+	_check(GameData.MARRIAGE_CANDIDATES == ["helena", "joana", "elias", "rafa", "marina"] and not GameData.MARRIAGE_CANDIDATES.has("lina") \
+		and not GameData.MARRIAGE_CANDIDATES.has("juca"), "Os 5 candidatos (adultos) podem casar; criança não")
 	var gifts_ok := true
 	for item_id in helena.loves + helena.likes + helena.dislikes:
 		gifts_ok = gifts_ok and GameData.get_item(item_id) != null

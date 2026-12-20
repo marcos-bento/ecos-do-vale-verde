@@ -267,15 +267,28 @@ func _build_shop() -> void:
 	if not GameState.animals_unlocked():
 		_note("Bichos: a Cida só vende depois que a sua fazenda engrenar. O Seu Tião tem um plano (%d de %d colheitas vendidas)." % [
 			mini(GameState.crops_shipped, QuestBook.PIPOCA_SHIPPED), QuestBook.PIPOCA_SHIPPED])
+	# Pacote Abrigos (19/12): pintinho sai na hora do balcão (vai para o galinheiro); vaca, ovelha e
+	# porco são encomenda pelo telefone do Empório e chegam no sábado, só com o curral reformado.
+	var curral_note := false
 	for kind: String in GameData.ANIMALS if GameState.animals_unlocked() else []:
 		var animal := GameData.get_animal(kind)
 		var product := GameData.get_item(animal.product_item_id)
 		var animal_cost := GameState.price(animal.buy_price)
-		var sub := "%d moedas  ·  %s (%s) todo dia que come  ·  pasto %d/%d" % [
-			animal_cost, product.display_name.to_lower(), GameState.price_text(product.id), GameState.animals.size(), GameState.pasture_capacity()]
+		var shelter_id := GameState.shelter_of(kind)
+		if not GameState.shelter_open(shelter_id):
+			curral_note = true
+			continue
+		var ordered := shelter_id == "curral"
+		var sub := "%d moedas  ·  %s (%s) todo dia que come  ·  %s %d/%d%s" % [
+			animal_cost, product.display_name.to_lower(), GameState.price_text(product.id), GameData.SHELTERS[shelter_id]["name"].to_lower(),
+			GameState.shelter_count(shelter_id), GameState.pasture_capacity(), "  ·  chega no sábado" if ordered else ""]
 		var row := _row("animal:" + kind, animal.display_name, sub)
-		var button := _button(row, "Comprar", GameState.wallet >= animal_cost and GameState.pasture_has_room())
+		var button := _button(row, "Encomendar" if ordered else "Comprar", GameState.wallet >= animal_cost and GameState.has_room_for_animal(kind))
 		button.pressed.connect(_buy_animal.bind(kind))
+	if curral_note:
+		_note("Vaca, ovelha e porco: só com o curral reformado (obra \"Reforma do curral\" aqui no Empório).")
+	if not GameState.animal_orders.is_empty():
+		_note("Encomenda de bicho: chega no sábado (dia %d) na porteira da fazenda." % GameState.animal_order_day())
 	if GameState.has_buff("charisma"):
 		_note("Lábia: 10% de desconto em tudo hoje.")
 
@@ -314,11 +327,12 @@ func _build_npc_shop() -> void:
 		var offer_row := _row("upgrade:" + next_id, offer["name"], "%s  ·  %s" % [offer_text, offer["info"]])
 		_button(offer_row, "Comprar", GameState.wallet >= offer_cost and GameState.has_materials(next_id)).pressed.connect(_buy_upgrade.bind(next_id))
 	if not shop.forge_targets.is_empty():
-		var pending := String(GameState.forge.get("upgrade", ""))
+		var job := GameState.job_of(shop)
+		var pending := String(job.get("upgrade", ""))
 		if pending != "":
-			var days_left := int(GameState.forge["ready_day"]) - GameState.day
+			var days_left := int(job["ready_day"]) - GameState.day
 			var when := "amanhã de manhã" if days_left <= 1 else "em %d dias" % days_left
-			_note("Na forja: %s — pronta %s." % [GameData.UPGRADES[pending]["name"], when])
+			_note("Na %s: %s — pronta %s." % [shop.job_word, GameData.UPGRADES[pending]["name"], when])
 		for target: String in shop.forge_targets:
 			var upgrade_id := GameData.next_upgrade(target, GameState.upgrade_level(target))
 			if upgrade_id == "" or (GameData.UPGRADE_NEEDS_FLAG.has(target) and not GameState.has_flag(GameData.UPGRADE_NEEDS_FLAG[target])):
@@ -330,7 +344,7 @@ func _build_npc_shop() -> void:
 			var cost_text := "%d moedas" % cost
 			if not materials.is_empty():
 				cost_text += " + " + _materials_with_stock(materials)
-			var row := _row("upgrade:" + upgrade_id, u["name"], "%s  ·  %d %s de forja" % [cost_text, days, "dia" if days == 1 else "dias"])
+			var row := _row("upgrade:" + upgrade_id, u["name"], "%s  ·  %d %s de %s" % [cost_text, days, "dia" if days == 1 else "dias", shop.job_word])
 			var ok := pending == "" and GameState.wallet >= cost and GameState.has_materials(upgrade_id)
 			_button(row, "Encomendar", ok).pressed.connect(_forge_order.bind(upgrade_id))
 		_note(shop.note)
@@ -356,10 +370,18 @@ func _forge_order(upgrade_id: String) -> void:
 		Sfx.play("comprar")
 		bought.emit("upgrade:" + upgrade_id)
 	elif reason == "busy":
-		status_label.text = "A forja já tem uma encomenda. Uma de cada vez!"
+		var job_word := "forja"
+		var order_shop := GameData.forge_shop_for(String(GameData.UPGRADES[upgrade_id]["target"]))
+		if order_shop != null:
+			job_word = order_shop.job_word
+		status_label.text = "A %s já tem uma encomenda. Uma de cada vez!" % job_word
 		Sfx.play("recusa")
 	elif reason == "materials":
-		status_label.text = "Faltam minérios: %s. Eles saem da Pedreira." % GameData.materials_text(GameData.upgrade_materials(upgrade_id))
+		var forge_job := GameData.forge_shop_for(String(GameData.UPGRADES[upgrade_id]["target"]))
+		if forge_job != null and forge_job.job_slot == "works":
+			status_label.text = "Faltam materiais: %s." % GameData.materials_text(GameData.upgrade_materials(upgrade_id))
+		else:
+			status_label.text = "Faltam minérios: %s. Eles saem da Pedreira." % GameData.materials_text(GameData.upgrade_materials(upgrade_id))
 		Sfx.play("recusa")
 	else:
 		status_label.text = "Moedas insuficientes."
@@ -566,6 +588,14 @@ func _enter_contest(item_id: String) -> void:
 	var cheer: String = ["O júri adorou!", "Quase lá!", "Obrigado por participar!"][place - 1]
 	status_label.text = "%s %dº lugar com %s. Prêmio: %d moedas." % [cheer, place, GameData.item_name(item_id).to_lower(), result["prize"]]
 	Sfx.play("comprar")
+	# Ilustração da festa (Codex, 20/12) na premiação. A do Concurso da Horta do ano 1 mostra a roseta
+	# do Seu Tião: só com o 1º lugar.
+	var festival_id := GameState.festival_now()
+	var year := GameData.year_of(GameState.day)
+	var card := get_tree().root.find_child("PictureCard", true, false) as PictureCard
+	if card != null and BedRoutine.animate and not (festival_id == "primavera" and year == 1 and place != 1):
+		card.show_picture(GameData.festival_picture(festival_id, year),
+			"%s · %dº lugar · %d moedas" % [GameData.festival(festival_id)["contest"], place, result["prize"]], "", 0.0)
 
 
 ## Cozinha (Pacote R): cada receita com os ingredientes (quanto tem) e a energia do prato.
@@ -886,16 +916,28 @@ func _buy(item_id: String, quantity: int) -> void:
 
 
 func _buy_animal(kind: String) -> void:
-	if not GameState.pasture_has_room():
-		status_label.text = "O pasto está cheio (%d animais)." % GameState.pasture_capacity()
+	var shelter_id := GameState.shelter_of(kind)
+	if not GameState.has_room_for_animal(kind):
+		status_label.text = "O %s está cheio (%d bichos)." % [GameData.SHELTERS[shelter_id]["name"].to_lower(), GameState.pasture_capacity()]
 		Sfx.play("recusa")
+		return
+	if shelter_id == "curral":
+		if not GameState.order_animal(kind):
+			status_label.text = "Moedas insuficientes."
+			Sfx.play("recusa")
+			return
+		status_label.text = "Encomenda feita: a %s chega no sábado (dia %d), na porteira. Prepare o feno!" % [
+			GameData.get_animal(kind).display_name.to_lower(), GameState.animal_order_day()]
+		Sfx.play("comprar")
+		bought.emit("animal:" + kind)
+		_refresh_if_open()
 		return
 	var animal := GameState.buy_animal(kind)
 	if animal.is_empty():
 		status_label.text = "Moedas insuficientes."
 		Sfx.play("recusa")
 		return
-	status_label.text = "%s, a %s, já está no pasto da fazenda. Não esqueça a ração!" % [animal["name"], GameData.get_animal(kind).display_name.to_lower()]
+	status_label.text = "%s, a %s, já está no galinheiro da fazenda. Não esqueça a ração!" % [animal["name"], GameData.get_animal(kind).display_name.to_lower()]
 	Sfx.play("comprar")
 	bought.emit("animal:" + kind)
 
@@ -961,7 +1003,9 @@ func _row(item_id: String, title: String, sub: String) -> HBoxContainer:
 	if item_id.begins_with("upgrade:"):
 		var offer: Dictionary = GameData.UPGRADES[item_id.trim_prefix("upgrade:")]
 		var target: String = offer["target"]
-		if target == "pasture":
+		if target == "barn":
+			icon.texture = preload("res://assets/buildings/curral_2x.png")
+		elif target == "pasture":
 			var frame := AtlasTexture.new()
 			frame.atlas = preload("res://assets/animals/cocho.png")
 			frame.region = Rect2(0, 0, 32, 32)

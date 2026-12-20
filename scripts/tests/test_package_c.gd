@@ -306,12 +306,13 @@ func _test_flowers_2x() -> void:
 	var before := effects.get_child_count()
 	var flowers := GameState.item_count("daisy")
 	_check(_farm.farming.try_harvest(A) == Out.HARVESTED and GameState.item_count("daisy") == flowers + 1, "Flor 2x: colheita vai para o inventário")
-	var ghost: Sprite2D = null
+	# Colheita desenhada pelo Codex (20/12): a margarida sai pela folha de retirada, na raiz da planta.
+	var lift: Sprite2D = null
 	for child in effects.get_children():
-		if child is Sprite2D:
-			ghost = child
-	_check(effects.get_child_count() > before and ghost != null and ghost.texture == crop.stages_texture_2x
-			and ghost.scale == Vector2(0.5, 0.5) and ghost.frame == 3, "Flor 2x: colheita salta do mesmo tamanho")
+		if child is Sprite2D and (child as Sprite2D).texture.resource_path.ends_with("retirada_daisy_2x.png"):
+			lift = child
+	_check(effects.get_child_count() > before and lift != null and lift.scale == Vector2(0.5, 0.5)
+			and lift.position == _farm.farming.soil.map_to_local(A) + Vector2(0, 14), "Flor 2x: colheita desenhada, na raiz e do mesmo tamanho")
 
 
 func _test_save_validation() -> void:

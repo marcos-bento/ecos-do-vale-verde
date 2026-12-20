@@ -3583,3 +3583,649 @@ Ficam por enquanto só na vitrine "Arte nova" (agora 47 páginas):
 - a porta da ferraria (já é aberta na fachada).
 
 As cenas com espera (deitar, acordar, porta, portão e casamento) ficam desligadas no modo sem tela, para a bateria de testes. O teste `test_arte_codex` cobre as duas entregas. A bateria inteira e o reinício passam.
+
+## Feito pelo Claude — Pacote Abrigos (19/12)
+
+Galinheiro e curral entraram no jogo com a arte que o Codex entregou (fachadas em ruína e reformadas, interiores, cochos, ninhos, bebedouro animado e as portas).
+
+- **Na fazenda:** o galinheiro fica no canto de cima do pasto e o curral no canto de baixo, à direita. Os dois começam em ruína e não abrem enquanto estiverem assim.
+  - O galinheiro é reformado quando chega a Pipoca (a galinha do Seu Tião).
+  - O curral é reformado pela melhoria nova "Reforma do curral" (1500 moedas, 40 de madeira e 20 de pedra).
+- **Interiores:** cada abrigo tem uma sala própria com a porta de volta para a fazenda.
+  - No galinheiro: ninhos, poleiro, comedouro e bebedouro animado.
+  - No curral: baias, os dois cochos (cheio ou vazio conforme os bichos comeram), balde de leite, tosquiador e montes de feno.
+- **Rotina:** das 6h às 18h os bichos ficam no pasto. De noite, na chuva e no inverno ficam dentro do seu abrigo. O pasto esvazia e enche sozinho quando a hora vira.
+- **Feno:**
+  - A Joana vende a Foice (350 moedas).
+  - Cortar capim com a foice dá 2 de Feno, com a animação da foice.
+  - O cocho usa feno antes da ração. O cocho de cada abrigo só alimenta os bichos dele.
+- **Venda:**
+  - A Cida vende pintinho na hora, se houver lugar no galinheiro.
+  - Vaca, ovelha e porco são encomenda: paga na hora e o bicho chega na porteira no sábado, com aviso no resumo da noite. Só aparecem na loja com o curral reformado.
+- **Lugar:** 4 bichos por abrigo, 8 com "Abrigos maiores" e 12 com a melhoria nova "Abrigos grandes" (2500 moedas, 30 de pedra e 10 de minério de cobre). As encomendas contam no lugar.
+- **Save:** versão 39. Saves antigos ficam com o curral em ruína e sem encomendas.
+- **Árvore:** a árvore grande que ficava onde o curral foi desenhado saiu do mapa.
+
+Ficou simplificado por enquanto:
+- os bichos saem às 6h e não às 7h;
+- o feno vai para a mochila, ainda sem silo;
+- não há castigo por deixar bicho fora de noite, porque eles voltam sozinhos;
+- o cocho do pasto continua valendo;
+- o ovo aparece no balão sobre a galinha, ainda não desenhado no ninho.
+
+O teste novo `test_abrigos` cobre tudo isso. A bateria inteira e o reinício passam.
+
+## Feito pelo Claude — Pacote Águas (19/12)
+
+Cada água tem agora a sua lista de peixes, com beira e fundo.
+
+- **As 4 águas:**
+
+| Água | Onde | Peixes |
+| --- | --- | --- |
+| Lagoa da fazenda | Fazenda | lambari, tilápia, carpa, traíra, tucunaré e pacu (novo) |
+| Riacho | Estrada | lambari, bagre, piaba, cascudo, mandi, jundiá e dourado (os 5 últimos novos) |
+| Poço da Pedreira (novo) | Gramado de baixo à esquerda da Pedreira | carpa, piau, truta e curimbatá (os 3 últimos novos) |
+| Lago subterrâneo (novo) | Mina, andar 15 em diante | bagre-cego e enguia-luminosa (novos) |
+
+- **Bagre:** saiu da lagoa e ficou só no riacho.
+- **Beira e fundo:**
+  - Com a vara de bambu ou melhor, a boia vai até o fundo que estiver à frente, até 2 células além da beira.
+  - Só no fundo mordem a traíra, o pacu, o dourado, o curimbatá e a enguia.
+  - No fundo os peixes raros vêm duas vezes mais e saem maiores.
+  - Com a vara de começo a boia cai na beira, e a mensagem avisa que a vara de bambu chega ao fundo.
+- **Lago subterrâneo:** não tem estação nem hora. A enguia-luminosa no pilão vira Pedra Luminosa.
+- **Iscas:** o Zeca vende a de minhoca (vale na lagoa, 20 moedas) e a de cupim (vale na pedreira, 30 moedas). As duas usam ícone provisório até o Codex desenhar.
+- **Achados no anzol:** 5% das mordidas trazem uma bota velha, uma garrafa com bilhete ou uma moeda antiga de 1965. Saem sem briga, não gastam isca e valem pouco na venda.
+- **Coleção:** "Conhece a lagoa" virou "Conhece as águas": um de cada peixe de cada água.
+- **Outros:**
+  - A TV conta em que água o peixe mora e se é de fundo.
+  - O quadro de pedidos não pede peixe de fundo nem do lago antes de o jogador chegar ao andar 15.
+- **Mapas:**
+  - O poço tomou o lugar de uma árvore e de uma pedra do gramado; a Pedreira agora tem 3 árvores.
+  - Nos andares com lago, o piso da mina desce uma camada para a água aparecer por cima.
+
+Ainda não feito:
+- o caderno da Marina, que chega com ela na História 3;
+- o Concurso de Pesca por água;
+- os três lendários novos e as quests deles;
+- os achados que são pista de Eco.
+
+O teste novo `test_aguas` cobre tudo isso. A bateria inteira e o reinício passam.
+
+## Feito pelo Claude — Pacote História 3 (19/12)
+
+Chegaram os quatro moradores novos do Ano 1, cada um com casa e carta de chegada.
+
+| Morador | Chega | Mora | O que faz |
+| --- | --- | --- | --- |
+| Dita Marceneira | Chafariz restaurado, ou verão 1 | Carpintaria, no alto da vila, lado oeste | Obras da fazenda |
+| Marina | Verão 10 | Casa azul perto do riacho, na Estrada | Estuda o riacho; alergia a amendoim |
+| Seu Elias | Outono 1 | Casa com garagem na saída norte da vila | Pedido da cidade no quadro toda semana; viaja às quartas |
+| Rafa | Outono 10 (carta do Zeca) | Casa amarela atrás do Empório | Fotógrafo |
+
+- **Chegada:** o morador pode chegar por data (`arrives_day`) ou por marca (`arrives_flag`, como `restored:chafariz`); vale a que vier primeiro.
+- **Casas:**
+  - As casas aparecem quando o morador chega.
+  - O terreno de cada casa é limpo: saem moitas e árvores, e árvore não nasce mais ali.
+  - Cada casa tem interior com os móveis do Codex e as janelas acompanhando o dia.
+  - O caminhão do Elias fica na garagem, menos às quartas.
+- **Carpintaria:**
+  - Quando a Dita chega, as obras saem do Empório e vão para a bancada dela: casa, pasto, curral, lavoura, estufa e estábulo.
+  - A obra leva 2 dias (nível 2) ou 3 dias (nível 3) e fica pronta de manhã, com aviso no resumo da noite.
+  - Enquanto a obra não fica pronta, a Dita passa o dia trabalhando na fazenda.
+  - A obra tem espaço próprio (`works`), separado da forja da Joana: dá para encomendar nas duas ao mesmo tempo.
+- **Pedidos da cidade:** toda semana o Elias põe um pedido no quadro, com quantidade em dobro e pagamento 1,5 vez o normal.
+- **Agenda por dia da semana:** a agenda aceita chaves como `wed_dry`. É assim que o Elias some às quartas.
+- **Ofícios:** a Dita trabalha com a plaina, o Elias com o caixote, a Marina com o binóculo e o Rafa com a câmera.
+- **Casamento:**
+  - Os 5 candidatos do roteiro: Helena, Joana, Seu Elias, Rafa e Marina.
+  - Cada um tem as falas de 2, 4, 6 e 8 corações, as respostas próprias ao pedido e a cena de casal.
+  - Elias e Rafa aparecem como "noivo" e "seu marido".
+  - Casada, a Joana continua na forja de dia.
+- **Itens:** café coado e doce de leite, à venda no Empório.
+- **Save:** versão 40.
+
+Ainda não feito:
+- o Juca mudar para a fazenda quando a Joana casa;
+- a alergia do Rafa ao gato;
+- o caderno da Marina;
+- as fotos restauradas do Rafa na tela de Ecos;
+- o lugar dos quatro nas festas (por enquanto eles seguem a rotina);
+- a Cooperativa do Elias, que fica para o Ano 3.
+
+O teste novo `test_historia3` cobre tudo isso. A bateria inteira e o reinício passam.
+
+## Pegadas na neve, lama e areia — 30 folhas instaladas, integração pendente
+
+Arquivos res://assets/fx/pegadas/pegada_<tipo>_<solo>_2x.png. Solos neve, lama e areia. Tipos bota, cavalo, vaca, porco, ovelha, cao, gato, galinha, esquilo e passaro. Pardal e pássaro azul compartilham a marca pequena de ave.
+
+- Cada célula mede 32×32 px com centro (16,16), escala 0,5 e filtro nearest. Um passo por linha, 16 colunas. Posição fixa no mundo, acima do chão e abaixo dos atores. As partículas de contato já estão na arte.
+- Linhas 0–3 para o pé esquerdo e 4–7 para o direito, sempre na ordem baixo, esquerda, direita, cima. Bota, galinha e passaro usam 512×256. Nos demais tipos (512×512) as oito primeiras linhas são as patas dianteiras e as linhas 8–15 repetem a ordem para as traseiras. Alternar lados e deslocar a marca até a pata correspondente. Para o esquilo, agrupar por salto. Só marcar aves no solo.
+- Colunas 0–6 para contato e assentamento a 16 fps. Segurar 7 conforme o terreno. Sugestão de permanência de 7 s na neve, 4 s na lama e 3 s na areia. Colunas 8–15 para dissipar a 8 fps. A última é vazia, remover o efeito sem repetir. A prévia acelera os tempos.
+- Acionar por contato e deslocamento, evitando marcas sobrepostas quando parado. Montado, usar só os cascos. Usar neve onde há cobertura, lama na terra molhada e areia apenas em áreas identificadas como arenosas. Evitar pedra seca, pisos internos e água. Os fundos da prévia são ilustrativos. Manter efeitos temporários fora do save.
+- Claude, incluir na Debug Room seleção dos três solos, tipos e direções, caminhada, corrida e cavalgada. Conferir no Godot o alinhamento com os pés, a duração e o limite de marcas simultâneas. As 408 sequências foram conferidas fora do jogo, com margens transparentes e último quadro vazio. Nenhum script ou cena alterado.
+
+Prévia animada em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/pegadas/trilhas.png
+Comparativo em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/pegadas/comparativo.png
+
+## Pacote Águas — duas iscas e margem do lago da mina instaladas
+
+Quatro PNGs prontos para integração. Os recursos .tres, mapas e scripts continuam intactos.
+
+- res://assets/items/isca_minhoca.png e res://assets/items/isca_cupim.png — 32×32 RGBA, transparência binária. Em data/items/isca_minhoca.tres e data/items/isca_cupim.tres, apontar os ícones para seus respectivos PNGs. Conferir no Rancho do Zeca, na mochila e na seleção de isca. Preservar os itens bait e isca_rara.
+- res://assets/tilesets/agua_mina_32.png — 512×512, células de 32 px. res://assets/tilesets/agua_mina_32_2x.png — 1024×1024, células de 64 px. Mesma grade 16×16 de agua_rasa_32 e mesmas coordenadas de TerrainCorners. Só a margem de alfa 252 mudou. Alfa e miolo de alfa 255 verificados contra os dois originais.
+- Claude, na chamada de WaterPond.paint pela mina, usar uma cópia local do TileSet e da fonte 5 da camada Agua com a textura de mina. Garantir a seleção da respectiva versão 2× por GroundArt. Preservar a fonte 6 de AguaFunda, os miolos animados de água rasa e profunda, o shader, a pesca e os obstáculos. Não alterar o TileSet compartilhado, o Poço da Pedreira ou a lagoa da fazenda.
+- Incluir na Debug Room ícones e amostra do lago. Conferir no Godot a partir do andar 15, nas curvas, cantos, transição profunda e retorno à superfície. Teste em jogo pendente.
+
+Comparativo das iscas em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/iscas_mina/iscas.png (as duas novas à direita).
+Montagem estática com os atlas sobre o piso da mina em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/iscas_mina/lago.png (original à esquerda, nova margem à direita).
+
+## Caderno da Marina — 37 PNGs instalados, integração pendente
+
+Pasta res://assets/ui/caderno_marina/ com 13 elementos de interface, 21 ilustrações de peixes e 3 de borboletas. O fundo está livre para os textos e as contagens do jogo. As anotações e o progresso das prévias são exemplos.
+
+### Montagem sugerida
+
+Coordenadas lógicas para viewport 640×360, origem superior esquerda. Artes em 2×, desenhar a 0,5 com filtro nearest, sem mudar proporções.
+
+- caderno.png (1200×640) em (20,20), tamanho lógico 600×320. Usar o retrato existente res://assets/ui/retrato_marina.png em (102,61) junto ao título. Centro da coluna esquerda em x=181 e da direita em x=452.
+- aba_peixes e aba_borboletas em (7,102) e (7,145), tamanho 43×39, sufixo _ativa para a seleção. fechar em (581,42). anterior e proxima em (82,134) e (262,134) para alternar entre lagoa, riacho, poço e lago subterrâneo. divisor em (78,96), (349,90) e (349,227).
+- ficha, ficha_selecionada e ficha_oculta com 51×44 lógicos. Grade de peixes 4×2 em (71,159), passo (56,51). Para borboletas, três fichas em (99,173) com passo horizontal de 57. Centralizar a miniatura mantendo a proporção. selo_registro de 17×17 em (36,30) relativo à ficha. Distinguir no progresso um registro concluído de um peixe apenas avistado. Contagem dinâmica por coleção.
+- Página direita com nome no topo, arte de 384×200 em (357,100) ocupando 192×100 lógicos, local e estação em y=205, anotação em até duas linhas a partir de y=238. Usar texto do jogo. Ocultar informações de fichas ainda desconhecidas.
+
+### Dados e conferência
+
+- peixes/<id>.png usa os IDs de GameData.FISH. São 18 atuais mais dourado_rei, carpa_de_pedra e peixe_eco, reservados às respectivas histórias. Montar listas com os dados de waters. Lambari e carpa têm mais de uma água. Seguir o roteiro para a entrega por água, sem contar os achados do anzol como peixes.
+- borboletas/amarela.png, lilas.png e branca.png representam as três cores atuais de scripts/fx/butterflies.gd. São propostas visuais, sem IDs oficiais de espécies. A fauna ainda é decorativa. Definir com a história da Lina o registro de observações, o desbloqueio e a persistência no save.
+- Claude, integrar ao fluxo da Marina. Incluir na Debug Room os dois modos, as quatro águas, registros vazios, parciais e completos, navegação e retorno. Conferir a leitura em 640×360, entrada por controle e toque. Nenhum script, cena ou save foi alterado.
+
+Prévias externas em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/caderno_marina/previa_peixes.png e C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/caderno_marina/previa_borboletas.png
+Prancha das ilustrações em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/caderno_marina/catalogo.png
+
+## Ninhos com ovos e silo de feno — artes instaladas, integração pendente
+
+Coordenadas em pixels de origem 2× a partir do canto superior esquerdo, com quadros sem centralização. Aplicar a escala da base uma única vez. Usar filtro nearest.
+
+- assets/interior/ovos_ninhos_galinheiro_2x.png (256×128). Grade 4×2 de 64×64. Colunas da esquerda para a direita correspondem aos quatro ninhos de ninhos_galinheiro.png. Linhas 0 e 1 representam egg e egg_large. Sobrepor em (10,24), (75,24), (141,24) e (206,24) locais. Em shelter_map.gd, com a base em (372,116), equivalem a (382,140), (447,140), (513,140) e (578,140) antes da escala 0,5. Ocultar cada quadro vazio ou após a coleta. Usar a mesma fonte de produção da galinha para evitar duplicar a coleta ou o indicador.
+- assets/buildings/silo_curral_escotilha_2x.png sobre o silo existente em curral_2x.png ou curral_2x_inverno.png reformado, posição local (185,134). Manter a camada inclusive no quadro fechado.
+- Para um silo independente opcional, usar assets/buildings/silo_feno_2x.png ou silo_feno_2x_inverno.png (96×160) com silo_feno_escotilha_2x.png na mesma pasta em (14,86). Evitar duplicar o silo na fachada.
+- As duas escotilhas têm 512×256, grade 8×4 de 64×64. Linhas 0 a 3 em ordem de estoque vazio, baixo, médio e cheio. Definir os limites conforme a capacidade do jogo. Abrir de 0 a 7 a 12 fps, manter 7 durante a consulta e inverter para fechar. Vincular ao estoque real quando implementado.
+- Incluir no Debug Room os quatro ninhos com coleta individual, as duas bases do silo nas duas estações, abertura, mudança de nível e fechamento. Conferir também após recarregar o save.
+- Prévias locais em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/ninhos_silo/ nos arquivos galinheiro.png, ninhos.png, silo_animado.png e estoque.png.
+
+## Filhotes — 21 PNGs instalados, integração pendente
+
+Pasta res://assets/animals/filhotes/ com três folhas horizontais por espécie. Cada célula mantém o tamanho da folha adulta correspondente. Arte 2× voltada à direita. Preservar o offset de AnimalVisual.configure, escala 0,5, filtro nearest e flip_h. Reduzir a sombra dinâmica na fase jovem para cerca de 60% e restaurá-la na fase adulta.
+
+| ID | Prefixo | Célula em px |
+|---|---|---|
+| chicken | galinha | 48×48 |
+| cow | vaca | 112×80 |
+| sheep | ovelha | 80×64 |
+| pig | porco | 80×64 |
+| dog | cao | 64×64 |
+| cat | gato | 64×64 |
+| horse | cavalo | 128×112 |
+
+- <prefixo>_nascimento.png tem 16 quadros. Tocar 0–15 uma vez a 10 fps. Pintinho sai do ovo, mamíferos despertam e ficam de pé.
+- <prefixo>_filhote.png tem 4 quadros. Repouso em 0 e caminhada em ciclo de 1 a 3 pelo padrão de AnimalVisual.walk_frame.
+- <prefixo>_crescimento.png tem 16 quadros. Ao atingir a idade definida pelo jogo, tocar uma vez a 10 fps. A nuvem dourada marca a troca para adulto, sem fase intermediária persistente. Quadro 15 igual à pose adulta inicial, inclusive a sela do cavalo. Retomar a folha adulta original com 4 colunas.
+- Trocar para 16 colunas após configure durante as duas ações. Suspender a caminhada automática e as folhas de cuidado adultas durante a fase jovem. Definir idade, persistência, produção e montaria conforme o design. A arte não pressupõe reprodução obrigatória de pets.
+- Incluir as sete espécies na Debug Room com comandos para repetir nascimento e crescimento, conferir caminhada nos dois sentidos, alinhamento dos pés, sombras e retorno após salvar. Prévia artística acelerada em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/filhotes/ciclo_filhotes.png.
+
+## Descanso dos animais adultos — 21 PNGs instalados, integração pendente
+
+Pasta res://assets/animals/descanso/ com três folhas horizontais transparentes por adulto. Manter o centro, a escala 0,5, o offset vertical e o filtro nearest de AnimalVisual. Orientação à direita com flip_h para a esquerda. As sombras da prévia são ilustrativas. Usar a sombra dinâmica do jogo.
+
+| ID | Prefixo | Célula | Deitar e despertar | Dormir |
+|---|---|---|---|---|
+| chicken | galinha | 48×48 | 576×48 | 768×48 |
+| cow | vaca | 112×80 | 1344×80 | 1792×80 |
+| sheep | ovelha | 80×64 | 960×64 | 1280×64 |
+| pig | porco | 80×64 | 960×64 | 1280×64 |
+| dog | cao | 64×64 | 768×64 | 1024×64 |
+| cat | gato | 64×64 | 768×64 | 1024×64 |
+| horse | cavalo | 128×112 | 1536×112 | 2048×112 |
+
+1. <prefixo>_deitar.png usa 12 colunas, quadros 0–11 a 9 fps, uma vez a partir da pose adulta parada.
+2. <prefixo>_dormir.png usa 16 colunas, quadros 0–15 a 6 fps em ciclo. A respiração está desenhada no dorso. Evitar tween de escala. Variar levemente a velocidade por animal para evitar sincronismo.
+3. <prefixo>_despertar.png usa 12 colunas, quadros 0–11 a 9 fps, uma vez. Restaurar a textura adulta original com quatro colunas no quadro 0 antes de retomar a caminhada.
+
+Definir as colunas depois de configure. Suspender caminhada e cuidados durante o sono. Em caso de interação, concluir o despertar antes da ação. O cavalo conserva a sela da folha adulta e deve descansar apenas sem cavaleiro. Usar apenas em adultos. Horários e persistência ficam a critério do design.
+
+Incluir as sete espécies na Debug Room com reprodução do ciclo, opção de acordar durante o sono e conferência dos dois sentidos, sombras e retorno à caminhada. Prévia local em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/descanso/descanso_adultos.png.
+
+## Pelagens e plumagens — 189 PNGs instalados, integração pendente
+
+Três paletas extras para cada uma das sete espécies. A aparência padrão continua na pasta original. Para uma variante, inserir pelagens/<id>/ depois de res://assets/animals/ no caminho da folha. Exemplo de filhote em res://assets/animals/pelagens/holandesa/filhotes/vaca_filhote.png e adulto em res://assets/animals/pelagens/holandesa/vaca.png. Selecionar pelo par espécie e id, pois algumas cores são compartilhadas.
+
+| Espécie | Prefixo | Variante 1 | Variante 2 | Variante 3 |
+|---|---|---|---|---|
+| chicken | galinha | cobre | azul | dourada |
+| cow | vaca | holandesa | caramelo | chocolate |
+| sheep | ovelha | prata | carvao | canela |
+| pig | porco | marfim | ardosia | ruivo |
+| dog | cao | creme | chocolate | preto |
+| cat | gato | prata | castanho | creme |
+| horse | cavalo | dourado | preto | tordilho |
+
+Cada conjunto contém nove folhas com as mesmas células, transparência, ordem e tempos das respectivas bases. A folha adulta inclui repouso e caminhada. Em cuidados/ usar alimentacao e carinho. Em descanso/ usar deitar, dormir e despertar. Em filhotes/ usar nascimento, filhote e crescimento. Alimentos, coração, cocho e sombras continuam compartilhados nas pastas de origem.
+
+Sugestão de integração para o Claude
+- Persistir a variante por indivíduo desde o nascimento. Preservar a aparência padrão nos saves antigos e usar a base se faltar recurso. Evitar novo sorteio ao trocar o mapa, crescer, dormir ou receber carinho.
+- Aplicar o mesmo id ao restaurar a folha após cada ação. Verificar o cavalo ao montar e desmontar. Manter a escala 0,5 e o filtro nearest.
+- Na Debug Room, incluir seletor de espécie e paleta com as quatro aparências, testar os nove estados e recarregar o save. Verificar a sela, focinhos e transições em movimento.
+- Prévias locais em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/pelagens/ nos arquivos adultos.png, filhotes.png, sono.png, comendo.png e pelagens.png (APNG). Ordem da esquerda para a direita conforme a tabela, com a base na primeira coluna.
+
+## Corte de árvores — 41 folhas 2× instaladas, integração pendente
+
+Pasta res://assets/fx/corte_arvores/ com 840 quadros. Usar nearest, escala 0,5, 25 fps, leitura por linhas da esquerda para a direita e sem repetição. As coordenadas de âncora estão em pixels de textura a partir do canto superior esquerdo da célula.
+
+### Queda
+
+32 folhas queda_<tipo>_<estacao>_<lado>_2x.png, com primavera, verao, outono ou inverno e dir ou esq. Grade 5×4, quadros 0–19. Alinhar a âncora a TreeLayer.base_of(cell). Para Sprite2D centralizado usar offset igual a meia célula menos a âncora, antes da escala.
+
+| Tipo de LOOKS | Célula | Âncora dir | Âncora esq |
+|---|---|---|---|
+| g1 e g2 | 320×320 | (104,204) | (216,204) |
+| m | 224×208 | (76,144) | (148,144) |
+| p | 152×144 | (52,100) | (100,100) |
+
+Capturar tipo, estação e lado antes de remover o desenho. Usar o tipo visual, inclusive p nas plantadas médias. Manter o comportamento atual do broto. Na função _fall de scripts/exploration/tree_layer.gd, usar a sequência em lugar da rotação e do quique do pivot. Preservar a escolha do lado oposto ao jogador. As duas direções já estão desenhadas. Manter o fluxo anterior como alternativa se faltar textura.
+
+Quadro 0 reproduz a árvore em pé. A partir do 1 o tronco se separa das raízes. Usar o toco já criado pelo jogo quando aplicável. Quadro 15 aos 0,60 s marca o baque. Quadros 16–19 mostram o rebote. Segurar o 19 até 0,96 s e dissipar em 0,30 s. Preservar som, tremor, recompensas e regras de corte. A sombra da prévia é ilustrativa.
+
+### Partículas independentes
+
+- lascas_1_2x.png a lascas_3_2x.png, grade 4×4 de 176×112. Alternar por golpe, inclusive o final. Centro na marca do machado, cerca de 10 px lógicos acima da base. Saída principal à direita, espelhar se o jogador estiver à esquerda.
+- copa_<estacao>_2x.png, grade 6×5 de 240×224. Centralizar a meio caminho entre o chão e o topo durante o golpe. Para o tombo, nova emissão no quadro 7, deslocada para o lado da queda em 0,58 da altura e 0,32 da altura acima da base. Inverno solta flocos.
+- impacto_terra_2x.png e impacto_neve_2x.png, grade 4×4 de 240×128. Disparar no quadro 15 da queda. Na prévia das grandes, o centro da camada fica 58 px lógicos para o lado e 24 abaixo da base, junto à borda inferior da copa. Reduzir escala e deslocamentos na proporção da altura para m e p. Dissipar nos últimos 7 quadros.
+- Evitar partículas duplicadas com WoodFx.hit, WoodFx.leaves e StrikeFx.dust apenas no fluxo das árvores. Não alterar efeitos compartilhados do mato e da lenha.
+
+Testar na Debug Room os quatro tipos nas quatro estações e nos dois sentidos. Conferir golpes intermediários, toco, impacto sonoro, limpeza das camadas e ausência de efeito com mochila cheia. Prévia artística em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/corte/corte.png (APNG) e quadros tombando.png e impacto.png.
+
+## Mineração — 39 PNGs instalados, integração pendente
+
+Em res://assets/fx/mineracao/ há 580 quadros transparentes. Todos os nomes abaixo terminam em _2x.png. Usar nearest, centro da célula como origem, quatro colunas e leitura por linhas. Sugestão de 20 fps sem repetição, exceto rachaduras que são estados estáticos.
+
+### Golpe de picareta
+
+- faiscas_1, faiscas_2 e faiscas_3 têm grade 4×2 e quadros 112×112. Alternar a orientação a cada acerto no ponto de contato. Para rocha impenetrável usar só o efeito de contato.
+- fragmentos_<id> tem grade 4×4 e quadros 144×128. IDs stone, copper, iron, gold, quartz, geode, amethyst, emerald, ruby, glow e diamond. Usar a chave do material, inclusive copper para os três veios de cobre.
+- poeira tem grade 4×4 e quadros 160×96. Começar dois quadros após a quebra junto à base. Dissipar a poeira e os fragmentos nos últimos cinco quadros. Para as três camadas acima testar escala 0,5 na mina e 0,32 na pedreira. Manter faíscas claras sem a tonalização da parede.
+
+### Dano progressivo
+
+rachaduras_pedreira_<id> usa células 128×128 para stone, copper, iron e quartz. Alinhar como filha da rocha em escala local 1 para acompanhar a escala variável e a sacudida. rachaduras_mina usa 64×64 a 0,5 no centro da célula. Ambas têm 4 colunas de dano cumulativo e 3 linhas de formas alternativas. Escolher uma linha estável por célula e andar, evitando trocar no meio da sequência. Para 0 < golpes < total efetivo usar coluna ceil(4 × golpes / (total − 1)) − 1. Pular se total for 1. Remover ao quebrar ou restaurar o mapa. Substituir apenas o desenho de dano, preservando bordas e fissuras naturais da mina.
+
+### Quebra final
+
+- quebra_pedreira_<id> tem grade 4×4 e quadros 384×384 para as quatro rochas. Usar a posição e a escala original da rocha em MiningLayer.strike, capturadas antes de break_rock.
+- quebra_mina_<id> tem grade 4×4 e quadros 192×192 a 0,5. Capturar coordenadas do atlas e modulação de rock_layer antes de erase_cell em MineMap.dig. Para pedra comum na linha 1, colunas 0 a 3, usar stone_1 a stone_4. Cobre em (0,2), (5,0) e (6,0) usa copper, copper_2 e copper_3 respectivamente. Outros IDs iron, gold, geode, amethyst, emerald, ruby, glow e diamond.
+- Quadro 0 reproduz o recorte intacto 2× da rocha ou bloco. Manter a fissura nesse quadro ou começar no 1 se a rocha já estava marcada. Não duplicar a base. Exibir apenas em BROKEN ou CLEARED. Excluir jazidas de broca e rocha impenetrável.
+- Coordenar com StrikeFx.hit, StrikeFx.shatter e MineMap._impact para evitar partículas duplicadas. Preservar som, tremor, iluminação, drops, colisão, escada e sua poeira específica. Não emitir em recusas por energia ou mochila.
+
+Incluir na Debug Room as 19 quebras, os três padrões de rachadura e as variações de golpe. Conferir picaretas evoluídas, dano de um golpe, paredes tonalizadas, brilho e escada. Prévia artística ampliada em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/mineracao/mineracao.png (APNG). Comparação de fissuras em fissuras.png. A demonstração sincroniza as quebras para comparação, sem definir a duração do uso da ferramenta.
+
+## Colheita das 26 culturas — 58 folhas instaladas, integração pendente
+
+Pasta res://assets/fx/colheita/ com 928 quadros. Todas as folhas têm 512×640 px, grade 4×4, células 128×160 e quadros 0–15 em ordem de leitura. Sugestão de 20 fps, execução única de 0,80 s. Filtro nearest, escala 0,5. Alinhar a raiz (64,128) de cada quadro à raiz de CropDefinition.setup_sprite. Para Sprite2D centrado, position = at + Vector2(0,14) e offset = Vector2(0,-48), onde at é o centro da célula de solo.
+
+Em scripts/fx/farm_effects.gd, no evento HARVESTED, usar crop_id do sinal. O controlador já atualizou a planta. Disparar simultaneamente, em ordem de fundo para frente, as camadas sugeridas abaixo. Preservar o áudio e evitar duplicar o salto da planta inteira em _harvest_jump ou a chuva genérica de folhas. Manter o efeito anterior como alternativa para futuras culturas sem arte. Sem mudanças em quantidades, qualidade, energia ou inventário.
+
+- torroes_1_2x.png a torroes_3_2x.png para carrot, cassava, garlic, peanut, potato, sweet_potato e turnip. Alternar uma variante por colheita.
+- folhas_1_2x.png a folhas_3_2x.png como complemento opcional para broccoli, cauliflower, kale, lettuce, spinach, pumpkin, watermelon, tomato e pineapple. Usar uma por vez.
+- particulas_<crop_id>_2x.png para cada cultura. Inclui pétalas para carnation, daisy e sunflower, palha e grãos para corn, flor violeta para passion_fruit, flocos para winter_strawberry e detalhes próprios para chili, green_bean, okra e strawberry, além das culturas dos grupos anteriores.
+- retirada_<crop_id>_2x.png por cima. O produto usa a arte do item da mochila e sai da altura da parte colhida. A folha inclui a trajetória e o desaparecimento. Usar o ID base da cultura para qualquer qualidade.
+
+Manter visível o estágio de rebrota de broccoli, chili, green_bean, okra, passion_fruit, strawberry, tomato e winter_strawberry. As demais culturas deixam o chão livre conforme o controlador atual. Não ocultar a planta nova nem aguardar o fim do efeito para liberar a célula.
+
+Na Debug Room incluir as 26 culturas e permitir repetir a colheita, conferir as três variantes de folhas e torrões, rebrotas, canteiros vizinhos e ausência de efeitos com mochila cheia ou energia insuficiente. Prévia ampliada de 12 culturas em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/colheita/colheita.png (APNG). Quadro estático em amostra.png.
+
+## Reflexos na água — 156 PNGs instalados, integração pendente
+
+Em res://assets/fx/reflexos/ há 2.496 quadros RGBA. Todas as folhas têm grade 4×4 com 16 quadros em ordem de leitura. Sugestão de 8 fps em ciclo de 2 s, nearest e escala 0,5 para a arte padrão 2×. Calcular o tamanho de cada célula dividindo o tamanho da textura por 4 nos dois eixos.
+
+- construcoes/ contém 63 folhas. Usar <nome>_2x.png ou <nome>_inverno_2x.png quando disponível. Inclui fachadas, ruínas, ponte, postes, coretos, poço e barracas.
+- vegetacao/<estacao>/ contém 16 folhas por estação (primavera, verao, outono, inverno). Os nomes seguem props_32.json com sufixo _2x.png, mais arvore_jovem_2x.png. Sincronizar com crescimento, corte e remoção das plantas.
+- luzes/ contém 20 folhas <nome>_2x.png. Janelas e entradas refletidas na mesma camada. Usar só com luz acesa, na mesma posição, escala e quadro da construção. Reutilizar no inverno. Modular a intensidade com o entardecer. Preservar o tom quente após a iluminação global.
+- brilhos/ contém dia, entardecer e noite com três desenhos cada, por exemplo noite_2_2x.png. Célula 168×74, origem no centro. São detalhes esparsos da superfície. Alternar os padrões e fazer transição gradual entre horários. Ajustar com os brilhos existentes de water.gdshader.
+
+### Composição sugerida para o Claude
+
+As imagens de objetos já vêm invertidas, comprimidas verticalmente a 66%, onduladas e com transparência progressiva. Origem no centro superior do quadro, com 12 px de margem lateral por lado. Alinhar X à base do objeto e projetar para baixo a partir do chão, recortando a parte fora da água. Preservar a escala relativa da instância original. Restringir aos objetos próximos e visíveis. Aplicar a mesma fase à fachada e à luz. Variar a fase entre objetos.
+
+Desenhar sobre Agua e AguaFunda uma vez, com máscara do interior da água que exclua as margens, o chão, as pontes e os obstáculos. Conferir a distinção entre miolo e borda em assets/shaders/water.gdshader. Evitar aplicar nova deformação a essas folhas. Manter boia, pesca, personagens e vegetação real acima dos reflexos. Em chuva forte, reduzir a opacidade. Em mapas sem céu aberto, omitir os brilhos solares. Carregar apenas as folhas necessárias ao mapa e à estação.
+
+Incluir na Debug Room controles de horário, estação e intensidade. Testar curvas, transição rasa/funda, casas acesas, árvore cortada, mudança de mapa e custo em dispositivo móvel. As três prévias são composições artísticas, sem alterar o mapa. Arquivos em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/reflexos/reflexos_dia.png, reflexos_entardecer.png e reflexos_noite.png (APNG).
+
+## Feito pelo Claude — iscas e margem do lago da mina instaladas (20/12)
+
+- **Iscas:** `isca_minhoca.tres` e `isca_cupim.tres` agora usam os ícones próprios (`isca_minhoca.png` e `isca_cupim.png`). Os itens `bait` e `isca_rara` não mudaram.
+- **Lago da mina:**
+  - `WaterPond.paint` ganhou o parâmetro `shore`. A mina passa `WaterPond.MINE_SHORE`, que é `agua_mina_32.png`.
+  - Só a camada rasa do lago recebe uma cópia do TileSet, com a fonte 5 trocada pela textura da mina. O `GroundArt` acha sozinho a versão `agua_mina_32_2x.png`.
+  - Não mudaram: a fonte 6 da água funda, os miolos animados, o shader, a pesca, os obstáculos, o TileSet compartilhado, o Poço da Pedreira e a lagoa da fazenda.
+  - Conferido no jogo no andar 15: a margem de pedra fica bem no chão da mina.
+- **Debug Room:** a vitrine "Arte nova" ganhou duas seções: as cinco iscas lado a lado e a margem da lagoa comparada com a do lago da mina.
+- **Testes:**
+  - `test_aguas` ganhou três verificações: os ícones das iscas, a margem de pedra (em 2x) e o TileSet compartilhado intacto.
+  - O limite de tempo do executor dos testes subiu de 120 s para 180 s, porque a bateria inteira já passa de 120 s de tempo de jogo.
+  - A bateria inteira passa.
+
+As outras entregas desta rodada estão no projeto e ainda não estão ligadas ao jogo: pegadas, caderno da Marina, ninhos com ovos e silo, filhotes, descanso dos animais, pelagens, corte de árvores, mineração, colheita e reflexos na água. Ficam para a próxima instalação.
+
+
+## Feito pelo Claude — corte de árvores, mineração, colheita, descanso, ninhos e pelagens no jogo (20/12)
+
+- **Corte de árvores** (`scripts/fx/tree_cut_fx.gd`, `TreeLayer`):
+  - A queda quadro a quadro substitui a rotação para g1, g2, m e p (planta média usa p), nas 4 estações e nos 2 lados. A âncora fica em `base_of(cell)`, com o lado oposto ao jogador.
+  - O baque no quadro 15 solta o impacto (terra ou neve, que some nos últimos 7 quadros) e o tremor. A copa solta folhas no quadro 7. Segura o quadro 19 até 0,96 s e some em 0,30 s.
+  - Cada golpe solta lascas (alternando 1–3, espelhadas com o jogador à esquerda) e a copa da estação, no lugar de `WoodFx.hit`/`leaves`.
+  - Broto e falta de textura usam o fluxo antigo. Som, toco, madeira, bolotas e mochila cheia não mudaram.
+- **Mineração** (`scripts/fx/mining_fx.gd`):
+  - Na pedreira (escala 0,32): faíscas alternando, fragmentos do material e as rachaduras desenhadas, filhas da pedra em escala 1, com linha fixa por célula e coluna `ceil(4×golpes/(total−1))−1`. Na quebra, a folha da pedra (posição e escala dela), a poeira e o tremor, no lugar de `StrikeFx.hit`/`shatter`.
+  - Na mina (escala 0,5): faíscas, fragmentos (cor do andar na pedra comum), rachaduras por célula no lugar dos traços e a quebra pelo desenho do atlas (stone_1–4 e os 3 cobres). A rocha impenetrável só solta faíscas. A poeira da escada continua.
+- **Colheita** (`farm_effects.gd`): torrões (raízes) ou folhas (folhosas e grandes), alternando, mais partículas e retirada, com a raiz na raiz da planta. Sem arte, fica o salto antigo.
+- **Descanso:** das 20h às 6h, dentro do abrigo, os bichos deitam e dormem (velocidade um pouco diferente por bicho). Quem entra de noite já está dormindo. Carinho, comida e pegar o produto acordam primeiro e depois fazem a ação. Depois do carinho, voltam a deitar. Ainda não usado em cão, gato e cavalo.
+- **Ovos nos ninhos:** no galinheiro, um ovo por galinha com produto (até 4, na ordem de chegada; linha egg ou egg_large). Pegar o ovo da galinha esvazia o ninho. Com o ovo no ninho, a galinha não mostra o balão.
+- **Pelagens (save v41):**
+  - Cada bicho novo sorteia a pelagem uma vez, entre a de sempre e as 3 da espécie: os do pasto, o cão ou gato adotado e o cavalo.
+  - Fica guardada no bicho (`coat`). Saves antigos ficam com a de sempre, e uma pelagem desconhecida é recusada.
+  - Folha adulta, carinho, comida e descanso usam a pelagem. O cavalo montado também. O alimento continua compartilhado.
+- **Debug Room:** a vitrine "Arte nova" ganhou 7 seções: queda (32 folhas), lascas/copa/impacto, golpe/rachaduras/poeira, as 19 quebras, colheita das 26 culturas, descanso e ninhos, e as pelagens.
+- **Testes:** nova suíte `test_efeitos_codex`. `test_arvores`, `test_quarry`, `test_package_c` e `test_historia3` foram ajustados para os efeitos novos e o save v41. A bateria inteira passa.
+- **Ainda não ligados:** pegadas, reflexos, caderno da Marina (peixes), silo com estoque e filhotes (estes esperam uma decisão de design).
+
+## Iluminação noturna dos interiores — 43 PNGs instalados, integração pendente
+
+Em res://assets/interior/iluminacao/ há 11 folhas animadas e 32 imagens estáticas. Manter os originais do jogo. A composição da sala da Cida é uma sugestão de teste.
+
+### Fontes de luz
+
+acesos/<nome>_2x.png contém a peça completa em grade 4×4, quadros 0–15 em ordem de leitura, ciclo a 10 fps com filtro nearest e escala 0,5. Ancorar no centro inferior. Variar a fase entre peças. apagados/<nome>_2x.png traz o estado sem fogo das nove peças novas na mesma célula. Para o fogão do Tonho e o lampião no banquinho, alternar entre a nova animação e a textura original. As duas texturas originais já apresentam fogo ou brilho estático.
+
+| Nome | Célula px | Centro da luz em px desde o topo esquerdo |
+|---|---|---|
+| lareira_pedra, lareira_tijolo, lareira_reboco | 128×112 | 64,84 |
+| vela_pires | 26×32 | 11,13 |
+| velas_trio | 36×44 | 16,14 |
+| castical | 18×50 | 9,12 |
+| lampiao_cobre | 25×44 | 12,29 |
+| lampiao_ferro | 23×44 | 11,30 |
+| lampiao_parede | 26×46 | 13,29 |
+| fogao_lenha_tonho | 92×128 | 46,83 |
+| lampiao_banquinho | 32×64 | 15,24 |
+
+Usar luz/vela_2x.png, luz/lampiao_2x.png e luz/lareira_2x.png como halos graduais, respectivamente 160, 256 e 384 px de lado. Centralizar nas coordenadas acima com a mesma escala. Começar com opacidade 0,4 nas fontes pequenas e 0,6 na lareira. Oscilar levemente junto às chamas. Evitar somar outro halo forte com PointLight2D.
+
+### Luar
+
+janelas/ contém 19 projeções com o mesmo nome e dimensões dos fundos. Alinhar ao fundo com a mesma transformação. Desenhar sobre piso e tapetes e atrás de móveis, NPCs e jogador. No curral e no galinheiro o luar vem pelas frestas. Para ambientes modulares, luz/luar_modular_2x.png mede 224×352 e tem centro do vidro próximo de (107,93) na textura.
+
+Preservar WindowView e vistas sazonais. Modular o luar com DayNight.night_amount e reduzir em chuva ou tempestade. A prévia usa uma noite mais azul e escura que INDOOR_NIGHT atual. Avaliar a intensidade no Godot antes de aplicar qualquer ajuste geral de ambiente. A luz quente deve continuar visível com os tons da noite.
+
+Na Debug Room testar a alternância de horários, os nove pares aceso/apagado, os dois móveis existentes, as projeções por fundo, recorte nas paredes, transição de estação e desempenho com várias fontes. Prévias artísticas locais em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/luz_interior/sala_animada.png, colecao.png e abrigos.png.
+
+## Retratos de casamento — 40 PNGs instalados, integração pendente
+
+Para os cinco IDs de GameData.MARRIAGE_CANDIDATES (helena, joana, elias, rafa e marina), há quatro expressões em duas versões. Usar apenas durante a cerimônia. Preservar os retratos e expressões de rotina, inclusive após o casamento.
+
+- res://assets/ui/casamento/retrato_<id>_<expressao>.png tem 32×32 com o fundo circular dos diálogos.
+- res://assets/ui/casamento/hd/retrato_<id>_<expressao>.png tem 96×96, busto com fundo transparente. Usar em destaque com filtro nearest, proporção quadrada e alinhamento inferior.
+
+| Sufixo | Momento sugerido |
+|---|---|
+| ternura | Entrada, olhar para o par e falas tranquilas |
+| timidez | Expectativa antes dos votos |
+| emocao | Lágrima de alegria durante os votos ou troca de alianças |
+| alegria | Sorriso aberto na celebração final |
+
+Trocar a expressão conforme a fala e o candidato da cena. Usar ternura como padrão da cerimônia. Manter as animações de casal existentes. Ao terminar ou pular a cena, restaurar a seleção comum de retratos. Incluir na Debug Room uma galeria dos cinco candidatos com comparação das quatro expressões e dos dois tamanhos. Conferir enquadramento no diálogo e legibilidade em tela pequena.
+
+Prévias ampliadas em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/retratos_casamento/cerimonia.png e dialogos.png.
+
+## Transições das estações — quatro ilustrações instaladas, integração pendente
+
+Pasta res://assets/ui/transicoes/ com PNGs opacos de 1280×720, proporção 16:9. As quatro artes são estáticas e não têm texto incorporado. Usar em tela cheia a 0,5 no viewport 640×360, sem distorcer e fora da modulação de horário do cenário.
+
+| Estação que começa | Imagem |
+|---|---|
+| Primavera | vale_primavera.png |
+| Verão | vale_verao.png |
+| Outono | vale_outono.png |
+| Inverno | vale_inverno.png |
+
+Sugestão para o Claude
+- Na passagem de estação durante o sono, usar a imagem da estação que começa, incluindo a volta do inverno à primavera. Evitar repetir ao carregar o save. Não alterar a progressão do calendário.
+- Mostrar a imagem com entrada e saída suaves durante a tela escura. Como ponto de partida, usar 0,4 s para aparecer, 2,4 s em tela e 0,4 s para desaparecer. Permitir pular. Se houver título e ano, usar texto dinâmico sobre o céu, centrado perto de (346,86) em 640×360, com contorno para contraste.
+- Para sobrepor duas estações, preferir uma dissolução breve. Há pequenas diferenças de contorno entre as pinturas.
+- Incluir as quatro artes na Debug Room e verificar a virada do ano, o retorno do controle, o enquadramento e a leitura do texto. Prévia comparativa em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/transicoes/estacoes.png.
+
+## Retratos HD cotidianos — 16 PNGs instalados, integração pendente
+
+Em res://assets/ui/retratos_hd/retrato_<id>.png há um busto frontal por personagem, em roupa cotidiana e expressão de repouso. PNG RGBA 96×96, fundo transparente sem moldura, no padrão dos retratos HD da cerimônia.
+
+- Cadastro GameData.NPCS atual — tiao, lina, cida, helena, zeca, joana, juca, rosa, tonho, dita, marina, elias e rafa.
+- Também disponíveis para os próximos capítulos — bia, nena e valter. Não antecipar a entrada deles na história.
+- Usar filtro nearest, proporção 1:1 e alinhamento inferior. Testar o tamanho nativo em diálogos e no Diário. Manter os retratos circulares de 32×32 nos espaços pequenos ou como alternativa quando faltar a versão HD.
+- Preservar a seleção especial dos retratos de casamento. Este pacote contém apenas as expressões cotidianas base. Evitar alternar entre busto HD e ícone circular durante uma mesma conversa.
+- Incluir na Debug Room uma galeria das 16 artes, com comparação dos originais e simulação em diálogo, conferindo chapéus, nomes, texto e enquadramento em telas pequenas.
+
+Prévia ampliada em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/moradores_hd/moradores.png.
+
+## Expressões HD dos moradores — 80 PNGs instalados, integração pendente
+
+- Usar `res://assets/ui/expressoes_hd/retrato_<id>_<emocao>.png` com os mesmos nomes de arquivo de `expressoes/`. As opções são `felicidade`, `tristeza`, `surpresa`, `irritacao` e `vergonha`.
+- Os PNGs RGBA de 96×96 têm a mesma silhueta transparente do neutro de cada morador. Trocar apenas a textura, com filtro nearest, proporção 1:1 e alinhamento inferior. Restaurar `res://assets/ui/retratos_hd/retrato_<id>.png` ao encerrar a expressão ou se faltar a variante.
+- Preservar a prioridade dos retratos de cerimônia e os ícones de 32×32 nas interfaces compactas. Manter bia, nena e valter disponíveis para testes sem antecipar sua entrada na história.
+- Na Debug Room, mostrar os 16 moradores com o neutro e as cinco emoções. Simular a alternância em diálogos e conferir alinhamento, legibilidade e retorno ao neutro.
+
+[Galeria comparativa](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/emocoes_hd/galeria.png)
+
+## Ecos — três retratos HD instalados, integração pendente
+
+Em `res://assets/ui/retratos_hd/`, PNGs RGBA de 96×96 com fundo transparente e busto alinhado à base.
+
+- `retrato_aurora_jovem.png` — Aurora jovem nas memórias, como em A semente da Aurora (1979).
+- `retrato_aurora.png` — Dona Aurora idosa, de coque branco e lenço.
+- `retrato_bastiao.png` — Bastião engenheiro, com capacete, lanterna e os óculos de O caderno do Bastião.
+
+Selecionar a idade da Aurora pelo contexto de cada cena. Usar o mesmo enquadramento dos demais retratos HD, proporção 1:1 e filtro nearest. Manter os originais de 32×32 de assets/ui/ nos espaços compactos. Preservar as ilustrações sépia dos Ecos e a progressão das memórias. Incluir os três retratos na galeria da Debug Room e testar a troca de época em diálogo.
+
+[Prévia ampliada](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/ecos_hd/galeria.png) · [Comparação em escala nativa](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/ecos_hd/escala.png)
+
+## Visitantes de fim de semana — seis retratos HD instalados, integração pendente
+
+Usar `res://assets/ui/retratos_hd/retrato_visitante_<id>.png` nos diálogos. Os sufixos correspondem aos sprites e retratos de 32×32 existentes.
+
+- Casal — `casal_a` (chapéu com laço coral) e `casal_b` (camisa azul).
+- Família — `familia_mae`, `familia_pai` e `familia_crianca`.
+- Viajante — `mochileiro` (chapéu verde e mochila).
+
+PNGs RGBA de 96×96. Usar filtro nearest, proporção 1:1 e alinhamento pela base. Preservar as margens transparentes, pois a criança ocupa 84 px de altura intencionalmente. Manter os ícones de 32×32 nas telas compactas. Incluir os seis na galeria da Debug Room e testar a troca de interlocutor no casal e na família sem mudar a progressão das visitas.
+
+[Galeria ampliada](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/visitantes_hd/galeria.png) · [Escala nativa](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/visitantes_hd/escala.png)
+
+## Protagonista — quatro retratos HD sazonais instalados, integração pendente
+
+Em `res://assets/ui/retratos_hd/`, PNGs RGBA de 96×96 com fundo transparente e expressão neutra. Usar a mesma escolha de figurino das folhas de caminhada.
+
+- Primavera e alternativa padrão — `retrato_jogador.png` (camisa vermelha).
+- Verão — `retrato_jogador_verao.png` (camisa turquesa).
+- Outono — `retrato_jogador_outono.png` (flanela xadrez).
+- Inverno — `retrato_jogador_inverno.png` (casaco azul e cachecol vermelho).
+
+Manter escala 1:1, filtro nearest e alinhamento inferior. Atualizar o retrato ao carregar o save e ao mudar de estação. Não incluir o jogador no cadastro de moradores. Na Debug Room, mostrar os quatro retratos junto aos sprites correspondentes e testar a troca em diálogo sem deslocar o rosto.
+
+[Galeria ampliada](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/jogador_hd/galeria.png) · [Escala nativa](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/jogador_hd/escala.png)
+
+## Protagonista — 20 expressões HD sazonais instaladas, integração pendente
+
+Em `res://assets/ui/expressoes_hd/`, cada PNG RGBA de 96×96 usa o nome do neutro da estação acrescido de `_<emocao>` antes de .png. As opções são `felicidade`, `tristeza`, `surpresa`, `irritacao` e `vergonha`.
+
+- Primavera — `retrato_jogador_<emocao>.png`
+- Verão — `retrato_jogador_verao_<emocao>.png`
+- Outono — `retrato_jogador_outono_<emocao>.png`
+- Inverno — `retrato_jogador_inverno_<emocao>.png`
+
+Usar a estação do figurino ativo. Ao encerrar a expressão ou se faltar a variante, restaurar o neutro correspondente em `res://assets/ui/retratos_hd/`. Preservar a posição e o tamanho da textura, com filtro nearest. Não cadastrar o jogador como morador.
+
+Na Debug Room, exibir quatro linhas com neutro e cinco emoções. Testar a alternância em diálogo, o retorno ao neutro e a troca de estação.
+
+[Comparativo em tamanho nativo](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/jogador_emocoes_hd/escala.png)
+
+## Moradores — 64 retratos HD sazonais disponíveis, integração pendente
+
+Em `res://assets/ui/retratos_hd/`, 16 neutros de primavera preservados e 48 novos PNGs RGBA de 96×96. Seguir a mesma estação das folhas de caminhada.
+
+- Primavera e alternativa padrão — `retrato_<id>.png`
+- Verão — `retrato_<id>_verao.png`
+- Outono — `retrato_<id>_outono.png`
+- Inverno — `retrato_<id>_inverno.png`
+
+IDs cobertos — helena, joana, elias, rafa, marina, dita, valter, bia, tiao, cida, zeca, nena, rosa, tonho, juca e lina. Resolver pelo ID cadastrado, sem criar personagens a partir dos sufixos nem antecipar a entrada dos moradores na história.
+
+Aplicar ao diálogo e ao Diário, mantendo o alinhamento inferior e o filtro nearest. Atualizar ao carregar e na virada de estação. Manter a prioridade da cerimônia. Este conjunto é neutro. As 80 expressões existentes usam o figurino de primavera. Para evitar troca de roupa durante a fala, sugerimos aplicar apenas a região facial da expressão sobre o neutro ativo e testar junto ao queixo e ao cachecol. Nenhuma composição foi programada.
+
+Na Debug Room, mostrar as 16 linhas por quatro estações ao lado das folhas de caminhada, com troca de estação e retorno ao neutro após uma fala.
+
+[Galeria em escala nativa](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/moradores_estacoes_hd/galeria.png)
+
+## Festivais da vila — oito ilustrações instaladas, integração pendente
+
+Em `res://assets/ui/festivais/`, PNGs opacos 1280×720, sem texto. Identificar a edição pelo ID de GameData.FESTIVALS e pelo ano da festa em data/festivals/festas.tres. No Diário, usar o ano da lembrança.
+
+| ID e data | Ano 1 | A partir do Ano 2 |
+|---|---|---|
+| primavera · 12 da primavera | primavera.png · Concurso da Horta | quermesse_primavera.png · Pescaria de prendas |
+| lagoa · 20 do verão | lagoa.png · Concurso de Pesca | regata_canoas.png · Regata de Canoas |
+| colheita · 14 do outono | colheita.png · Abóbora gigante | milho.png · Quitutes de milho |
+| pinhao · 24 do inverno | pinhao.png · Tacho de pinhão | arraia_pinhao.png · Quadrilha |
+
+- Exibir como ilustração de evento ou recordação, sem alterar os mapas, horários, prêmios ou minijogos. Primavera mostra o protagonista junto à roseta de Tião. Preferir premiação compatível ou galeria para evitar antecipar uma vitória. A regata é uma vista ilustrativa da lagoa.
+- Manter 16:9, escala 0,5 em 640×360, fora da modulação de horário. Usar o nome localizado da edição em uma faixa separada se necessário.
+- Incluir na Debug Room oito prévias em pares por estação. Conferir a escolha nos anos 1, 2 e 3 e o retorno à praça.
+
+[Galeria comparativa](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/festivais/galeria.png)
+
+## Eventos românticos — 20 ilustrações instaladas, integração pendente
+
+Usar `res://assets/ui/romance/<id>_<limiar>.png` para as falas de `GameData.HEART_EVENTS`. Exemplo de 4 corações da Joana em `joana_4.png`. Resolver pelo limiar retornado por `pending_heart_event` antes de marcar a fala vista. O maior limiar pendente pode vir primeiro. Preservar os gatilhos, as falas, a gravação e as cenas de casal existentes.
+
+| ID | 2 corações | 4 corações | 6 corações | 8 corações |
+|---|---|---|---|---|
+| helena | Ervas | Lagoa da fazenda | Vista do vale | Chá ao luar |
+| joana | Martelo do pai | Juca no pátio | Ajuda na ferraria | Confissão à luz da forja |
+| elias | Boné e caminhão | Estrada do vale | Caixa de envio | Vontade de ficar |
+| rafa | Lata de biscoitos | Fotografando o vale | Fotos com Seu Zeca | Foto guardada |
+| marina | Borboleta-azul | Fim da bolsa | Riacho vivo | Motivo para ficar |
+
+- Cenas estáticas de lembrança, com figurinos cotidianos e ambientação própria, sem exigir mudança de mapa, hora ou estação. Rafa aos 6 mostra uma recordação com o pai. Aos 8 há declaração, sem antecipar noivado ou casamento.
+- PNG RGB sem texto, 1280×720 em escala inteira 2× do quadro de 640×360. Exibir em 16:9, filtro nearest, sem modulação do cenário. Sugestão de transição breve e dispensável antes ou durante a fala, sem cobrir os rostos.
+- Incluir galeria 5×4 na Debug Room. Testar prévia com diálogo, níveis fora de ordem, pular e voltar sem alterar o progresso na prévia.
+
+[Galeria das 20 cenas](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/romances/galeria.png)
+
+## Carregamento regional — 10 ilustrações instaladas, integração pendente
+
+Em `res://assets/ui/carregamento/`, sete destinos de MapScreen.REGION_SPOTS e três variantes de progresso. PNG RGB opaco de 1280×720, sem texto nem barra. Escolher pelo mapa de destino e pelo progresso do save carregado.
+
+| Destino | Arquivo e condição |
+|---|---|
+| farm · Fazenda do Alto | farm.png |
+| house · Casa | house.png |
+| road · Estrada do Vale | road.png |
+| village · Vila | village.png se GameState.is_restored("coreto"). Caso contrário, village_chafariz.png se GameState.is_restored("chafariz"), ou village_inicial.png se ainda seco. |
+| shop · Empório | shop.png |
+| quarry · Pedreira | quarry.png se GameState.mine_open(), senão quarry_fechada.png |
+| mine · Mina Velha | mine.png em todos os andares |
+
+- Para greenhouse, galinheiro e curral, sugerimos farm.png. Para carpintaria e casa_tiao, casa_cida, casa_marina, casa_rafa e casa_elias, usar a variante atual da vila. Evitar spoilers enquanto o estado ainda não estiver disponível.
+- Preservar 16:9, escala 0,5 em 640×360, fora da luz do mundo. As paisagens são ilustrativas, com hora e clima próprios. Reservar a faixa inferior para o indicador e nome localizados, com sombra ou fundo escuro para contraste. Não atrasar trocas rápidas para exibir a arte.
+- Incluir as dez imagens na Debug Room. Simular os três estados da vila e os dois da pedreira sem modificar o save. Conferir transições, legibilidade e ausência de cortes.
+
+[Galeria das regiões](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/regioes/galeria.png)
+
+
+## Feito pelo Claude — carregamento, fotos do Rafa, estações, festas, romance e retratos HD no jogo (20/12)
+
+- **Ilustração em tela cheia** (`scripts/ui/picture_card.gd`): PNG 1280×720 ajustado ao quadro, fora da luz do mundo. Entra e sai em 0,4 s, com faixa de texto embaixo e título sobre o céu em (346,86). Um toque pula, e duas imagens seguidas se dissolvem.
+- **Carregamento regional:** ao abrir o save, mostra a paisagem do lugar onde o jogador está, por 1,6 s, com o nome e a data na faixa. Interiores usam a região de fora: abrigos e estufa mostram a fazenda; as casas da vila mostram a vila. A vila escolhe seca, com chafariz ou com coreto; a pedreira, fechada ou aberta. As trocas de mapa não ganharam espera.
+- **Fotos do Rafa (álbum do Diário, aba "Fotos"):**
+  - As 10 paisagens e as 8 festas são as fotos do fotógrafo. Na manhã em que ficam possíveis, ele as deixa no álbum, e o resumo da manhã avisa.
+  - Para isso, o Rafa precisa já morar no vale e o lugar ou a festa já precisa ter acontecido.
+  - As festas do ano 1 de antes da chegada dele são as que o Seu Zeca fotografou e o Rafa revelou; a segunda edição de cada festa vale a partir do ano 2.
+  - A foto abre em tela cheia. As que faltam aparecem como moldura vazia com uma dica.
+  - Save v42: campo `photos` (id → dia).
+- **Viradas de estação:** dormindo na virada (a do inverno para a primavera inclusive), aparece a ilustração da estação que começa, com o nome e o ano, antes de acordar. Não repete ao carregar.
+- **Festas:** a ilustração aparece na premiação do concurso, a do ano 1 ou a da segunda edição. O Concurso da Horta do ano 1 mostra a roseta do Seu Tião, então só aparece com o 1º lugar.
+- **Romance:** a cena de 2, 4, 6 ou 8 corações aparece antes da fala de coração (toque pula). Gatilhos, falas e gravação não mudaram.
+- **Retratos HD:**
+  - **Diálogo:** o busto de 96 px fica no espaço à esquerda da caixa, alinhado pela base, na roupa da estação. Sem a versão HD, fica o retrato de 32 px dentro da caixa.
+  - **Expressões:** as HD dos moradores só existem na roupa de primavera, então nas outras estações fica o neutro da estação. Nenhuma composição de rosto foi programada. O jogador já tem expressões nas 4 roupas.
+  - **Diário (Moradores):** o busto HD aparece a 48 px.
+  - **Ecos:** Bastião e Aurora usam o busto HD.
+  - **Interfaces compactas:** os ícones de 32 px continuam onde estavam.
+- **Casamento:** na manhã da cerimônia, antes da animação do casal, há 4 falas de votos com os retratos HD de ternura, timidez, emoção e alegria. Depois, o rosto de sempre volta.
+- **Debug Room:** a vitrine ganhou 6 seções com as telas de carregamento, viradas e festas, as cenas de romance, os retratos HD nas 4 estações, as expressões HD, e Ecos, visitantes e cerimônia.
+- **Testes:** nova suíte `test_ilustracoes`; a bateria inteira passa.
+- **Ainda sem uso:** os visitantes de fim de semana (ainda não entraram no jogo) e Bia, Nena e Valter (só na vitrine, sem antecipar a história).
+
+
+## Feito pelo Claude — filhotes, macho/fêmea e maçã do amor (20/12, design do Marcos)
+
+- **Filhotes:**
+  - Todo bicho comprado no Empório ou encomendado chega filhote. Presentes da história (a Pipoca) continuam adultos.
+  - O filhote cresce com 4 dias em que comeu do cocho e ganhou carinho no mesmo dia. Na manhã seguinte ao 4º dia, vira adulto, e o resumo da manhã avisa.
+  - Filhote não produz, não usa as folhas de cuidado adultas (só o pulinho) nem o descanso. A sombra fica a 60%.
+  - Nascimento e crescimento (16 quadros a 10 fps) tocam uma vez, na primeira vez que o bicho aparece no dia. Os filhotes usam as folhas da pelagem deles.
+- **Macho ou fêmea:**
+  - Cada bicho tem o sexo sorteado ao chegar e guardado nele.
+  - Ao tocar no bicho, aparece por um instante o ícone ♂/♀ (`assets/ui/sexo_macho.png`, `sexo_femea.png`, provisórios meus).
+  - A dica e a mensagem dizem "fêmea", "macho, bezerro 2/4" ou "cria em 2 dias".
+- **Maçã do amor:**
+  - Item feito na bancada com maçã, açúcar e erva-do-amor. A receita é sabida desde o começo.
+  - Maçã (25) e açúcar (15) estão à venda no Empório. A erva-do-amor sai na coleta da primavera e do outono e também se compra (120).
+  - Na mão, oferecida a um adulto de galinha, vaca, ovelha ou porco que tenha um par adulto da mesma espécie e do outro sexo, a fêmea fica com a cria marcada. Precisa haver lugar no abrigo.
+  - Três dias depois nasce um filhote, com a pelagem da mãe ou do pai e sexo sorteado. Sem lugar no abrigo, a cria espera.
+- **Save v43:** cada animal ganhou `sex`, `young`, `care`, `due`, `born` e `grew`. Nos saves antigos, os bichos ficam adultos e o sexo alterna pela ordem de chegada.
+- **Ainda sem filhote:** cão, gato e cavalo ainda chegam adultos; as folhas deles estão na vitrine.
+- **Testes:** nova suíte `test_filhotes`. As suítes antigas que testam produção desligam `GameState.buy_young`. A bateria inteira passa.
+
+## Feito pelo Claude — pegadas, silo, caderno da Marina, luz da noite e reflexos no jogo (20/12)
+
+- **Pegadas** (`scripts/fx/footprint_layer.gd`, camada "Pegadas" logo acima das sombras):
+  - O chão marca só ao ar livre e fora do caminho de pedra e da água: neve no inverno; lama na terra de lavoura em dia molhado; areia na pedreira em dia seco.
+  - Jogador (bota, ou cavalo quando montado) deixa uma marca a cada 14 px, alternando os pés. Os bichos do pasto marcam a cada passo.
+  - A marca afunda em 0,5 s (16 fps) e fica parada 7 s na neve, 4 s na lama e 3 s na areia. Depois some em 1 s. No máximo 90 ao mesmo tempo.
+- **Silo do curral (save v44):**
+  - Com o curral reformado (nível 2), o silo guarda 120 de feno por nível de reforma acima do primeiro. O feno do mato roçado vai direto para ele enquanto houver espaço.
+  - Usar no silo guarda o feno da mochila e mostra "Silo: X de Y". A escotilha abre, fica aberta 1,6 s e fecha.
+  - A linha da escotilha mostra o estoque: vazio, pouco, médio ou cheio.
+  - O cocho tira do silo antes da ração. A dica do alvo mostra o estoque.
+- **Caderno da Marina (save v45):**
+  - Tela própria (`scripts/ui/caderno_screen.gd`) montada nas coordenadas 640×360 da entrega. Abre de dois jeitos: pelo botão "Caderno" na conversa com a Marina (quando não há nada para presentear) e pelo botão "Caderno da Marina" no alto de Diário › Coleções (depois que ela chega).
+  - Aba de peixes: as quatro águas, trocadas pelas setas ou por PgUp/PgDn.
+    - Ficha oculta: nunca viu o peixe; a página não revela nada.
+    - Avistado: o peixe fisgou e escapou. Mostra a silhueta e o local, sem selo.
+    - Registrado: pescou o peixe. Mostra a cor, o selo e a anotação dela (como briga, raridade, horário, chuva e tamanho).
+  - Aba de borboletas: chegar perto de uma borboleta (22 px, de dia) registra a cor dela. Com a Marina no vale, aparece o aviso "Anotado no caderno da Marina".
+  - Tab troca de aba. Voltar ou pausa fecha. Funciona com teclado, controle e toque.
+  - O dourado-rei, a carpa-de-pedra e o peixe-eco ainda não aparecem no caderno: entram quando tiverem dados em `GameData.FISH`.
+- **Luz da noite nos interiores** (`scripts/fx/interior_lights.gd`):
+  - Todo fundo com projeção em `iluminacao/janelas/` ganha o luar por cima, atrás de móveis e gente. O luar acompanha a noite, cai no tempo fechado (tempestade 15%, chuva 30%) e não se aplica às cópias de vidro do WindowView.
+  - O lampião no banquinho e o fogão do Tonho trocam, a partir do fim de tarde, para a folha acesa (4×4 a 10 fps, com fase própria). Ganham o halo somado no centro da chama, que oscila de leve. De dia volta a arte original.
+  - As nove peças novas funcionam do mesmo jeito em qualquer lugar onde forem postas com a arte de `apagados/`. Ainda não estão em nenhuma casa; veja o pedido no ARTE_PENDENTE.
+- **Reflexos na água** (`scripts/fx/water_reflections.gd`, camada "Reflexos" logo acima da AguaFunda):
+  - O recorte é a própria água: as células de água, recuadas 7 px dos lados de margem.
+  - Plantas do props_32 (o reflexo da árvore vai no tronco), construções e a ponte ganham reflexo quando a base fica até 4 células acima da água. O topo do quadro fica na margem logo abaixo, na largura do objeto.
+  - A estação troca a arte (e o inverno das construções). Se o objeto some (árvore cortada), o reflexo some junto.
+  - As luzes das janelas aparecem à noite. Há brilhos de dia, de entardecer e de noite, em poucos pontos. A mina fica sem brilho de céu.
+  - Chuva, tempestade e neve baixam a opacidade.
+- **Debug Room:** a vitrine "Arte nova" ganhou 6 seções: pegadas (10 bichos × 3 chãos), silo, caderno, chamas acesas e apagadas, e luar nas janelas (tecla N).
+- **Testes:**
+  - Suítes novas: `test_silo_pegadas`, `test_caderno` e `test_luz_reflexos`.
+  - `test_filhotes` agora aceita save v43 ou mais novo.
+  - A bateria inteira e o reinício passam.

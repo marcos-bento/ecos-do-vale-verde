@@ -56,6 +56,10 @@ extends Resource
 @export var outfits: Dictionary = {}
 ## A partir de que ano mora no vale (D1: quem chega no ano 2).
 @export var arrives_year := 1
+## História 3 (19/12): chega num dia certo (dia absoluto do jogo, 0 = sem data) e/ou por uma marca
+## ("restored:<projeto>" ou o nome de uma flag; "" = nenhuma). Com as duas, vale a que vier primeiro.
+@export var arrives_day := 0
+@export var arrives_flag := ""
 ## Criança: no quadro pede quantidades pequenas (metade, no mínimo 1).
 @export var simple_requests := false
 

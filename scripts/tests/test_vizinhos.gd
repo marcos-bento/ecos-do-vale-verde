@@ -43,7 +43,14 @@ func _test_birthday_data() -> void:
 		if npc_id != "":
 			days[npc_id] = day
 			_check(GameData.festival_on(day) == "", "Aniversário de %s não cai em dia de festa" % npc_id)
-	_check(days.size() == GameData.present_npcs().size(), "Um aniversário por morador do ano 1 no ano (%s)" % str(days))
+	# História 3: conta quem já mora no vale no dia do aniversário (Marina e Rafa chegam depois do deles).
+	var expected := 0
+	for npc_id: String in GameData.NPCS:
+		var date := GameData.birthday_of(npc_id)
+		var on_day := GameData.SEASONS.find(date[0]) * GameData.DAYS_PER_SEASON + int(date[1])
+		if GameData.npc_arrived_by(npc_id, on_day):
+			expected += 1
+	_check(days.size() == expected, "Um aniversário por morador do ano 1 no ano (%s)" % str(days))
 	_check(GameData.birthday_text("lina") == "9 de primavera", "Data escrita: %s" % GameData.birthday_text("lina"))
 	var eve := int(days["lina"]) - 1
 	_check(GameData.tv_lines("sol", eve).any(func(l: String) -> bool: return l.contains("aniversário de Lina")), "A TV avisa na véspera")

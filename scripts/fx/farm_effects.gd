@@ -7,6 +7,12 @@ const DIRT: Array[Color] = [Color8(214, 150, 100), Color8(92, 52, 36)]
 const WATER: Array[Color] = [Color8(160, 225, 240), Color8(60, 150, 200)]
 const LEAF: Array[Color] = [Color8(113, 187, 71), Color8(68, 127, 61)]
 
+const HARVEST_DIR := "res://assets/fx/colheita/"
+const HARVEST_CLODS := ["carrot", "cassava", "garlic", "peanut", "potato", "sweet_potato", "turnip"]
+const HARVEST_LEAVES := ["broccoli", "cauliflower", "kale", "lettuce", "spinach", "pumpkin", "watermelon", "tomato", "pineapple"]
+
+var _harvests := 0
+
 @onready var farming: FarmingController = get_parent().get_node("FarmingController")
 
 
@@ -30,9 +36,36 @@ func _on_action(cell: Vector2i, outcome: FarmingController.Outcome, crop_id: Str
 			FarmFx.wiggle(sprite)
 			Sfx.play("regar")
 		FarmingController.Outcome.HARVESTED:
-			FarmFx.burst(self, at, LEAF, 6, 40.0, 180.0)
-			_harvest_jump(at, crop_id)
+			if not harvest_fx(self, at, crop_id, _harvests):
+				FarmFx.burst(self, at, LEAF, 6, 40.0, 180.0)
+				_harvest_jump(at, crop_id)
+			_harvests += 1
 			Sfx.play("colher")
+
+
+## Colheita desenhada pelo Codex (20/12; res://assets/fx/colheita/), de trás para a frente: torrões
+## (raízes) ou folhas (folhosas e grandes), partículas da cultura e o produto saindo. 20 fps, 0,80 s, a raiz
+## (64,128) de cada quadro na raiz da planta. false = cultura sem arte (fica o salto antigo).
+## variant: alterna torrões e folhas a cada colheita.
+static func harvest_fx(parent: Node, at: Vector2, crop_id: String, variant := 0) -> bool:
+	var lift := SheetFx.tex(HARVEST_DIR + "retirada_%s_2x.png" % crop_id)
+	if lift == null:
+		return false
+	var root := at + Vector2(0, 14)
+	var layers: Array[Texture2D] = []
+	var under := ""
+	if crop_id in HARVEST_CLODS:
+		under = "torroes_%d_2x.png" % (posmod(variant, 3) + 1)
+	elif crop_id in HARVEST_LEAVES:
+		under = "folhas_%d_2x.png" % (posmod(variant, 3) + 1)
+	if under != "":
+		layers.append(SheetFx.tex(HARVEST_DIR + under))
+	layers.append(SheetFx.tex(HARVEST_DIR + "particulas_%s_2x.png" % crop_id))
+	layers.append(lift)
+	for texture in layers:
+		if texture != null:
+			SheetFx.play(parent, texture, 4, 4, 16, root, 20.0, Vector2(0, -48)).name = "Colheita"
+	return true
 
 
 ## A planta colhida (último estágio) salta e some: o sprite real já foi removido junto com o tile.

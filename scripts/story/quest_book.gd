@@ -201,7 +201,8 @@ static func needs_met(needs: Array) -> bool:
 				if GameState.crops_shipped < int(parts[1]):
 					return false
 			"pasture_room":
-				if not GameState.pasture_has_room():
+				# Pacote Abrigos: a Pipoca precisa de lugar no galinheiro.
+				if not GameState.has_room_for_animal("chicken"):
 					return false
 	return true
 

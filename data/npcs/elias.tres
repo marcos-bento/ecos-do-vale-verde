@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="NpcDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc_definition.gd" id="1_npc"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_elias.png" id="2_sheet"]
+[ext_resource type="Texture2D" path="res://assets/ui/retrato_elias.png" id="3_portrait"]
+
+[resource]
+script = ExtResource("1_npc")
+id = "elias"
+display_name = "Seu Elias"
+role = "Caminhoneiro"
+home = "Casa com garagem, na saída norte da vila"
+sheet = ExtResource("2_sheet")
+sprite_scale = 0.5
+greeting = "Então é você que enche a caixa de envio toda noite! Elias, o do caminhão. As crianças me chamam de Seu, mas eu só tenho trinta e três."
+lines = Array[String](["Toda quarta eu desço pra cidade com o caminhão cheio. O que é do vale vende bem lá.", "Na cidade perguntam de onde vem o queijo. Eu digo: do Vale Verde. Ninguém conhece. Ainda.", "Estrada é bom, mas cansa. Faz tempo que eu não parava num lugar só.", "O Juca diz que meu caminhão é azul de propósito, pra combinar com o céu. Vou deixar ele acreditar.", "Se tiver pedido da cidade no quadro, é meu. Pago um pouco a mais: lá eles pagam bem."])
+loves = PackedStringArray("feijao_tropeiro", "queijo", "doce_de_leite")
+likes = PackedStringArray("corn", "potato", "egg", "conserva")
+dislikes = PackedStringArray("herbal_tea")
+birthday_season = "autumn"
+birthday_day = 26
+birthday_line = "Aniversário hoje! Na estrada ninguém lembrava. Aqui é diferente."
+birthday_thanks = "Lembrou do meu aniversário? Isso vale mais que frete de volta cheio."
+board_notes = PackedStringArray("Pedido da cidade: %s. Levo na quarta. Pago bem!", "Elias precisa de %s para uma encomenda da cidade.")
+schedule = {"doors": {"village": {"": Vector2i(14, 4)}}, "dry": [[360, ""], [540, "village", Vector2i(14, 5), Vector2i(0, 1)], [720, "village", Vector2i(25, 16), Vector2i(0, -1)], [1080, "village", Vector2i(17, 17), Vector2i(1, 0)], [1260, ""]], "wet": [[360, ""], [600, "village", Vector2i(14, 5), Vector2i(0, 1)], [1080, ""]], "wed_dry": [[360, ""]], "wed_wet": [[360, ""]]}
+portrait = ExtResource("3_portrait")
+arrives_day = 57
+arrives_flag = ""

@@ -225,25 +225,25 @@ func _test_strike_fx() -> void:
 	var before: int = quarry.mining.get_child_count()
 	_main.strike_rock(cell)
 	var after: Array = names.call()
-	_check(after.any(func(n: String) -> bool: return n.begins_with("Faiscas")) and after.any(func(n: String) -> bool: return n.begins_with("Lascas"))
-		and after.any(func(n: String) -> bool: return n.begins_with("Clarao")), "Golpe: faíscas, lascas e clarão")
+	# Arte do Codex (20/12): faíscas e fragmentos desenhados no lugar das partículas.
+	_check(after.any(func(n: String) -> bool: return n.begins_with("Faiscas")) and after.any(func(n: String) -> bool: return n.begins_with("Fragmentos")),
+		"Golpe: faíscas e fragmentos do Codex")
 	_check(Sfx.history.back() == "picareta", "Golpe: som de picareta")
-	var sparks: CPUParticles2D = quarry.mining.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("Faiscas")).back()
-	var toward := Vector2(_main.get_player_cell() - cell).normalized()
-	_check(sparks.direction.dot(toward) > 0.2 and sparks.particle_flag_align_y and sparks.texture != null,
-		"Faíscas saem para o lado de quem bateu, em riscos que brilham")
+	var sparks: Sprite2D = quarry.mining.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("Faiscas")).back()
+	_check(sparks.hframes == 4 and sparks.vframes == 2 and is_equal_approx(sparks.scale.x, MiningFx.QUARRY_SCALE),
+		"Faíscas: grade 4×2, escala da pedreira")
 	_main.strike_rock(cell)
-	_check(not quarry.mining.has_rock(cell) and names.call().any(func(n: String) -> bool: return n.begins_with("Poeira")), "Quebrou: poeira e lascas")
+	_check(not quarry.mining.has_rock(cell) and names.call().any(func(n: String) -> bool: return n.begins_with("Poeira"))
+		and names.call().any(func(n: String) -> bool: return n.begins_with("Quebra")), "Quebrou: a quebra desenhada e a poeira")
 	_check(Sfx.history.back() == "pedra_quebra", "Quebrou: som da pedra se partindo")
-	# Pedra de ferro (3 golpes): estrela, cacos e brasas; do 2º golpe em diante, o som da pedra rachando.
+	# Pedra de ferro (3 golpes): fragmentos de ferro; do 2º golpe em diante, o som da pedra rachando.
 	var iron: Vector2i = quarry.rock_cells()[1]
 	GameState.rocks["quarry"]["cells"][GameState.cell_to_key(iron)] = "iron"
 	GameState.rocks_changed.emit("quarry")
 	_face(quarry, iron)
 	_main.strike_rock(iron)
-	var fx: Array = names.call()
-	_check(fx.any(func(n: String) -> bool: return n.begins_with("Estrela")) and fx.any(func(n: String) -> bool: return n.begins_with("Cacos"))
-		and fx.any(func(n: String) -> bool: return n.begins_with("Brasas")), "Golpe: estrela de impacto, cacos e brasas")
+	var iron_bits := quarry.mining.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("Fragmentos") and (n as Sprite2D).texture.resource_path.ends_with("fragmentos_iron_2x.png"))
+	_check(not iron_bits.is_empty(), "Golpe no ferro: fragmentos de ferro")
 	_check(not Sfx.history.slice(-2).has("pedra_racha"), "1º golpe: só a picareta")
 	_main.strike_rock(iron)
 	_check(Sfx.history.slice(-2) == ["pedra_racha", "picareta"], "2º golpe: a pedra racha junto")

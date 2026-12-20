@@ -50,7 +50,7 @@ static func groups() -> Array:
 
 ## Destinos de "Ir para": [rótulo, mapa, entrada].
 const WARPS := [["Fazenda", "farm", "porta_casa"], ["Estrada", "road", "saida_fazenda"], ["Vila", "village", "saida_estrada"], ["Empório", "shop", "porta"],
-	["Pedreira", "quarry", "saida_estrada"], ["Rancho do Zeca", "road", "saida_vila"], ["Estufa", "greenhouse", "porta"], ["Casa do Tião", "casa_tiao", "porta"], ["Casa da Cida", "casa_cida", "porta"], ["Casa", "house", "alcapao"], ["Mina (mais fundo)", "mine", "chegada"]]
+	["Pedreira", "quarry", "saida_estrada"], ["Rancho do Zeca", "road", "saida_vila"], ["Estufa", "greenhouse", "porta"], ["Galinheiro", "galinheiro", "porta"], ["Curral", "curral", "porta"], ["Carpintaria", "carpintaria", "porta"], ["Casa da Marina", "casa_marina", "porta"], ["Casa do Rafa", "casa_rafa", "porta"], ["Casa do Elias", "casa_elias", "porta"], ["Casa do Tião", "casa_tiao", "porta"], ["Casa da Cida", "casa_cida", "porta"], ["Casa", "house", "alcapao"], ["Mina (mais fundo)", "mine", "chegada"]]
 
 
 ## B1: a encomenda da forja fica pronta na próxima manhã.

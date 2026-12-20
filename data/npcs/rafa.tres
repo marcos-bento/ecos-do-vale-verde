@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="NpcDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc_definition.gd" id="1_npc"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_rafa.png" id="2_sheet"]
+[ext_resource type="Texture2D" path="res://assets/ui/retrato_rafa.png" id="3_portrait"]
+
+[resource]
+script = ExtResource("1_npc")
+id = "rafa"
+display_name = "Rafa"
+role = "Fotógrafo"
+home = "Casa amarela atrás do Empório"
+sheet = ExtResource("2_sheet")
+sprite_scale = 0.5
+greeting = "Rafa, filho do Zeca. Fui pra cidade fazer foto de casamento de gente que eu nem conhecia. Voltei pra fotografar o vale antes que ele mude."
+lines = Array[String](["Meu pai não fala do tio Dito. Mas guarda as fotos dele numa lata de biscoito.", "Foto velha estraga com o tempo. Eu digitalizo e ela fica. É quase trapaça.", "A luz das cinco da tarde no vale é a melhor do mundo. Na cidade não tem igual.", "Comi lambari a infância inteira. Por favor, nunca me dê lambari.", "Tenho uma foto da Dona Aurora jovem na porteira. Um dia eu te mostro."])
+loves = PackedStringArray("cafe_coado", "sopa_de_cogumelo", "geleia")
+likes = PackedStringArray("mushroom", "blackberry", "pinhao_cozido")
+dislikes = PackedStringArray("lambari")
+birthday_season = "summer"
+birthday_day = 12
+birthday_line = "Aniversário! Vou tirar uma foto da vila inteira. Você sai junto?"
+birthday_thanks = "Pra mim? Vou fotografar antes de abrir. Hábito de fotógrafo."
+board_notes = PackedStringArray("Fotógrafo procura %s para um ensaio. Obrigado!", "Rafa precisa de %s. Pago e ainda tiro sua foto.")
+schedule = {"doors": {"village": {"": Vector2i(10, 7), "road": Vector2i(20, 1)}, "road": {"*": Vector2i(20, 24)}}, "dry": [[360, ""], [600, "village", Vector2i(17, 16), Vector2i(0, 1)], [900, "road", Vector2i(28, 13), Vector2i(-1, 0)], [1200, ""]], "wet": [[360, ""], [660, "village", Vector2i(17, 16), Vector2i(0, 1)], [960, ""]]}
+portrait = ExtResource("3_portrait")
+arrives_day = 66
+arrives_flag = ""

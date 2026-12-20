@@ -38,6 +38,9 @@ func _test_data() -> void:
 			continue
 		if GameData.UPGRADES[upgrade_id]["target"] == "pickaxe":
 			continue # Pacote U: a picareta pede lingotes (da fundição da mina)
+		if GameData.UPGRADES[upgrade_id]["target"] == "barn":
+			all_ok = all_ok and materials.has("wood") # Pacote Abrigos: a reforma do curral pede madeira
+			continue
 		all_ok = all_ok and not materials.is_empty()
 		for item_id: String in materials:
 			all_ok = all_ok and GameData.ROCKS.values().any(func(r: Dictionary) -> bool: return r["drop"] == item_id) and int(materials[item_id]) > 0

@@ -14,6 +14,8 @@ var bedrock := {}
 ## Vector2i -> tipo de jazida ("copper", "iron", "gold", "glow").
 var deposits := {}
 var ladder := Vector2i(-1, -1)
+## Pacote Águas: lago subterrâneo (andar 15 em diante), Vector2i -> true. Fica no chão do salão.
+var lake := {}
 var size := GameData.MINE_SIZE
 
 
@@ -86,7 +88,36 @@ static func generate(seed_value: int, floor_number: int) -> MineFloor:
 			break
 		var cell: Vector2i = floor_cells.pop_at(rng.randi_range(0, floor_cells.size() - 1))
 		f.deposits[cell] = kinds[rng.randi_range(0, kinds.size() - 1)]
+	if floor_number >= GameData.MINE_LAKE_FROM:
+		f._carve_lake(open, seed_value, y_tunnel)
 	return f
+
+
+## Lago de 4 x 3 (ou 3 x 3, se não couber) no chão aberto do salão, longe da chegada, fora do túnel e
+## sem jazida; pode encostar na rocha. Sorteio à parte (não mexe no desenho dos andares de antes do
+## lago). Sem lugar que caiba, o andar fica sem lago.
+func _carve_lake(open: Dictionary, seed_value: int, y_tunnel: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([seed_value, "lago", number])
+	for lake_size: Vector2i in [Vector2i(4, 3), Vector2i(3, 3)]:
+		var spots: Array[Vector2i] = []
+		for cell: Vector2i in open:
+			var fits := cell.x >= 9
+			for dx in lake_size.x:
+				for dy in lake_size.y:
+					var c := cell + Vector2i(dx, dy)
+					if not open.has(c) or deposits.has(c) or c.y == y_tunnel or c.y == y_tunnel + 1:
+						fits = false
+			if fits:
+				spots.append(cell)
+		if spots.is_empty():
+			continue
+		spots.sort()
+		var corner: Vector2i = spots[rng.randi_range(0, spots.size() - 1)]
+		for dx in lake_size.x:
+			for dy in lake_size.y:
+				lake[corner + Vector2i(dx, dy)] = true
+		return
 
 
 static func _carve_ellipse(open: Dictionary, center: Vector2i, radius: Vector2) -> void:

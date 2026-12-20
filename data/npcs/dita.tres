@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="NpcDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc_definition.gd" id="1_npc"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_dita.png" id="2_sheet"]
+[ext_resource type="Texture2D" path="res://assets/ui/retrato_dita.png" id="3_portrait"]
+
+[resource]
+script = ExtResource("1_npc")
+id = "dita"
+display_name = "Dita Marceneira"
+role = "Carpinteira"
+home = "Carpintaria, no alto da vila"
+sheet = ExtResource("2_sheet")
+sprite_scale = 0.5
+greeting = "Dita, carpinteira. Meu tio-avô fez metade das portas desta vila. Vim ver se o resto aguenta mais cem anos. Obra na fazenda? É comigo."
+lines = Array[String](["Madeira boa avisa antes de quebrar. Gente é que não avisa.", "Meu tio-avô dizia que viga torta conta mentira. Eu prefiro as que contam verdade.", "Obra pequena eu faço em dois dias. Obra grande, em três, se o tempo deixar.", "Se ouvir serrote de manhã cedo, sou eu. Desculpa pelos vizinhos.", "O chafariz voltou a jorrar e a vila voltou a precisar de carpinteira. Uma coisa puxa a outra."])
+loves = PackedStringArray("cafe_coado", "bolo_de_milho", "iron_ingot")
+likes = PackedStringArray("wood", "pamonha", "corn", "copper_ingot")
+dislikes = PackedStringArray("kale", "spinach")
+birthday_season = "winter"
+birthday_day = 5
+birthday_line = "Hoje é meu aniversário. Tirei o dia de folga... mentira, só a manhã."
+birthday_thanks = "Presente pra mim? Vou guardar numa caixinha que eu mesma fiz."
+board_notes = PackedStringArray("Carpintaria precisa de %s. Pago com moedas e serragem.", "Dita procura %s para uma obra. Obrigada!")
+schedule = {"doors": {"village": {"": Vector2i(5, 7)}, "farm": {"*": Vector2i(21, 4)}}, "dry": [[360, ""], [480, "village", Vector2i(3, 8), Vector2i(0, 1)], [1080, ""]], "wet": [[360, ""], [540, "village", Vector2i(3, 8), Vector2i(0, 1)], [1020, ""]]}
+portrait = ExtResource("3_portrait")
+arrives_day = 29
+arrives_flag = "restored:chafariz"

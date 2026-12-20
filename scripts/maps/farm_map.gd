@@ -19,6 +19,10 @@ extends GameMap
 ## As peças (reta, curva, "T", "X"...) vêm do FenceKit, que liga a cerca da divisa com as cercas que o
 ## jogador põe encostadas nela.
 
+## Pacote Abrigos (19/12): o galinheiro e o curral da Aurora ficam no pasto (data/places). Células por
+## baixo do desenho deles: o bicho não anda lá e não nasce árvore (a do canto saiu).
+const SHELTER_ART := [Rect2i(20, 6, 3, 3), Rect2i(23, 9, 4, 3)]
+
 var animals: AnimalController
 var field_marks: Node2D
 ## Pacote V: os golens da fazenda (desenho).
@@ -27,6 +31,7 @@ var golem_layer: GolemLayer
 
 func _ready() -> void:
 	_build_pasture()
+	_build_shelter_entries()
 	_build_workbench()
 	_build_border_fence()
 	golem_layer = GolemLayer.new()
@@ -61,8 +66,25 @@ func _build_pasture() -> void:
 	animals.name = "Animals"
 	animals.y_sort_enabled = true
 	animals.setup(self, pasture, trough_cell, sprite)
+	for rect: Rect2i in SHELTER_ART:
+		for x in range(rect.position.x, rect.end.x):
+			for y in range(rect.position.y, rect.end.y):
+				animals.excluded.append(Vector2i(x, y))
 	add_child(animals)
 	move_child(animals, $CropsVisual.get_index() + 1)
+
+
+## Entradas de quem sai do galinheiro e do curral (o MapPlaces também cria; aqui elas existem sempre,
+## mesmo com o abrigo em ruína, para a porta de dentro ter para onde levar).
+func _build_shelter_entries() -> void:
+	var holder := get_node_or_null("Entries")
+	for place_id: String in ["galinheiro", "curral"]:
+		var place: PlaceDefinition = GameData.PLACES[place_id]
+		if holder != null and holder.get_node_or_null(place.entry_id) == null:
+			var marker := Marker2D.new()
+			marker.name = place.entry_id
+			marker.position = ground.map_to_local(place.entry_cell)
+			holder.add_child(marker)
 
 
 ## Bancada de trabalho (Pacote T), ao lado da caixa de envio: Usar abre o craft.
@@ -188,6 +210,10 @@ func fence_set() -> Dictionary:
 ## Árvore não fica (nem nasce) colada na cerca da divisa: na linha da cerca e na vizinha, e no
 ## norte duas linhas (a copa sobe por cima da cerca). Pedido do Marcos, 29/11.
 func fence_keepout(cell: Vector2i) -> bool:
+	if super.fence_keepout(cell):
+		return true
+	if SHELTER_ART.any(func(r: Rect2i) -> bool: return r.has_point(cell)):
+		return true
 	var bounds := ground.get_used_rect()
 	return cell.x <= bounds.position.x + 1 or cell.x >= bounds.end.x - 2 \
 		or cell.y <= bounds.position.y + 2 or cell.y >= bounds.end.y - 2

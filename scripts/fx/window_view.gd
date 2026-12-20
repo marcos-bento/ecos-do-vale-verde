@@ -21,6 +21,11 @@ const MASKS := {
 	"res://assets/interior/fundo_casa_tiao_v3_2x.png": preload("res://assets/interior/fundo_casa_tiao_v3_2x_janelas.png"),
 	"res://assets/interior/fundo_casa_cida_v3_2x.png": preload("res://assets/interior/fundo_casa_cida_v3_2x_janelas.png"),
 	"res://assets/interior/interior_32.png": preload("res://assets/interior/interior_32_janelas.png"),
+	# História 3: casas dos moradores novos.
+	"res://assets/interior/fundo_carpintaria_2x.png": preload("res://assets/interior/fundo_carpintaria_2x_janelas.png"),
+	"res://assets/interior/fundo_casa_marina_2x.png": preload("res://assets/interior/fundo_casa_marina_2x_janelas.png"),
+	"res://assets/interior/fundo_casa_rafa_2x.png": preload("res://assets/interior/fundo_casa_rafa_2x_janelas.png"),
+	"res://assets/interior/fundo_casa_elias_2x.png": preload("res://assets/interior/fundo_casa_elias_2x_janelas.png"),
 }
 ## Vistas da estação (arte do Codex, 19/12): assets/interior/vistas/<nome>_<estação>.png (só as janelas,
 ## transparente no resto) com a máscara <nome>_<estação>_janelas.png. A primavera e a falta do par usam a

@@ -25,6 +25,7 @@ const TALL_BUILDING_TILES := 2.0
 
 func _ready() -> void:
 	_setup_depth()
+	_add_place_entries()
 	for child in _children_of("Interactables"):
 		if child is Interactable:
 			for cell: Vector2i in (child as Interactable).cells:
@@ -33,6 +34,20 @@ func _ready() -> void:
 		if child is Warp:
 			for cell: Vector2i in (child as Warp).cells:
 				_warps[cell] = child
+
+
+## Entradas nomeadas dos lugares em dados (PlaceDefinition.entry_id): existem sempre, mesmo com o
+## lugar fora do mapa, para a porta de dentro ter onde deixar o jogador.
+func _add_place_entries() -> void:
+	var holder := get_node_or_null("Entries")
+	if holder == null:
+		return
+	for place: PlaceDefinition in GameData.PLACES.values():
+		if place.map_id == String(map_id) and place.entry_id != "" and holder.get_node_or_null(place.entry_id) == null:
+			var marker := Marker2D.new()
+			marker.name = place.entry_id
+			marker.position = ground.map_to_local(place.entry_cell)
+			holder.add_child(marker)
 
 
 ## Objeto de Usar criado por código depois do _ready (ex.: fogão da casa, Pacote R).
@@ -154,8 +169,12 @@ func is_blocked(cell: Vector2i) -> bool:
 
 ## Só a fazenda tem solo cultivável (custom data "plantable" do TileSet).
 ## Células onde árvore não fica nem nasce por causa de uma cerca de divisa (a fazenda responde).
-func fence_keepout(_cell: Vector2i) -> bool:
-	return false
+func fence_keepout(cell: Vector2i) -> bool:
+	return keepout.any(func(area: Rect2i) -> bool: return area.has_point(cell))
+
+
+## Terrenos onde árvore não fica nem nasce (casas novas da História 3; MapPlaces preenche).
+var keepout: Array[Rect2i] = []
 
 
 func is_plantable(_cell: Vector2i) -> bool:
@@ -216,6 +235,20 @@ func is_water(cell: Vector2i) -> bool:
 		if layer != null and layer.get_cell_source_id(cell) != -1:
 			return true
 	return false
+
+
+## Pacote Águas: a célula é água funda (camada "AguaFunda"). A camada é de grade dupla (cada tile fica
+## no canto entre 4 células): a célula c está pintada se o canto c + (1, 1) tem o pedaço com o canto de
+## cima à esquerda cheio (bit 1 da máscara, ver terrain_corners.gd).
+func is_deep(cell: Vector2i) -> bool:
+	var layer := get_node_or_null("AguaFunda") as TileMapLayer
+	if layer == null:
+		return false
+	var corner := cell + Vector2i(1, 1)
+	if layer.get_cell_source_id(corner) == -1:
+		return false
+	var coords := layer.get_cell_atlas_coords(corner)
+	return WaterPond.mask_of(Vector2i(posmod(coords.x, 4), posmod(coords.y, 4))) & 1 != 0
 
 
 ## Células onde a coleta pode nascer (Pacote L): chão livre, fora de caminho de pedra, água,

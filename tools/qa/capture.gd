@@ -1247,6 +1247,16 @@ func _run() -> void:
 			vcam.limit_bottom = 100000
 			vcam.zoom = Vector2(0.48, 0.48)
 			_main.player.global_position = _main.current_map.cell_to_world(Vector2i(20, 15))
+			# Grade da vila no log (planejar casas): # bloqueado, ~ água, o porta/objeto, = caminho.
+			var vmap: GameMap = _main.current_map
+			var vused := vmap.ground.get_used_rect()
+			var vpath := vmap.get_node_or_null("Caminho") as TileMapLayer
+			for y in range(vused.position.y, vused.end.y):
+				var row := ""
+				for x in range(vused.position.x, vused.end.x):
+					var c := Vector2i(x, y)
+					row += "#" if vmap.is_blocked(c) else ("~" if vmap.is_water(c) else ("o" if vmap.get_interactable(c) != null or vmap.get_warp(c) != null else ("=" if vpath != null and vpath.get_cell_source_id(c) != -1 else ".")))
+				print("VILA %02d %s" % [y, row])
 			await _frames(20)
 			await _shot("vila_inteira", tag)
 			vcam.zoom = Vector2.ONE
@@ -1319,6 +1329,377 @@ func _run() -> void:
 			await _frames(6)
 			await _shot("jogo_" + String(shot[0]), tag)
 		GameState.clock_enabled = false
+	if _wants("fazenda_inteira"):
+		# Mapa da fazenda inteiro (planejar construções): com estábulo, estufa e lavoura ampliada.
+		GameState.new_game()
+		GameState.clock_enabled = false
+		GameState.upgrades["stable"] = 2
+		GameState.upgrades["greenhouse"] = 2
+		GameState.upgrades["field"] = 2
+		await _main.change_map("farm", "porta_casa", false, true)
+		var farm_cam := _main.player.get_node_or_null("Camera2D") as Camera2D
+		if farm_cam != null:
+			farm_cam.limit_left = -10000
+			farm_cam.limit_top = -10000
+			farm_cam.limit_right = 10000
+			farm_cam.limit_bottom = 10000
+			farm_cam.zoom = Vector2(0.5, 0.5)
+			_main.player.global_position = Vector2(480, 330)
+			farm_cam.reset_smoothing()
+		await _frames(20)
+		await _shot("fazenda_inteira", tag)
+		if farm_cam != null:
+			farm_cam.zoom = Vector2.ONE
+	if _wants("pedreira_inteira"):
+		# Pedreira inteira (planejar o Poço da Pedreira, Pacote Águas), com a grade de bloqueios no log.
+		GameState.new_game()
+		GameState.clock_enabled = false
+		GameState.set_minutes(600)
+		await _main.change_map("quarry", "saida_estrada", false, true)
+		var q_cam := _main.player.get_node_or_null("Camera2D") as Camera2D
+		if q_cam != null:
+			q_cam.limit_left = -10000
+			q_cam.limit_top = -10000
+			q_cam.limit_right = 10000
+			q_cam.limit_bottom = 10000
+			q_cam.zoom = Vector2(0.75, 0.75)
+			_main.player.global_position = Vector2(384, 200)
+			q_cam.reset_smoothing()
+		var qmap: GameMap = _main.current_map
+		for y in 16:
+			var row := ""
+			for x in 24:
+				var c := Vector2i(x, y)
+				row += "~" if qmap.is_water(c) else ("#" if qmap.is_blocked(c) else ".")
+			print("GRADE %02d %s" % [y, row])
+		await _frames(20)
+		await _shot("pedreira_inteira", tag)
+		if q_cam != null:
+			q_cam.zoom = Vector2.ONE
+	if _wants("aguas"):
+		# Pacote Águas: o Poço da Pedreira e o lago subterrâneo (andar 15), com a grade no log
+		# (~ beira, F fundo, # bloqueado).
+		for spot: Array in [["quarry", "saida_estrada", Vector2i(5, 11)], ["mine", "", Vector2i(-1, -1)]]:
+			GameState.new_game()
+			GameState.clock_enabled = false
+			GameState.set_minutes(600)
+			if spot[0] == "mine":
+				GameState.mine_floor = 15
+				await _main.change_map("mine", "chegada", false, true)
+			else:
+				await _main.change_map(spot[0], spot[1], false, true)
+			var wmap: GameMap = _main.current_map
+			var lake_cells: Array = wmap.get("layout").lake.keys() if spot[0] == "mine" else []
+			var used := wmap.ground.get_used_rect()
+			for y in range(used.position.y, used.end.y):
+				var row := ""
+				for x in range(used.position.x, used.end.x):
+					var c := Vector2i(x, y)
+					row += "F" if wmap.is_deep(c) else ("~" if wmap.is_water(c) else ("#" if wmap.is_blocked(c) else "."))
+				print("AGUA %s %02d %s" % [spot[0], y, row])
+			var stand: Vector2i = spot[2]
+			if spot[0] == "mine" and not lake_cells.is_empty():
+				lake_cells.sort()
+				stand = (lake_cells[0] as Vector2i) + Vector2i(-1, 1)
+			_main.player.global_position = wmap.cell_to_world(stand)
+			_main.player.facing = Vector2i.LEFT if spot[0] != "mine" else Vector2i.RIGHT
+			await _frames(20)
+			await _shot("aguas_" + String(spot[0]), tag)
+	if _wants("vila_norte"):
+		# Parte de cima da vila (planejar as casas da História 3): duas vistas, oeste e leste.
+		GameState.new_game()
+		GameState.clock_enabled = false
+		GameState.minutes = 11 * 60
+		await _main.change_map("village", "saida_estrada", false, true)
+		for spot: Array in [["oeste", Vector2i(10, 6)], ["leste", Vector2i(31, 6)]]:
+			_main.player.global_position = _main.current_map.cell_to_world(spot[1])
+			var ncam := _main.player.get_node_or_null("Camera2D") as Camera2D
+			if ncam != null:
+				ncam.reset_smoothing()
+			await _frames(15)
+			await _shot("vila_norte_" + String(spot[0]), tag)
+	if _wants("estrada_grade"):
+		GameState.new_game()
+		GameState.clock_enabled = false
+		await _main.change_map("road", "saida_fazenda", false, true)
+		var rmap: GameMap = _main.current_map
+		var rused := rmap.ground.get_used_rect()
+		var rpath := rmap.get_node_or_null("Caminho") as TileMapLayer
+		for y in range(rused.position.y, rused.end.y):
+			var row := ""
+			for x in range(rused.position.x, rused.end.x):
+				var c := Vector2i(x, y)
+				row += "#" if rmap.is_blocked(c) else ("~" if rmap.is_water(c) else ("o" if rmap.get_interactable(c) != null or rmap.get_warp(c) != null else ("=" if rpath != null and rpath.get_cell_source_id(c) != -1 else ".")))
+			print("ESTRADA %02d %s" % [y, row])
+		for spot: Array in [["a", Vector2i(11, 20)], ["b", Vector2i(31, 10)]]:
+			_main.player.global_position = rmap.cell_to_world(spot[1])
+			var rcam := _main.player.get_node_or_null("Camera2D") as Camera2D
+			if rcam != null:
+				rcam.reset_smoothing()
+			await _frames(15)
+			await _shot("estrada_" + String(spot[0]), tag)
+	if _wants("historia3"):
+		# História 3: as casas da Dita, do Rafa e do Elias na vila, a da Marina na Estrada, e os interiores.
+		GameState.new_game()
+		GameState.clock_enabled = false
+		GameState.day = 72
+		GameState.weather_today = "sol"
+		GameState.minutes = 11 * 60
+		for spot: Array in [["village", "porta_carpintaria", Vector2i(8, 9), "vila_oeste"], ["village", "porta_casa_elias", Vector2i(16, 6), "vila_norte"],
+				["road", "porta_casa_marina", Vector2i(32, 21), "estrada"]]:
+			await _main.change_map(spot[0], spot[1], false, true)
+			_main.player.global_position = _main.current_map.cell_to_world(spot[2])
+			var hcam := _main.player.get_node_or_null("Camera2D") as Camera2D
+			if hcam != null:
+				hcam.reset_smoothing()
+			await _frames(20)
+			await _shot("historia3_" + String(spot[3]), tag)
+		for home_id in ["carpintaria", "casa_marina", "casa_rafa", "casa_elias"]:
+			await _main.change_map(home_id, "porta", false, true)
+			await _frames(15)
+			await _shot("historia3_" + home_id, tag)
+	if _wants("pegadas"):
+		GameState.new_game()
+		GameState.clock_enabled = false
+		GameState.day = GameData.DAYS_PER_SEASON * 3 + 4 # inverno
+		GameState.set_minutes(600)
+		await _main.change_map("farm", "porta_casa", false, true)
+		await _frames(10)
+		var start: Vector2 = _main.player.global_position + Vector2(0, 40)
+		for i in 14:
+			_main.player.global_position = start + Vector2(i * 15, 0)
+			_main.player.facing = Vector2i.RIGHT
+			_main.footprints.follow_player(_main.player, Vector2i.RIGHT, false)
+			await _frames(2)
+		for i in 8:
+			_main.player.global_position = start + Vector2(13 * 15, i * 15)
+			_main.footprints.follow_player(_main.player, Vector2i.DOWN, false)
+			await _frames(2)
+		(_main.player.get_node("Camera2D") as Camera2D).reset_smoothing()
+		await get_tree().create_timer(0.6).timeout
+		await _shot("pegadas_neve", tag)
+		GameState.day = 5
+		GameState.weather_today = "chuva"
+		await _main.change_map("farm", "porta_casa", false, true)
+		var probe := _main.current_map.get_node_or_null("TerraFertil") as TileMapLayer
+		var dirt: Array = probe.get_used_cells() if probe != null else []
+		if not dirt.is_empty():
+			var cell: Vector2i = dirt[dirt.size() / 2]
+			for i in 10:
+				_main.player.global_position = _main.current_map.cell_to_world(cell) + Vector2(i * 15, 0)
+				_main.footprints.follow_player(_main.player, Vector2i.RIGHT, i > 5)
+				await _frames(2)
+			(_main.player.get_node("Camera2D") as Camera2D).reset_smoothing()
+			await get_tree().create_timer(0.6).timeout
+			await _shot("pegadas_lama", tag)
+	if _wants("reflexos"):
+		for spec: Array in [["farm", 0.0, 1], ["farm", 0.5, 2], ["farm", 1.0, 3], ["road", 0.0, 50], ["road", 1.0, 100], ["quarry", 0.0, 1]]:
+			GameState.new_game()
+			GameState.clock_enabled = false
+			GameState.day = int(spec[2])
+			GameState.weather_today = "sol"
+			WaterReflections.debug_night = float(spec[1])
+			await _main.change_map(spec[0], "", false, true)
+			await _frames(6)
+			var refl: WaterReflections = _main.reflections
+			if refl == null:
+				print("REFL none ", spec)
+				continue
+			print("REFL ", spec, " cells ", refl.water_cells.size(), " items ", refl.items.size(), " sparkles ", refl.sparkles.size())
+			var wet_cells: Array = refl.water_cells.keys()
+			var mid: Vector2i = wet_cells[wet_cells.size() / 2]
+			_main.player.global_position = _main.current_map.cell_to_world(mid) + Vector2(0, -40)
+			var big: Array = refl.items.filter(func(it: Dictionary) -> bool: return (it["sprite"] as Sprite2D).texture.resource_path.contains("arvore") or (it["sprite"] as Sprite2D).texture.resource_path.contains("construcoes"))
+			if not big.is_empty():
+				_main.player.global_position = refl.map.to_global((big[0]["sprite"] as Sprite2D).position) + Vector2(60, 30)
+			(_main.player.get_node("Camera2D") as Camera2D).reset_smoothing()
+			await _frames(4)
+			await _shot("reflexos_%s_%s" % [spec[0], spec[1]], tag)
+		WaterReflections.debug_night = -1.0
+	if _wants("caderno"):
+		GameState.new_game()
+		GameState.clock_enabled = false
+		for fish_id: String in ["lambari", "tilapia", "carpa", "tucunare"]:
+			GameState.record("caught", fish_id)
+		GameState.see_fish("traira")
+		GameState.see_butterfly("amarela")
+		GameState.see_butterfly("branca")
+		await _main.change_map("farm", "porta_casa", false, true)
+		_main.caderno.open()
+		_main.caderno.select("carpa")
+		await _frames(4)
+		await _shot("caderno_peixes", tag)
+		_main.caderno.select("traira")
+		await _frames(2)
+		await _shot("caderno_avistado", tag)
+		_main.caderno.turn_water(1)
+		await _frames(2)
+		await _shot("caderno_riacho", tag)
+		_main.caderno.show_mode(CadernoScreen.Mode.BUTTERFLIES)
+		await _frames(2)
+		await _shot("caderno_borboletas", tag)
+		_main.caderno.close()
+	if _wants("filhotes"):
+		GameState.new_game()
+		GameState.clock_enabled = false
+		GameState.upgrades["barn"] = 2
+		GameState.upgrades["pasture"] = 3
+		for kind: String in ["cow", "cow", "sheep", "pig", "pig", "sheep"]:
+			GameState.give_animal(kind, "", true, true)
+		GameState.animals[0]["young"] = false
+		GameState.animals[0]["sex"] = "f"
+		GameState.animals[1]["coat"] = "chocolate"
+		GameState.set_minutes(1140)
+		await _main.change_map("curral", "porta", false, true)
+		await _frames(20)
+		for node: FarmAnimal in _main.current_map.find_children("*", "FarmAnimal", true, false):
+			node.show_sex()
+		await _frames(5)
+		await _shot("filhotes_curral", tag)
+	if _wants("ilustracoes"):
+		GameState.new_game()
+		GameState.clock_enabled = false
+		GameState.day = 75
+		GameState.photos_new_day()
+		await _main.change_map("farm", "porta_casa", false, true)
+		_main.open_journal()
+		_main.pause_menu.journal_screen.show_tab(JournalScreen.Tab.PHOTOS)
+		await _frames(10)
+		await _shot("album_rafa", tag)
+		_main.pause_menu.journal_screen.open_photo("festa_colheita")
+		await get_tree().create_timer(0.6).timeout
+		await _shot("album_foto", tag)
+		_main.pause_menu.journal_screen.viewer.close_now()
+		_main.pause_menu.journal_screen.close()
+		_main.show_loading_card()
+		await get_tree().create_timer(0.6).timeout
+		await _shot("carregamento", tag)
+		_main.picture.close_now()
+		_main.picture.show_picture("res://assets/ui/transicoes/vale_outono.png", "", "Outono · Ano 2", 0.0)
+		await get_tree().create_timer(0.6).timeout
+		await _shot("virada_estacao", tag)
+		_main.picture.close_now()
+		_main.dialogue.set_face(GameData.npc_face("rafa"))
+		var said: Array[String] = ["Tenho uma foto sua que eu nunca te mostrei. Fico olhando ela mais do que devia."]
+		_main.dialogue.open("Rafa", said)
+		await get_tree().create_timer(2.5).timeout
+		await _shot("dialogo_hd", tag)
+		_main.dialogue.advance()
+		_main.dialogue.advance()
+	if _wants("efeitos_codex"):
+		# Arte do Codex 20/12 (2ª instalação): queda da árvore, mineração, colheita, descanso, ninhos e pelagens.
+		GameState.new_game()
+		GameState.clock_enabled = false
+		GameState.day = 5
+		GameState.weather_today = "sol"
+		GameState.set_minutes(600)
+		await _main.change_map("farm", "porta_casa", false, true)
+		var layer: TreeLayer = _main.tree_layer
+		var big := Vector2i(-1, -1)
+		var keys := layer._scene.keys()
+		keys.sort()
+		for c: Vector2i in keys:
+			if layer._scene[c]["kind"] in ["g1", "g2"] and layer._scene_alive(c):
+				big = c
+				break
+		_main.player.global_position = _main.current_map.cell_to_world(big + Vector2i(-2, 1))
+		(_main.player.get_node("Camera2D") as Camera2D).reset_smoothing()
+		await _frames(10)
+		for i in 4:
+			layer.strike(big, big + Vector2i(-1, 0))
+		await _frames(2)
+		await _shot("efeitos_golpe_arvore", tag)
+		await _frames(20)
+		layer.strike(big, big + Vector2i(-1, 0))
+		for step in 3:
+			await get_tree().create_timer(0.3).timeout
+			await _shot("efeitos_queda_%d" % (step + 1), tag)
+		var effects: Node2D = _main.current_map.get_node("Efeitos")
+		var spot: Vector2i = _main.current_map.world_to_cell(_main.player.global_position) + Vector2i(1, 0)
+		effects.call("harvest_fx", effects, _main.current_map.to_local(_main.current_map.cell_to_world(spot)) - effects.position, "carrot", 0)
+		await get_tree().create_timer(0.3).timeout
+		await _shot("efeitos_colheita", tag)
+		GameState.set_flag(GameData.PICKAXE)
+		await _main.change_map("quarry", "saida_estrada", false, true)
+		var quarry := _main.current_map as QuarryMap
+		var rock: Vector2i = quarry.rock_cells()[0]
+		GameState.rocks["quarry"]["cells"][GameState.cell_to_key(rock)] = "iron"
+		GameState.rocks_changed.emit("quarry")
+		_main.player.global_position = quarry.cell_to_world(rock + Vector2i(0, 1))
+		(_main.player.get_node("Camera2D") as Camera2D).reset_smoothing()
+		await _frames(10)
+		quarry.mining.strike(rock, rock + Vector2i(0, 1))
+		quarry.mining.strike(rock, rock + Vector2i(0, 1))
+		await get_tree().create_timer(0.15).timeout
+		await _shot("efeitos_pedreira_racha", tag)
+		quarry.mining.strike(rock, rock + Vector2i(0, 1))
+		await get_tree().create_timer(0.3).timeout
+		await _shot("efeitos_pedreira_quebra", tag)
+		await _main.go_to_mine_floor(1)
+		var mine := _main.current_map as MineMap
+		for c in mine.rock_layer.get_used_cells():
+			if mine.layout.ore_at(c) != "" and mine.rock_hits(c) >= 2:
+				_main.player.global_position = mine.cell_to_world(c + Vector2i(0, 1))
+				(_main.player.get_node("Camera2D") as Camera2D).reset_smoothing()
+				await _frames(5)
+				mine.dig(c)
+				await get_tree().create_timer(0.1).timeout
+				await _shot("efeitos_mina_racha", tag)
+				mine.dig(c)
+				await get_tree().create_timer(0.3).timeout
+				await _shot("efeitos_mina_quebra", tag)
+				break
+		GameState.new_game()
+		GameState.clock_enabled = false
+		GameState.upgrades["barn"] = 2
+		GameState.upgrades["pasture"] = 3
+		for i in 4:
+			GameState.give_animal("chicken", "", true)
+		for kind: String in ["cow", "sheep", "pig", "cow"]:
+			GameState.give_animal(kind, "", true)
+		var coats := {"chicken": ["", "cobre", "azul", "dourada"], "cow": ["caramelo", "chocolate"], "sheep": ["carvao"], "pig": ["ruivo"]}
+		var used := {}
+		for animal: Dictionary in GameState.animals:
+			var n := int(used.get(animal["kind"], 0))
+			animal["coat"] = coats[animal["kind"]][n]
+			used[animal["kind"]] = n + 1
+			if animal["kind"] == "chicken":
+				animal["product"] = "egg" if n % 2 == 0 else "egg_large"
+		GameState.set_minutes(1270)
+		for shelter_id in ["galinheiro", "curral"]:
+			await _main.change_map(shelter_id, "porta", false, true)
+			await _frames(30)
+			await _shot("efeitos_%s_dormindo" % shelter_id, tag)
+	if _wants("abrigos"):
+		# Pacote Abrigos: galinheiro e curral em ruína e reformados, e os interiores com os bichos.
+		for stage in ["ruina", "reformado"]:
+			GameState.new_game()
+			GameState.clock_enabled = false
+			GameState.weather_today = "sol"
+			GameState.set_minutes(600)
+			if stage == "reformado":
+				GameState.upgrades["barn"] = 2
+				GameState.give_animal("chicken", "Pipoca")
+				GameState.give_animal("cow", "Mimosa")
+			await _main.change_map("farm", "porta_casa", false, true)
+			_main.player.global_position = _main.current_map.cell_to_world(Vector2i(19, 12))
+			await _frames(20)
+			await _shot("abrigos_fazenda_" + stage, tag)
+		GameState.set_minutes(1200)
+		GameState.give_animal("chicken", "Pintada")
+		GameState.give_animal("chicken", "Nina")
+		GameState.give_animal("sheep", "Lã")
+		GameState.give_animal("pig", "Toucinho")
+		for shelter_id in ["galinheiro", "curral"]:
+			await _main.change_map(shelter_id, "porta", false, true)
+			await _frames(20)
+			await _shot("abrigos_" + shelter_id + "_noite", tag)
+		GameState.set_minutes(1200)
+		GameState.add_item("hay", 5)
+		await _main.change_map("curral", "porta", false, true)
+		GameState.feed_animals(["cow", "sheep", "pig"])
+		await _frames(10)
+		await _shot("abrigos_curral_cocho_cheio", tag)
 	if _wants("arte_19b"):
 		# Entrega do Codex de 19/12 (2ª parte): vento, trajes e caminho por estação, janelas, portas,
 		# acordar e comer, carinho nos bichos e efeitos de progresso.

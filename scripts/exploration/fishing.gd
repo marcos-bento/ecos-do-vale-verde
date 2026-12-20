@@ -36,6 +36,8 @@ var progress := GameData.FISH_BAR_START
 var bait_id := ""
 ## Mapa onde a boia caiu (quest do Tucunaré Velho, 14/12).
 var cast_map := ""
+## Pacote Águas: a boia caiu no fundo (lançada longe, vara 2+): peixes de fundo, raros e maiores.
+var cast_deep := false
 var rod_level := 1
 ## Testes: força segurar/soltar (null = lê o botão Usar).
 var hold_override: Variant = null
@@ -62,7 +64,7 @@ func is_fighting() -> bool:
 
 
 ## Lança a boia no centro da célula de água (posição global). map_id: onde (isca de riacho, C4).
-func cast(at: Vector2, map_id: String = "") -> void:
+func cast(at: Vector2, map_id: String = "", deep: bool = false) -> void:
 	global_position = at
 	state = State.WAITING
 	timer = rng.randf_range(GameData.FISH_WAIT_MIN, GameData.FISH_WAIT_MAX)
@@ -70,6 +72,7 @@ func cast(at: Vector2, map_id: String = "") -> void:
 	# Isca (Pacote T; C4: só com vara de nível 2+, e cada isca do seu jeito): o peixe morde mais rápido.
 	bait_id = GameState.active_bait(map_id)
 	cast_map = map_id
+	cast_deep = deep
 	if bait_id != "":
 		timer *= float(GameData.BAITS[bait_id]["wait"])
 	visible = true
@@ -81,11 +84,22 @@ func cast(at: Vector2, map_id: String = "") -> void:
 func reel() -> Dictionary:
 	match state:
 		State.BITE:
-			_hook(GameState.roll_fish(rng, bait_id, cast_map))
+			var caught := GameState.roll_fish(rng, bait_id, cast_map, cast_deep)
+			if GameData.FISH_FINDS.has(caught):
+				return _pull_find(caught)
+			_hook(caught)
 			return {"ok": false, "hooked": true, "item_id": fish_id, "message": ""}
 		State.WAITING:
 			return _finish({"ok": false, "item_id": "", "message": "Puxou cedo demais e o peixe se assustou."})
 	return {"ok": false, "item_id": "", "message": ""}
+
+
+## Pacote Águas: achado no anzol (bota, garrafa, moeda): sai sem briga e não gasta isca.
+func _pull_find(item_id: String) -> Dictionary:
+	var name := GameData.item_name(item_id).to_lower()
+	if not GameState.add_item(item_id, 1):
+		return _finish({"ok": false, "item_id": "", "message": "Veio %s no anzol, mas a mochila está cheia." % name})
+	return _finish({"ok": true, "item_id": item_id, "find": true, "message": "Veio no anzol: %s! Não é peixe, mas é alguma coisa." % name})
 
 
 ## O que o HUD mostra do peixe da briga.
@@ -146,7 +160,7 @@ func _process(delta: float) -> void:
 
 func _hook(id: String) -> void:
 	fish_id = id
-	fish_size = GameState.roll_fish_size(id, rng)
+	fish_size = GameState.roll_fish_size(id, rng, cast_deep)
 	var difficulty := float(GameData.FISH[id]["difficulty"])
 	state = State.FIGHT
 	zone_size = lerpf(GameData.FISH_ZONE_EASY, GameData.FISH_ZONE_HARD, difficulty) + float(GameData.ROD_LEVELS[rod_level]["zone"])

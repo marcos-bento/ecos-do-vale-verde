@@ -32,6 +32,11 @@ const WORK := {
 	# zeca_pesca fica para o Pacote Águas: o lugar dele na Estrada não alcança a água com a linha.
 	"rosa": {"sheet": "rosa_correcao", "fps": 8.0, "maps": ["village"], "to": 720, "pause": 3.0},
 	"tonho": {"sheet": "tonho_viola", "fps": 10.0, "maps": ["village"], "pause": 1.5},
+	# História 3: os moradores novos, cada um no seu ofício.
+	"dita": {"sheet": "dita_plaina", "fps": 8.0, "maps": ["village", "farm"], "pause": 2.0},
+	"elias": {"sheet": "elias_caixote", "fps": 8.0, "maps": ["village"], "pause": 4.0},
+	"marina": {"sheet": "marina_binoculo", "fps": 6.0, "maps": ["road"], "pause": 4.0},
+	"rafa": {"sheet": "rafa_foto", "fps": 8.0, "maps": ["village"], "pause": 3.0},
 }
 ## O ofício tem a célula maior (128×96) e os pés 8 px mais abaixo do centro que a folha de 80×80.
 const WORK_OFFSET := Vector2(0, -8)

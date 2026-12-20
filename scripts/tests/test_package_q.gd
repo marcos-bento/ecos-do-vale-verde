@@ -41,7 +41,7 @@ func _test_data() -> void:
 	_check(GameData.journal_items("caught").size() == GameData.FISH.size() and GameData.journal_items("mined").slice(0, 4) == ["stone", "copper_ore", "iron_ore", "quartz"] \
 		and GameData.journal_items("mined").size() == 4 + GameData.MINE_FINDS.size(), "Peixes da lagoa e os minérios (Pedreira e mina)")
 	var forage := GameData.journal_items("foraged")
-	_check(forage.size() == 7 and forage.count("pinhao") == 1, "Coleta: 7 itens, sem repetir o pinhão")
+	_check(forage.size() == 8 and forage.count("pinhao") == 1 and forage.count("erva_do_amor") == 1, "Coleta: 8 itens (com a erva-do-amor), sem repetir")
 	var all_ok := true
 	for category: String in GameData.JOURNAL_CATEGORIES:
 		for item_id in GameData.journal_items(category):
@@ -152,7 +152,7 @@ func _test_achievement_types() -> void:
 	GameState.clock_enabled = false
 
 	GameState.wallet = 100000
-	GameState.upgrades["pasture"] = 2
+	GameState.upgrades["pasture"] = 3
 	for i in 9:
 		GameState.buy_animal("chicken")
 	_check(not GameState.has_achievement("granja_cheia") and GameState.achievement_progress("granja_cheia") == [9, 10], "Granja cheia: 9/10")
@@ -162,9 +162,9 @@ func _test_achievement_types() -> void:
 	for dish_id in GameData.journal_items("cooked"):
 		GameState.record("cooked", dish_id)
 	_check(GameState.has_achievement("cozinheiro"), "Cozinha de vó com todas as receitas")
-	GameState.upgrades = {"hoe": 3, "watering_can": 3, "pasture": 2, "field": 1, "house": 3, "backpack": 4, "pickaxe": 3, "greenhouse": 2, "fishing_rod": 4, "stable": 2}
+	GameState.upgrades = {"hoe": 3, "watering_can": 3, "pasture": 3, "barn": 2, "field": 1, "house": 3, "backpack": 4, "pickaxe": 3, "greenhouse": 2, "fishing_rod": 4, "stable": 2}
 	GameState.add_item("stone", 20)
-	_check(GameState.achievement_progress("tudo_de_ouro") == [9, 10] and not GameState.has_achievement("tudo_de_ouro"), "Tudo de ouro: 9 de 10")
+	_check(GameState.achievement_progress("tudo_de_ouro") == [10, 11] and not GameState.has_achievement("tudo_de_ouro"), "Tudo de ouro: 10 de 11")
 	_check(GameState.buy_upgrade("field_2") and GameState.has_achievement("tudo_de_ouro"), "Tudo de ouro na última melhoria")
 	GameState.board["done_total"] = 9
 	GameState.check_achievements()

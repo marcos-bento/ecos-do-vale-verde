@@ -54,7 +54,7 @@ func _test_catalog() -> void:
 			price = int(u["price"])
 			level += 1
 		_check(level == int(GameData.UPGRADE_MAX[target]), "%s chega ao nível %d" % [target, level])
-	_check(GameData.TOOL_REACH == {1: 1, 2: 3, 3: 5} and GameData.PASTURE_CAPACITY_BY_LEVEL == {1: 6, 2: 10}, "Alcance 1/3/5 e pasto 6/10")
+	_check(GameData.TOOL_REACH == {1: 1, 2: 3, 3: 5} and GameData.PASTURE_CAPACITY_BY_LEVEL == {1: 4, 2: 8, 3: 12}, "Alcance 1/3/5 e abrigos 4/8/12")
 	var total := 0
 	for u: Dictionary in GameData.UPGRADES.values():
 		total += int(u["price"])
@@ -146,19 +146,28 @@ func _test_by_player() -> void:
 func _test_pasture_upgrade() -> void:
 	GameState.new_game()
 	GameState.wallet = 100000
-	for i in 6:
-		GameState.buy_animal("chicken")
-	_check(not GameState.pasture_has_room(), "Pasto cheio com 6")
-	_give_materials("pasture_2")
-	_check(GameState.buy_upgrade("pasture_2") and GameState.pasture_capacity() == 10, "Pasto maior: cabem 10")
+	# Pacote Abrigos: 4 por abrigo; a ampliação vale para os dois (8, depois 12).
 	for i in 4:
+		GameState.buy_animal("chicken")
+	_check(not GameState.has_room_for_animal("chicken"), "Galinheiro cheio com 4")
+	_give_materials("pasture_2")
+	_check(GameState.buy_upgrade("pasture_2") and GameState.pasture_capacity() == 8, "Abrigos maiores: cabem 8 em cada")
+	for i in 4:
+		GameState.buy_animal("chicken")
+	for i in 2:
 		GameState.buy_animal("cow")
-	_check(GameState.animals.size() == 10 and not GameState.pasture_has_room() and GameState.buy_animal("chicken").is_empty(), "10 animais e para")
+	GameState.upgrades["barn"] = 2
+	for i in 4:
+		GameState.buy_animal("pig")
+	_check(GameState.animals.size() == 14 and not GameState.has_room_for_animal("chicken") and GameState.buy_animal("chicken").is_empty() \
+		and GameState.has_room_for_animal("sheep"), "8 galinhas e para; o curral tem lugar")
+	_give_materials("pasture_3")
+	_check(GameState.buy_upgrade("pasture_3") and GameState.pasture_capacity() == 12, "Abrigos grandes: cabem 12 em cada")
 	var names := {}
 	for a: Dictionary in GameState.animals:
 		names[a["name"]] = true
-	_check(names.size() == 10, "Os 10 têm nomes diferentes")
-	_check(_main.current_map.get_animals().get_animal_count() == 10, "Os 10 aparecem no pasto")
+	_check(names.size() == 14, "Os 14 têm nomes diferentes")
+	_check(_main.current_map.get_animals().get_animal_count() == 14, "Os 14 aparecem no pasto")
 
 
 func _test_shop_screen() -> void:
@@ -204,7 +213,7 @@ func _test_save_v6() -> void:
 	GameState.buy_upgrade("pasture_2")
 	_check(SaveManager.save_game() == SaveManager.Result.OK, "Salva com melhorias")
 	GameState.new_game()
-	_check(SaveManager.load_game() == SaveManager.Result.OK and GameState.upgrade_level("watering_can") == 2 and GameState.pasture_capacity() == 10 and GameState.upgrade_level("hoe") == 1, "Carregar devolve as melhorias")
+	_check(SaveManager.load_game() == SaveManager.Result.OK and GameState.upgrade_level("watering_can") == 2 and GameState.pasture_capacity() == 8 and GameState.upgrade_level("hoe") == 1, "Carregar devolve as melhorias")
 
 
 func _test_migration_v5() -> void:
@@ -215,7 +224,7 @@ func _test_migration_v5() -> void:
 	_write(SaveManager.get_save_path(), JSON.stringify(v5))
 	DirAccess.remove_absolute(SaveManager.get_backup_path())
 	GameState.upgrades["hoe"] = 3
-	_check(SaveManager.load_game() == SaveManager.Result.OK and GameState.upgrades == {"hoe": 1, "watering_can": 1, "pasture": 1, "field": 1, "house": 1, "backpack": 1, "pickaxe": 1, "greenhouse": 1, "fishing_rod": 1, "stable": 1}, "Save v5 migra: tudo no nível 1")
+	_check(SaveManager.load_game() == SaveManager.Result.OK and GameState.upgrades == {"hoe": 1, "watering_can": 1, "pasture": 1, "field": 1, "house": 1, "backpack": 1, "pickaxe": 1, "greenhouse": 1, "fishing_rod": 1, "stable": 1, "barn": 1}, "Save v5 migra: tudo no nível 1")
 
 
 func _test_invalid_upgrades() -> void:
@@ -236,8 +245,15 @@ func _test_invalid_upgrades() -> void:
 	var crowded := GameState.to_dict()
 	crowded["schema_version"] = SaveManager.SCHEMA_VERSION
 	_check(SaveManager.validate_data(crowded), "8 animais com o pasto maior: válido")
+	# Pacote Abrigos: o save aceita até 10 por abrigo (os antigos podiam ter 10 de uma espécie).
 	crowded["upgrades"]["pasture"] = 1
-	_check(not SaveManager.validate_data(crowded), "8 animais sem o pasto maior: recusa")
+	_check(SaveManager.validate_data(crowded), "8 animais sem o pasto maior: válido (save antigo)")
+	for i in 13:
+		var extra: Dictionary = crowded["animals"][0].duplicate()
+		extra["id"] = 100 + i
+		crowded["animals"].append(extra)
+	crowded["next_animal_id"] = 200
+	_check(not SaveManager.validate_data(crowded), "21 animais: recusa")
 
 
 # ---------------------------------------------------------------- utilidades

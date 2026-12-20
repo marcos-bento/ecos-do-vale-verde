@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ShopDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/shop_definition.gd" id="1_shop"]
+
+[resource]
+script = ExtResource("1_shop")
+id = "carpintaria"
+display_name = "Carpintaria da Dita"
+keeper = "dita"
+keeper_map = "village"
+keeper_cell = Vector2i(3, 8)
+forge_targets = PackedStringArray("house", "pasture", "barn", "field", "greenhouse", "stable")
+forge_days = {2: 2, 3: 3}
+job_slot = "works"
+job_word = "obra"
+closed_message = "A bancada está coberta com uma lona. A Dita trabalha das 8h às 18h."
+note = "A Dita faz as obras da fazenda: casa, abrigos, lavoura, estufa e estábulo. Ela trabalha na fazenda até a obra ficar pronta, de manhã."

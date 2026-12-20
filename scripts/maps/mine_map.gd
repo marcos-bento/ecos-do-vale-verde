@@ -34,6 +34,8 @@ var hits := {}
 var factory_layer: FactoryLayer
 var _glows := {}
 var _cracks: Node2D
+## Rachaduras desenhadas pelo Codex (20/12) nas rochas golpeadas: Vector2i -> Sprite2D.
+var _crack_sprites := {}
 ## Clima da mina: escuridão, névoa e a visão do jogador (MineLighting).
 var lighting: MineLighting
 
@@ -64,6 +66,12 @@ func _ready() -> void:
 			layer.material = hd
 	layout = MineFloor.generate(GameState.weather_seed, floor_number)
 	_build()
+	# Pacote Águas: lago subterrâneo (andar 15 em diante), onde se pesca o bagre-cego e a enguia.
+	if not layout.lake.is_empty():
+		# O mapa ordena por altura e a água (meia célula acima) cairia por baixo do piso: o piso desce
+		# uma camada e a água fica por cima dele (e por baixo da rocha, que vem depois).
+		ground.z_index = -1
+		WaterPond.paint(self, layout.lake, ground, WaterPond.MINE_SHORE)
 	var ascent := _add_station("Subir", Interactable.Kind.LADDER_UP, LADDER_UP_TEXTURE, GameData.MINE_LADDER_UP)
 	if floor_number == 1:
 		_station_light(ascent, Vector2(0, -58), Color("#ffd69b"), 0.32, Vector2(0.52, 0.31))
@@ -78,7 +86,9 @@ func _ready() -> void:
 	super._ready()
 	factory_layer = FactoryLayer.attach(self)
 	lighting = MineLighting.attach(self)
-	GameState.state_replaced.connect(func() -> void: hits.clear())
+	GameState.state_replaced.connect(func() -> void:
+		hits.clear()
+		_sync_crack_sprites())
 
 
 ## Tileset da mina feito por código (um atlas só, mina_tiles.png); a rocha dura da borda tem colisão
@@ -256,18 +266,25 @@ func check_dig(cell: Vector2i) -> Outcome:
 func dig(cell: Vector2i) -> Dictionary:
 	var allowed := check_dig(cell)
 	if allowed == Outcome.HARD:
-		_impact(cell, false, true)
+		# Rocha impenetrável: só o contato (faíscas), sem fragmentos.
+		if MiningFx.sparks(self, ground.map_to_local(cell), int(Time.get_ticks_msec() / 250), MiningFx.MINE_SCALE) == null:
+			_impact(cell, false, true)
 	if allowed != Outcome.HIT:
 		return {"outcome": allowed, "item_id": "", "amount": 0, "ladder": false}
 	GameState.spend_energy(_energy(cell))
 	hits[cell] = int(hits.get(cell, 0)) + 1
 	var breaking := int(hits[cell]) >= rock_hits(cell)
-	_impact(cell, breaking, layout.ore_at(cell) != "")
+	var strokes := int(hits[cell])
 	if not breaking:
+		_impact(cell, false, layout.ore_at(cell) != "", strokes)
+		_sync_crack_sprites()
 		_cracks.queue_redraw()
 		return {"outcome": Outcome.HIT, "item_id": "", "amount": 0, "ladder": false}
 	hits.erase(cell)
 	var ore := layout.ore_at(cell)
+	# Quebra do Codex: desenho do atlas e cor do andar pegos antes de apagar a rocha.
+	if not _break_fx(cell, ore, rock_layer.get_cell_atlas_coords(cell), strokes):
+		_impact(cell, true, ore != "", strokes)
 	var item_id := ""
 	var amount := 0
 	if ore != "":
@@ -284,6 +301,7 @@ func dig(cell: Vector2i) -> Dictionary:
 		GameState.record("mined", item_id)
 	rock_layer.erase_cell(cell)
 	obstacles.erase_cell(cell)
+	_sync_crack_sprites()
 	if _glows.has(cell):
 		(_glows[cell] as Node).queue_free()
 		_glows.erase(cell)
@@ -332,7 +350,52 @@ func _settling_dust(cell: Vector2i) -> void:
 	dust.emitting = true
 
 
-func _impact(cell: Vector2i, breaking: bool, sparks: bool) -> void:
+## Golpe com a arte do Codex: faíscas (alternando) e fragmentos do material; sem a arte, as partículas
+## antigas. Faíscas sem a cor da parede.
+func _impact(cell: Vector2i, breaking: bool, sparks: bool, strokes := 1) -> void:
+	var at := ground.map_to_local(cell)
+	if MiningFx.sparks(self, at, strokes, MiningFx.MINE_SCALE) != null:
+		var ore := layout.ore_at(cell)
+		var fragments := MiningFx.fragments(self, at, ore if ore != "" else "stone", MiningFx.MINE_SCALE)
+		if fragments != null:
+			fragments.modulate = rock_layer.modulate if ore == "" else Color.WHITE
+		return
+	_old_impact(cell, breaking, sparks)
+
+
+## Quebra final desenhada (quadro 0 = o bloco intacto), fragmentos e poeira. false = sem a arte.
+func _break_fx(cell: Vector2i, ore: String, coords: Vector2i, strokes: int) -> bool:
+	var at := ground.map_to_local(cell)
+	var broke := MiningFx.shatter(self, MiningFx.mine_break_path(ore, coords), at, MiningFx.MINE_SCALE, rock_layer.modulate)
+	if broke == null:
+		return false
+	_impact(cell, true, ore != "", strokes)
+	MiningFx.dust(self, at + Vector2(0, 10), MiningFx.MINE_SCALE)
+	return true
+
+
+## Uma rachadura por rocha golpeada: coluna pelo dano, linha fixa por célula e andar.
+func _sync_crack_sprites() -> void:
+	for cell: Vector2i in _crack_sprites.keys():
+		if not hits.has(cell) or not is_rock(cell):
+			(_crack_sprites[cell] as Node).queue_free()
+			_crack_sprites.erase(cell)
+	var path := MiningFx.DIR + "rachaduras_mina_2x.png"
+	for cell: Vector2i in hits:
+		var column := MiningFx.crack_column(int(hits[cell]), rock_hits(cell))
+		if column < 0 or not ResourceLoader.exists(path):
+			continue
+		var sprite: Sprite2D = _crack_sprites.get(cell)
+		if sprite == null:
+			sprite = MiningFx.crack_sprite(path, posmod(hash([cell, floor_number]), 3), column, MiningFx.MINE_SCALE)
+			sprite.position = ground.map_to_local(cell)
+			sprite.modulate = rock_layer.modulate
+			_cracks.add_child(sprite)
+			_crack_sprites[cell] = sprite
+		sprite.frame = (sprite.frame / 4) * 4 + column
+
+
+func _old_impact(cell: Vector2i, breaking: bool, sparks: bool) -> void:
 	var pieces := 8 if breaking else 3
 	_emit_burst(cell, pieces, Color("#b9a897"), 0.35, 2.0)
 	if sparks:
@@ -406,6 +469,8 @@ func _draw_cracks() -> void:
 		if not hits.has(cell) and rock_layer.get_cell_atlas_coords(cell).y == 1 and layout.ore_at(cell) == "" and posmod(hash([cell, floor_number, GameState.weather_seed]), 5) == 0:
 			_draw_fracture(cell, 1, false)
 	for cell: Vector2i in hits:
+		if _crack_sprites.has(cell):
+			continue # rachadura desenhada pelo Codex
 		var stage := float(hits[cell]) / float(rock_hits(cell))
 		_draw_fracture(cell, 3 if stage >= 0.5 else 2, true)
 

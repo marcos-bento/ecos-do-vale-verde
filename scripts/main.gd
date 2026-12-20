@@ -19,6 +19,14 @@ const UNSAVED_NOTE := "Jogo novo: durma ou salve para guardar."
 
 ## Carta do tutorial num jogo novo (os testes desligam antes de montar a cena).
 @export var show_intro := true
+## Ilustrações em tela cheia do Codex (carregamento, estações, festas, romance).
+var picture: PictureCard
+var _last_report: Dictionary = {}
+var footprints: FootprintLayer
+var reflections: WaterReflections
+## Caderno da Marina (20/12): pela conversa com ela.
+var caderno: CadernoScreen
+const CADERNO_CHOICE := "Caderno"
 
 @onready var world: Node2D = $World
 @onready var player: Player = $Player
@@ -132,6 +140,10 @@ func _ready() -> void:
 	item_up = ItemUp.attach(player)
 	item_feed = ItemFeed.attach(hud)
 	GameState.item_gained.connect(_on_item_gained)
+	caderno = CadernoScreen.new()
+	caderno.name = "CadernoScreen"
+	add_child(caderno)
+	caderno.closed.connect(_close_modal)
 	tv_screen = TvScreen.new()
 	tv_screen.name = "TvScreen"
 	add_child(tv_screen)
@@ -180,6 +192,10 @@ func _ready() -> void:
 			build.cancel())
 	touch_controls.blockers = [hud.hotbar, build.bar]
 	GameState.state_replaced.connect(_place_player)
+	GameState.places_changed.connect(func() -> void: _attach_silo.call_deferred())
+	GameState.upgrades_changed.connect(func() -> void: _attach_silo.call_deferred())
+	GameState.places_changed.connect(func() -> void: _refresh_reflections.call_deferred())
+	GameState.upgrades_changed.connect(func() -> void: _refresh_reflections.call_deferred())
 	pause_menu.opened.connect(touch_controls.reset)
 	day_end.confirmed.connect(_on_sleep_confirmed)
 	day_end.cancelled.connect(_close_modal)
@@ -216,6 +232,7 @@ func _ready() -> void:
 	fishing_hud = FishingHud.attach(self, fishing)
 	fishing.rod_tip = func() -> Vector2: return player.motions.rod_tip()
 	fishing.hooked.connect(func(fish_id: String) -> void:
+		GameState.see_fish(fish_id)
 		_fish_pose("pesca_fisgada")
 		hud.show_message("Fisgou um %s! Segure Usar para trazer." % GameData.item_name(fish_id).to_lower()))
 	pause_menu.save_requested.connect(_on_save_requested)
@@ -231,6 +248,9 @@ func _ready() -> void:
 	tutorial.name = "Tutorial"
 	add_child(tutorial)
 	tutorial.setup(self)
+	picture = PictureCard.new()
+	picture.name = "PictureCard"
+	add_child(picture)
 	_boot()
 	pause_menu.set_tips_enabled(tutorial.is_enabled())
 
@@ -252,6 +272,8 @@ func _boot() -> void:
 	var result := SaveManager.load_game()
 	if result == SaveManager.Result.OK:
 		hud.show_message("Jogo carregado (dia %d)." % GameState.day)
+		if show_intro:
+			show_loading_card.call_deferred()
 	else:
 		# Save ruim continua em disco; a sessão começa limpa só na memória e não salva sozinha.
 		SaveManager.begin_unsaved_session()
@@ -261,6 +283,9 @@ func _boot() -> void:
 
 func _process(delta: float) -> void:
 	GameState.play_seconds += delta # A1: tempo de jogo (só corre sem pausa)
+	if footprints != null and is_instance_valid(footprints):
+		footprints.follow_player(player, player.facing, GameState.is_mounted())
+	_observe_butterflies()
 	# D2: cavalo embaixo do jogador (passo animado) e o botão de montar no toque.
 	if GameState.is_mounted():
 		player.set_riding(true, GameState.ride_multiplier(String(current_map.map_id)))
@@ -301,6 +326,8 @@ func _process(delta: float) -> void:
 		hud.set_hint(_mine_hint(target))
 	elif _craft_hint(target) != "":
 		hud.set_hint(_craft_hint(target))
+	elif _is_silo(target):
+		hud.set_hint("Silo de feno: %d/%d" % [GameState.silo_hay, GameState.silo_capacity()])
 	elif animal != null:
 		hud.set_hint(current_map.get_animals().hint_for(animal))
 	else:
@@ -473,6 +500,13 @@ func _on_map_loaded() -> void:
 	GroundArt.upgrade_particles(current_map)
 	# Objetos postos primeiro (bloqueiam a célula), depois a coleta e a lenha/mato (Pacote T).
 	PlacedLayer.attach(current_map)
+	# Pegadas do Codex (20/12): neve, lama e areia.
+	footprints = FootprintLayer.attach(current_map)
+	# Luz da noite nos interiores (Codex, 20/12): luar nas janelas, chamas e halos.
+	InteriorLights.attach.call_deferred(current_map)
+	# Reflexos na água (Codex, 20/12): depois que plantas e obras do mapa estão no lugar.
+	_refresh_reflections.call_deferred()
+	_attach_silo()
 	# Árvores antes da coleta e da lenha: as grandes bloqueiam a célula e nada nasce em cima delas.
 	tree_layer = TreeLayer.attach(current_map)
 	ForageLayer.attach(current_map)
@@ -573,6 +607,8 @@ func _on_player_interact_requested() -> void:
 		return
 	# Pacote V: o golem à frente abre o editor; o Golem na mão vai para o chão da fazenda.
 	if _use_golem_things(target):
+		return
+	if _use_silo(target):
 		return
 	var animal := _animal_at(target)
 	if animal != null:
@@ -810,7 +846,7 @@ func talk_to(npc: Npc) -> void:
 	# Arte do Codex (19/12): o morador cumprimenta e gesticula enquanto fala; o rosto aparece na caixa.
 	_talk_npc = npc
 	npc.start_talk()
-	dialogue.set_face(GameData.npc_portrait(npc_id))
+	dialogue.set_face(GameData.npc_face(npc_id))
 	# Pedido de casamento (Pacote S): pingente na mão ao falar com a pretendente.
 	if GameState.equipped == GameData.PENDANT and GameData.MARRIAGE_CANDIDATES.has(npc_id):
 		_propose_to(npc)
@@ -829,6 +865,12 @@ func talk_to(npc: Npc) -> void:
 	if heart_event > 0 and GameState.festival_now() == "":
 		GameState.mark_heart_event(npc_id, heart_event)
 		line = String(GameData.HEART_EVENTS[npc_id][heart_event])
+		# Cena romântica do Codex (20/12): a ilustração da lembrança antes da fala (toque pula).
+		var scene_path := "res://assets/ui/romance/%s_%d.png" % [npc_id, heart_event]
+		if BedRoutine.animate and picture.show_picture(scene_path, "%s · %d corações" % [npc.display_name(), heart_event], "", 0.0):
+			get_tree().paused = true
+			await picture.finished
+			get_tree().paused = false
 	elif friend_recipe != "" and GameState.festival_now() == "" and not line.begins_with("Fiz "):
 		# Receita de amizade (Pacote T): o morador ensina quando os corações chegam lá.
 		line = String(GameData.RECIPE_SOURCES[friend_recipe]["line"])
@@ -858,6 +900,8 @@ func talk_to(npc: Npc) -> void:
 		choice = CONTEST_CHOICE
 		if not GameState.contest_entry(festival).is_empty():
 			line = _contest_done_line(festival)
+	elif npc_id == "marina" and choice == "":
+		choice = CADERNO_CHOICE # sem nada para dar, a Marina mostra o caderno dela
 	# Falas por contexto (Pacote Falas): sem cena, festa, pedido ou recado no lugar, o morador diz
 	# a fala do momento (estação, clima, hora, amizade, o que você fez) ou, na 2ª conversa, se despede.
 	var pages: Array[String] = [line]
@@ -922,9 +966,9 @@ func play_eco(eco_id: String) -> bool:
 func _speaker_for(npc: Npc) -> String:
 	var speaker := npc.display_name()
 	if GameState.spouse == npc.npc_id:
-		speaker += "  ·  sua esposa"
+		speaker += "  ·  " + String(GameData.SPOUSE_TITLES.get(npc.npc_id, ["sua esposa", "noiva"])[0])
 	elif GameState.engaged == npc.npc_id:
-		speaker += "  ·  noiva"
+		speaker += "  ·  " + String(GameData.SPOUSE_TITLES.get(npc.npc_id, ["sua esposa", "noiva"])[1])
 	if GameState.hearts(npc.npc_id) > 0:
 		speaker += "  " + TradeScreen.hearts_text(npc.npc_id)
 	return speaker
@@ -934,7 +978,7 @@ func _speaker_for(npc: Npc) -> String:
 func _propose_to(npc: Npc) -> void:
 	var result := GameState.propose(npc.npc_id)
 	var reason := String(result["reason"])
-	var line := String(GameData.PROPOSAL_LINES.get(reason, GameData.PROPOSAL_LINES["married"]))
+	var line := GameData.proposal_line(npc.npc_id, reason)
 	if reason == "no_pendant":
 		line = npc.definition.line_for(1)
 	Sfx.play("conquista" if result["ok"] else "conversa")
@@ -949,7 +993,9 @@ func _propose_to(npc: Npc) -> void:
 
 ## "Presentear" (ou "Concurso", na festa) na conversa: troca a caixa pela tela, sem despausar no meio.
 func _on_dialogue_choice() -> void:
-	if _dialogue_choice == CONTEST_CHOICE:
+	if _dialogue_choice == CADERNO_CHOICE:
+		caderno.open()
+	elif _dialogue_choice == CONTEST_CHOICE:
 		trade.open(TradeScreen.Mode.CONTEST, "", _gift_npc)
 	else:
 		trade.open(TradeScreen.Mode.GIFT, "", _gift_npc)
@@ -1123,12 +1169,26 @@ func open_npc_shop(shop_id: String) -> void:
 	trade.open(TradeScreen.Mode.NPC_SHOP, note, "", shop_id)
 
 
+## Caderno da Marina: passar perto de uma borboleta a registra (com a Marina no vale, ela avisa).
+func _observe_butterflies() -> void:
+	if current_map == null or player == null or _is_busy():
+		return
+	var flies := current_map.get_node_or_null("Borboletas")
+	if flies == null or not flies.has_method("observe"):
+		return
+	var color_id: String = flies.observe(player.global_position)
+	if color_id != "" and GameData.npc_present("marina"):
+		var info: Dictionary = GameData.CADERNO_BUTTERFLIES.filter(func(b: Dictionary) -> bool: return b["id"] == color_id)[0]
+		hud.show_message("Anotado no caderno da Marina: %s." % info["name"])
+
+
 ## Alguma tela, conversa, noite ou troca de mapa em andamento.
 func _is_busy() -> bool:
 	return _sleeping or _transitioning or day_end.is_open() or trade.is_open() or dialogue.is_open() \
 		or (eco_scene != null and eco_scene.is_playing()) \
 		or (inventory_screen != null and inventory_screen.is_open()) or (golem_screen != null and golem_screen.is_open()) \
 		or (map_screen != null and map_screen.is_open()) or (tv_screen != null and tv_screen.is_open()) \
+		or (caderno != null and caderno.is_open()) \
 		or (mail_screen != null and mail_screen.is_open()) or (pet_choice != null and pet_choice.is_open()) \
 		or (festival_game != null and festival_game.is_open()) \
 		or (name_prompt != null and name_prompt.is_open()) \
@@ -1244,6 +1304,63 @@ func _on_exhausted() -> void:
 		faint("energy")
 
 
+# ---------------------------------------------------------------- silo de feno (20/12)
+
+## Reflexos na água: refeitos ao entrar no mapa e quando obras mudam (a camada se refaz sozinha na
+## virada de estação).
+func _refresh_reflections() -> void:
+	if current_map != null and is_instance_valid(current_map):
+		reflections = WaterReflections.attach(current_map)
+
+
+func _attach_silo() -> void:
+	if current_map != null and String(current_map.map_id) == "farm":
+		SiloHatch.attach(current_map)
+
+
+func _is_silo(target: Vector2i) -> bool:
+	return current_map != null and String(current_map.map_id) == "farm" and target == GameData.SILO_CELL and GameState.has_silo()
+
+
+## Usar no silo: guarda o feno da mochila, abre a escotilha e diz o estoque.
+func _use_silo(target: Vector2i) -> bool:
+	if not _is_silo(target):
+		return false
+	var stored := GameState.store_hay()
+	var hatch := current_map.find_child("SiloHatch", true, false) as SiloHatch
+	if hatch != null:
+		hatch.peek()
+	Sfx.play("porta")
+	var text := "Silo: %d de %d fenos." % [GameState.silo_hay, GameState.silo_capacity()]
+	if stored > 0:
+		text = "Guardou %d feno%s no silo. " % [stored, "" if stored == 1 else "s"] + text
+	elif GameState.silo_hay == 0:
+		text += " Corte capim com a foice: o feno vem direto para cá."
+	hud.show_message(text)
+	return true
+
+
+## Tela de carregamento do Codex (20/12) ao abrir o save: a paisagem da região onde o jogador está,
+## pelo progresso do vale, com o nome do lugar na faixa. Toque pula.
+func show_loading_card() -> bool:
+	var map_id := String(current_map.map_id) if current_map != null else GameState.player_map_id
+	var region := String(GameData.LOADING_REGION.get(map_id, "farm"))
+	return picture.show_picture(GameState.loading_art(map_id),
+		"%s · %s" % [GameData.LOADING_NAMES.get(region, ""), GameData.calendar_text(GameState.day)], "", 1.6)
+
+
+## Virada de estação dormindo (Codex, 20/12): o vale da estação que começa, com o nome e o ano, na
+## tela escura antes de acordar. Só uma vez por virada (não repete ao carregar o save).
+func _season_card() -> void:
+	if not BedRoutine.animate or not _last_report.has("season"):
+		return
+	var season_id := GameState.season()
+	var file: String = {"spring": "vale_primavera", "summer": "vale_verao", "autumn": "vale_outono", "winter": "vale_inverno"}[season_id]
+	var title := String(GameData.SEASON_NAMES[season_id]) + (" · Ano %d" % GameData.year_of(GameState.day) if GameData.year_of(GameState.day) > 1 else "")
+	if picture.show_picture("res://assets/ui/transicoes/%s.png" % file, "", title, 2.4):
+		await picture.finished
+
+
 func _end_the_day(fainted: bool, faint_reason: String = "clock") -> void:
 	if _sleeping:
 		return
@@ -1259,6 +1376,7 @@ func _end_the_day(fainted: bool, faint_reason: String = "clock") -> void:
 	BedRoutine.finish(current_map, player)
 	player.motions.stop()
 	var report := GameState.end_day(fainted, faint_reason)
+	_last_report = report
 	day_ended.emit()
 	_place_player_at_wake()
 	var result := _save_game()
@@ -1273,6 +1391,8 @@ func _on_retry_save() -> void:
 func _on_day_end_finished() -> void:
 	# Acorda na cama: senta, boceja e se espreguiça; depois fica de pé ao lado dela.
 	var in_bed := BedRoutine.animate and BedRoutine.begin(current_map, player, BedRoutine.WAKE)
+	await _season_card()
+	_last_report = {}
 	await day_end.fade_in()
 	if in_bed:
 		await BedRoutine.play(current_map, player, BedRoutine.WAKE, 3.2, false)
@@ -1301,6 +1421,16 @@ func _wedding_scene() -> void:
 	for npc: Npc in current_map.find_children("*", "Npc", true, false):
 		if npc.npc_id in [GameState.spouse, "tiao", "lina", "cida"]:
 			hide.append(npc)
+	# Votos (Codex, 20/12): os retratos da cerimônia, uma expressão por fala. Depois, o rosto de sempre.
+	var faces := {}
+	for i in GameData.WEDDING_MOODS.size():
+		faces[i] = GameData.wedding_portrait(GameState.spouse, GameData.WEDDING_MOODS[i])
+	if faces[0] != null:
+		dialogue.set_face(faces[0], faces)
+		var vows: Array[String] = []
+		vows.assign(GameData.WEDDING_VOWS)
+		dialogue.open(GameData.NPCS[GameState.spouse].display_name, vows)
+		await dialogue.finished
 	await CoupleScene.perform(current_map, GameState.spouse, player.global_position, ["cerimonia", "beijo"], hide, true)
 	hud.show_message("Vocês se casaram! A vila inteira veio à praça.")
 
@@ -1521,7 +1651,10 @@ func chop(target: Vector2i) -> DebrisLayer.Outcome:
 			else:
 				Sfx.play("machado")
 				Sfx.play("madeira_quebra")
-			if String(GameData.DEBRIS[kind]["tool"]) == "":
+			if String(GameData.DEBRIS[kind]["tool"]) == "" and GameState.equipped == GameData.SICKLE:
+				# Pacote Abrigos: foice da Joana (arte do Codex): corte em arco, o capim vira feno.
+				player.motions.use(load("res://assets/characters/acoes/foice.png"), Player.SHEET_ROW[player.facing], 1)
+			elif String(GameData.DEBRIS[kind]["tool"]) == "":
 				player.motions.use(PlayerMotions.PICK, Player.SHEET_ROW[player.facing], 1, GameData.get_item(result["item_id"]).icon)
 			_update_npc_grid(target)
 	return result["outcome"]
@@ -1949,7 +2082,7 @@ func start_fishing(target: Vector2i) -> bool:
 	if fishing.is_active():
 		return false
 	if not current_map.is_water(target):
-		hud.show_message("Mire na água da lagoa para pescar.")
+		hud.show_message("Mire na água para pescar.")
 		Sfx.play("recusa")
 		return false
 	if GameState.free_slots() == 0 and not GameData.FISH.keys().any(func(f: String) -> bool: return GameState.item_count(f) > 0):
@@ -1964,11 +2097,29 @@ func start_fishing(target: Vector2i) -> bool:
 	player.motions.stop()
 	player.velocity = Vector2.ZERO
 	player.set_physics_process(false)
-	fishing.cast(current_map.cell_to_world(target), String(current_map.map_id))
+	# Pacote Águas: com vara de nível 2+, a boia vai até o fundo que estiver à frente (até
+	# GameData.DEEP_CAST_REACH células além da beira). A vara de começo só alcança a beira.
+	var deep_cell := _deep_cast_cell(target)
+	var reaches_deep := current_map.is_deep(deep_cell)
+	var deep := reaches_deep and GameState.upgrade_level("fishing_rod") >= 2
+	fishing.cast(current_map.cell_to_world(deep_cell if deep else target), String(current_map.map_id), deep)
 	_fish_pose("pesca_lancamento")
 	Sfx.play("passo")
-	hud.show_message("Boia na água%s... Puxe quando ela afundar." % (" (com %s)" % GameData.item_name(fishing.bait_id).to_lower() if fishing.bait_id != "" else ""))
+	var hint := ""
+	if reaches_deep and not deep:
+		hint = " O fundo fica longe: com a vara de bambu dá para lançar lá."
+	hud.show_message("Boia %s%s... Puxe quando ela afundar.%s" % ["no fundo" if deep else "na água",
+		" (com %s)" % GameData.item_name(fishing.bait_id).to_lower() if fishing.bait_id != "" else "", hint])
 	return true
+
+
+## Célula de água funda na frente da beira mirada (a mais longe ao alcance); sem fundo, a própria beira.
+func _deep_cast_cell(target: Vector2i) -> Vector2i:
+	for step in range(GameData.DEEP_CAST_REACH, -1, -1):
+		var cell := target + player.facing * step
+		if current_map.is_deep(cell):
+			return cell
+	return target
 
 
 ## Pose da pesca virada para a água, com a vara do nível atual (arte do Codex, 19/12).

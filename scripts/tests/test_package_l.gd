@@ -113,7 +113,7 @@ func _test_fishing_flow() -> void:
 	var energy := GameState.energy
 	_main._on_player_interact_requested()
 	_check(not _main.fishing.is_active() and GameState.energy == energy, "Longe da água: não lança e não gasta energia")
-	_check(_main.hud.message_label.text == "Mire na água da lagoa para pescar.", "Avisa para mirar na água")
+	_check(_main.hud.message_label.text == "Mire na água para pescar.", "Avisa para mirar na água")
 	_stand(SHORE, Vector2i.DOWN)
 	_main._process(0.0)
 	_check(_main.hud.hint_label.text == "Vara: pescar", "Dica: Vara: pescar")

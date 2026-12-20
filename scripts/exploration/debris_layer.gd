@@ -82,7 +82,7 @@ func check(cell: Vector2i, item_id: String) -> Outcome:
 	var d: Dictionary = GameData.DEBRIS[kind]
 	if String(d["tool"]) != "" and item_id != d["tool"]:
 		return Outcome.NEED_AXE
-	if not GameState.has_room_for(d["drop"]):
+	if not GameState.has_room_for(GameState.debris_drop(kind, item_id)[0]):
 		return Outcome.FULL
 	return Outcome.HIT if GameState.has_energy(_energy_cost(kind)) else Outcome.TIRED
 
@@ -104,7 +104,7 @@ func strike(cell: Vector2i, item_id: String, from: Variant = null) -> Dictionary
 		WoodFx.hit(self, at, toward, int(hits[cell]), kind)
 		return {"outcome": Outcome.HIT, "item_id": "", "amount": 0, "hits": int(hits[cell])}
 	hits.erase(cell)
-	var drop := GameState.clear_debris(String(map.map_id), cell)
+	var drop := GameState.clear_debris(String(map.map_id), cell, item_id)
 	var amount := int(drop.get("amount", 0))
 	if String(GameData.DEBRIS[kind]["tool"]) == "":
 		WoodFx.pull_weeds(self, at + Vector2(0, 4))

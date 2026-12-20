@@ -68,8 +68,27 @@ static func attach(map: Node) -> BuildingFx:
 	# As portas abrem durante a troca de mapa (com o jogo em pausa de modal).
 	fx.process_mode = Node.PROCESS_MODE_ALWAYS
 	map.add_child(fx)
+	fx._map = map
 	fx.scan(map)
+	# Prédio que muda de desenho (abrigo reformado, obra pronta): o MapPlaces refaz o sprite; as
+	# luzes, a fumaça e a porta voltam no desenho novo.
+	for changed: Signal in [GameState.places_changed, GameState.upgrades_changed, GameState.animals_changed, GameState.state_replaced]:
+		changed.connect(fx._rescan_later)
 	return fx
+
+
+var _map: Node
+var _rescan_pending := false
+
+
+func _rescan_later() -> void:
+	if _rescan_pending:
+		return
+	_rescan_pending = true
+	(func() -> void:
+		_rescan_pending = false
+		if is_instance_valid(_map) and is_inside_tree():
+			scan(_map)).call_deferred()
 
 
 ## Põe as camadas em todas as fachadas conhecidas do mapa (chamar de novo é seguro).
@@ -78,13 +97,17 @@ func scan(map: Node) -> void:
 	animated.clear()
 	doors.clear()
 	var index := 0
+	var facades: Array[Sprite2D] = []
 	for node in map.find_children("*", "Sprite2D", true, false):
-		var sprite := node as Sprite2D
-		if sprite.texture == null or sprite.has_meta("building_fx"):
-			continue
+		var candidate := node as Sprite2D
+		if candidate.texture != null and not candidate.has_meta("fx_child") and BUILDINGS.has(SeasonArt.base_path(candidate.texture.resource_path)):
+			facades.append(candidate)
+	for sprite in facades:
 		var base := SeasonArt.base_path(sprite.texture.resource_path)
-		if not BUILDINGS.has(base):
-			continue
+		# De novo (re-scan): tira as camadas antigas e põe outra vez.
+		for child in sprite.get_children():
+			if child.has_meta("fx_child"):
+				child.free()
 		var data: Array = BUILDINGS[base]
 		var windows := _layer(sprite, NIGHT_DIR + "janelas_%s_2x.png" % data[0], "LuzJanelas")
 		var door := _layer(sprite, NIGHT_DIR + "entrada_%s_2x.png" % data[0], "LuzEntrada")
@@ -101,6 +124,7 @@ func scan(map: Node) -> void:
 			anim.centered = false
 			anim.position = _origin(sprite) + Vector2(float(effect[3]), float(effect[4]))
 			anim.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			anim.set_meta("fx_child", true)
 			sprite.add_child(anim)
 			animated.append({"sprite": anim, "frames": int(effect[1]), "fps": float(effect[2]), "phase": index * 7})
 			index += 1
@@ -123,6 +147,7 @@ func _door(facade: Sprite2D, id: String) -> void:
 	door.position = _origin(facade) + Vector2(float(info[0]), float(info[1]))
 	door.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	door.visible = false
+	door.set_meta("fx_child", true)
 	facade.add_child(door)
 	facade.move_child(door, 0)
 	doors.append({"sprite": door, "fps": float(info[2]), "row": 0, "t": 0.0, "playing": false})
@@ -133,9 +158,9 @@ func door_near(world: Vector2) -> Dictionary:
 	var best := {}
 	var best_d := DOOR_REACH
 	for d: Dictionary in doors:
-		var sprite: Sprite2D = d["sprite"]
-		if not is_instance_valid(sprite):
+		if not is_instance_valid(d["sprite"]):
 			continue
+		var sprite: Sprite2D = d["sprite"]
 		var size := sprite.texture.get_size() / Vector2(12, 2)
 		var bottom := sprite.to_global(sprite.offset + Vector2(size.x * 0.5, size.y))
 		var dist := bottom.distance_to(world)
@@ -190,6 +215,7 @@ func _layer(sprite: Sprite2D, path: String, layer_name: String) -> Sprite2D:
 	material.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
 	layer.material = material
 	layer.visible = false
+	layer.set_meta("fx_child", true)
 	sprite.add_child(layer)
 	return layer
 

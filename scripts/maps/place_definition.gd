@@ -33,6 +33,14 @@ extends Resource
 @export var condition := ""
 ## Aviso por cima do desenho: "mail" (bandeirinha de carta nova, B3); "" = nenhum.
 @export var indicator := ""
+## Pacote Abrigos (19/12): enquanto `ruin_until` não vale (mesmas condições de `condition`), o lugar
+## aparece com `ruin_texture`, sem porta (Usar mostra `ruin_message`). Ex.: galinheiro em ruína.
+@export var ruin_texture: Texture2D
+@export var ruin_until := ""
+@export var ruin_message := ""
+## História 3: terreno da obra (células). Com o lugar no mapa, o que estava desenhado ali (moitas,
+## pedras, árvores, sombras e folhas) sai e o bloqueio delas também; árvore não nasce de novo ali.
+@export var clear_area := Rect2i()
 ## Entrada nomeada criada junto (porta de prédio novo: onde o jogador aparece ao sair dele).
 @export var entry_id := ""
 @export var entry_cell := Vector2i.ZERO

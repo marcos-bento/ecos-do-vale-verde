@@ -391,9 +391,9 @@ Quase tudo cabe nos sistemas que já existem. As cartas já têm gatilhos por da
 2. **Pacote Diário:** abas Jornal, Moradores (com gostos descobertos e alergias) e Ecos.
 3. **Pacote Falas:** falas por contexto e as primeiras 60 por morador do Ano 1.
 4. **Pacote História 2:** cena de Eco com os 4 Ecos da vila e os gatilhos novos de desbloqueio (galinha do Tião, abertura da mina pela Joana).
-5. **Pacote Abrigos:** galinheiro e curral, feno, foice e venda de animais por encomenda.
-6. **Pacote Águas:** pesca por água (beira e fundo), Poço da Pedreira, 10 peixes novos e iscas.
-7. **Pacote História 3:** Dita, Seu Elias, Marina e Rafa (moradores, casas e a expansão da vila), mais as cenas de casamento dos 5 candidatos.
+5. **Pacote Abrigos:** galinheiro e curral, feno, foice e venda de animais por encomenda. *Feito em 19/12.*
+6. **Pacote Águas:** pesca por água (beira e fundo), Poço da Pedreira, 10 peixes novos e iscas. *Feito em 19/12.*
+7. **Pacote História 3:** Dita, Seu Elias, Marina e Rafa (moradores, casas e a expansão da vila), mais as cenas de casamento dos 5 candidatos. *Feito em 19/12.*
 8. **Pacote História 4:** cenas de coração de todos e os eventos menores do calendário.
 9. **Pacote História 5:** Ecos da mina, lago subterrâneo e o caderno do Bastião ligado ao Golem.
 10. **Ano 2:** Enfermeira Bia, Dia da Aurora, A Moda do Vale e a votação da mineradora.

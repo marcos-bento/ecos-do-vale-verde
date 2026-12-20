@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PlaceDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/maps/place_definition.gd" id="1_place"]
+[ext_resource type="Texture2D" path="res://assets/buildings/caminhao_elias_garagem_2x.png" id="2_art"]
+
+[resource]
+script = ExtResource("1_place")
+id = "CaminhaoElias"
+map_id = "village"
+kind = 14
+display_name = "Caminhão do Elias"
+cells = Array[Vector2i]([Vector2i(16, 4)])
+texture = ExtResource("2_art")
+texture_scale = 0.5
+foot = Vector2i(16, 4)
+foot_offset_x = 7
+locked_message = "O caminhão do Seu Elias, azul com faixa laranja. Toda quarta ele desce para a cidade."
+condition = "npc:elias&!weekday:3"

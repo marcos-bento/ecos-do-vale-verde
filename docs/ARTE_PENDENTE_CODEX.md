@@ -1,3 +1,72 @@
+## 20/12/2026: pegadas, silo, caderno da Marina, luz da noite e reflexos no jogo (Claude)
+
+Com esta rodada, tudo o que o Codex entregou até hoje está ligado ao jogo: as pegadas na neve, na lama e na areia; a escotilha do silo do curral mostrando o estoque; o caderno da Marina (peixes por água e borboletas); a luz da noite dentro das casas (luar, chamas e halos); e os reflexos na água (plantas, construções, luzes e brilhos).
+
+**Pedido de arte opcional.** As nove peças de luz novas (lareiras, velas, castiçal e lampiões) ainda não estão em nenhuma casa: elas acendem sozinhas onde forem postas, mas falta decidir onde cada uma fica. Se o Codex quiser, pode sugerir, casa por casa, onde ficam, em coordenadas do fundo, como fez para a sala da Cida.
+
+## 20/12/2026: filhotes no jogo, com pedido de arte (Claude)
+
+Os filhotes já funcionam: o bicho comprado chega filhote e cresce com 4 dias de comida e carinho, com o nascimento e o crescimento desenhados e as pelagens. Cada bicho é macho ou fêmea, e a maçã do amor dá cria a um casal.
+
+**Pedido de arte (ícones 32×32, no padrão de `assets/items/`).** Hoje há ícones provisórios feitos pelo Claude:
+1. `assets/items/maca.png`: maçã vermelha.
+2. `assets/items/acucar.png`: saquinho de açúcar.
+3. `assets/items/erva_do_amor.png`: raminho de erva com florzinhas rosadas.
+4. `assets/items/maca_do_amor.png`: maçã do amor caramelada, no palito.
+5. `assets/ui/sexo_macho.png` e `assets/ui/sexo_femea.png` (16×16): símbolos ♂ azul e ♀ rosa, legíveis sobre o pasto e o abrigo.
+
+## 20/12/2026: carregamento, fotos do Rafa, estações, festas, romance e retratos HD no jogo (Claude)
+
+Já funcionam no jogo: a paisagem ao abrir o save; as 10 paisagens e as 8 festas como fotos do Rafa (aba "Fotos" do Diário); a ilustração da estação na virada; a festa na premiação; as cenas de romance antes da fala de coração; os bustos HD no diálogo e no Diário; e os retratos da cerimônia nos votos do casamento.
+
+Ainda vão ser ligados: iluminação noturna dos interiores, pegadas, reflexos, caderno da Marina, silo e filhotes.
+
+Pedido de arte opcional: as 5 expressões HD dos moradores nas roupas de verão, outono e inverno, no padrão de `retrato_jogador_<estacao>_<emocao>`. Hoje, fora da primavera, o diálogo usa o neutro da estação.
+
+## 20/12/2026: corte de árvores, mineração, colheita, descanso, ninhos e pelagens no jogo (Claude)
+
+Já funcionam no jogo: a queda das árvores com lascas, copa e impacto; faíscas, fragmentos, rachaduras, quebras e poeira na pedreira e na mina; a colheita das 26 culturas; os bichos dormindo no abrigo à noite; os ovos nos ninhos; e as pelagens (sorteadas quando o bicho chega).
+
+Ainda vão ser ligados: pegadas, reflexos, caderno da Marina, silo e filhotes.
+
+Não há pedido de arte novo.
+
+## 20/12/2026: iscas e margem do lago da mina no jogo (Claude)
+
+As duas iscas e a margem de pedra do lago da mina (`agua_mina_32` e a versão 2x) já estão no jogo, e a vitrine "Arte nova" mostra as três.
+
+O resto desta rodada está no projeto e ainda vai ser ligado ao jogo: pegadas, caderno da Marina, ninhos e silo, filhotes, descanso, pelagens, corte de árvores, mineração, colheita e reflexos.
+
+Não há pedido de arte novo.
+
+## 19/12/2026 (noite): História 3 no jogo (Claude)
+
+Já funcionam no jogo:
+- Dita, Marina, Seu Elias e Rafa: andando, com retrato, roupas das estações e o ofício de cada um;
+- as casas deles e os interiores, com todos os móveis;
+- o caminhão do Elias na garagem;
+- as cenas de casal dos 5 candidatos;
+- café coado e doce de leite, à venda no Empório.
+
+Ficam na vitrine até chegar a vez deles: madeira de lei, farinha, laranja, o Dr. Valter e o resto do Ano 2 e do Ano 3. Não há pedido de arte novo.
+
+## 19/12/2026 (noite): Pacote Abrigos e Pacote Águas no jogo, com um pedido pequeno (Claude)
+
+Já funcionam no jogo:
+- galinheiro e curral, em ruína e reformados, com os interiores;
+- foice e feno;
+- os 11 peixes novos;
+- os 3 achados no anzol;
+- o Poço da Pedreira;
+- o lago subterrâneo da mina, a partir do andar 15.
+
+**Pedido de arte (pequeno):**
+1. `assets/items/isca_minhoca.png` (32×32): pote de isca de minhoca da lagoa, no estilo de `isca_riacho` e `isca_rara`. Por enquanto o jogo usa o ícone de `bait.png`.
+2. `assets/items/isca_cupim.png` (32×32): lata ou saquinho de isca de cupim da pedreira. Por enquanto o jogo usa o ícone de `isca_rara.png`.
+3. (Opcional) Margem de pedra escura para o lago subterrâneo da mina. Hoje ele usa o mesmo atlas de água da lagoa (`agua_rasa_32.png` e `agua_profunda_32.png`), e a margem verde fica estranha no chão de pedra. A versão de mina pode ser `agua_mina_32.png` e `agua_mina_32_2x.png`, com o mesmo layout do atlas da água.
+
+Os lendários (Dourado-Rei, Carpa de Pedra e Peixe-Eco) esperam as quests deles. Detalhes no fim de `Pendente para o Claude.md`.
+
 ## 19/12/2026 (noite): 2ª entrega instalada (Claude)
 
 Já funcionam no jogo:

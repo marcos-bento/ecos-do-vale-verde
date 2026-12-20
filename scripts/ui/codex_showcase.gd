@@ -5,6 +5,8 @@
 ## ambiente (fumaça, sino, bandeira, fauna), luzes noturnas, festas e clima. Da 2ª entrega de 19/12:
 ## cuidados dos animais, rotina e roupa do protagonista, casamento, ferramenta nova e conquistas,
 ## medalhas, portas, vento nas copas e lavouras, caminho de pedra e vistas das janelas por estação.
+## 20/12: iscas de minhoca e de cupim e a margem de pedra do lago da mina; corte de árvores, mineração,
+## colheita, descanso dos animais, ovos nos ninhos e pelagens.
 ## Teclas: ←/→ página, ↑/↓ seção, 1–4 estação, N dia/noite, Esc/Usar fecha.
 class_name CodexShowcase
 extends CanvasLayer
@@ -280,6 +282,139 @@ static func build_sections() -> Array:
 		for season_id: String in ["_verao", "_outono", "_inverno"]:
 			views.append({"p": _path("interior/vistas/%s%s" % [base, season_id]), "k": 0.18 if base.ends_with("_2x") else 0.36, "label": base.trim_prefix("fundo_") + season_id})
 	out.append(["Vistas das janelas por estação", 0.36, views])
+	# 20/12: pedido do Pacote Águas (iscas da lagoa e da pedreira e margem de pedra do lago da mina).
+	out.append(["Águas: iscas e lago da mina (20/12)", 1.5, [{"p": _path("items/isca_minhoca"), "label": "isca_minhoca (lagoa)"},
+		{"p": _path("items/isca_cupim"), "label": "isca_cupim (pedreira)"}, {"p": _path("items/bait"), "label": "bait (todas)"},
+		{"p": _path("items/isca_riacho"), "label": "isca_riacho"}, {"p": _path("items/isca_rara"), "label": "isca_rara"}]])
+	out.append(["Margem da água: lagoa e lago da mina (20/12)", 0.25, [{"p": _path("tilesets/agua_rasa_32_2x"), "label": "agua_rasa_32 (lagoa, poço)"},
+		{"p": _path("tilesets/agua_mina_32_2x"), "label": "agua_mina_32 (lago subterrâneo, andar 15+)"}]])
+	# 20/12 (2ª instalação): corte de árvores, mineração, colheita, descanso, ninhos e pelagens.
+	var falls: Array = []
+	for kind: String in ["g1", "g2", "m", "p"]:
+		for season_id: String in ["primavera", "verao", "outono", "inverno"]:
+			for side: String in ["dir", "esq"]:
+				falls.append({"p": _path("fx/corte_arvores/queda_%s_%s_%s_2x" % [kind, season_id, side]), "h": 5, "v": 4, "frames": 20, "fps": 25.0,
+					"label": "%s %s %s" % [kind, season_id, side]})
+	out.append(["Corte de árvores: queda (4 tipos, 4 estações, 2 lados)", 0.5, falls])
+	var chop: Array = []
+	for i in range(1, 4):
+		chop.append({"p": _path("fx/corte_arvores/lascas_%d_2x" % i), "h": 4, "v": 4, "frames": 16, "fps": 25.0, "label": "lascas %d" % i})
+	for season_id: String in ["primavera", "verao", "outono", "inverno"]:
+		chop.append({"p": _path("fx/corte_arvores/copa_%s_2x" % season_id), "h": 6, "v": 5, "frames": 30, "fps": 25.0, "label": "copa " + season_id})
+	for ground_id: String in ["terra", "neve"]:
+		chop.append({"p": _path("fx/corte_arvores/impacto_%s_2x" % ground_id), "h": 4, "v": 4, "frames": 16, "fps": 25.0, "label": "impacto " + ground_id})
+	out.append(["Corte de árvores: lascas, copa e impacto", 0.5, chop])
+	var mining: Array = []
+	for i in range(1, 4):
+		mining.append({"p": _path("fx/mineracao/faiscas_%d_2x" % i), "h": 4, "v": 2, "frames": 8, "fps": 20.0, "label": "faíscas %d" % i})
+	for material: String in MiningFx.FRAGMENTS:
+		mining.append({"p": _path("fx/mineracao/fragmentos_%s_2x" % material), "h": 4, "v": 4, "frames": 16, "fps": 20.0, "label": "fragmentos " + material})
+	mining.append({"p": _path("fx/mineracao/poeira_2x"), "h": 4, "v": 4, "frames": 16, "fps": 20.0, "label": "poeira"})
+	for rock: String in ["stone", "copper", "iron", "quartz"]:
+		mining.append({"p": _path("fx/mineracao/rachaduras_pedreira_%s_2x" % rock), "h": 4, "v": 3, "rows": [0, 1, 2], "fps": 2.0, "label": "rachaduras " + rock + " (3 formas)"})
+	mining.append({"p": _path("fx/mineracao/rachaduras_mina_2x"), "h": 4, "v": 3, "rows": [0, 1, 2], "fps": 2.0, "k": 1.0, "label": "rachaduras da mina"})
+	out.append(["Mineração: golpe, rachaduras e poeira", 0.5, mining])
+	var breaks: Array = []
+	for rock: String in ["stone", "copper", "iron", "quartz"]:
+		breaks.append({"p": _path("fx/mineracao/quebra_pedreira_%s_2x" % rock), "h": 4, "v": 4, "frames": 16, "fps": 20.0, "k": 0.22, "label": "pedreira " + rock})
+	for rock: String in ["stone_1", "stone_2", "stone_3", "stone_4", "copper", "copper_2", "copper_3", "iron", "gold", "geode",
+			"amethyst", "emerald", "ruby", "glow", "diamond"]:
+		breaks.append({"p": _path("fx/mineracao/quebra_mina_%s_2x" % rock), "h": 4, "v": 4, "frames": 16, "fps": 20.0, "label": "mina " + rock})
+	out.append(["Mineração: as 19 quebras", 0.5, breaks])
+	var harvest: Array = []
+	for crop_id: String in ["carrot", "cassava", "garlic", "peanut", "potato", "sweet_potato", "turnip", "broccoli", "cauliflower", "kale",
+			"lettuce", "spinach", "pumpkin", "watermelon", "tomato", "pineapple", "carnation", "daisy", "sunflower", "corn",
+			"passion_fruit", "winter_strawberry", "chili", "green_bean", "okra", "strawberry"]:
+		harvest.append({"p": _path("fx/colheita/retirada_%s_2x" % crop_id), "h": 4, "v": 4, "frames": 16, "fps": 20.0, "label": crop_id})
+		harvest.append({"p": _path("fx/colheita/particulas_%s_2x" % crop_id), "h": 4, "v": 4, "frames": 16, "fps": 20.0, "label": "partículas"})
+	for extra: String in ["torroes_1", "torroes_2", "torroes_3", "folhas_1", "folhas_2", "folhas_3"]:
+		harvest.append({"p": _path("fx/colheita/%s_2x" % extra), "h": 4, "v": 4, "frames": 16, "fps": 20.0, "label": extra})
+	out.append(["Colheita das 26 culturas", 0.5, harvest])
+	var rest: Array = []
+	for kind: String in AnimalVisual.CARE_NAMES:
+		var animal: String = AnimalVisual.CARE_NAMES[kind]
+		rest.append({"p": _path("animals/descanso/%s_deitar" % animal), "h": 12, "v": 1, "rows": [0], "fps": 9.0, "label": animal + " deitar"})
+		rest.append({"p": _path("animals/descanso/%s_dormir" % animal), "h": 16, "v": 1, "rows": [0], "fps": 6.0, "label": "dormir"})
+		rest.append({"p": _path("animals/descanso/%s_despertar" % animal), "h": 12, "v": 1, "rows": [0], "fps": 9.0, "label": "despertar"})
+	rest.append({"p": _path("interior/ovos_ninhos_galinheiro_2x"), "h": 4, "v": 2, "frames": 8, "fps": 1.5, "label": "ovos nos ninhos (egg, egg_large)"})
+	out.append(["Descanso dos animais e ovos nos ninhos", 0.5, rest])
+	var coats: Array = []
+	for kind: String in GameData.ANIMAL_COATS:
+		var animal: String = AnimalVisual.CARE_NAMES[kind]
+		coats.append({"p": _path("animals/" + animal), "h": 4, "v": 1, "rows": [0], "fps": 6.0, "label": animal + " (de sempre)"})
+		for coat: String in GameData.ANIMAL_COATS[kind]:
+			coats.append({"p": _path("animals/pelagens/%s/%s" % [coat, animal]), "h": 4, "v": 1, "rows": [0], "fps": 6.0, "label": coat})
+	out.append(["Pelagens e plumagens (sorteadas ao chegar)", 0.5, coats])
+	# 20/12 (3ª instalação): ilustrações 1280×720 em miniatura (no jogo, tela cheia).
+	var loading: Array = []
+	for file: String in ["farm", "house", "road", "village_inicial", "village_chafariz", "village", "shop", "quarry_fechada", "quarry", "mine"]:
+		loading.append({"p": _path("ui/carregamento/" + file), "k": 0.25, "label": file})
+	out.append(["Telas de carregamento (e fotos do Rafa)", 0.5, loading])
+	var seasons_art: Array = []
+	for file: String in ["vale_primavera", "vale_verao", "vale_outono", "vale_inverno"]:
+		seasons_art.append({"p": _path("ui/transicoes/" + file), "k": 0.25, "label": file})
+	for festival_id: String in GameData.FESTIVAL_PICTURES:
+		for file: String in GameData.FESTIVAL_PICTURES[festival_id]:
+			seasons_art.append({"p": _path("ui/festivais/" + file), "k": 0.25, "label": "festa: " + file})
+	out.append(["Viradas de estação e festas", 0.5, seasons_art])
+	var romance: Array = []
+	for npc_id: String in GameData.MARRIAGE_CANDIDATES:
+		for hearts: int in [2, 4, 6, 8]:
+			romance.append({"p": _path("ui/romance/%s_%d" % [npc_id, hearts]), "k": 0.25, "label": "%s %d♥" % [npc_id, hearts]})
+	out.append(["Cenas de romance (antes da fala de coração)", 0.5, romance])
+	# Retratos HD 96×96 (busto no diálogo; 48 px no Diário).
+	var hd_ids := ["tiao", "lina", "cida", "helena", "zeca", "joana", "juca", "rosa", "tonho", "dita", "marina", "elias", "rafa",
+		"bia", "nena", "valter", "jogador"]
+	var seasonal: Array = []
+	for id: String in hd_ids:
+		for suffix: String in ["", "_verao", "_outono", "_inverno"]:
+			seasonal.append({"p": _path("ui/retratos_hd/retrato_%s%s" % [id, suffix]), "label": id + suffix})
+	out.append(["Retratos HD nas 4 estações", 0.5, seasonal])
+	var expressions_hd: Array = []
+	for id: String in hd_ids:
+		for emotion: String in ["felicidade", "tristeza", "surpresa", "irritacao", "vergonha"]:
+			expressions_hd.append({"p": _path("ui/expressoes_hd/retrato_%s_%s" % [id, emotion]), "label": "%s %s" % [id, emotion]})
+	for suffix: String in ["_verao", "_outono", "_inverno"]:
+		for emotion: String in ["felicidade", "tristeza", "surpresa", "irritacao", "vergonha"]:
+			expressions_hd.append({"p": _path("ui/expressoes_hd/retrato_jogador%s_%s" % [suffix, emotion]), "label": "jogador%s %s" % [suffix, emotion]})
+	out.append(["Expressões HD", 0.5, expressions_hd])
+	var extra_hd: Array = []
+	for id: String in ["aurora_jovem", "aurora", "bastiao", "visitante_casal_a", "visitante_casal_b", "visitante_familia_mae",
+			"visitante_familia_pai", "visitante_familia_crianca", "visitante_mochileiro"]:
+		extra_hd.append({"p": _path("ui/retratos_hd/retrato_" + id), "label": id})
+	for npc_id: String in GameData.MARRIAGE_CANDIDATES:
+		for mood: String in GameData.WEDDING_MOODS:
+			extra_hd.append({"p": _path("ui/casamento/hd/retrato_%s_%s" % [npc_id, mood]), "label": "%s %s" % [npc_id, mood]})
+			extra_hd.append({"p": _path("ui/casamento/retrato_%s_%s" % [npc_id, mood]), "k": 1.0, "label": "32px"})
+	out.append(["Ecos, visitantes e cerimônia (HD e 32px)", 0.5, extra_hd])
+	# 20/12 (5ª instalação): pegadas, silo, caderno da Marina e luz da noite.
+	var prints: Array = []
+	for kind: String in ["bota", "cavalo", "vaca", "porco", "ovelha", "cao", "gato", "galinha", "esquilo", "passaro"]:
+		for surface: String in ["neve", "lama", "areia"]:
+			var tex_path := _path("fx/pegadas/pegada_%s_%s_2x" % [kind, surface])
+			var rows := 8 if kind in ["bota", "galinha", "passaro"] else 16
+			prints.append({"p": tex_path, "h": 16, "v": rows, "rows": [0], "fps": 12.0, "label": "%s %s" % [kind, surface]})
+	out.append(["Pegadas (neve, lama, areia)", 0.5, prints])
+	out.append(["Silo do curral (vazio, pouco, médio, cheio)", 0.5, [
+		{"p": _path("buildings/silo_curral_escotilha_2x"), "h": 8, "v": 4, "rows": [0, 1, 2, 3], "fps": 6.0, "label": "escotilha do curral"},
+		{"p": _path("buildings/silo_feno_escotilha_2x"), "h": 8, "v": 4, "rows": [0, 3], "fps": 6.0, "label": "silo avulso"},
+		{"p": _path("buildings/silo_feno_2x"), "label": "silo"}, {"p": _path("buildings/silo_feno_2x_inverno"), "label": "inverno"}]])
+	var notebook: Array = [{"p": _path("ui/caderno_marina/caderno"), "k": 0.25, "label": "caderno (no jogo: Diário › Coleções ou conversa com a Marina)"}]
+	for fish_id: String in GameData.FISH:
+		notebook.append({"p": _path("ui/caderno_marina/peixes/" + fish_id), "k": 0.2, "label": fish_id})
+	for b: Dictionary in GameData.CADERNO_BUTTERFLIES:
+		notebook.append({"p": _path("ui/caderno_marina/borboletas/" + String(b["id"])), "k": 0.2, "label": b["id"]})
+	out.append(["Caderno da Marina", 0.5, notebook])
+	var flames: Array = []
+	for kind: String in InteriorLights.SOURCES:
+		flames.append({"p": _path("interior/iluminacao/acesos/%s_2x" % kind), "h": 4, "v": 4, "frames": 16, "fps": 10.0, "label": kind + " aceso"})
+		if ResourceLoader.exists(_path("interior/iluminacao/apagados/%s_2x" % kind)):
+			flames.append({"p": _path("interior/iluminacao/apagados/%s_2x" % kind), "label": "apagado"})
+	out.append(["Luz da noite: chamas acesas e apagadas", 1.0, flames])
+	var moonlit: Array = []
+	for base: String in ["fundo_quarto", "fundo_emporio", "fundo_casa_cida_v3_2x", "fundo_casa_tonho_2x", "fundo_curral_2x", "fundo_escola_2x"]:
+		moonlit.append({"p": _path("interior/" + base), "k": 0.25, "layers": [_path("interior/iluminacao/janelas/" + base)], "label": base + " (luar à noite: N)"})
+	out.append(["Luar pelas janelas (aperte N)", 0.5, moonlit])
 	return out
 
 

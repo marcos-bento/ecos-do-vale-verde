@@ -2,6 +2,8 @@
 ## Cenas só exibem este estado; SaveManager só o serializa.
 extends Node
 
+## Silo de feno mudou (20/12).
+signal silo_changed
 ## Novo Jogo ou carregamento: o estado inteiro foi substituído; cenas devem se reconstruir.
 signal state_replaced
 ## Roupa de evento de um morador mudou ("" = a de sempre).
@@ -173,6 +175,9 @@ var falas: Dictionary = {"heard": {}, "day": {}}
 ## Colheitas (itens de lavoura) vendidas pela caixa de envio, no jogo todo (História 2: com 30, o
 ## Seu Tião dá a galinha Pipoca).
 var crops_shipped := 0
+## Pacote Abrigos (19/12): bichos grandes encomendados com a Dona Cida ([{"kind": id}]); chegam no
+## sábado seguinte, na porteira (já pagos).
+var animal_orders: Array = []
 ## Pacote T: receitas que já sabe (id -> dia em que aprendeu), efeitos de hoje (buff -> true),
 ## objetos postos no chão (mapa -> {"x,y": item}) e lenha/mato ({mapa: {"day", "cells": {"x,y": tipo}}}).
 var known_recipes: Dictionary = {}
@@ -204,6 +209,18 @@ var _golem_accum := 0.0
 var fish_records: Dictionary = {}
 ## B1: encomenda na ferraria ({"upgrade": id, "ready_day": dia} ou upgrade "" = nenhuma).
 var forge: Dictionary = {"upgrade": "", "ready_day": 0}
+## História 3 (v40): obra da Carpintaria da Dita, no mesmo formato da forja (uma por vez).
+var works: Dictionary = {"upgrade": "", "ready_day": 0}
+## Bicho comprado ou encomendado chega filhote (20/12). As suítes antigas desligam para testar a
+## produção direto (não é salvo).
+var buy_young := true
+## Feno no silo do curral (v44).
+var silo_hay := 0
+## Caderno da Marina (v45): peixes fisgados que escaparam (id -> dia) e borboletas observadas (cor -> dia).
+var fish_seen: Dictionary = {}
+var butterflies_seen: Dictionary = {}
+## Fotos do Rafa no álbum (v42): id -> dia em que chegou.
+var photos: Dictionary = {}
 ## B3: correio. "inbox": cartas recebidas, da mais antiga à mais nova ({key, letter, day, arg, read,
 ## taken}); "seen": chaves já entregues (carta única "id"; repetidas "id:semana", "id:morador:ano"...).
 var mail: Dictionary = {"inbox": [], "seen": {}}
@@ -321,6 +338,7 @@ func _reset() -> void:
 	quests = {}
 	falas = {"heard": {}, "day": {}}
 	crops_shipped = 0
+	animal_orders = []
 	weather_seed = randi() % 1000000 + 1
 	weather_today = "sol"
 	weather_tomorrow = roll_weather(START_DAY + 1)
@@ -354,6 +372,11 @@ func _reset() -> void:
 	_golem_accum = 0.0
 	fish_records = {}
 	forge = {"upgrade": "", "ready_day": 0}
+	works = {"upgrade": "", "ready_day": 0}
+	photos = {}
+	silo_hay = 0
+	fish_seen = {}
+	butterflies_seen = {}
 	mail = {"inbox": [], "seen": {}}
 	pet = empty_pet()
 	festival_games = {}
@@ -902,12 +925,154 @@ func clear_crop(map_id: String, cell: Vector2i) -> void:
 
 # ---------------------------------------------------------------- animais (Pacote G)
 
+## Bichos que cabem em cada abrigo (galinheiro ou curral) no nível da ampliação.
 func pasture_capacity() -> int:
 	return GameData.PASTURE_CAPACITY_BY_LEVEL[upgrade_level("pasture")]
 
 
+## Algum abrigo ainda tem lugar (para avisos gerais; a compra confere o abrigo do bicho).
 func pasture_has_room() -> bool:
-	return animals.size() < pasture_capacity()
+	return GameData.SHELTERS.keys().any(func(id: String) -> bool: return shelter_count(id) < pasture_capacity())
+
+
+# ---------------------------------------------------------------- abrigos (Pacote Abrigos, 19/12)
+
+## Abrigo de cada espécie ("galinheiro" ou "curral"; "" se não tiver).
+static func shelter_of(kind: String) -> String:
+	for shelter_id: String in GameData.SHELTERS:
+		if (GameData.SHELTERS[shelter_id]["kinds"] as Array).has(kind):
+			return shelter_id
+	return ""
+
+
+## Galinheiro: reformado com o Seu Tião quando ele dá a Pipoca. Curral: com a reforma (obra no
+## Empório). Save antigo com bicho daquele abrigo: já está de pé.
+func shelter_open(shelter_id: String) -> bool:
+	var kinds: Array = GameData.SHELTERS.get(shelter_id, {}).get("kinds", [])
+	if animals.any(func(a: Dictionary) -> bool: return kinds.has(a["kind"])):
+		return true
+	match shelter_id:
+		"galinheiro":
+			return quest_status("pipoca") != ""
+		"curral":
+			return upgrade_level("barn") >= 2
+	return false
+
+
+## Bichos do abrigo, contando as encomendas que ainda vão chegar.
+func shelter_count(shelter_id: String) -> int:
+	var kinds: Array = GameData.SHELTERS.get(shelter_id, {}).get("kinds", [])
+	return animals.filter(func(a: Dictionary) -> bool: return kinds.has(a["kind"])).size() \
+		+ animal_orders.filter(func(o: Dictionary) -> bool: return kinds.has(o["kind"])).size()
+
+
+func has_room_for_animal(kind: String) -> bool:
+	var shelter_id := shelter_of(kind)
+	return shelter_id != "" and shelter_count(shelter_id) < pasture_capacity()
+
+
+## Os bichos estão no pasto agora? Dia seco, fora do inverno, das 6h às 18h. Quem não tem abrigo
+## de pé fica no pasto de qualquer jeito (como era antes).
+func animals_outside() -> bool:
+	return not is_wet_today() and season() != "winter" and minutes >= GameData.ANIMALS_OUT_FROM and minutes < GameData.ANIMALS_OUT_TO
+
+
+# ---------------------------------------------------------------- fotos do Rafa e telas de carregamento
+
+## A foto já pode existir: o Rafa mora no vale e o lugar (ou a festa) já aconteceu.
+func photo_available(photo_id: String, on_day := -1) -> bool:
+	var entry := GameData.photo(photo_id)
+	if entry.is_empty():
+		return false
+	var when := day if on_day < 0 else on_day
+	if not GameData.npc_arrived_by(GameData.PHOTOGRAPHER, when):
+		return false
+	var need := String(entry["need"])
+	if need == "":
+		return true
+	if need == "mine_open":
+		return mine_open()
+	if need.begins_with("restored:"):
+		return is_restored(need.trim_prefix("restored:"))
+	if need.begins_with("festa:"):
+		var parts := need.split(":")
+		var festival_id := parts[1]
+		if parts[2] == "1":
+			return GameData.festival_day(festival_id, 1) < when
+		for year in range(2, GameData.year_of(when) + 1):
+			if GameData.festival_day(festival_id, year) < when:
+				return true
+	return false
+
+
+func has_photo(photo_id: String) -> bool:
+	return photos.has(photo_id)
+
+
+## De manhã, o Rafa deixa no álbum as fotos que ficaram possíveis. Devolve as novas (em ordem).
+func photos_new_day() -> Array:
+	var added := []
+	for entry: Dictionary in GameData.PHOTOS:
+		if not photos.has(entry["id"]) and photo_available(entry["id"]):
+			photos[entry["id"]] = day
+			added.append(entry["id"])
+	return added
+
+
+## Tela de carregamento do mapa, pelo progresso: a vila seca, com chafariz ou com coreto; a pedreira
+## fechada ou aberta.
+func loading_art(map_id: String) -> String:
+	var region := String(GameData.LOADING_REGION.get(map_id, "farm"))
+	var file := region
+	match region:
+		"village":
+			file = "village" if is_restored("coreto") else ("village_chafariz" if is_restored("chafariz") else "village_inicial")
+		"quarry":
+			file = "quarry" if mine_open() else "quarry_fechada"
+	return GameData.LOADING_DIR + file + ".png"
+
+
+## Hora de dormir dos bichos no abrigo (descanso do Codex, 20/12).
+func animals_sleeping() -> bool:
+	return minutes >= GameData.ANIMALS_SLEEP_FROM or minutes < GameData.ANIMALS_SLEEP_TO
+
+
+func animal_outside(animal: Dictionary) -> bool:
+	return animals_outside() or not shelter_open(shelter_of(String(animal["kind"])))
+
+
+## Encomenda de bicho grande (paga agora; chega no sábado seguinte). Retorna false sem mudar nada.
+func order_animal(kind: String) -> bool:
+	var definition := GameData.get_animal(kind)
+	var shelter_id := shelter_of(kind)
+	if definition == null or not shelter_open(shelter_id) or not has_room_for_animal(kind):
+		return false
+	if not spend_money(price(definition.buy_price)):
+		return false
+	animal_orders.append({"kind": kind})
+	animals_changed.emit()
+	return true
+
+
+## Dia em que a próxima encomenda chega (o sábado seguinte; num sábado, o da semana que vem).
+func animal_order_day() -> int:
+	var d := day + 1
+	while GameData.weekday(d) != GameData.ANIMAL_ORDER_WEEKDAY:
+		d += 1
+	return d
+
+
+## Manhã de sábado: as encomendas chegam. Retorna os bichos novos.
+func _deliver_animal_orders() -> Array:
+	if animal_orders.is_empty() or GameData.weekday(day) != GameData.ANIMAL_ORDER_WEEKDAY:
+		return []
+	var arrived: Array = []
+	for order: Dictionary in animal_orders:
+		var animal := give_animal(String(order["kind"]), "", true, buy_young) # encomenda chega filhote (20/12)
+		if not animal.is_empty():
+			arrived.append(animal)
+	animal_orders = []
+	return arrived
 
 
 # ---------------------------------------------------------------- melhorias (Pacote H)
@@ -969,14 +1134,15 @@ func buy_upgrade(upgrade_id: String) -> bool:
 # ---------------------------------------------------------------- cavalo (D2)
 
 static func empty_horse() -> Dictionary:
-	return {"owned": false, "name": "", "mounted": false, "map": "farm", "cell": GameData.STABLE_HOME}
+	return {"owned": false, "name": "", "mounted": false, "map": "farm", "cell": GameData.STABLE_HOME, "coat": ""}
 
 
 ## Ganha o cavalo (só com o estábulo pronto). Ele fica na frente do estábulo.
 func get_horse(horse_name: String) -> bool:
 	if horse["owned"] or upgrade_level("stable") < 2:
 		return false
-	horse = {"owned": true, "name": clean_name(horse_name, GameData.HORSE_DEFAULT_NAME), "mounted": false, "map": "farm", "cell": GameData.STABLE_HOME}
+	horse = {"owned": true, "name": clean_name(horse_name, GameData.HORSE_DEFAULT_NAME), "mounted": false, "map": "farm", "cell": GameData.STABLE_HOME,
+		"coat": roll_coat("horse")}
 	horse_changed.emit()
 	return true
 
@@ -1034,7 +1200,19 @@ func _horse_end_day() -> void:
 # ---------------------------------------------------------------- pet (C3)
 
 static func empty_pet() -> Dictionary:
-	return {"kind": "", "name": "", "affection": 0, "petted_day": 0, "bowl_day": 0, "asked_day": 0}
+	return {"kind": "", "name": "", "affection": 0, "petted_day": 0, "bowl_day": 0, "asked_day": 0, "coat": ""}
+
+
+## Pelagem de um bicho que chega (Codex, 20/12): a de sempre ("") ou uma das três de
+## GameData.ANIMAL_COATS, sorteada uma vez e guardada nele (não muda ao trocar de mapa nem crescer).
+func roll_coat(kind: String) -> String:
+	var options: Array = GameData.ANIMAL_COATS.get(kind, [])
+	if options.is_empty():
+		return ""
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([weather_seed, day, next_animal_id, kind, "pelagem"])
+	var pick := rng.randi_range(0, options.size())
+	return "" if pick == 0 else String(options[pick - 1])
 
 
 ## Mostrar a escolha do pet agora? (sem pet e sem ter dito "Depois" hoje)
@@ -1047,6 +1225,7 @@ func adopt_pet(kind: String, pet_name: String) -> bool:
 		return false
 	pet["kind"] = kind
 	pet["name"] = clean_name(pet_name, "Bolinha" if kind == "dog" else "Mingau")
+	pet["coat"] = roll_coat(kind)
 	pet_changed.emit()
 	return true
 
@@ -1155,7 +1334,7 @@ func _letter_matches(letter: Dictionary) -> Array:
 		"npc_arrived":
 			var npc := String(trigger.get("npc", ""))
 			var definition := GameData.get_npc(npc)
-			return [[id, npc]] if definition != null and year() >= definition.arrives_year else []
+			return [[id, npc]] if definition != null and GameData.npc_present(npc) else []
 	return []
 
 
@@ -1224,7 +1403,8 @@ func forge_order(upgrade_id: String) -> Dictionary:
 		return {"ok": false, "reason": "invalid"}
 	if GameData.UPGRADE_NEEDS_FLAG.has(u["target"]) and not has_flag(GameData.UPGRADE_NEEDS_FLAG[u["target"]]):
 		return {"ok": false, "reason": "invalid"}
-	if String(forge.get("upgrade", "")) != "":
+	var job := job_of(shop)
+	if String(job.get("upgrade", "")) != "":
 		return {"ok": false, "reason": "busy"}
 	if wallet < price(int(u["price"])):
 		return {"ok": false, "reason": "money"}
@@ -1235,51 +1415,156 @@ func forge_order(upgrade_id: String) -> Dictionary:
 	for item_id: String in materials:
 		remove_item(item_id, int(materials[item_id]))
 	var days := int(shop.forge_days.get(int(u["level"]), 1))
-	forge = {"upgrade": upgrade_id, "ready_day": day + days}
+	job["upgrade"] = upgrade_id
+	job["ready_day"] = day + days
 	forge_changed.emit()
+	places_changed.emit()
 	return {"ok": true, "reason": "", "days": days}
+
+
+## Encomenda em andamento da loja (a forja da Joana ou a obra da Carpintaria).
+func job_of(shop: ShopDefinition) -> Dictionary:
+	return works if shop != null and shop.job_slot == "works" else forge
+
+
+## Obra da Carpintaria em andamento (a Dita trabalha na fazenda).
+func works_pending() -> bool:
+	return String(works.get("upgrade", "")) != ""
 
 
 ## De manhã: a encomenda pronta vira o nível novo da ferramenta. Retorna o id ou "".
 func _forge_new_day() -> String:
-	var upgrade_id := String(forge.get("upgrade", ""))
-	if upgrade_id == "" or day < int(forge.get("ready_day", 0)):
+	return _finish_job(forge)
+
+
+## De manhã: a obra pronta vira o nível novo (casa, pasto, estufa...). Retorna o id ou "".
+func _works_new_day() -> String:
+	return _finish_job(works)
+
+
+func _finish_job(job: Dictionary) -> String:
+	var upgrade_id := String(job.get("upgrade", ""))
+	if upgrade_id == "" or day < int(job.get("ready_day", 0)):
 		return ""
 	var u: Dictionary = GameData.UPGRADES[upgrade_id]
 	upgrades[u["target"]] = int(u["level"])
-	forge = {"upgrade": "", "ready_day": 0}
+	job["upgrade"] = ""
+	job["ready_day"] = 0
 	upgrades_changed.emit()
 	forge_changed.emit()
+	places_changed.emit()
 	check_achievements()
 	return upgrade_id
 
 
-## Compra no Empório: só com lugar no pasto e dinheiro. Retorna o animal novo ou {} (sem mudar nada).
+## Compra na hora (pintinho no Empório, e a Debug): só com lugar no abrigo e dinheiro. Retorna o
+## animal novo ou {} (sem mudar nada). Bicho grande no Empório é encomenda (order_animal).
 func buy_animal(kind: String) -> Dictionary:
 	var definition := GameData.get_animal(kind)
-	if definition == null or not pasture_has_room() or not spend_money(price(definition.buy_price)):
+	if definition == null or not has_room_for_animal(kind) or not spend_money(price(definition.buy_price)):
 		return {}
-	var animal := {"id": next_animal_id, "kind": kind, "name": _free_name(definition),
-		"affection": 0, "fed_today": false, "petted_today": false, "product": "", "days": 0}
-	next_animal_id += 1
+	var animal := _new_animal(kind, _free_name(definition), buy_young)
 	animals.append(animal)
 	animals_changed.emit()
 	check_achievements()
 	return animal.duplicate()
 
 
-## Bicho dado por morador (a Pipoca do Seu Tião): de graça, com nome, se houver lugar no pasto.
-func give_animal(kind: String, animal_name: String = "") -> Dictionary:
+## Bicho dado por morador (a Pipoca do Seu Tião): de graça, com nome, se houver lugar no abrigo.
+## ordered: encomenda que chega (o lugar já estava reservado).
+func give_animal(kind: String, animal_name: String = "", ordered := false, young := false) -> Dictionary:
 	var definition := GameData.get_animal(kind)
-	if definition == null or not pasture_has_room():
+	if definition == null or (not ordered and not has_room_for_animal(kind)):
 		return {}
-	var animal := {"id": next_animal_id, "kind": kind, "name": animal_name if animal_name != "" else _free_name(definition),
-		"affection": 0, "fed_today": false, "petted_today": false, "product": "", "days": 0}
-	next_animal_id += 1
+	var animal := _new_animal(kind, animal_name if animal_name != "" else _free_name(definition), young)
 	animals.append(animal)
 	animals_changed.emit()
 	check_achievements()
 	return animal.duplicate()
+
+
+## Bicho novo (20/12): sexo sorteado, pelagem sorteada; young = chega filhote.
+func _new_animal(kind: String, animal_name: String, young: bool, sex := "", coat := "") -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([weather_seed, day, next_animal_id, kind, "sexo"])
+	var animal := {"id": next_animal_id, "kind": kind, "name": animal_name,
+		"affection": 0, "fed_today": false, "petted_today": false, "product": "", "days": 0,
+		"coat": coat if coat != "" or sex != "" else roll_coat(kind),
+		"sex": sex if sex != "" else ("f" if rng.randi_range(0, 1) == 0 else "m"),
+		"young": young, "care": 0, "due": 0, "born": 0, "grew": 0}
+	next_animal_id += 1
+	return animal
+
+
+static func is_young(animal: Dictionary) -> bool:
+	return bool(animal.get("young", false))
+
+
+## Par para a maçã do amor: adulto da mesma espécie e do outro sexo, sem cria a caminho. {} se não há.
+func love_partner(animal_id: int) -> Dictionary:
+	var animal := _animal_ref(animal_id)
+	if animal.is_empty():
+		return {}
+	for other: Dictionary in animals:
+		if other["id"] != animal_id and other["kind"] == animal["kind"] and not is_young(other) \
+				and String(other.get("sex", "")) != String(animal.get("sex", "")) and String(other.get("sex", "")) != "":
+			return other.duplicate()
+	return {}
+
+
+## Dá a maçã do amor: {"ok", "reason" ("missing"/"young"/"kind"/"partner"/"due"/"room"), "mother", "father", "due"}.
+func give_love_apple(animal_id: int) -> Dictionary:
+	var animal := _animal_ref(animal_id)
+	if animal.is_empty() or item_count(GameData.LOVE_APPLE) <= 0:
+		return {"ok": false, "reason": "missing"}
+	if not GameData.BREEDS.has(animal["kind"]):
+		return {"ok": false, "reason": "kind"}
+	if is_young(animal):
+		return {"ok": false, "reason": "young"}
+	var partner := love_partner(animal_id)
+	if partner.is_empty():
+		return {"ok": false, "reason": "partner"}
+	var mother: Dictionary = animal if String(animal.get("sex", "")) == "f" else _animal_ref(int(partner["id"]))
+	if int(mother.get("due", 0)) > 0:
+		return {"ok": false, "reason": "due"}
+	if not has_room_for_animal(animal["kind"]):
+		return {"ok": false, "reason": "room"}
+	remove_item(GameData.LOVE_APPLE, 1)
+	mother["due"] = day + GameData.BIRTH_DAYS
+	mother["father"] = int((partner if mother == animal else animal)["id"])
+	animal["affection"] = mini(int(animal["affection"]) + 1, GameData.MAX_AFFECTION)
+	animals_changed.emit()
+	return {"ok": true, "mother": mother["name"], "father": String((partner if mother == animal else animal)["name"]), "due": mother["due"]}
+
+
+## Manhã: filhotes que já tiveram os dias de cuidado crescem; crias que chegaram na hora nascem
+## (com lugar no abrigo; senão esperam). {"grew": [nomes], "born": [descrição]}.
+func _young_new_day() -> Dictionary:
+	var grew: Array = []
+	var born: Array = []
+	for animal: Dictionary in animals.duplicate():
+		if is_young(animal) and int(animal.get("care", 0)) >= GameData.YOUNG_CARE_DAYS:
+			animal["young"] = false
+			animal["grew"] = day
+			grew.append(animal["name"])
+		var due := int(animal.get("due", 0))
+		if due > 0 and day >= due and has_room_for_animal(animal["kind"]):
+			animal["due"] = 0
+			var father := _animal_ref(int(animal.get("father", -1)))
+			var coats := [String(animal.get("coat", ""))]
+			if not father.is_empty():
+				coats.append(String(father.get("coat", "")))
+			var rng := RandomNumberGenerator.new()
+			rng.seed = hash([weather_seed, day, next_animal_id, "cria"])
+			var baby := _new_animal(animal["kind"], _free_name(GameData.get_animal(animal["kind"])), true,
+				"f" if rng.randi_range(0, 1) == 0 else "m", coats[rng.randi_range(0, coats.size() - 1)])
+			baby["born"] = day
+			animal.erase("father")
+			animals.append(baby)
+			born.append("%s (%s de %s)" % [baby["name"], GameData.BABY_NAMES.get(animal["kind"], "filhote"), animal["name"]])
+	if not grew.is_empty() or not born.is_empty():
+		animals_changed.emit()
+	return {"grew": grew, "born": born}
 
 
 ## O Empório vende bicho depois que o Seu Tião dá a Pipoca (ou se a fazenda já tem algum).
@@ -1340,16 +1625,27 @@ func collect_product(animal_id: int) -> String:
 
 ## Cocho: alimenta, na ordem da compra, quem ainda não comeu, enquanto houver ração para o animal inteiro.
 ## Quem valida energia é o AnimalController. Retorna {"fed": n, "used": rações, "hungry": quem ficou sem}.
-func feed_animals() -> Dictionary:
+## Pacote Abrigos: feno primeiro (é de graça, do capim), depois a ração. kinds: só esses bichos (o
+## cocho de dentro de um abrigo); vazio = todos.
+func feed_animals(kinds: Array = []) -> Dictionary:
 	var fed := 0
 	var used := 0
 	var hungry := 0
 	for animal: Dictionary in animals:
-		if animal["fed_today"]:
+		if animal["fed_today"] or (not kinds.is_empty() and not kinds.has(animal["kind"])):
 			continue
 		var need := GameData.get_animal(animal["kind"]).feed_per_day
-		if item_count("feed") >= need:
-			remove_item("feed", need)
+		# Silo (20/12) primeiro, depois o feno da mochila, depois a ração.
+		if silo_hay >= need:
+			silo_hay -= need
+			silo_changed.emit()
+			animal["fed_today"] = true
+			fed += 1
+			used += need
+			continue
+		var food := GameData.HAY if item_count(GameData.HAY) >= need else "feed"
+		if item_count(food) >= need:
+			remove_item(food, need)
 			animal["fed_today"] = true
 			fed += 1
 			used += need
@@ -1360,8 +1656,59 @@ func feed_animals() -> Dictionary:
 	return {"fed": fed, "used": used, "hungry": hungry}
 
 
-func hungry_count() -> int:
-	return animals.filter(func(a: Dictionary) -> bool: return not a["fed_today"]).size()
+func hungry_count(kinds: Array = []) -> int:
+	return animals.filter(func(a: Dictionary) -> bool: return not a["fed_today"] and (kinds.is_empty() or kinds.has(a["kind"]))).size()
+
+
+## Rações e feno somados (o cocho aceita os dois; o silo também).
+func food_count() -> int:
+	return item_count("feed") + item_count(GameData.HAY) + silo_hay
+
+
+## O silo existe com o curral reformado.
+func has_silo() -> bool:
+	return shelter_open("curral")
+
+
+func silo_capacity() -> int:
+	return GameData.SILO_PER_LEVEL * maxi(1, upgrade_level("barn") - 1) if has_silo() else 0
+
+
+## Nível do desenho da escotilha: 0 vazio, 1 baixo, 2 médio, 3 cheio.
+func silo_level() -> int:
+	if silo_hay <= 0 or silo_capacity() <= 0:
+		return 0
+	var fill := float(silo_hay) / float(silo_capacity())
+	return 3 if fill > 0.66 else (2 if fill > 0.33 else 1)
+
+
+## Caderno da Marina: o peixe fisgou (mesmo que escape) fica "avistado". true se é novidade.
+func see_fish(fish_id: String) -> bool:
+	if not GameData.FISH.has(fish_id) or fish_seen.has(fish_id):
+		return false
+	fish_seen[fish_id] = day
+	return true
+
+
+## Caderno da Marina: chegou perto de uma borboleta (amarela, lilas ou branca). true se é novidade.
+func see_butterfly(color_id: String) -> bool:
+	if butterflies_seen.has(color_id) or not GameData.CADERNO_BUTTERFLIES.any(func(b: Dictionary) -> bool: return b["id"] == color_id):
+		return false
+	butterflies_seen[color_id] = day
+	return true
+
+
+## Guarda o feno da mochila no silo (até encher). Devolve quanto guardou.
+func store_hay() -> int:
+	if not has_silo():
+		return 0
+	var amount := mini(item_count(GameData.HAY), silo_capacity() - silo_hay)
+	if amount <= 0:
+		return 0
+	remove_item(GameData.HAY, amount)
+	silo_hay += amount
+	silo_changed.emit()
+	return amount
 
 
 func _animal_ref(animal_id: int) -> Dictionary:
@@ -1378,6 +1725,16 @@ func _end_day_animals() -> Dictionary:
 	var hungry: Array = []
 	for animal: Dictionary in animals:
 		var definition := GameData.get_animal(animal["kind"])
+		if is_young(animal):
+			# Filhote (20/12): cresce com comida E carinho no mesmo dia; não produz.
+			if animal["fed_today"] and animal["petted_today"]:
+				animal["care"] = int(animal.get("care", 0)) + 1
+			if not animal["fed_today"]:
+				animal["affection"] = maxi(int(animal["affection"]) - 1, 0)
+				hungry.append(animal["name"])
+			animal["fed_today"] = false
+			animal["petted_today"] = false
+			continue
 		if animal["fed_today"]:
 			# C3: a ovelha leva alguns dias para a lã; o porco não acha trufa no inverno.
 			animal["days"] = int(animal.get("days", 0)) + 1
@@ -1519,17 +1876,31 @@ func end_day(fainted: bool = false, faint_reason: String = "clock") -> Dictionar
 	time_changed.emit(minutes)
 	var report := {"day": day, "sold": sold, "earned": earned, "animals": pasture, "sick": sick_today, "fainted": fainted,
 		"faint_reason": faint_reason if fainted else ""}
+	var arrived := _deliver_animal_orders()
+	if not arrived.is_empty():
+		report["animal_orders"] = arrived.map(func(a: Dictionary) -> String: return "%s (%s)" % [a["name"], GameData.get_animal(a["kind"]).display_name.to_lower()])
 	if refresh_board():
 		report["board_new"] = true
 	var forged := _forge_new_day()
 	if forged != "":
 		report["forge_done"] = forged
+	var built := _works_new_day()
+	if built != "":
+		report["works_done"] = built
 	var restored_now := _restore_new_day()
 	if not restored_now.is_empty():
 		report["restored"] = restored_now
 	var letters := mail_new_day()
 	if letters > 0:
 		report["mail"] = letters
+	var young_news := _young_new_day()
+	if not young_news["grew"].is_empty():
+		report["grew"] = young_news["grew"]
+	if not young_news["born"].is_empty():
+		report["born"] = young_news["born"]
+	var new_photos := photos_new_day()
+	if not new_photos.is_empty():
+		report["photos"] = new_photos
 	if GameData.birthday_on(day) != "":
 		report["birthday"] = GameData.birthday_on(day)
 	# Virada de estação: o que não cresce na estação nova morre (o solo continua arado).
@@ -2102,7 +2473,8 @@ func _board_pool() -> Array:
 	if has_flag("fishing_rod"):
 		for fish_id: String in GameData.FISH:
 			var f: Dictionary = GameData.FISH[fish_id]
-			if (f["seasons"] as Array).has(season_id) and int(f["rarity"]) < 2:
+			if (f["seasons"] as Array).has(season_id) and int(f["rarity"]) < 2 and String(f.get("zone", "")) != "fundo" \
+					and (not (f.get("waters", []) as Array).has("lago_subterraneo") or mine_deepest() >= GameData.MINE_LAKE_FROM):
 				pool.append([fish_id, 1, 2])
 	if animal_count("chicken") > 0:
 		pool.append(["egg", 2, 5])
@@ -2130,7 +2502,7 @@ func _make_board_requests(week: int) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("quadro_%d" % week)
 	# B1: quem já mora no vale e prega recados (a ordem do catálogo mantém o sorteio estável).
-	var npcs: Array = GameData.present_npcs().filter(func(n: String) -> bool: return not GameData.board_notes(n).is_empty())
+	var npcs: Array = GameData.present_npcs().filter(func(n: String) -> bool: return not GameData.board_notes(n).is_empty() and n != GameData.CITY_TRADER)
 	var pool := _board_pool()
 	var out: Array = []
 	for i in mini(GameData.BOARD_PER_WEEK, npcs.size()):
@@ -2148,6 +2520,16 @@ func _make_board_requests(week: int) -> Array:
 		var note := String(notes[rng.randi_range(0, notes.size() - 1)]) % board_amount_text(item_id, quantity)
 		out.append({"id": "w%d_%d" % [week, i], "npc": npc_id, "item": item_id, "quantity": quantity,
 			"reward": reward, "note": note, "done": false})
+	# História 3: o pedido da cidade do Seu Elias, toda semana, pagando a mais.
+	if GameData.npc_present(GameData.CITY_TRADER) and not pool.is_empty():
+		var pick: Array = pool.pop_at(rng.randi_range(0, pool.size() - 1))
+		var item_id: String = pick[0]
+		var quantity := rng.randi_range(int(pick[1]), int(pick[2])) * 2
+		var price := GameData.get_item(item_id).sell_price
+		var reward := int(round((price * quantity * GameData.BOARD_PAY * GameData.CITY_ORDER_BONUS + GameData.BOARD_BONUS) / 10.0)) * 10
+		var notes: Array = GameData.board_notes(GameData.CITY_TRADER)
+		out.append({"id": "c%d" % week, "npc": GameData.CITY_TRADER, "item": item_id, "quantity": quantity, "reward": reward,
+			"note": String(notes[rng.randi_range(0, notes.size() - 1)]) % board_amount_text(item_id, quantity), "done": false})
 	return out
 
 
@@ -2320,34 +2702,49 @@ func active_bait(map_id: String) -> String:
 	return ""
 
 
-func roll_fish(rng: RandomNumberGenerator, bait_id: String = "", map_id: String = "") -> String:
+## Pacote Águas: deep = a boia caiu no fundo (lançada longe). Cada água tem a sua lista; de vez em
+## quando sai um achado (GameData.FISH_FINDS) em vez de peixe.
+func roll_fish(rng: RandomNumberGenerator, bait_id: String = "", map_id: String = "", deep: bool = false) -> String:
 	# Quest "O Tucunaré Velho" (14/12): na janela certa, metade das mordidas na lagoa da fazenda é dele.
 	if map_id == "farm" and quest_status("tucunare_velho") == "active" and not quest_goal_progress("tucunare_velho")["done"] \
 			and season() == "summer" and is_wet_today() and minutes >= 1080 and minutes < 1200 and rng.randf() < 0.5:
 		return "tucunare_velho"
-	var weights := GameData.fish_weights(season(), minutes, is_wet_today())
+	# Achado no anzol: nunca no primeiro peixe da vida (a primeira fisgada é sempre peixe).
+	if map_id != "" and journal_count("caught") > 0 and rng.randf() < GameData.FISH_FIND_CHANCE:
+		return _pick_weighted(rng, GameData.FISH_FINDS, "bota_velha")
+	var water := GameData.water_of(map_id)
+	var weights := GameData.fish_weights(season(), minutes, is_wet_today(), water, deep)
 	weights.erase("tucunare_velho")
 	# Sorte e isca (Pacote T; C4: cada isca dobra os raros quantas vezes diz GameData.BAITS).
 	var boosts := (1 if has_luck() else 0) + (int(GameData.BAITS[bait_id]["rare"]) if GameData.BAITS.has(bait_id) else 0)
 	for fish_id: String in weights:
 		if GameData.FISH.has(fish_id) and int(GameData.FISH[fish_id]["weight"]) <= GameData.RARE_FISH_WEIGHT:
-			weights[fish_id] = int(weights[fish_id]) * (1 << boosts)
+			weights[fish_id] = int(weights[fish_id]) * (1 << boosts) * (GameData.DEEP_RARE_MULT if deep else 1)
+	return _pick_weighted(rng, weights, "lambari")
+
+
+func _pick_weighted(rng: RandomNumberGenerator, weights: Dictionary, fallback: String) -> String:
 	var total := 0
-	for fish_id: String in weights:
-		total += int(weights[fish_id])
+	for key: String in weights:
+		total += int(weights[key])
+	if total <= 0:
+		return fallback
 	var pick := rng.randi_range(1, total)
-	for fish_id: String in weights:
-		pick -= int(weights[fish_id])
+	for key: String in weights:
+		pick -= int(weights[key])
 		if pick <= 0:
-			return fish_id
-	return "lambari"
+			return key
+	return fallback
 
 
 ## Tamanho (cm) do peixe fisgado: os grandes são mais raros (a curva puxa para o mínimo); com sorte,
 ## um pouco maiores.
-func roll_fish_size(fish_id: String, rng: RandomNumberGenerator) -> int:
+func roll_fish_size(fish_id: String, rng: RandomNumberGenerator, deep: bool = false) -> int:
 	var size: Array = GameData.FISH[fish_id]["size"]
-	var t := pow(rng.randf(), 1.7 if not has_luck() else 1.3)
+	var curve := 1.7 if not has_luck() else 1.3
+	if deep:
+		curve = minf(curve, GameData.DEEP_SIZE_CURVE)
+	var t := pow(rng.randf(), curve)
 	return int(roundf(lerpf(float(size[0]), float(size[1]), t)))
 
 
@@ -2605,7 +3002,7 @@ func set_flag(flag: String) -> void:
 # ---------------------------------------------------------------- receitas (Pacote T)
 
 func knows_recipe(recipe_id: String) -> bool:
-	return known_recipes.has(recipe_id)
+	return known_recipes.has(recipe_id) or String(GameData.RECIPE_SOURCES.get(recipe_id, {}).get("type", "")) == "start"
 
 
 ## Aprende a receita (fogão ou bancada). Retorna false se já sabia ou se não existe.
@@ -3129,18 +3526,34 @@ func debris_at(map_id: String, cell: Vector2i) -> String:
 
 ## Tira a lenha/mato da célula e põe o que ela dá na mochila (com sorte, um a mais). Retorna
 ## {"item_id", "amount"} ou {} se não havia nada ou não cabe.
-func clear_debris(map_id: String, cell: Vector2i) -> Dictionary:
+func clear_debris(map_id: String, cell: Vector2i, tool_id := "") -> Dictionary:
 	var kind := debris_at(map_id, cell)
 	if kind == "":
 		return {}
-	var d: Dictionary = GameData.DEBRIS[kind]
-	if not has_room_for(d["drop"]):
+	var drop := debris_drop(kind, tool_id)
+	# Silo (20/12): o feno vai direto para o silo do curral, enquanto couber.
+	if drop[0] == GameData.HAY and has_silo() and silo_hay < silo_capacity():
+		var stored := mini(int(drop[1]) + (1 if luck_roll() else 0), silo_capacity() - silo_hay)
+		silo_hay += stored
+		debris[map_id]["cells"].erase(cell_to_key(cell))
+		debris_changed.emit(map_id)
+		silo_changed.emit()
+		return {"item_id": drop[0], "amount": stored, "silo": true}
+	if not has_room_for(drop[0]):
 		return {}
-	var amount := int(d["amount"]) + (1 if luck_roll() else 0)
+	var amount := int(drop[1]) + (1 if luck_roll() else 0)
 	debris[map_id]["cells"].erase(cell_to_key(cell))
-	add_item(d["drop"], amount)
+	add_item(drop[0], amount)
 	debris_changed.emit(map_id)
-	return {"item_id": d["drop"], "amount": amount}
+	return {"item_id": drop[0], "amount": amount}
+
+
+## [item, quantidade] que a lenha/mato dá com a ferramenta: a foice corta o capim (mato) em feno.
+static func debris_drop(kind: String, tool_id := "") -> Array:
+	var d: Dictionary = GameData.DEBRIS[kind]
+	if kind == "weeds" and tool_id == GameData.SICKLE:
+		return [GameData.HAY, GameData.SICKLE_HAY]
+	return [d["drop"], int(d["amount"])]
 
 
 # ---------------------------------------------------------------- árvores
@@ -3844,18 +4257,24 @@ func to_dict() -> Dictionary:
 	return {
 		"profile": {"farm_name": farm_name, "player_name": player_name, "play_seconds": play_seconds},
 		"forge": forge.duplicate(),
+		"works": works.duplicate(),
+		"photos": photos.duplicate(),
+		"silo_hay": silo_hay,
+		"fish_seen": fish_seen.duplicate(),
+		"butterflies_seen": butterflies_seen.duplicate(),
 		"mail": mail.duplicate(true),
 		"pet": pet.duplicate(),
 		"festival_games": festival_games.duplicate(),
 		# D2: montado, o cavalo fica salvo onde o jogador está (e o jogo volta a pé).
 		"horse": {"owned": horse["owned"], "name": horse["name"], "mounted": false,
 			"map": player_map_id if is_mounted() else String(horse["map"]),
-			"cell": cell_to_key(player_cell if is_mounted() and has_player_cell else horse_cell())},
+			"cell": cell_to_key(player_cell if is_mounted() and has_player_cell else horse_cell()), "coat": String(horse.get("coat", ""))},
 		"golems": golems.duplicate(true),
 		"diary": diary.duplicate(true),
 		"quests": quests.duplicate(true),
 		"falas": falas.duplicate(true),
 		"crops_shipped": crops_shipped,
+		"animal_orders": animal_orders.duplicate(true),
 		"next_golem_id": next_golem_id,
 		"fish_records": fish_records.duplicate(),
 		"day": day,
@@ -3907,6 +4326,17 @@ func apply_dict(data: Dictionary) -> void:
 	player_name = String(data["profile"]["player_name"])
 	play_seconds = float(data["profile"]["play_seconds"])
 	forge = {"upgrade": String(data["forge"]["upgrade"]), "ready_day": int(data["forge"]["ready_day"])}
+	works = {"upgrade": String(data["works"]["upgrade"]), "ready_day": int(data["works"]["ready_day"])}
+	silo_hay = int(data.get("silo_hay", 0))
+	fish_seen = {}
+	for key: String in data.get("fish_seen", {}):
+		fish_seen[key] = int(data["fish_seen"][key])
+	butterflies_seen = {}
+	for key: String in data.get("butterflies_seen", {}):
+		butterflies_seen[key] = int(data["butterflies_seen"][key])
+	photos = {}
+	for photo_id: String in data.get("photos", {}):
+		photos[photo_id] = int(data["photos"][photo_id])
 	diary = {"tastes": {}, "ecos": {}}
 	for npc_id: String in data["diary"]["tastes"]:
 		var tastes := {}
@@ -3921,19 +4351,20 @@ func apply_dict(data: Dictionary) -> void:
 		quests[quest_id] = {"step": int(q["step"]), "started": int(q["started"]), "done": int(q["done"]), "base": int(q["base"]),
 			"events": Array(q["events"]).map(func(e) -> String: return String(e))}
 	crops_shipped = int(data["crops_shipped"])
+	animal_orders = Array(data["animal_orders"]).map(func(o) -> Dictionary: return {"kind": String(o["kind"])})
 	falas = {"heard": {}, "day": {}}
 	for npc_id: String in data["falas"]["heard"]:
 		falas["heard"][npc_id] = Array(data["falas"]["heard"][npc_id]).map(func(h) -> int: return int(h))
 	for npc_id: String in data["falas"]["day"]:
 		falas["day"][npc_id] = int(data["falas"]["day"][npc_id])
 	horse = {"owned": bool(data["horse"]["owned"]), "name": String(data["horse"]["name"]), "mounted": false,
-		"map": String(data["horse"]["map"]), "cell": key_to_cell(String(data["horse"]["cell"]))}
+		"map": String(data["horse"]["map"]), "cell": key_to_cell(String(data["horse"]["cell"])), "coat": String(data["horse"].get("coat", ""))}
 	festival_games = {}
 	for key: String in data["festival_games"]:
 		festival_games[key] = int(data["festival_games"][key])
 	pet = empty_pet()
 	for key: String in pet:
-		pet[key] = String(data["pet"][key]) if key in ["kind", "name"] else int(data["pet"][key])
+		pet[key] = String(data["pet"].get(key, "")) if key in ["kind", "name", "coat"] else int(data["pet"][key])
 	mail = {"inbox": [], "seen": {}}
 	for entry: Dictionary in data["mail"]["inbox"]:
 		mail["inbox"].append({"key": String(entry["key"]), "letter": String(entry["letter"]), "day": int(entry["day"]),
@@ -3964,7 +4395,12 @@ func apply_dict(data: Dictionary) -> void:
 	for animal_in: Dictionary in data["animals"]:
 		animals.append({"id": int(animal_in["id"]), "kind": String(animal_in["kind"]), "name": String(animal_in["name"]),
 			"affection": int(animal_in["affection"]), "fed_today": bool(animal_in["fed_today"]),
-			"petted_today": bool(animal_in["petted_today"]), "product": String(animal_in["product"]), "days": int(animal_in.get("days", 0))})
+			"petted_today": bool(animal_in["petted_today"]), "product": String(animal_in["product"]), "days": int(animal_in.get("days", 0)),
+			"coat": String(animal_in.get("coat", "")), "sex": String(animal_in.get("sex", "f")),
+			"young": bool(animal_in.get("young", false)), "care": int(animal_in.get("care", 0)),
+			"due": int(animal_in.get("due", 0)), "born": int(animal_in.get("born", 0)), "grew": int(animal_in.get("grew", 0))})
+		if animal_in.has("father"):
+			animals.back()["father"] = int(animal_in["father"])
 	next_animal_id = int(data["next_animal_id"])
 	for target: String in data["upgrades"]:
 		upgrades[target] = int(data["upgrades"][target])

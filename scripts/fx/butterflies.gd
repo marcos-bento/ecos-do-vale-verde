@@ -12,6 +12,7 @@ extends Node2D
 const HD_TEXTURE := "res://assets/fx/borboleta_2x.png"
 const FLAP_OPEN := 0.09
 const FLAP_CLOSED := 0.07
+const OBSERVE_RANGE := 22.0
 
 var _flies: Array[Dictionary] = []
 var _rng := RandomNumberGenerator.new()
@@ -66,6 +67,22 @@ func _process(delta: float) -> void:
 			s.frame = 0 if fmod(f["flap"], FLAP_OPEN + FLAP_CLOSED) < FLAP_OPEN else 1
 		var bob := 0.0 if f["rest"] > 0.0 else sin(f["phase"] * 1.7) * 2.0
 		s.position = (f["pos"] + Vector2(0, bob)).round()
+
+
+## Caderno da Marina (20/12): chegar a menos de OBSERVE_RANGE de uma borboleta (de dia, visível)
+## a registra pela cor (a ordem dos tints é a de GameData.CADERNO_BUTTERFLIES). Devolve a cor nova
+## observada, ou "".
+func observe(at_global: Vector2) -> String:
+	if not visible or not is_visible_in_tree():
+		return ""
+	for i in _flies.size():
+		var s: Sprite2D = _flies[i]["sprite"]
+		if s.global_position.distance_to(at_global) > OBSERVE_RANGE:
+			continue
+		var color_id := String(GameData.CADERNO_BUTTERFLIES[i % GameData.CADERNO_BUTTERFLIES.size()]["id"])
+		if GameState.see_butterfly(color_id):
+			return color_id
+	return ""
 
 
 ## Topo de uma flor qualquer (spots já são o topo; a borboleta pousa ali).

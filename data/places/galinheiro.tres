@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="PlaceDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/maps/place_definition.gd" id="1_place"]
+[ext_resource type="Texture2D" path="res://assets/buildings/galinheiro_2x.png" id="2_art"]
+[ext_resource type="Texture2D" path="res://assets/buildings/galinheiro_ruina_2x.png" id="3_ruin"]
+
+[resource]
+script = ExtResource("1_place")
+id = "Galinheiro"
+map_id = "farm"
+kind = 0
+display_name = "Galinheiro"
+cells = Array[Vector2i]([Vector2i(21, 8)])
+blocked = Array[Vector2i]([Vector2i(20, 8), Vector2i(22, 8)])
+texture = ExtResource("2_art")
+texture_scale = 0.5
+foot = Vector2i(21, 8)
+target_map = "galinheiro"
+target_entry = "porta"
+entry_id = "porta_galinheiro"
+entry_cell = Vector2i(21, 9)
+ruin_texture = ExtResource("3_ruin")
+ruin_until = "shelter:galinheiro"
+ruin_message = "O galinheiro da Aurora está caindo aos pedaços. O Seu Tião diz que dá para reformar quando a fazenda engrenar."

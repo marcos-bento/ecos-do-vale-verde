@@ -28,6 +28,10 @@ var choice_button: Button
 var face_rect: TextureRect
 ## Retrato por fala (índice → textura), para trocar a expressão no meio da conversa.
 var _faces := {}
+## Busto HD 96×96 (Codex, 20/12): no espaço à esquerda da caixa, alinhado pela base. Os retratos de
+## 32×32 continuam dentro da caixa.
+var bust_rect: TextureRect
+const HD_MIN := 64
 
 
 ## Pacote J: mantém os painéis fora do recorte da câmera e da barra de gestos.
@@ -69,6 +73,21 @@ func _ready() -> void:
 	face_rect.visible = false
 	row.add_child(face_rect)
 	vbox.reparent(row, false)
+	bust_rect = TextureRect.new()
+	bust_rect.name = "Bust"
+	bust_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	bust_rect.stretch_mode = TextureRect.STRETCH_KEEP
+	bust_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bust_rect.anchor_left = 0.0
+	bust_rect.anchor_right = 0.0
+	bust_rect.anchor_top = 1.0
+	bust_rect.anchor_bottom = 1.0
+	bust_rect.offset_left = -4
+	bust_rect.offset_right = 92
+	bust_rect.offset_top = -104
+	bust_rect.offset_bottom = -8
+	bust_rect.visible = false
+	catcher.add_child(bust_rect)
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	Controls.device_changed.connect(func(_g: bool) -> void: _refresh_hints())
 	Controls.bindings_changed.connect(_refresh_hints)
@@ -82,8 +101,7 @@ func is_open() -> bool:
 ## choice: texto do botão extra na última fala ("" = sem botão; avançar sempre fecha).
 ## Rosto da próxima conversa (null = sem retrato); faces: índice da fala → outra expressão. Vale até fechar.
 func set_face(texture: Texture2D, faces: Dictionary = {}) -> void:
-	face_rect.texture = texture
-	face_rect.visible = texture != null
+	_show_face(texture)
 	_faces = faces.duplicate()
 	_faces[-1] = texture
 
@@ -136,7 +154,23 @@ func choose() -> void:
 func _clear_face() -> void:
 	face_rect.texture = null
 	face_rect.visible = false
+	bust_rect.texture = null
+	bust_rect.visible = false
 	_faces = {}
+
+
+## Busto HD (≥ 64 px) fora da caixa; retrato pequeno dentro.
+func _show_face(texture: Texture2D) -> void:
+	var hd := texture != null and texture.get_width() >= HD_MIN
+	bust_rect.texture = texture if hd else null
+	bust_rect.visible = hd
+	face_rect.texture = null if hd else texture
+	face_rect.visible = texture != null and not hd
+
+
+## Quem está aparecendo agora (busto ou retrato).
+func current_face() -> Texture2D:
+	return bust_rect.texture if bust_rect.visible else face_rect.texture
 
 
 func _update_choice() -> void:
@@ -150,10 +184,8 @@ func is_line_complete() -> bool:
 func _show_line() -> void:
 	Sfx.play(_line_sound)
 	text_label.text = _lines[_index]
-	if face_rect.visible or _faces.has(_index):
-		var texture: Texture2D = _faces.get(_index, _faces.get(-1))
-		face_rect.texture = texture
-		face_rect.visible = texture != null
+	if face_rect.visible or bust_rect.visible or _faces.has(_index):
+		_show_face(_faces.get(_index, _faces.get(-1)))
 	_shown = 0.0
 	text_label.visible_characters = 0 if chars_per_second > 0.0 else -1
 	more_label.visible = chars_per_second <= 0.0

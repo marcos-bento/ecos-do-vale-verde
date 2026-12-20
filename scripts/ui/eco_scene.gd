@@ -189,6 +189,10 @@ static func narrator_name(narrator: String) -> String:
 
 
 static func narrator_portrait(narrator: String) -> Texture2D:
+	# Busto HD do Codex (20/12) à metade, 48 px (Aurora jovem ou idosa, Bastião, moradores).
+	var hd := GameData.hd_portrait(narrator)
+	if hd != null:
+		return hd
 	if GameData.get_npc(narrator) != null:
 		return GameData.npc_portrait(narrator)
 	var path := "res://assets/ui/retrato_%s.png" % narrator

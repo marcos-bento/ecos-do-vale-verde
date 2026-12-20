@@ -13,6 +13,7 @@ var _player: Player
 
 
 func run() -> int:
+	GameState.buy_young = false # (20/12) aqui o bicho comprado já é adulto
 	SaveManager.save_dir = TEST_DIR
 	_clear_saves()
 	GameState.boot_request = "new"
@@ -43,6 +44,7 @@ func run() -> int:
 
 	_clear_saves()
 	print("\n%s — %d falha(s)" % ["OK" if _failures == 0 else "FALHOU", _failures])
+	GameState.buy_young = true
 	return _failures
 
 
@@ -69,10 +71,14 @@ func _test_pasture_layout() -> void:
 	for y in range(_farm.pasture.position.y, _farm.pasture.end.y):
 		for x in range(_farm.pasture.position.x, _farm.pasture.end.x):
 			var cell := Vector2i(x, y)
+			if FarmMap.SHELTER_ART.any(func(r: Rect2i) -> bool: return r.has_point(cell)):
+				continue # Pacote Abrigos: galinheiro e curral ficam no pasto (o bicho não entra ali)
 			if not _farm.is_inside(cell) or _farm.is_blocked(cell) or _farm.is_plantable(cell) or _farm.get_warp(cell) != null or _farm.get_interactable(cell) != null:
 				bad.append(cell)
 	_check(bad.is_empty(), "Pasto %s: todas as células livres e fora do campo %s" % [_farm.pasture, bad])
 	for marker in _farm.get_node("Entries").get_children():
+		if String(marker.name) == "porta_galinheiro":
+			continue # Pacote Abrigos: a porta do galinheiro dá no pasto (é por ela que as galinhas saem)
 		_check(not _farm.pasture.has_point(_farm.world_to_cell(marker.global_position)), "Entrada '%s' fora do pasto" % marker.name)
 	var trough := _farm.get_interactable(_farm.trough_cell)
 	_check(trough != null and trough.kind == Interactable.Kind.FEEDER and _farm.is_blocked(_farm.trough_cell), "Cocho em %s: responde ao Usar e bloqueia a passagem" % _farm.trough_cell)
@@ -87,9 +93,11 @@ func _test_buy() -> void:
 	_check(first["affection"] == 0 and not first["fed_today"] and first["product"] == "", "Chega sem carinho, sem comer, sem produto")
 	_check(_animals.get_animal_count() == 1 and _animals.is_pasture(_animals.get_animal_node(first["id"]).cell), "Aparece no pasto")
 	_check(GameState.buy_animal("cow")["name"] == "Mimosa" and GameState.buy_animal("chicken")["name"] == "Carijó", "Nomes na ordem, por tipo")
-	for i in 3:
+	for i in 2:
 		GameState.buy_animal("chicken")
-	_check(GameState.animals.size() == GameData.PASTURE_CAPACITY and not GameState.pasture_has_room(), "Pasto cheio com %d" % GameData.PASTURE_CAPACITY)
+	# Pacote Abrigos: cabem 4 em cada abrigo (galinheiro e curral, contados separados).
+	_check(GameState.animal_count("chicken") == GameData.PASTURE_CAPACITY and not GameState.has_room_for_animal("chicken") \
+		and GameState.has_room_for_animal("cow"), "Galinheiro cheio com %d; o curral ainda tem lugar" % GameData.PASTURE_CAPACITY)
 	var before := GameState.wallet
 	_check(GameState.buy_animal("chicken").is_empty() and GameState.wallet == before, "Pasto cheio: recusa sem cobrar")
 	GameState.new_game()
@@ -105,7 +113,7 @@ func _test_trough() -> void:
 	GameState.buy_animal("chicken")
 	GameState.buy_animal("cow")
 	var energy := GameState.energy
-	_check(_animals.use_trough() == "Sem ração. Compre no Empório, na vila." and GameState.energy == energy, "Sem ração: avisa e não gasta energia")
+	_check(_animals.use_trough().begins_with("Sem feno nem ração") and GameState.energy == energy, "Sem feno nem ração: avisa e não gasta energia")
 	GameState.add_item("feed", 2)
 	var text := _animals.use_trough()
 	_check(GameState.get_animal(1)["fed_today"] and not GameState.get_animal(2)["fed_today"] and GameState.item_count("feed") == 1, "2 rações: galinha (1) come, vaca (2) fica sem")
@@ -176,7 +184,7 @@ func _test_use_by_player() -> void:
 	node.place(cell, _farm.cell_to_world(cell))
 	_stand(cell + Vector2i.DOWN, Vector2i.UP)
 	_main._process(0.0)
-	_check(_main.hud.hint_label.text == "Pintada: carinho", "Dica do Usar: carinho (%s)" % _main.hud.hint_label.text)
+	_check(_main.hud.hint_label.text.begins_with("Pintada (") and _main.hud.hint_label.text.ends_with("): carinho"), "Dica do Usar: carinho (%s)" % _main.hud.hint_label.text)
 	_player.interact_requested.emit()
 	_check(GameState.get_animal(id)["affection"] == 1 and _main.hud.message_label.text.begins_with("Pintada gostou do carinho!"), "Usar no animal: carinho (%s)" % _main.hud.message_label.text)
 	_player.interact_requested.emit()
@@ -187,6 +195,7 @@ func _test_use_by_player() -> void:
 	_player.interact_requested.emit()
 	_check(GameState.get_animal(id)["fed_today"] and _main.hud.message_label.text.begins_with("Cocho abastecido"), "Usar no cocho alimenta")
 	GameState.end_day()
+	GameState.weather_today = "sol" # Pacote Abrigos: com chuva a galinha fica no galinheiro
 	node = _animals.get_animal_node(id)
 	node.place(cell, _farm.cell_to_world(cell))
 	_check(node.bubble.visible, "De manhã: balão com o ovo sobre a galinha")
@@ -212,15 +221,23 @@ func _test_shop_screen() -> void:
 	_main.open_trade(TradeScreen.Mode.SHOP)
 	await get_tree().process_frame
 	var chicken: Dictionary = _main.trade.get_row_buttons("animal:chicken")
-	var cow: Dictionary = _main.trade.get_row_buttons("animal:cow")
-	_check(chicken.has("Comprar") and cow.has("Comprar") and _main.trade.get_row_buttons("feed").has("×5"), "Empório lista galinha, vaca e ração")
-	(cow["Comprar"] as Button).pressed.emit()
+	_check(chicken.has("Comprar") and _main.trade.get_row_buttons("animal:cow").is_empty() and _main.trade.get_row_buttons("feed").has("×5"),
+		"Empório lista galinha e ração; vaca só com o curral reformado")
+	# Pacote Abrigos: curral reformado, a vaca é encomenda (chega no sábado).
+	GameState.upgrades["barn"] = 2
+	_main.trade.close_button.pressed.emit()
+	_main.open_trade(TradeScreen.Mode.SHOP)
 	await get_tree().process_frame
-	_check(GameState.animal_count("cow") == 1 and GameState.wallet == 300 and _main.trade.status_label.text.contains("Mimosa"), "Comprar vaca pela tela: 600 moedas, Mimosa no pasto")
+	var cow: Dictionary = _main.trade.get_row_buttons("animal:cow")
+	_check(cow.has("Encomendar"), "Curral reformado: vaca por encomenda")
+	(cow["Encomendar"] as Button).pressed.emit()
+	await get_tree().process_frame
+	_check(GameState.animal_orders.size() == 1 and GameState.animal_count("cow") == 0 and GameState.wallet == 300 and _main.trade.status_label.text.contains("sábado"),
+		"Encomendar vaca pela tela: 600 moedas, chega no sábado")
 	cow = _main.trade.get_row_buttons("animal:cow")
-	_check((cow["Comprar"] as Button).disabled and not (_main.trade.get_row_buttons("animal:chicken")["Comprar"] as Button).disabled, "Com 300: vaca desabilitada, galinha não")
+	_check((cow["Encomendar"] as Button).disabled and not (_main.trade.get_row_buttons("animal:chicken")["Comprar"] as Button).disabled, "Com 300: vaca desabilitada, galinha não")
 	GameState.wallet = 10000
-	for i in 5:
+	for i in 4:
 		GameState.buy_animal("chicken")
 	await get_tree().process_frame
 	_check((_main.trade.get_row_buttons("animal:chicken")["Comprar"] as Button).disabled, "Pasto cheio: botão desabilitado")
@@ -330,7 +347,7 @@ func _test_invalid_animals() -> void:
 	dup["next_animal_id"] = 5
 	_check(not SaveManager.validate_data(dup), "Recusa IDs repetidos")
 	var many := good.duplicate(true)
-	for i in GameData.PASTURE_CAPACITY:
+	for i in 10 * GameData.SHELTERS.size():
 		var extra: Dictionary = many["animals"][0].duplicate()
 		extra["id"] = i + 2
 		many["animals"].append(extra)

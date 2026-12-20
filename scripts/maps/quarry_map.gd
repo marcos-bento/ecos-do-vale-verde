@@ -15,10 +15,14 @@ var locked_door: Interactable
 ## Boca da mina (Pacote U), no paredão norte: pisar entra no 1º andar.
 const MINE_ENTRANCE: Array[Vector2i] = [Vector2i(14, 1), Vector2i(15, 1)]
 const MINE_ENTRY := Vector2i(14, 2)
+## Poço da Pedreira (Pacote Águas): água de mina, funda e fria, no gramado de baixo à esquerda.
+## As 6 células do miolo são o fundo (lançar longe, vara 2+).
+const POND := Rect2i(1, 10, 4, 5)
 
 
 func _ready() -> void:
 	_build_mine_entrance()
+	_build_pond()
 	super._ready()
 	_sync_gate()
 	GameState.inventory_changed.connect(_sync_gate)
@@ -31,6 +35,27 @@ func _ready() -> void:
 	mining.map = self
 	add_child(mining)
 	move_child(mining, get_node("Props").get_index() + 1)
+
+
+func _build_pond() -> void:
+	# O que estava desenhado ali (árvore, pedra, moitas, sombras e folhas) sai para a água entrar.
+	for group in ["Props", "Sombras", "Copas"]:
+		var holder := get_node_or_null(group)
+		if holder == null:
+			continue
+		for child in holder.get_children():
+			if child is Node2D and POND.has_point(world_to_cell((child as Node2D).global_position)):
+				child.free()
+	var cells := {}
+	for x in range(POND.position.x, POND.end.x):
+		for y in range(POND.position.y, POND.end.y):
+			cells[Vector2i(x, y)] = true
+	WaterPond.paint(self, cells, get_node("Caminho"))
+
+
+## Árvore não nasce nem fica no poço.
+func fence_keepout(cell: Vector2i) -> bool:
+	return POND.has_point(cell) or super.fence_keepout(cell)
 
 
 ## Células livres da área de mineração (sem obstáculo fixo, entrada ou saída, nem colada nelas).

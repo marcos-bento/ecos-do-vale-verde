@@ -94,7 +94,7 @@ const LAVOURA_MACHINES_FROM := Vector2i(101, 19)
 ## Ala dos moradores (x = 110..123): retrato + andando nas 4 direções (baixo, esquerda, direita,
 ## cima), parada/passo alternando, cada um na escala do jogo. 2 colunas x 5 linhas.
 const VITRINE_FROM := Vector2i(111, 5)
-const VITRINE_STEP := Vector2i(7, 4)
+const VITRINE_STEP := Vector2i(7, 3)
 const VITRINE_COLUMNS := 2
 ## Ordem das linhas da folha dos moradores: baixo, esquerda, direita, cima.
 const VITRINE_DIRECTIONS: Array[String] = ["baixo", "esq.", "dir.", "cima"]

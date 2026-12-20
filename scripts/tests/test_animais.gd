@@ -10,6 +10,7 @@ var _main: Node
 
 
 func run() -> int:
+	GameState.buy_young = false # (20/12) aqui o bicho comprado já é adulto
 	SaveManager.save_dir = TEST_DIR
 	_clear_saves()
 	GameState.boot_request = "new"
@@ -31,6 +32,7 @@ func run() -> int:
 	await get_tree().process_frame
 	_clear_saves()
 	print("\n%s — %d falha(s)" % ["OK" if _failures == 0 else "FALHOU", _failures])
+	GameState.buy_young = true
 	return _failures
 
 

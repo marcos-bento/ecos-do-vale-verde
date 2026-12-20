@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="PlaceDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/maps/place_definition.gd" id="1_place"]
+[ext_resource type="Texture2D" path="res://assets/buildings/casa_marina_2x.png" id="2_art"]
+
+[resource]
+script = ExtResource("1_place")
+id = "CasaMarina"
+map_id = "road"
+kind = 0
+display_name = "Casa da Marina"
+cells = Array[Vector2i]([Vector2i(32, 23)])
+blocked = Array[Vector2i]([Vector2i(31, 23), Vector2i(33, 23)])
+texture = ExtResource("2_art")
+texture_scale = 0.5
+foot = Vector2i(32, 23)
+target_map = "casa_marina"
+target_entry = "porta"
+condition = "npc:marina"
+entry_id = "porta_casa_marina"
+entry_cell = Vector2i(32, 24)
+clear_area = Rect2i(29, 21, 8, 4)

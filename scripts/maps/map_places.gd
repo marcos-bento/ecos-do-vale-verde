@@ -29,6 +29,20 @@ static func places_for(map_id: String) -> Array[PlaceDefinition]:
 
 
 static func _condition_ok(condition: String) -> bool:
+	# História 3: várias condições juntas com "&" (todas valem).
+	if condition.contains("&"):
+		for part: String in condition.split("&"):
+			if not _condition_ok(part):
+				return false
+		return true
+	# "!x": vale quando x não vale.
+	if condition.begins_with("!"):
+		return not _condition_ok(condition.substr(1))
+	# "npc:<id>": o morador já mora no vale; "weekday:<n>": hoje é esse dia (0 = domingo).
+	if condition.begins_with("npc:"):
+		return GameData.npc_present(condition.trim_prefix("npc:"))
+	if condition.begins_with("weekday:"):
+		return GameData.weekday(GameState.day) == int(condition.trim_prefix("weekday:"))
 	match condition:
 		"":
 			return true
@@ -36,6 +50,8 @@ static func _condition_ok(condition: String) -> bool:
 			return GameState.fair_day()
 		"festival_day":
 			return GameState.festival_today() != ""
+	if condition.begins_with("shelter:"):
+		return GameState.shelter_open(condition.trim_prefix("shelter:"))
 	if condition.begins_with("upgrade:"):
 		var parts := condition.split(":")
 		return parts.size() == 3 and GameState.upgrade_level(parts[1]) >= int(parts[2])
@@ -91,6 +107,39 @@ func build() -> void:
 			map.obstacles.get_cell_alternative_tile(used[0])]
 	for place in places_for(String(map.map_id)):
 		_nodes.append(_make(place))
+	# A entrada nomeada existe mesmo com o lugar fora do mapa (casa de quem ainda não chegou): sair da
+	# casa sempre tem para onde ir.
+	for place: PlaceDefinition in GameData.PLACES.values():
+		if place.map_id == String(map.map_id) and place.entry_id != "":
+			_add_entry(place)
+
+
+func _add_entry(place: PlaceDefinition) -> void:
+	var holder := map.get_node_or_null("Entries")
+	if holder != null and holder.get_node_or_null(place.entry_id) == null:
+		var marker := Marker2D.new()
+		marker.name = place.entry_id
+		marker.position = map.ground.map_to_local(place.entry_cell)
+		holder.add_child(marker)
+		_entries.append(marker)
+
+
+## Terreno da obra (História 3): sai o que estava desenhado ali e o bloqueio dele; árvore não volta.
+func _clear(area: Rect2i) -> void:
+	if not map.keepout.has(area):
+		map.keepout.append(area)
+	for group in ["Props", "Sombras", "Copas"]:
+		var holder := map.get_node_or_null(group)
+		if holder == null:
+			continue
+		for child in holder.get_children():
+			if child is Node2D and not child is Interactable and area.has_point(map.world_to_cell((child as Node2D).global_position)):
+				child.free()
+	for x in range(area.position.x, area.end.x):
+		for y in range(area.position.y, area.end.y):
+			var cell := Vector2i(x, y)
+			if not map.is_water(cell) and map.get_warp(cell) == null:
+				map.obstacles.erase_cell(cell)
 
 
 ## Desenho do lugar com a base no pé (origem do nó pai = meio da base). Arte 2x: escala 0.5 e o
@@ -98,12 +147,17 @@ func build() -> void:
 static func make_art(place: PlaceDefinition) -> Sprite2D:
 	var sprite := Sprite2D.new()
 	sprite.name = "Arte"
-	sprite.texture = place.texture
+	sprite.texture = place.ruin_texture if is_ruin(place) else place.texture
 	sprite.centered = false
 	sprite.scale = Vector2.ONE * place.texture_scale
 	sprite.offset = Vector2(-place.texture.get_width() / 2.0, -place.texture.get_height() + 1.0 / place.texture_scale)
 	ContactShadow.apply(sprite)
 	return sprite
+
+
+## Em ruína (Pacote Abrigos): a arte de antes da reforma e sem porta.
+static func is_ruin(place: PlaceDefinition) -> bool:
+	return place.ruin_texture != null and place.ruin_until != "" and not _condition_ok(place.ruin_until)
 
 
 func _make(place: PlaceDefinition) -> Interactable:
@@ -116,6 +170,10 @@ func _make(place: PlaceDefinition) -> Interactable:
 	node.target_entry = place.target_entry
 	if place.locked_message != "":
 		node.locked_message = place.locked_message
+	if is_ruin(place):
+		node.kind = Interactable.Kind.NOTICE
+		node.target_map = ""
+		node.locked_message = place.ruin_message
 	node.shop_id = place.shop_id
 	var tile := Vector2(map.ground.tile_set.tile_size)
 	# Pé do desenho: meio da base da célula `foot` (y-sort pela base, como os outros prédios).
@@ -123,13 +181,7 @@ func _make(place: PlaceDefinition) -> Interactable:
 	if place.texture != null:
 		node.add_child(make_art(place))
 	if place.entry_id != "":
-		var holder := map.get_node_or_null("Entries")
-		if holder != null and holder.get_node_or_null(place.entry_id) == null:
-			var marker := Marker2D.new()
-			marker.name = place.entry_id
-			marker.position = map.ground.map_to_local(place.entry_cell)
-			holder.add_child(marker)
-			_entries.append(marker)
+		_add_entry(place)
 	if place.indicator == "mail":
 		var flag := Sprite2D.new()
 		flag.name = "Aviso"
@@ -141,6 +193,8 @@ func _make(place: PlaceDefinition) -> Interactable:
 		flag.visible = GameState.mail_unread() > 0
 		node.add_child(flag)
 	map.add_interactable(node)
+	if place.clear_area.has_area():
+		_clear(place.clear_area)
 	for cell: Vector2i in place.cells + place.blocked:
 		if not _obstacle_tile.is_empty() and map.obstacles.get_cell_source_id(cell) == -1:
 			map.obstacles.set_cell(cell, _obstacle_tile[0], _obstacle_tile[1], _obstacle_tile[2])

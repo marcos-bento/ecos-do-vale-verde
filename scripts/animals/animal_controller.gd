@@ -13,8 +13,18 @@ const MOVE_MAX := 4.5
 ## Custo de energia para abastecer o cocho (uma vez por dia, para todos).
 @export var feed_energy_cost: int = 1
 
-var farm: FarmMap
+var farm: GameMap
 var pasture := Rect2i()
+## Pacote Abrigos (19/12): quem aparece aqui. indoor = dentro de um abrigo (só os bichos dele, e só
+## quando estão dentro); fora = o pasto (os que estão fora agora). kinds vazio = todos.
+var kinds: Array = []
+var indoor := false
+## Células do pasto que ficam por baixo do desenho dos abrigos (o bicho não entra).
+var excluded: Array[Vector2i] = []
+## Cocho cheio/vazio de dentro do abrigo (o da fazenda usa o quadro do sprite).
+var on_trough := Callable()
+var _was_outside := false
+var _was_night := false
 var trough_cell := Vector2i.ZERO
 ## Célula do jogador (o animal não pisa nela); a cena principal liga isto ao entrar no mapa.
 var player_cell_provider: Callable
@@ -25,7 +35,7 @@ var _rng := RandomNumberGenerator.new()
 var _trough_sprite: Sprite2D
 
 
-func setup(farm_map: FarmMap, pasture_rect: Rect2i, trough: Vector2i, trough_sprite: Sprite2D) -> void:
+func setup(farm_map: GameMap, pasture_rect: Rect2i, trough: Vector2i, trough_sprite: Sprite2D) -> void:
 	farm = farm_map
 	pasture = pasture_rect
 	trough_cell = trough
@@ -34,12 +44,19 @@ func setup(farm_map: FarmMap, pasture_rect: Rect2i, trough: Vector2i, trough_spr
 
 func _ready() -> void:
 	_rng.seed = 1234
+	_was_outside = GameState.animals_outside()
+	_was_night = night()
 	GameState.animals_changed.connect(_sync)
 	GameState.state_replaced.connect(rebuild)
 	rebuild()
 
 
 # ---------------------------------------------------------------- consulta
+
+## Descanso do Codex (20/12): de noite, dentro do abrigo, os bichos deitam e dormem.
+func night() -> bool:
+	return indoor and GameState.animals_sleeping()
+
 
 func is_pasture(cell: Vector2i) -> bool:
 	return pasture.has_point(cell)
@@ -66,11 +83,26 @@ func hint_for(node: FarmAnimal) -> String:
 	var animal := GameState.get_animal(node.animal_id)
 	if animal.is_empty():
 		return ""
+	var who := "%s (%s)" % [animal["name"], label_of(animal)]
+	if GameState.equipped == GameData.LOVE_APPLE and not GameState.is_young(animal):
+		return "%s: dar a maçã do amor" % who
 	if animal["product"] != "":
-		return "%s: pegar %s" % [animal["name"], GameData.item_name(animal["product"]).to_lower()]
+		return "%s: pegar %s" % [who, GameData.item_name(animal["product"]).to_lower()]
 	if not animal["petted_today"]:
-		return "%s: carinho" % animal["name"]
-	return String(animal["name"])
+		return "%s: carinho" % who
+	return who
+
+
+## "fêmea", "macho, filhote 2/4", "fêmea, cria em 2 dias".
+static func label_of(animal: Dictionary) -> String:
+	var parts := PackedStringArray([String(GameData.SEX_NAMES.get(String(animal.get("sex", "")), ""))])
+	if GameState.is_young(animal):
+		parts.append("%s %d/%d" % [GameData.BABY_NAMES.get(animal["kind"], "filhote"), int(animal.get("care", 0)), GameData.YOUNG_CARE_DAYS])
+	var due := int(animal.get("due", 0))
+	if due > 0:
+		var left := due - GameState.day
+		parts.append("cria %s" % ("amanhã" if left <= 1 else "em %d dias" % left))
+	return ", ".join(Array(parts).filter(func(p: String) -> bool: return p != ""))
 
 
 # ---------------------------------------------------------------- Usar
@@ -81,35 +113,79 @@ func use_animal(node: FarmAnimal) -> String:
 	var animal := GameState.get_animal(node.animal_id)
 	if animal.is_empty():
 		return ""
+	# Maçã do amor (20/12): na mão, oferecida a um adulto que tem par do outro sexo.
+	if GameState.equipped == GameData.LOVE_APPLE and not GameState.is_young(animal):
+		return use_love_apple(node)
 	if animal["product"] != "":
 		if not GameState.has_room_for(animal["product"]):
 			return GameData.FULL_BACKPACK
 		var item_id := GameState.collect_product(node.animal_id)
-		node.react(node.global_position.x)
+		if is_instance_valid(node):
+			node.react(node.global_position.x)
 		acted.emit("produto")
 		var special := item_id == GameData.get_animal(animal["kind"]).special_product_item_id
 		return "Pegou: %s%s" % [GameData.item_name(item_id), "!" if special else "."]
 	if GameState.pet_animal(node.animal_id):
-		node.pet(_player_x(node))
+		if is_instance_valid(node):
+			node.pet(_player_x(node))
 		acted.emit("carinho")
 		var after := GameState.get_animal(node.animal_id)
+		if GameState.is_young(after):
+			return "%s gostou do carinho! %s" % [after["name"], _young_need(after)]
 		return "%s gostou do carinho! %s" % [after["name"], _hearts(after["affection"])]
-	return "%s %s · %s" % [animal["name"], _hearts(animal["affection"]),
+	if is_instance_valid(node):
+		node.show_sex()
+	if GameState.is_young(animal):
+		return "%s (%s) · %s" % [animal["name"], label_of(animal), _young_need(animal)]
+	return "%s (%s) %s · %s" % [animal["name"], label_of(animal), _hearts(animal["affection"]),
 		"já comeu hoje" if animal["fed_today"] else "com fome: abasteça o cocho"]
+
+
+## O que falta hoje para o filhote contar um dia de cuidado.
+static func _young_need(animal: Dictionary) -> String:
+	if animal["fed_today"] and animal["petted_today"]:
+		return "Hoje está bem cuidado: cresce %d/%d." % [int(animal.get("care", 0)) + 1, GameData.YOUNG_CARE_DAYS]
+	if not animal["fed_today"]:
+		return "Filhote precisa de comida no cocho e de carinho para crescer."
+	return "Filhote precisa de carinho para crescer."
+
+
+## Oferece a maçã do amor. Retorna a mensagem.
+func use_love_apple(node: FarmAnimal) -> String:
+	var result := GameState.give_love_apple(node.animal_id)
+	var animal := GameState.get_animal(node.animal_id)
+	if not result["ok"]:
+		match String(result["reason"]):
+			"kind":
+				return "Maçã do amor é para galinhas, vacas, ovelhas e porcos."
+			"young":
+				return "%s ainda é filhote." % animal["name"]
+			"partner":
+				return "%s precisa de um par adulto da mesma espécie e do outro sexo." % animal["name"]
+			"due":
+				return "Já tem uma cria a caminho nesse casal."
+			"room":
+				return "Não há lugar no abrigo para mais um filhote. Amplie o abrigo antes."
+		return "Sem maçã do amor na mão."
+	if is_instance_valid(node):
+		node.pet(_player_x(node))
+	acted.emit("carinho")
+	Sfx.play("toque")
+	return "%s e %s dividiram a maçã do amor! Um filhote deve nascer em %d dias." % [result["mother"], result["father"], GameData.BIRTH_DAYS]
 
 
 ## Cocho: alimenta quem ainda não comeu com a ração do inventário. Retorna a mensagem para o HUD.
 func use_trough() -> String:
 	if GameState.animals.is_empty():
 		return "O cocho espera os bichos. Galinhas e vacas se compram no Empório."
-	if GameState.hungry_count() == 0:
+	if GameState.hungry_count(kinds) == 0:
 		return "Todos já comeram hoje."
-	if GameState.item_count("feed") == 0:
-		return "Sem ração. Compre no Empório, na vila."
+	if GameState.food_count() == 0:
+		return "Sem feno nem ração. Corte capim com a foice (Joana) ou compre ração no Empório."
 	if not GameState.has_energy(feed_energy_cost):
 		return FarmingController.message_for(FarmingController.Outcome.NO_ENERGY)
 	var hungry_before := GameState.animals.filter(func(a: Dictionary) -> bool: return not a["fed_today"]).map(func(a: Dictionary) -> int: return int(a["id"]))
-	var result := GameState.feed_animals()
+	var result := GameState.feed_animals(kinds)
 	if result["fed"] == 0:
 		return "A ração não dá para ninguém: a vaca come %d por dia." % GameData.get_animal("cow").feed_per_day
 	GameState.spend_energy(feed_energy_cost)
@@ -149,10 +225,19 @@ func rebuild() -> void:
 	_sync()
 
 
+## Este bicho aparece aqui agora? (pasto: quem está fora; abrigo: os dele que estão dentro)
+func shows(animal: Dictionary) -> bool:
+	if not kinds.is_empty() and not kinds.has(animal["kind"]):
+		return false
+	return GameState.animal_outside(animal) != indoor
+
+
 ## Acrescenta quem chegou, tira quem saiu e atualiza os balões.
 func _sync() -> void:
 	var alive := {}
 	for animal: Dictionary in GameState.animals:
+		if not shows(animal):
+			continue
 		alive[animal["id"]] = true
 		var node: FarmAnimal = _nodes.get(animal["id"])
 		if node == null:
@@ -163,8 +248,16 @@ func _sync() -> void:
 			node.setup(animal, cell, farm.cell_to_world(cell))
 			_nodes[animal["id"]] = node
 			_timers[animal["id"]] = _rng.randf_range(0.3, MOVE_MAX)
+			if night():
+				node.sleep(true) # entrando no abrigo de noite: já dormindo
 		else:
 			node.refresh(animal)
+	# Galinheiro com os ovos nos ninhos (Codex, 20/12): o ovo aparece no ninho, não no balão (sem
+	# indicador duplicado). A coleta continua pela galinha.
+	if indoor and ResourceLoader.exists(ShelterMap.NEST_EGGS):
+		for nested: Dictionary in ShelterMap.nest_layers():
+			if _nodes.has(nested["id"]):
+				(_nodes[nested["id"]] as FarmAnimal).bubble.visible = false
 	for animal_id: int in _nodes.keys():
 		if not alive.has(animal_id):
 			(_nodes[animal_id] as FarmAnimal).free()
@@ -174,9 +267,11 @@ func _sync() -> void:
 
 
 func _update_trough() -> void:
+	var any_fed := GameState.animals.any(func(a: Dictionary) -> bool: return a["fed_today"] and (kinds.is_empty() or kinds.has(a["kind"])))
 	if _trough_sprite != null:
-		var any_fed := GameState.animals.any(func(a: Dictionary) -> bool: return a["fed_today"])
 		_trough_sprite.frame = 0 if any_fed else 1
+	if on_trough.is_valid():
+		on_trough.call(any_fed)
 
 
 ## Primeira célula livre do pasto, num embaralhamento fixo pelo ID (o mesmo animal aparece no mesmo canto).
@@ -204,7 +299,7 @@ func _pasture_cells() -> Array[Vector2i]:
 
 
 func _is_free(cell: Vector2i) -> bool:
-	if not is_pasture(cell) or cell == trough_cell or farm.is_blocked(cell) or not farm.is_inside(cell):
+	if not is_pasture(cell) or cell == trough_cell or farm.is_blocked(cell) or not farm.is_inside(cell) or excluded.has(cell):
 		return false
 	if player_cell_provider.is_valid() and player_cell_provider.call() == cell:
 		return false
@@ -212,6 +307,19 @@ func _is_free(cell: Vector2i) -> bool:
 
 
 func _process(delta: float) -> void:
+	# 7h e 18h, chuva começando: os bichos saem para o pasto ou voltam para o abrigo.
+	var outside := GameState.animals_outside()
+	if outside != _was_outside:
+		_was_outside = outside
+		_sync()
+	var is_night := night()
+	if is_night != _was_night:
+		_was_night = is_night
+		for node: FarmAnimal in _nodes.values():
+			if is_night:
+				node.sleep()
+			else:
+				node.wake()
 	for animal_id: int in _timers:
 		var node: FarmAnimal = _nodes[animal_id]
 		if node.is_walking():
@@ -220,6 +328,9 @@ func _process(delta: float) -> void:
 		if _timers[animal_id] > 0.0:
 			continue
 		_timers[animal_id] = _rng.randf_range(MOVE_MIN, MOVE_MAX)
+		if is_night:
+			node.sleep() # acordou com o carinho: volta a deitar
+			continue
 		var options: Array[Vector2i] = []
 		for dir: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
 			if _is_free(node.cell + dir):

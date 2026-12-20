@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="NpcDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc_definition.gd" id="1_npc"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_marina.png" id="2_sheet"]
+[ext_resource type="Texture2D" path="res://assets/ui/retrato_marina.png" id="3_portrait"]
+
+[resource]
+script = ExtResource("1_npc")
+id = "marina"
+display_name = "Marina"
+role = "Bióloga do riacho"
+home = "Casa azul perto do riacho, na Estrada"
+sheet = ExtResource("2_sheet")
+sprite_scale = 0.5
+greeting = "Oi! Marina, bióloga. Ganhei uma bolsa de um ano para estudar o riacho e as borboletas do vale. Se vir uma borboleta azul, me conta?"
+lines = Array[String](["O riacho daqui tem lambari, piaba e cascudo. Rio com cascudo é rio que ainda respira.", "A Lina já sabe o nome de mais borboletas que eu. Estou pensando em pedir ajuda pra tese.", "Minha bolsa dura um ano. Depois... a gente vê. Não gosto de pensar nisso agora.", "Cada água do vale tem os seus peixes. A lagoa da sua fazenda é a mais preguiçosa.", "Se a mineradora mexer no riacho, nada disso aqui volta. Por isso eu anoto tudo."])
+loves = PackedStringArray("suco_de_pitanga", "geode", "sunflower")
+likes = PackedStringArray("mushroom", "blackberry", "salada", "herbal_tea")
+dislikes = PackedStringArray("molho_de_pimenta")
+allergies = PackedStringArray("pe_de_moleque")
+allergy_label = "amendoim"
+allergy_line = "Ai, %s... tem amendoim, né? Eu tenho alergia. Mas obrigada pela lembrança!"
+birthday_season = "spring"
+birthday_day = 17
+birthday_line = "É meu aniversário! Passei a manhã contando girinos. Foi ótimo."
+birthday_thanks = "Pra mim? Vou anotar no caderno: o melhor presente do ano."
+board_notes = PackedStringArray("Pesquisa da universidade precisa de %s. Obrigada!", "Marina procura %s para o estudo do riacho.")
+schedule = {"doors": {"road": {"": Vector2i(32, 23), "village": Vector2i(20, 24)}, "village": {"*": Vector2i(20, 1)}}, "dry": [[360, ""], [540, "road", Vector2i(31, 21), Vector2i(0, -1)], [900, "village", Vector2i(16, 17), Vector2i(-1, 0)], [1140, ""]], "wet": [[360, ""], [600, "road", Vector2i(31, 21), Vector2i(0, -1)], [840, ""]]}
+portrait = ExtResource("3_portrait")
+arrives_day = 38
+arrives_flag = ""

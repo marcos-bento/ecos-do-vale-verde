@@ -11,7 +11,7 @@ extends CanvasLayer
 
 signal closed
 
-enum Tab { JOURNAL, RESIDENTS, ECOS, COLLECTIONS, ACHIEVEMENTS }
+enum Tab { JOURNAL, RESIDENTS, ECOS, PHOTOS, COLLECTIONS, ACHIEVEMENTS }
 
 var overlay: ColorRect
 var rows: VBoxContainer
@@ -19,6 +19,11 @@ var summary_label: Label
 var journal_button: Button
 var residents_button: Button
 var ecos_button: Button
+var photos_button: Button
+## Foto do álbum em tela cheia (toque fecha).
+var viewer: PictureCard
+## Caderno da Marina (20/12), aberto pelo botão no alto das Coleções.
+var caderno: CadernoScreen
 var collections_button: Button
 var achievements_button: Button
 var back_button: Button
@@ -77,6 +82,9 @@ func _ready() -> void:
 	_tab_icon(ecos_button, TAB_ICONS[2])
 	ecos_button.pressed.connect(show_tab.bind(Tab.ECOS))
 	tabs.add_child(ecos_button)
+	photos_button = _button("Fotos", 56)
+	photos_button.pressed.connect(show_tab.bind(Tab.PHOTOS))
+	tabs.add_child(photos_button)
 	collections_button = _button("Coleções", 64)
 	collections_button.pressed.connect(show_tab.bind(Tab.COLLECTIONS))
 	tabs.add_child(collections_button)
@@ -105,9 +113,17 @@ func _ready() -> void:
 	back_button = _button("Voltar", 90)
 	back_button.pressed.connect(close)
 	buttons.add_child(back_button)
+	viewer = PictureCard.new()
+	viewer.name = "AlbumViewer"
+	add_child(viewer)
+	viewer.layer = 23
 	eco_scene = EcoScene.new()
 	eco_scene.name = "EcoScene"
 	add_child(eco_scene)
+	caderno = CadernoScreen.new()
+	caderno.name = "CadernoMarina"
+	add_child(caderno)
+	caderno.closed.connect(func() -> void: back_button.grab_focus.call_deferred())
 	eco_scene.finished.connect(func(_id: String) -> void: _refresh_if_open())
 	GameState.journal_changed.connect(_refresh_if_open)
 	GameState.inventory_changed.connect(_refresh_if_open)
@@ -144,7 +160,7 @@ func show_tab(new_tab: Tab) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if is_open() and not eco_scene.is_playing() and (event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause")):
+	if is_open() and not eco_scene.is_playing() and not viewer.is_showing() and not caderno.is_open() and (event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause")):
 		close()
 		get_viewport().set_input_as_handled()
 
@@ -179,6 +195,7 @@ func _rebuild() -> void:
 	_mark_tab(journal_button, tab == Tab.JOURNAL)
 	_mark_tab(residents_button, tab == Tab.RESIDENTS)
 	_mark_tab(ecos_button, tab == Tab.ECOS)
+	_mark_tab(photos_button, tab == Tab.PHOTOS)
 	_mark_tab(collections_button, tab == Tab.COLLECTIONS)
 	_mark_tab(achievements_button, tab == Tab.ACHIEVEMENTS)
 	match tab:
@@ -188,6 +205,8 @@ func _rebuild() -> void:
 			_build_residents()
 		Tab.ECOS:
 			_build_ecos()
+		Tab.PHOTOS:
+			_build_photos()
 		Tab.COLLECTIONS:
 			_build_collections()
 		_:
@@ -268,12 +287,18 @@ func _build_journal() -> void:
 				GameState.restore_project_progress(project_id), p["collections"].size()]
 			_entry("%s · %s" % [p["name"], status], "  ".join(parts), "restore:" + project_id, false)
 			active += 1
-	# Encomenda na ferraria.
-	if String(GameState.forge.get("upgrade", "")) != "":
-		var upgrade: Dictionary = GameData.UPGRADES[GameState.forge["upgrade"]]
-		_header("Encomendas")
-		_entry("Joana: %s" % upgrade["name"], "Fica pronta no dia %s" % GameData.calendar_text(int(GameState.forge["ready_day"])),
-			"forge", false)
+	# Encomenda na ferraria e obra na Carpintaria (História 3).
+	var header_done := false
+	for job: Array in [[GameState.forge, "Joana", "forge"], [GameState.works, "Dita", "works"]]:
+		var pending: Dictionary = job[0]
+		if String(pending.get("upgrade", "")) == "":
+			continue
+		if not header_done:
+			_header("Encomendas")
+			header_done = true
+		var upgrade: Dictionary = GameData.UPGRADES[pending["upgrade"]]
+		_entry("%s: %s" % [job[1], upgrade["name"]], "Fica pronta no dia %s" % GameData.calendar_text(int(pending["ready_day"])),
+			String(job[2]), false)
 		active += 1
 	if active == 0:
 		_note("Nada pendente agora. Converse com os moradores e confira o quadro de avisos da vila.")
@@ -353,8 +378,10 @@ func _resident_row(npc_id: String) -> Control:
 	row.set_meta("npc_id", npc_id)
 	row.add_theme_constant_override("separation", 6)
 	var face := TextureRect.new()
-	face.texture = GameData.npc_portrait(npc_id)
-	face.custom_minimum_size = Vector2(32, 32)
+	# Retrato HD do Codex (20/12) na roupa da estação, à metade (48 px); sem ele, o de 32.
+	var hd := GameData.hd_portrait(npc_id)
+	face.texture = hd if hd != null else GameData.npc_portrait(npc_id)
+	face.custom_minimum_size = Vector2(48, 48) if hd != null else Vector2(32, 32)
 	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	face.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -501,6 +528,86 @@ func _build_ecos() -> void:
 		_note("Com os 8 Ecos, o Caderno da Aurora está completo. Algo vai acontecer no Dia da Aurora (28 de outono).")
 
 
+# ---------------------------------------------------------------- Fotos do Rafa (20/12)
+
+## Álbum: as fotos que o Rafa deixou (paisagens do vale e das festas), em miniaturas; tocar abre em
+## tela cheia. As que faltam aparecem como moldura vazia com a dica.
+func _build_photos() -> void:
+	if not GameData.npc_present(GameData.PHOTOGRAPHER) and GameState.photos.is_empty():
+		_note("Ainda não há fotógrafo no vale. Dizem que o filho do Seu Zeca mexe com fotografia na cidade...")
+		summary_label.text = "Fotos: 0 de %d" % GameData.PHOTOS.size()
+		return
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 6)
+	for entry: Dictionary in GameData.PHOTOS:
+		grid.add_child(_photo_tile(entry))
+	rows.add_child(grid)
+	summary_label.text = "Fotos do Rafa: %d de %d" % [GameState.photos.size(), GameData.PHOTOS.size()]
+
+
+func _photo_tile(entry: Dictionary) -> Control:
+	var owned := GameState.has_photo(entry["id"])
+	var tile := VBoxContainer.new()
+	tile.set_meta("photo_id", entry["id"])
+	tile.add_theme_constant_override("separation", 1)
+	var frame := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.95, 0.91, 0.82) if owned else Color(0.12, 0.09, 0.07)
+	style.border_color = Color(0.72, 0.58, 0.38) if owned else Color(0.35, 0.28, 0.22)
+	style.set_border_width_all(3 if owned else 2)
+	frame.add_theme_stylebox_override("panel", style)
+	frame.custom_minimum_size = Vector2(134, 78)
+	if owned:
+		var button := TextureButton.new()
+		button.texture_normal = load(String(entry["path"]))
+		button.ignore_texture_size = true
+		button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+		button.custom_minimum_size = Vector2(128, 72)
+		button.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		button.pressed.connect(open_photo.bind(String(entry["id"])))
+		frame.add_child(button)
+	else:
+		var mark := Label.new()
+		mark.text = "?"
+		mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		mark.add_theme_font_size_override("font_size", 18)
+		mark.add_theme_color_override("font_color", Color(0.55, 0.46, 0.36))
+		frame.add_child(mark)
+	tile.add_child(frame)
+	var caption := _small(String(entry["title"]) if owned else _photo_hint(entry), 9, UiSkin.INK if owned else UiSkin.INK_SOFT)
+	caption.custom_minimum_size = Vector2(134, 0)
+	caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tile.add_child(caption)
+	return tile
+
+
+## Dica da foto que falta, sem estragar surpresa.
+func _photo_hint(entry: Dictionary) -> String:
+	var need := String(entry["need"])
+	if need.begins_with("festa:"):
+		var parts := need.split(":")
+		var name := String(GameData.festival(parts[1])["name"])
+		return ("%s, ano 1" % name) if parts[2] == "1" else ("%s, do ano 2 em diante" % name)
+	if need == "mine_open":
+		return "Quando a pedreira abrir"
+	if need.begins_with("restored:"):
+		return "Quando o vale melhorar"
+	return "O Rafa ainda vai trazer"
+
+
+## Abre a foto do álbum em tela cheia (toque fecha). false se ainda não tem.
+func open_photo(photo_id: String) -> bool:
+	if not GameState.has_photo(photo_id):
+		return false
+	var entry := GameData.photo(photo_id)
+	return viewer.show_picture(String(entry["path"]), "%s · foto do Rafa, %s" % [entry["title"],
+		GameData.calendar_text(int(GameState.photos[photo_id]))], "", 0.0)
+
+
 ## "Rever" um Eco já visto (não muda o dia em que foi visto).
 func replay_eco(eco_id: String) -> bool:
 	if not GameState.eco_seen(eco_id):
@@ -548,6 +655,12 @@ func _npc_name(npc_id: String) -> String:
 func _build_collections() -> void:
 	var found := 0
 	var total := 0
+	# O caderno da Marina chega com ela (verão 10).
+	if GameData.npc_present("marina"):
+		var open_caderno := _button("Caderno da Marina", 150)
+		open_caderno.name = "AbrirCaderno"
+		open_caderno.pressed.connect(func() -> void: caderno.open())
+		rows.add_child(open_caderno)
 	for category: String in GameData.JOURNAL_CATEGORIES:
 		var items := GameData.journal_items(category)
 		var seen := 0

@@ -93,9 +93,9 @@ func _test_pipoca() -> void:
 	_check(GameState.quest_can_start("pipoca", "village"), "Com 30 colheitas vendidas, a Pipoca está pronta")
 	var full := GameState.pasture_capacity()
 	for i in full:
-		GameState.animals.append({"id": 900 + i, "kind": "cow", "name": "Teste %d" % i, "affection": 0,
+		GameState.animals.append({"id": 900 + i, "kind": "chicken", "name": "Teste %d" % i, "affection": 0,
 			"fed_today": false, "petted_today": false, "product": "", "days": 0})
-	_check(not GameState.quest_can_start("pipoca", "village"), "Pasto cheio: espera abrir lugar")
+	_check(not GameState.quest_can_start("pipoca", "village"), "Galinheiro cheio: espera abrir lugar")
 	GameState.animals.clear()
 	var wallet := GameState.wallet
 	# Na conversa: o Seu Tião conta e a Pipoca vai pro pasto.
@@ -244,7 +244,7 @@ func _test_save() -> void:
 	var file := FileAccess.open(SaveManager.get_save_path(), FileAccess.READ)
 	var data: Dictionary = JSON.parse_string(file.get_as_text())
 	file.close()
-	_check(int(data["schema_version"]) == 38, "Save na versão 38")
+	_check(int(data["schema_version"]) == SaveManager.SCHEMA_VERSION, "Save na versão atual")
 	data["schema_version"] = 37
 	data.erase("crops_shipped")
 	data["journal"]["harvested"] = {"turnip": 12, "corn": 9}

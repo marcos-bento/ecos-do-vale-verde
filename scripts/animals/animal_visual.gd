@@ -53,12 +53,170 @@ const CARE_FRAMES := 16
 const CARE_HEART := "res://assets/animals/cuidados/coracao_carinho.png"
 
 
-static func care_path(kind: String, action: String) -> String:
-	return CARE_DIR + "%s_%s.png" % [CARE_NAMES.get(kind, kind), action]
+static func care_path(kind: String, action: String, coat := "") -> String:
+	return art_path(kind, coat, "cuidados/", "_" + action)
 
 
 static func can_care(kind: String, action: String) -> bool:
 	return CARE_NAMES.has(kind) and ResourceLoader.exists(care_path(kind, action))
+
+
+# ---------------------------------------------------------------- pelagens (Codex, 20/12)
+
+const ANIMAL_DIR := "res://assets/animals/"
+
+
+## Folha do bicho na pelagem: res://assets/animals/[pelagens/<coat>/]<sub><nome><suffix>.png. Sem a
+## folha da pelagem (ou coat ""), a de sempre.
+static func art_path(kind: String, coat: String, sub := "", suffix := "") -> String:
+	var file := sub + String(CARE_NAMES.get(kind, kind)) + suffix + ".png"
+	if coat != "":
+		var dressed := ANIMAL_DIR + "pelagens/%s/" % coat + file
+		if ResourceLoader.exists(dressed):
+			return dressed
+	return ANIMAL_DIR + file
+
+
+## Folha adulta (repouso e caminhada) na pelagem; fallback = a folha da definição.
+static func adult_sheet(kind: String, coat: String, fallback: Texture2D) -> Texture2D:
+	if coat == "":
+		return fallback
+	var path := art_path(kind, coat)
+	return load(path) as Texture2D if ResourceLoader.exists(path) and path.contains("/pelagens/") else fallback
+
+
+## Guarda a pelagem no sprite: carinho, comida e descanso usam as folhas dela.
+static func set_coat(sprite: Sprite2D, coat: String) -> void:
+	sprite.set_meta("coat", coat)
+
+
+static func coat_of(sprite: Sprite2D) -> String:
+	return String(sprite.get_meta("coat", "")) if sprite != null else ""
+
+
+# ---------------------------------------------------------------- filhotes (Codex, 20/12)
+
+## Folhas do filhote: <prefixo>_filhote (4 quadros, como a adulta), _nascimento e _crescimento (16
+## quadros a 10 fps, uma vez). Na pelagem: pelagens/<id>/filhotes/.
+const LIFE_FRAMES := 16
+const LIFE_FPS := 10.0
+
+
+static func young_path(kind: String, phase: String, coat := "") -> String:
+	return art_path(kind, coat, "filhotes/", "_" + phase)
+
+
+static func has_young_art(kind: String) -> bool:
+	return CARE_NAMES.has(kind) and ResourceLoader.exists(young_path(kind, "filhote"))
+
+
+# ---------------------------------------------------------------- descanso (Codex, 20/12)
+
+## Deitar e despertar: 12 quadros a 9 fps, uma vez. Dormir: 16 quadros a 6 fps, em ciclo (respiração
+## desenhada no dorso). Mesma célula da folha adulta: centro e offset vertical não mudam.
+const REST := {"deitar": [12, 9.0], "dormir": [16, 6.0], "despertar": [12, 9.0]}
+
+
+static func rest_path(kind: String, phase: String, coat := "") -> String:
+	return art_path(kind, coat, "descanso/", "_" + phase)
+
+
+static func can_rest(kind: String) -> bool:
+	return CARE_NAMES.has(kind) and ResourceLoader.exists(rest_path(kind, "dormir"))
+
+
+static func is_resting(sprite: Sprite2D) -> bool:
+	return sprite != null and sprite.has_meta("rest_restore")
+
+
+## Estado do descanso: "deitar", "dormir", "despertar" ou "".
+static func rest_phase(sprite: Sprite2D) -> String:
+	return String(sprite.get_meta("rest_phase", "")) if is_resting(sprite) else ""
+
+
+## Deita (uma vez) e dorme em ciclo. speed: varia levemente por bicho para não respirarem juntos.
+## instant: já dormindo (entrar no abrigo de noite). Devolve false sem a arte.
+static func lie_down(sprite: Sprite2D, kind: String, speed := 1.0, instant := false) -> bool:
+	if sprite == null or not can_rest(kind):
+		return false
+	if is_resting(sprite) and rest_phase(sprite) != "despertar":
+		return true
+	stop_care(sprite)
+	_stop_rest_tween(sprite)
+	if not sprite.has_meta("rest_restore"):
+		sprite.set_meta("rest_restore", [sprite.texture, sprite.hframes, sprite.vframes, sprite.offset])
+	sprite.scale = SCALE
+	if instant:
+		_sleep(sprite, kind, speed)
+	else:
+		_rest_once(sprite, kind, "deitar", speed, func() -> void: _sleep(sprite, kind, speed))
+	return true
+
+
+## Acorda (despertar uma vez) e volta à folha adulta no quadro 0. Devolve a duração (0 se não dormia).
+static func wake(sprite: Sprite2D, kind: String, then := Callable()) -> float:
+	if not is_resting(sprite):
+		return 0.0
+	if rest_phase(sprite) == "despertar":
+		return float(REST["despertar"][0]) / float(REST["despertar"][1])
+	_stop_rest_tween(sprite)
+	_rest_once(sprite, kind, "despertar", 1.0, func() -> void:
+		stop_rest(sprite)
+		if then.is_valid():
+			then.call())
+	return float(REST["despertar"][0]) / float(REST["despertar"][1])
+
+
+## Volta direto à folha adulta (quadro 0).
+static func stop_rest(sprite: Sprite2D) -> void:
+	if not is_resting(sprite):
+		return
+	_stop_rest_tween(sprite)
+	var saved: Array = sprite.get_meta("rest_restore")
+	sprite.texture = saved[0]
+	sprite.hframes = saved[1]
+	sprite.vframes = saved[2]
+	sprite.offset = saved[3]
+	sprite.frame = 0
+	sprite.remove_meta("rest_restore")
+	sprite.remove_meta("rest_phase")
+
+
+static func _set_rest_sheet(sprite: Sprite2D, kind: String, phase: String) -> void:
+	sprite.texture = load(rest_path(kind, phase, coat_of(sprite)))
+	sprite.hframes = int(REST[phase][0])
+	sprite.vframes = 1
+	sprite.offset = Vector2(0, -sprite.texture.get_height() / 2.0 + 16)
+	sprite.frame = 0
+	sprite.set_meta("rest_phase", phase)
+
+
+static func _rest_once(sprite: Sprite2D, kind: String, phase: String, speed: float, done: Callable) -> void:
+	_set_rest_sheet(sprite, kind, phase)
+	var frames := int(REST[phase][0])
+	var tween := sprite.create_tween()
+	sprite.set_meta("rest_tween", weakref(tween))
+	tween.tween_method(func(f: float) -> void: sprite.frame = mini(int(f), frames - 1),
+		0.0, frames - 0.01, frames / (float(REST[phase][1]) * speed))
+	tween.tween_callback(done)
+
+
+static func _sleep(sprite: Sprite2D, kind: String, speed: float) -> void:
+	_set_rest_sheet(sprite, kind, "dormir")
+	var frames := int(REST["dormir"][0])
+	var tween := sprite.create_tween().set_loops()
+	sprite.set_meta("rest_tween", weakref(tween))
+	tween.tween_method(func(f: float) -> void: sprite.frame = mini(int(f), frames - 1),
+		0.0, frames - 0.01, frames / (float(REST["dormir"][1]) * speed))
+
+
+static func _stop_rest_tween(sprite: Sprite2D) -> void:
+	var reference: WeakRef = sprite.get_meta("rest_tween") if sprite.has_meta("rest_tween") else null
+	var running: Tween = reference.get_ref() if reference != null else null
+	if running != null and running.is_valid():
+		running.kill()
+	if sprite.has_meta("rest_tween"):
+		sprite.remove_meta("rest_tween")
 
 
 ## Toca o carinho ("carinho") ou a comida ("alimentacao") uma vez (16 quadros a 10 fps) e volta à folha
@@ -75,13 +233,13 @@ static func play_care(sprite: Sprite2D, kind: String, action: String, with_food 
 		previous.kill()
 	sprite.scale = SCALE
 	sprite.set_meta("care_restore", [sprite.texture, sprite.hframes, sprite.vframes, sprite.offset])
-	sprite.texture = load(care_path(kind, action))
+	sprite.texture = load(care_path(kind, action, coat_of(sprite)))
 	sprite.hframes = CARE_FRAMES
 	sprite.vframes = 1
 	sprite.offset = Vector2(0, -sprite.texture.get_height() / 2.0 + 16)
 	sprite.frame = 0
 	if with_food:
-		var food_path := care_path(kind, "alimento")
+		var food_path := care_path(kind, "alimento", coat_of(sprite))
 		if ResourceLoader.exists(food_path):
 			var food := Sprite2D.new()
 			food.name = "Alimento"

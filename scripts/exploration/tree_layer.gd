@@ -195,9 +195,10 @@ func strike(cell: Vector2i, from: Variant = null) -> Dictionary:
 	var total := int(d["hits"])
 	if int(hits[cell]) < total:
 		_shake(cell)
-		WoodFx.hit(self, at, toward, int(hits[cell]), "stump")
-		WoodFx.leaves(self, base_of(cell) + Vector2(0, -_height(cell) * 0.7), 3 if current == "grande" else 2)
+		_hit_fx(cell, at, toward, int(hits[cell]), current)
 		return {"outcome": "hit", "stage": current, "hits": int(hits[cell]), "total": total}
+	var kind := fall_kind(cell)
+	var height := _height(cell)
 	var falling := _detach(cell)
 	var result := GameState.cut_tree(String(map.map_id), cell)
 	if result.is_empty():
@@ -205,9 +206,66 @@ func strike(cell: Vector2i, from: Variant = null) -> Dictionary:
 		hits[cell] = total - 1
 		return {"outcome": "full", "stage": current}
 	hits.erase(cell)
-	_fall(cell, falling, toward, current, result)
+	if kind != "" and TreeCutFx.can_fall(kind, _season()):
+		falling.queue_free()
+		_fall_drawn(cell, kind, height, toward, current, result)
+	else:
+		_fall(cell, falling, toward, current, result)
 	result["outcome"] = "cut"
 	return result
+
+
+## Tipo do desenho da queda do Codex (g1, g2, m, p) para a árvore da célula; "" = sem queda desenhada
+## (bolota e broto caem com a rotação antiga).
+func fall_kind(cell: Vector2i) -> String:
+	if _scene.has(cell) and _scene_alive(cell):
+		return String(_scene[cell]["kind"])
+	if not _visuals.has(cell):
+		return ""
+	match String(_drawn_stage.get(cell, "")):
+		"media":
+			return "p"
+		"grande":
+			var rec: Dictionary = GameState.tree_at(String(map.map_id), cell)
+			return "g1" if int(rec.get("look", 0)) % 2 == 0 else "g2"
+	return ""
+
+
+func _season() -> String:
+	return GameState.season() if SeasonArt.is_outdoor(map) else "spring"
+
+
+## Golpe: lascas e folhas desenhadas pelo Codex (sem elas, as partículas antigas do WoodFx).
+func _hit_fx(cell: Vector2i, at: Vector2, toward: Vector2, hit: int, current: String) -> void:
+	var flip := toward.x < -0.1
+	var chips := TreeCutFx.chips(self, at, hit, flip)
+	if chips == null:
+		WoodFx.hit(self, at, toward, hit, "stump")
+	var top := base_of(cell) + Vector2(0, -_height(cell) * 0.7)
+	var crown: Sprite2D = null
+	if fall_kind(cell) != "":
+		crown = TreeCutFx.crown(self, top, _season(), _height(cell))
+	if crown == null:
+		WoodFx.leaves(self, top, 3 if current == "grande" else 2)
+
+
+## Queda quadro a quadro do Codex: substitui a rotação; o resto (som, toco, itens) é o mesmo.
+func _fall_drawn(cell: Vector2i, kind: String, height: float, toward: Vector2, cut_stage: String, result: Dictionary) -> void:
+	var side := -signf(toward.x) if absf(toward.x) > 0.1 else 1.0
+	var at := base_of(cell)
+	var delay := get_tree().create_timer(0.1)
+	delay.timeout.connect(func() -> void: Sfx.play("arvore_tomba"))
+	TreeCutFx.fall(self, at, kind, _season(), side, height, func() -> void:
+		StrikeFx.shake(self, 3.5 if cut_stage == "grande" else 2.0, 0.25))
+	_drop_items(at, toward, side, result)
+
+
+func _drop_items(at: Vector2, toward: Vector2, side: float, result: Dictionary) -> void:
+	var wood_icon := GameData.item_icon("wood")
+	if int(result.get("wood", 0)) > 0:
+		WoodFx.pop_items(self, at + Vector2(0, -8), toward.normalized(), wood_icon, mini(int(result["wood"]), 4))
+	if int(result.get("acorns", 0)) > 0:
+		WoodFx.pop_items(self, at + Vector2(side * 6, -10), toward.normalized(), GameData.item_icon(GameData.ACORN), int(result["acorns"]))
 
 
 func _height(cell: Vector2i) -> float:
@@ -300,11 +358,7 @@ func _fall(cell: Vector2i, pivot: Node2D, toward: Vector2, cut_stage: String, re
 	else:
 		pivot.queue_free()
 	WoodFx.hit(self, at + Vector2(0, -6), toward, 3, "stump")
-	var wood_icon := GameData.item_icon("wood")
-	if int(result.get("wood", 0)) > 0:
-		WoodFx.pop_items(self, at + Vector2(0, -8), toward.normalized(), wood_icon, mini(int(result["wood"]), 4))
-	if int(result.get("acorns", 0)) > 0:
-		WoodFx.pop_items(self, at + Vector2(side * 6, -10), toward.normalized(), GameData.item_icon(GameData.ACORN), int(result["acorns"]))
+	_drop_items(at, toward, side, result)
 
 
 # ---------------------------------------------------------------- desenho

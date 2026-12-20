@@ -5,7 +5,7 @@ extends Node
 
 enum Result { OK, NO_SAVE, READ_ERROR, PARSE_ERROR, INVALID, INCOMPATIBLE_VERSION, WRITE_ERROR }
 
-const SCHEMA_VERSION := 38
+const SCHEMA_VERSION := 45
 const DEFAULT_DIR := "user://saves/"
 ## Arquivo do slot 1. O save único de antes (A1) já se chamava assim: vira o slot 1 sem cópia.
 const SLOT_FILE := "slot_01.json"
@@ -336,6 +336,39 @@ func _validate_file(path: String) -> Dictionary:
 			for item_id in journal["harvested"]:
 				harvested += int(journal["harvested"][item_id])
 		data["crops_shipped"] = harvested
+	if version <= 38:
+		# v39 (Pacote Abrigos, 19/12): curral em ruína (quem já tem bicho grande fica com ele de pé) e
+		# nenhuma encomenda de bicho.
+		if data.get("upgrades") is Dictionary:
+			data["upgrades"]["barn"] = 1
+		data["animal_orders"] = []
+	if version <= 39:
+		# v40 (História 3, 19/12): a obra da Carpintaria, vazia.
+		data["works"] = {"upgrade": "", "ready_day": 0}
+	if version <= 43:
+		data["silo_hay"] = 0 # v44: silo do curral
+	if version <= 44:
+		data["fish_seen"] = {} # v45: caderno da Marina
+		data["butterflies_seen"] = {}
+	if version <= 42:
+		# v43 (filhotes, 20/12): quem já existia é adulto; o sexo alterna pela ordem de chegada.
+		for animal in data.get("animals", []):
+			if animal is Dictionary:
+				animal["sex"] = "f" if int(animal.get("id", 0)) % 2 == 0 else "m"
+				animal["young"] = false
+				animal["care"] = 0
+				animal["due"] = 0
+	if version <= 41:
+		data["photos"] = {} # v42: álbum do Rafa (as fotos chegam na próxima manhã)
+	if version <= 40:
+		# v41 (pelagens do Codex, 20/12): todo bicho que já existia fica com a pelagem de sempre.
+		for animal in data.get("animals", []):
+			if animal is Dictionary:
+				animal["coat"] = ""
+		if data.get("pet") is Dictionary:
+			data["pet"]["coat"] = ""
+		if data.get("horse") is Dictionary:
+			data["horse"]["coat"] = ""
 	if not validate_data(data):
 		return {"result": Result.INVALID, "data": {}}
 	return {"result": Result.OK, "data": data}
@@ -654,10 +687,32 @@ static func validate_data(data: Dictionary) -> bool:
 		return false
 	if forge["upgrade"] != "" and not GameData.UPGRADES.has(forge["upgrade"]):
 		return false
+	if not _is_int_at_least(data.get("silo_hay", 0), 0):
+		return false
+	for field in ["fish_seen", "butterflies_seen"]:
+		var marks = data.get(field, {})
+		if not (marks is Dictionary):
+			return false
+		for key in marks:
+			if not (key is String) or not _is_int_at_least(marks[key], 0):
+				return false
+		if field == "fish_seen" and marks.keys().any(func(k: String) -> bool: return not GameData.FISH.has(k)):
+			return false
+	var photos = data.get("photos")
+	if not (photos is Dictionary):
+		return false
+	for photo_id in photos:
+		if not (photo_id is String) or GameData.photo(photo_id).is_empty() or not _is_int_at_least(photos[photo_id], 1):
+			return false
+	var works = data.get("works")
+	if not (works is Dictionary) or not (works.get("upgrade") is String) or not _is_int_at_least(works.get("ready_day"), 0):
+		return false
+	if works["upgrade"] != "" and not GameData.UPGRADES.has(works["upgrade"]):
+		return false
 	var horse = data.get("horse")
 	if not (horse is Dictionary) or not (horse.get("owned") is bool) or not (horse.get("name") is String) or not (horse.get("mounted") is bool) \
 			or not (horse.get("map") is String) or not GameData.MAPS.has(horse["map"]) or not (horse.get("cell") is String) \
-			or not GameState.is_valid_cell_key(horse["cell"]):
+			or not GameState.is_valid_cell_key(horse["cell"]) or not _is_valid_coat("horse", horse.get("coat")):
 		return false
 	# Diário (v35): gostos descobertos por morador e Ecos vistos (dia).
 	var diary = data.get("diary")
@@ -692,6 +747,13 @@ static func validate_data(data: Dictionary) -> bool:
 	# Colheitas vendidas pela caixa (v38).
 	if not _is_int_at_least(data.get("crops_shipped"), 0):
 		return false
+	# Encomendas de bicho (v39).
+	var orders = data.get("animal_orders")
+	if not (orders is Array):
+		return false
+	for order in orders:
+		if not (order is Dictionary) or not (order.get("kind") is String) or GameData.get_animal(order["kind"]) == null:
+			return false
 	# Falas por contexto (v37).
 	var falas = data.get("falas")
 	if not (falas is Dictionary) or not (falas.get("heard") is Dictionary) or not (falas.get("day") is Dictionary):
@@ -713,6 +775,8 @@ static func validate_data(data: Dictionary) -> bool:
 			return false
 	var pet = data.get("pet")
 	if not (pet is Dictionary) or not (pet.get("kind") in ["", "dog", "cat"]) or not (pet.get("name") is String):
+		return false
+	if not _is_valid_coat(String(pet["kind"]), pet.get("coat")):
 		return false
 	for key in ["affection", "petted_day", "bowl_day", "asked_day"]:
 		if not _is_int_at_least(pet.get(key), 0):
@@ -1075,7 +1139,9 @@ static func validate_data(data: Dictionary) -> bool:
 		if not _is_int_at_least(upgrades.get(target), 1) or int(upgrades[target]) > int(GameData.UPGRADE_MAX[target]):
 			return false
 	var animals = data.get("animals")
-	if not (animals is Array) or animals.size() > int(GameData.PASTURE_CAPACITY_BY_LEVEL[int(upgrades["pasture"])]):
+	# Pacote Abrigos: o limite é por abrigo; saves antigos podiam ter até 10 bichos de uma espécie.
+	var most := maxi(int(GameData.PASTURE_CAPACITY_BY_LEVEL[int(upgrades["pasture"])]), 10) * GameData.SHELTERS.size()
+	if not (animals is Array) or animals.size() > most:
 		return false
 	var ids := {}
 	for animal in animals:
@@ -1111,6 +1177,11 @@ static func _is_forage_item(item_id: String) -> bool:
 	return false
 
 
+## Pelagem (v41): a de sempre ("") ou uma das três da espécie.
+static func _is_valid_coat(kind: String, coat: Variant) -> bool:
+	return coat == null or (coat is String and (coat == "" or GameData.ANIMAL_COATS.get(kind, []).has(coat)))
+
+
 static func _is_valid_animal(animal: Dictionary) -> bool:
 	if not _is_int_at_least(animal.get("id"), 1) or not (animal.get("kind") is String) or not GameData.ANIMALS.has(animal["kind"]):
 		return false
@@ -1122,6 +1193,15 @@ static func _is_valid_animal(animal: Dictionary) -> bool:
 		return false
 	if animal.has("days") and not _is_int_at_least(animal["days"], 0):
 		return false
+	if not _is_valid_coat(String(animal["kind"]), animal.get("coat")):
+		return false
+	if animal.has("sex") and not (animal["sex"] in ["m", "f"]):
+		return false
+	if animal.has("young") and not (animal["young"] is bool):
+		return false
+	for key in ["care", "due", "born", "grew"]:
+		if animal.has(key) and not _is_int_at_least(animal[key], 0):
+			return false
 	var definition := GameData.get_animal(animal["kind"])
 	return animal["product"] in ["", definition.product_item_id, definition.special_product_item_id]
 

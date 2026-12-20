@@ -67,16 +67,41 @@ func strike(cell: Vector2i, from: Variant = null) -> Dictionary:
 	GameState.spend_energy(_energy_cost())
 	hits[cell] = int(hits.get(cell, 0)) + 1
 	var tint: Color = CHIP_TINT.get(kind, StrikeFx.CHIP_COLORS[1])
+	var point := _impact_point(cell, from)
 	# Pacote U: picareta melhor, um golpe a menos por nível.
-	if int(hits[cell]) < maxi(1, int(GameData.ROCKS[kind]["hits"]) - (GameState.upgrade_level("pickaxe") - 1)):
+	if int(hits[cell]) < total_hits(kind):
 		_sync_crack(cell)
 		_shake(cell, from)
-		StrikeFx.hit(self, _impact_point(cell, from), _toward(cell, from), int(hits[cell]), tint)
+		# Faíscas e fragmentos do Codex (20/12); sem a arte, as partículas antigas.
+		if MiningFx.sparks(self, point, int(hits[cell]), MiningFx.QUARRY_SCALE) != null:
+			MiningFx.fragments(self, point, kind, MiningFx.QUARRY_SCALE)
+			StrikeFx.shake(self, 1.0 + 0.4 * int(hits[cell]), 0.12)
+		else:
+			StrikeFx.hit(self, point, _toward(cell, from), int(hits[cell]), tint)
 		return {"outcome": Outcome.HIT, "item_id": ""}
+	var strokes := int(hits[cell])
 	hits.erase(cell)
-	StrikeFx.shatter(self, _impact_point(cell, from), _toward(cell, from), tint)
+	# A quebra desenhada sai da posição e da escala da pedra, pegas antes de ela sumir.
+	var rock: Sprite2D = _sprites.get(cell)
+	var broke: Sprite2D = null
+	if rock != null:
+		var size: Vector2 = rock.get_meta("base_scale", rock.scale)
+		var base := to_local(map.cell_to_world(cell)) + Vector2(0, -4)
+		broke = MiningFx.shatter(self, MiningFx.quarry_break_path(kind), base, size.x)
+	if broke != null:
+		MiningFx.sparks(self, point, strokes, MiningFx.QUARRY_SCALE)
+		MiningFx.fragments(self, point, kind, MiningFx.QUARRY_SCALE)
+		MiningFx.dust(self, to_local(map.cell_to_world(cell)) + Vector2(0, 6), MiningFx.QUARRY_SCALE)
+		StrikeFx.shake(self, 3.0, 0.22)
+	else:
+		StrikeFx.shatter(self, point, _toward(cell, from), tint)
 	var drop := GameState.break_rock(String(map.map_id), cell)
 	return {"outcome": Outcome.BROKEN, "item_id": drop}
+
+
+## Golpes para quebrar a pedra (Pacote U: picareta melhor, um a menos por nível).
+func total_hits(kind: String) -> int:
+	return maxi(1, int(GameData.ROCKS[kind]["hits"]) - (GameState.upgrade_level("pickaxe") - 1))
 
 
 ## Direção do golpe (da pedra para quem bateu); sem saber, de baixo.
@@ -123,6 +148,23 @@ func _sync_crack(cell: Vector2i) -> void:
 	var sprite: Sprite2D = _sprites[cell]
 	var holder := sprite.get_node_or_null("Crack") as Node2D
 	if not hits.has(cell):
+		if holder != null:
+			holder.hide()
+		if sprite.has_node("Rachadura"):
+			sprite.get_node("Rachadura").hide()
+		return
+	# Rachaduras desenhadas pelo Codex (20/12): filha da pedra em escala 1 (acompanha a escala variável e
+	# a sacudida), coluna pelo dano, linha fixa por célula. Sem a arte, os traços antigos.
+	var kind := GameState.rock_at(String(map.map_id), cell)
+	var column := MiningFx.crack_column(int(hits[cell]), total_hits(kind)) if kind != "" else -1
+	var drawn := sprite.get_node_or_null("Rachadura") as Sprite2D
+	var path := MiningFx.DIR + "rachaduras_pedreira_%s_2x.png" % kind
+	if column >= 0 and ResourceLoader.exists(path):
+		if drawn == null:
+			drawn = MiningFx.crack_sprite(path, posmod(cell.x * 5 + cell.y * 3, 3), column, 1.0)
+			sprite.add_child(drawn)
+		drawn.frame = (drawn.frame / 4) * 4 + column
+		drawn.show()
 		if holder != null:
 			holder.hide()
 		return

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PlaceDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/maps/place_definition.gd" id="1_place"]
+
+[resource]
+script = ExtResource("1_place")
+id = "BancadaDita"
+map_id = "village"
+kind = 18
+display_name = "Bancada da Dita"
+cells = Array[Vector2i]([Vector2i(4, 7)])
+foot = Vector2i(4, 7)
+shop_id = "carpintaria"
+condition = "npc:dita"

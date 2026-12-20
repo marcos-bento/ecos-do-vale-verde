@@ -84,7 +84,9 @@ func refresh() -> void:
 		heart.position = Vector2(-4, -34)
 		heart.visible = false
 		sprite.add_child(heart)
-	sprite.texture = SHEETS.get(kind, SHEETS["dog"])
+	var coat := String(GameState.pet.get("coat", ""))
+	sprite.texture = AnimalVisual.adult_sheet(kind, coat, SHEETS.get(kind, SHEETS["dog"]))
+	AnimalVisual.set_coat(sprite, coat)
 	AnimalVisual.configure(sprite, kind)
 	AnimalVisual.add_shadow(sprite, kind)
 	heart.scale = Vector2(2, 2)

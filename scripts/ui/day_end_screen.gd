@@ -104,6 +104,9 @@ func show_summary(report: Dictionary, saved: bool, save_message: String) -> void
 		lines.append("Total: %d moedas" % report["earned"])
 	# Pasto (Pacote G): o que os animais deixaram e quem ficou sem comer.
 	var pasture: Dictionary = report.get("animals", {})
+	# Pacote Abrigos: as encomendas de bicho chegaram na porteira (sábado).
+	if not (report.get("animal_orders", []) as Array).is_empty():
+		lines.append("Chegou a encomenda na porteira: %s. Já está no curral." % ", ".join(PackedStringArray(report["animal_orders"])))
 	if int(pasture.get("produced", 0)) > 0:
 		lines.append("No pasto: %d %s para pegar." % [pasture["produced"], "produto" if int(pasture["produced"]) == 1 else "produtos"])
 	var hungry: Array = pasture.get("hungry", [])
@@ -152,6 +155,17 @@ func show_summary(report: Dictionary, saved: bool, save_message: String) -> void
 	# B1: a ferraria entregou a ferramenta melhorada.
 	if String(report.get("forge_done", "")) != "":
 		lines.append("A Joana terminou na forja: %s está pronta para usar!" % GameData.UPGRADES[report["forge_done"]]["name"])
+	if String(report.get("works_done", "")) != "":
+		lines.append("A Dita terminou a obra: %s está pronta!" % GameData.UPGRADES[report["works_done"]]["name"])
+	# Filhotes (20/12): quem cresceu e quem nasceu.
+	for name: String in report.get("grew", []):
+		lines.append("%s cresceu e virou adulto!" % name)
+	for birth: String in report.get("born", []):
+		lines.append("Nasceu um filhote: %s!" % birth)
+	# Fotos do Rafa (20/12): o que chegou no álbum do Diário.
+	var new_photos: Array = report.get("photos", [])
+	if not new_photos.is_empty():
+		lines.append("O Rafa deixou %s no álbum do Diário." % ("uma foto nova" if new_photos.size() == 1 else "%d fotos novas" % new_photos.size()))
 	if report.get("board_new", false):
 		lines.append("Pedidos novos no quadro de avisos da vila.")
 	# Restaurar o vale: lugares que ficaram prontos esta manhã.
