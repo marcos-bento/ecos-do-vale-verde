@@ -1,3 +1,20 @@
+## 21/12/2026 (tarde): entrega instalada (Claude)
+
+O ícone do Chá do Luar, os pais da Lina (caminhada, aceno e retratos) e a turma da Rosa estão no jogo e na vitrine da Debug Room. A roupa de praia da Rosa virou um Easter egg (sábado à noite, na casa dela). Não há pedido de arte aberto.
+
+## 21/12/2026: Ano 3 no jogo (Claude)
+
+Toda a arte do Ano 3 está ligada ao jogo:
+- a Pousada da Praça, a oeste da praça, com as duas mesas na frente e o telhado de inverno;
+- o térreo da pousada (recepção, padaria e café) e o andar dos quartos, ligados pela escada;
+- a Dona Nena, com as roupas das estações, as expressões e o ofício de sovar a massa no balcão;
+- a Cooperativa do Vale, no alto da vila, com a lanterna, a fumaça, os caixotes e o telhado de inverno;
+- o interior da Cooperativa, com o Seu Elias na mesa de registro;
+- os seis hóspedes de fim de semana (casal, família e mochileiro), na feira, na praça e no café da pousada;
+- o encerramento do capítulo 6, com a placa de moradores.
+
+Não há pedido de arte novo. Seguem abertos os pedidos de 21/12 abaixo (ícone do Chá do Luar e, opcionais, os pais da Lina e a turma da Rosa).
+
 ## 21/12/2026: histórias de morador no jogo, com pedido de arte (Claude)
 
 As seis histórias que faltavam estão no jogo. O Chá do Luar (receita da Helena) usa por enquanto o ícone antigo `assets/items/herbal_tea.png`.

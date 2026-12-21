@@ -30,6 +30,7 @@ const BOOKS := {
 	"juca": preload("res://scripts/story/falas/juca.gd"),
 	"rosa": preload("res://scripts/story/falas/rosa.gd"),
 	"tonho": preload("res://scripts/story/falas/tonho.gd"),
+	"nena": preload("res://scripts/story/falas/nena.gd"),
 }
 
 

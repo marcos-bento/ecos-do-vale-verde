@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="NpcDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc_definition.gd" id="1_npc"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_visitante_casal_b.png" id="2_sheet"]
+[ext_resource type="Texture2D" path="res://assets/ui/retrato_visitante_casal_b.png" id="3_portrait"]
+
+[resource]
+script = ExtResource("1_npc")
+id = "visitante_casal_b"
+display_name = "Seu Márcio"
+role = "Turista, hóspede da Pousada"
+home = "De passagem, na Pousada da Praça"
+sheet = ExtResource("2_sheet")
+sprite_scale = 0.5
+greeting = "Opa! Márcio. Minha esposa planejou a viagem, eu só carrego as sacolas. E elas estão ficando pesadas."
+lines = Array[String](["Lá na cidade, mel assim custa uma fortuna.", "Vou voltar no inverno. Disseram que tem Festa do Pinhão."])
+loves = PackedStringArray()
+likes = PackedStringArray()
+dislikes = PackedStringArray()
+schedule = {"doors": {"village": {"*": Vector2i(7, 26)}, "pousada": {"*": Vector2i(7, 9)}}, "dry": [[360, ""]], "wet": [[360, ""]]}
+arrives_year = 3
+arrives_day = 0
+arrives_flag = "pousada"
+portrait = ExtResource("3_portrait")

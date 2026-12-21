@@ -99,6 +99,18 @@ Toda novidade grande tem um gatilho do jogador e um morador que a apresenta. Nad
 
 **Já no jogo (16/12).** A galinha Pipoca: com 30 colheitas vendidas pela caixa de envio, o Seu Tião dá a Pipoca na conversa, e só então o Empório passa a vender bichos (o Jornal mostra a contagem na pista). A Mina Velha: o portão da Pedreira só abre quando a Joana escora a entrada (O mapa do pai), e no dia seguinte chega a carta do Zeca sobre a mina. Saves antigos: quem já desceu na mina ou já tem bichos continua com o acesso, e as colheitas já colhidas contam como vendidas.
 
+**Já no jogo (21/12): o Ano 3.** A Pousada da Praça fica a oeste da praça, com as duas mesas do café na frente, e a Cooperativa do Vale fica no alto da vila, do outro lado da rua do Seu Elias. Uma novidade por semana: quem chega segundo espera 7 dias depois do primeiro.
+
+- **Pousada da Praça (Dona Nena).** Chega no Ano 3 com 8 feiras boas seguidas, ou pelo tempo no dia 15 da primavera. Feira boa é a semana com feira no sábado em que a caixa de envio rendeu 1.000 moedas ou mais; o aviso de domingo de manhã conta a sequência. Térreo com recepção, padaria e café, e três quartos em cima, pela escada. A Nena vende café, bolo de milho, pamonha e torta de morango das 6h às 14h, e toda sexta leva do baú de casa até 6 ovos, 3 leites e 1 farinha, pagando 25% a mais.
+- **Hóspedes.** Sábado e domingo (fora de festa), das 9h às 17h, dois dos três grupos (o casal, a família e o mochileiro) passeiam pela feira no sábado e pela praça no domingo; com chuva, ficam no café da pousada. Cada um quer levar uma lembrança do vale por dia e paga 50% a mais. Não são moradores: não têm amizade, presente nem contam na população.
+- **Cooperativa do Vale (Seu Elias).** Chega no Ano 3 com 2.000 itens vendidos pela caixa de envio, ou pelo tempo no dia 1 do verão. A caixa passa a render 10% a mais, e o produto da semana (uma colheita da estação, troca na segunda), 50%. O Elias fica na mesa de registro, menos às quartas. O quadro de pedidos mostra o produto da semana e quantos itens o vale já vendeu.
+- **Epílogo, O vale que fica.** Uma semana depois da segunda chegada, a vila se reúne na praça às 17h (o convite chega por carta, e a reunião se repete todo dia, fora de festa, até o jogador aparecer). O Seu Tião conta os moradores da placa e fecha a história; o tom muda com a votação (riacho salvo ou licença pequena). Depois vem o capítulo 6, com a placa, e o jogo segue livre.
+- **Festas.** Dita, Seu Elias, Marina, Rafa e a Dona Nena ganharam lugar na praça nos dias de festa e de reunião.
+
+**Já no jogo (21/12): pendências menores.** Os lendários Dourado-Rei (Marina, riacho, verão de manhã cedo ou na cheia) e Carpa de Pedra (Joana, Poço da Pedreira, inverno na hora do almoço), cada um com a sua história. O sino da escola toca na entrada, no recreio e na saída. A fumaça das chaminés segue a estação. Casando com a Joana, o Juca muda para a fazenda. O Rafa espirra perto do gato da fazenda.
+
+**Já no jogo (21/12, tarde):** os pais da Lina visitam a cada Festa da Colheita e acenam ao lado do Tião; a turma da Rosa acompanha a aula de campo; e a roupa de praia da Rosa virou Easter egg: sábado à noite, quem entra na casa dela pode pegá-la provando o biquíni, e ela põe o jogador para fora.
+
 **Regra de ouro.** Um desbloqueio grande por semana de jogo, no máximo, para cada novidade ter o seu momento (carta, cena ou visita). Os gatilhos são "ou": quem joga devagar chega pelo tempo, quem joga rápido chega pela ação.
 
 ## Calendário do vale
@@ -399,7 +411,7 @@ Quase tudo cabe nos sistemas que já existem. As cartas já têm gatilhos por da
 8. **Pacote História 4:** cenas de coração de todos e os eventos menores do calendário. *Feito em 20/12.*
 9. **Pacote História 5:** Ecos da mina, lago subterrâneo e o caderno do Bastião ligado ao Golem. *Feito em 20/12.*
 10. **Ano 2:** Enfermeira Bia, Dia da Aurora, A Moda do Vale e a votação da mineradora. *Feito em 20/12.*
-11. **Ano 3:** Cooperativa e Pousada, com o epílogo.
+11. **Ano 3:** Cooperativa e Pousada, com o epílogo. *Feito em 21/12.*
 
 **Arte para o Codex.** O pedido completo está em `docs/arte_roteiro_moradores.md`, no projeto: pessoas, casas, interiores e móveis dos moradores novos, abrigos dos animais, peixes novos e as imagens dos Ecos, em três prioridades (Ano 1, Ano 2 e Ano 3).
 

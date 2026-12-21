@@ -223,7 +223,7 @@ func _test_village_route() -> void:
 
 
 func _test_npc_data() -> void:
-	_check(GameData.NPCS.keys() == ["tiao", "lina", "cida", "helena", "zeca", "joana", "juca", "rosa", "tonho", "dita", "marina", "elias", "rafa", "bia", "valter"], "Treze moradores e mais Bia e Dr. Valter no catálogo (História 3: Dita, Marina, Elias e Rafa; Ano 2: Bia e o visitante Valter) (Helena: Pacote S; Zeca, Joana e Juca: B1; Rosa e Tonho chegam no ano 2: D1)")
+	_check(GameData.NPCS.keys() == ["tiao", "lina", "cida", "helena", "zeca", "joana", "juca", "rosa", "tonho", "dita", "marina", "elias", "rafa", "bia", "valter", "nena"], "Treze moradores e mais Bia, Dr. Valter e Dona Nena no catálogo (História 3: Dita, Marina, Elias e Rafa; Ano 2: Bia e o visitante Valter; Ano 3: Nena) (Helena: Pacote S; Zeca, Joana e Juca: B1; Rosa e Tonho chegam no ano 2: D1)")
 	for npc_id: String in GameData.NPCS:
 		var npc := GameData.get_npc(npc_id)
 		_check(npc.id == npc_id and npc.sheet != null and npc.greeting != "" and npc.lines.size() >= 3, "%s: folha, apresentação e ao menos 3 falas" % npc_id)

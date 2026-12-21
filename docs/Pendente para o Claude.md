@@ -4599,3 +4599,93 @@ Com a arte que o Codex já tinha entregado (fachadas de 18/12, interiores, ambie
   - `test_craft`: agora são 24 pratos.
   - `test_package_s`: a cena de 6 da Helena espera a carta.
 - **Save:** sem campo novo (tudo em `flags`, `quests` e `happenings`); continua na versão 47.
+
+## Feito pelo Claude — Ano 3: Pousada da Praça, Cooperativa do Vale e o epílogo (21/12)
+
+O último pacote do roteiro está no jogo. Toda a arte do Ano 3 que o Codex entregou foi usada.
+
+- **Quando chegam (`GameState._year3_new_day`, chamado antes do correio, para a carta vir na mesma manhã):**
+  - Pousada da Praça (Dona Nena, marca `pousada`): Ano 3 (dia 225 em diante) com 8 feiras boas seguidas, ou pelo tempo no dia 15 da primavera (`POUSADA_LATE_DAY`).
+  - Feira boa: a semana (domingo a sábado) com feira no sábado em que a caixa de envio rendeu 1.000 moedas ou mais (`FAIR_GOOD_EARNED`). Fecha no domingo de manhã, com aviso; semana fraca zera a sequência, sábado de festa não conta nem zera.
+  - Cooperativa do Vale (Seu Elias, marca `cooperativa`): Ano 3 com 2.000 itens vendidos pela caixa (`GameState.items_sold()`; saves antigos contam pelo menos as colheitas vendidas), ou pelo tempo no dia 1 do verão.
+  - Regra de ouro: quem chega segundo espera 7 dias depois do primeiro (`YEAR3_UNLOCK_GAP`).
+- **Mapa da vila:**
+  - A pousada fica a oeste da praça, pé em (7,26), porta em (7,26) e entrada em (7,27). As mesas do café e das flores ficam na frente, com colisão própria (avisos de texto).
+  - A Cooperativa fica no alto da vila, do outro lado da rua do Elias, pé em (27,5) com portão em (27,5)–(28,5) e entrada em (27,6). Os dois conjuntos de caixotes ficam na frente.
+  - A casa da Rosa, o posto e a escola continuam com caminho (testado). As fachadas de inverno trocam sozinhas.
+- **Interiores (`ResidentHomeMap`):**
+  - `pousada`: recepção, padaria e café nas posições da prévia. O balcão é a loja `padaria` (café, bolo de milho, pamonha e torta de morango); a Nena atende das 6h às 14h, sovando a massa (ofício `nena_massa`).
+  - `pousada_quartos`: três quartos com as divisórias e as passagens do corredor; liga ao térreo pela escada.
+  - `cooperativa`: balança, caixotes, sacos, hortifrúti e a mesa de registro, com o Elias atrás (o ofício `elias_caixote` também vale aqui). O quadro de pedidos mostra o produto da semana e quantos itens o vale já vendeu.
+  - Peças novas nos layouts: `links` (escada para outro mapa, com a chegada em `arrive_cell`), `notices` (aviso de texto) e peça com caminho `res://` (os caixotes da fachada, que ficam em `assets/buildings/`).
+- **O que muda no jogo:**
+  - Cooperativa: a caixa de envio rende 10% a mais, e o produto da semana (uma colheita da estação, troca na segunda), 50%. O resumo da manhã mostra a linha da Cooperativa. Às quartas o Elias continua descendo para a cidade.
+  - Padaria: toda sexta de manhã a Nena leva do baú de casa até 6 ovos (os grandes primeiro), 3 leites e 1 farinha de mandioca, pagando 25% a mais, com aviso ao acordar.
+  - Hóspedes: sábado e domingo, fora de festa, das 9h às 17h, dois dos três grupos (casal, família e mochileiro). No sábado ficam na feira, no domingo na praça e, com chuva, no café da pousada. Cada um quer levar uma lembrança por dia (`VISITOR_WISHES`) e paga 50% a mais (botão "Vender" na conversa).
+  - Hóspede não é morador: fica em `GameData.VISITOR_DEFS`, fora de `NPCS`, sem amizade, presente, quadro ou população; a conversa não passa por `register_talk`.
+- **Dona Nena:** ficha completa (gostos, aniversário em 4 de primavera, recados no quadro), cenas de 2, 5 e 8 corações no molde (o ofício, a pousada da rodovia que fechou, o motivo de ficar; com 8, marca `nena_fica` e 2 bolos de milho) e 17 falas novas em `scripts/story/falas/nena.gd`.
+- **Epílogo (capítulo 6):**
+  - Uma semana depois da segunda chegada, a vila se reúne na praça das 17h às 20h (`gathering_today` tipo `epilogo`). O convite chega por carta, e a reunião se repete todo dia, fora de festa, até o jogador falar com o Seu Tião.
+  - O Seu Tião conta os moradores da placa e fecha a história; o tom muda com a votação (`riacho_salvo` ou `licenca_mineradora`). Depois vem o capítulo 6 com a placa (`epilogo`), e o jogo segue livre.
+- **Cartas novas:** "Dois anos de fazenda" (1 de primavera do Ano 3, com a pista das duas chegadas), a chegada da Nena, a abertura da Cooperativa e o convite do epílogo.
+- **Festas:** Dita, Elias, Marina, Rafa e Nena ganharam lugar na praça (dias de festa e de reunião).
+- **Correção do que entrou ontem:** os avisos dos ovos do Juca e das flores da escola guardavam listas em `happenings`, que o save só aceita como números (o save seria recusado). Agora cada um usa duas chaves (`juca_ovos_dia`/`juca_ovos` e `escola_flores_dia`/`escola_flores`), e o teste de save cobre isso.
+- **Testes:** novo `test_ano3` (desbloqueios, mapa, caminhos, interiores, agendas, hóspedes, Cooperativa, padaria, epílogo e save). Capturas: grupos `ano3` e `estrada_inteira` (vista da Estrada com a grade).
+- **Save:** sem campo novo (tudo em `flags` e `happenings`); continua na versão 47.
+
+## Feito pelo Claude — pendências menores (21/12)
+
+- **Os dois lendários que faltavam (Pacote Águas):**
+  - O Dourado-Rei (quest `dourado_rei`, Marina, 3 corações, verão): no riacho da Estrada, das 6h às 9h ou a qualquer hora da cheia. A Marina mede e registra (1.600 moedas na venda; recompensa: 600 moedas e 5 iscas raras).
+  - A Carpa de Pedra (quest `carpa_de_pedra`, Joana, 4 corações, inverno, depois de "O mapa do pai"): no Poço da Pedreira, das 12h às 14h, a hora do almoço em que o pai da Joana pescava (1.400 na venda; recompensa: 600 moedas, 3 iscas raras e 3 barras de ferro, "o anzol do pai").
+  - Os dois só mordem com a quest ativa (40% das mordidas na janela) e nunca no sorteio comum (peso 0), como o Tucunaré Velho e o Peixe-Eco. Ícones do Codex: `dourado_rei.png` e `carpa_de_pedra.png`.
+- **Sino da escola:** toca um ciclo (duas voltas, 12 fps) com o som de sino às 8h, às 10h (recreio) e às 14h, quando a Rosa já está no vale e não é dia de festa. Fora disso fica no quadro 0 (`BuildingFx.BELL_TIMES`). Som novo `sino` (`bong_001.ogg`, do pacote já instalado).
+- **Fumaça das chaminés pela estação (`BuildingFx.SMOKE_HOURS`):** inverno o dia todo; outono de manhã e do fim da tarde à noite; primavera no café e na janta; verão só na janta. Com chuva vale a regra da estação mais fria. A fumaça da forja da Joana não para. As ruínas continuam sem fumaça.
+- **O Juca na fazenda:** casando com a Joana, o Juca muda junto (o Quarto ampliado, nível 3, já é exigido para o pedido). Dorme na casa da fazenda, passa a manhã com os bichos, vai à praça e à Estrada como antes e volta à tarde (`JUCA_FARM_SCHEDULE`). Aviso ao acordar no dia da mudança e 2 falas novas (`flag:juca_na_fazenda`).
+- **Alergia do Rafa a gato:** aos domingos de manhã o Rafa fotografa a fazenda; com o gato até 8 células dele (ou em casa, se casou com ele), toca a cena de passagem `rafa_gato`, com os espirros (uma vez por estação). Peça nova nas cenas de passagem: `pet` e `pet_near`.
+- **Testes:** novo `test_pendencias`.
+- **Save:** sem campo novo; continua na versão 47.
+
+## Chá do Luar — receita da Helena
+
+Ícone instalado em `res://assets/items/cha_do_luar.png`, 32×32 px com transparência binária. A xícara azul tem chá claro, reflexo de lua cheia e folhas de erva-cidreira ao lado.
+
+- Em `res://data/items/cha_do_luar.tres`, trocar o caminho do recurso `2_icon` de `res://assets/items/herbal_tea.png` para `res://assets/items/cha_do_luar.png`. Preservar o chá de ervas comum.
+- Conferir a receita no caderno e no fogão, o item na mochila e a leitura ao lado do chá comum na Debug Room, com filtro nearest.
+
+[Comparação ampliada e nativa](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/cha_do_luar/previa.png)
+
+## Festa da Colheita — visita dos pais da Lina
+
+- Em `res://assets/characters/`, as folhas `npc_pai_lina.png` e `npc_mae_lina.png` medem 160×320 px. Grade de 2 colunas × 4 linhas, células 80×80. Linhas de frente, esquerda, direita e costas. Colunas de repouso e passo. Mesma escala dos visitantes, último pixel dos pés em y=75.
+- Na mesma pasta, `npc_pai_lina_aceno.png` e `npc_mae_lina_aceno.png` são poses frontais individuais de 80×80. Na segunda fala de GameData.LINA_PARENTS_LINES, mostrar os dois acenando ao lado do Tião. A mãe exibe o desenho da borboleta. Manter o ponto de apoio ao trocar a pose.
+- Retratos transparentes de 32×32 em `res://assets/ui/retrato_pai_lina.png` e `res://assets/ui/retrato_mae_lina.png`.
+- Usar a cena existente ao falar com Lina na Festa da Colheita após lina_carta. Como main.gd já marca lina_pais antes de mostrar as falas, manter os visitantes visíveis durante a sequência. Preservar a condição de visita e a contagem de moradores.
+- Incluir na Debug Room e conferir caminhada, aceno, retratos, posição ao lado do Tião e encerramento da cena sem duplicar personagens.
+
+[Montagem de escala com Tião e Lina](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/pais_lina/previa.png)
+
+## Aula de campo — quatro crianças da turma da Rosa
+
+Em `res://assets/characters/`, quatro PNGs individuais de 80×80 px, frente, em repouso, com transparência binária. Usar um quadro por arquivo, escala igual à da Lina e do Juca e pés em y=75.
+
+- `npc_turma_rosa_01.png` — laços amarelos e jardineira azul.
+- `npc_turma_rosa_02.png` — óculos redondos e camiseta verde.
+- `npc_turma_rosa_03.png` — vestido coral e caderno.
+- `npc_turma_rosa_04.png` — camisa azul e mochila.
+
+Acompanhar a visita da professora à fazenda em aula_campo, na quarta de sol das 9h às 11h. Usar posições livres perto da Rosa (13, 14), sem cobrir cultivos, animais, máquinas ou o acesso à professora. Manter a turma visível até o fim da conversa. A fala cita seis alunos. Se Lina e Juca puderem participar, usar os dois junto aos quatro novos sem duplicá-los no mapa. Conferir a disponibilidade deles e a continuidade da cena.
+
+Incluir na Debug Room e testar a chegada, o diálogo e a saída da turma. [Comparação de escala com Rosa](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/turma_rosa/previa.png) · [Tamanho nativo](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/turma_rosa/escala.png)
+
+## Feito pelo Claude — arte do Codex de 21/12 (tarde) e o Easter egg da Rosa
+
+- **Chá do Luar:** `cha_do_luar.tres` usa o ícone próprio; o chá de ervas comum ficou como estava. Também na vitrine da Debug Room.
+- **Pais da Lina:**
+  - Entram como visitas (`GameData.VISITOR_DEFS`, como os hóspedes: fora dos moradores, sem amizade nem população).
+  - Chegam pela estrada a cada Festa da Colheita depois de `lina_carta`, das 10h às 19h, e ficam ao lado do Seu Tião: o pai em (17,14) e a mãe em (16,14). Andam com as folhas do Codex e falam com os retratos novos.
+  - Na cena com a Lina, a segunda fala troca os dois pela pose de aceno (mesmo ponto dos pés) e mostra o retrato da mãe; nas outras falas e no fim voltam ao normal. Sinal novo `DialogueBox.line_shown(index)`.
+- **Turma da Rosa:** as quatro crianças aparecem em volta da Rosa na aula de campo (quarta de sol, das 9h às 11h, com a quest ativa), em semicírculo dos lados e à frente dela, pulando célula ocupada, arada, com cultivo, objeto ou o jogador. Somem quando a aula acaba. Lina e Juca seguem a agenda deles (não duplicados).
+- **Easter egg da roupa de praia:** sábado das 18h às 21h, metade das vezes (sorteio fixo pelo dia), quem entra na casa da Rosa a encontra provando o biquíni no quarto (`npc_rosa_praia`). Ela grita, com o retrato de irritação, e põe o jogador para fora, na porta. Na segunda vez a fala muda. Não acontece em festa nem com a Rosa casada com o jogador. Marca `rosa_biquini`.
+- **Debug Room:** os pais (caminhada, retratos e aceno) e a turma estão na vitrine "Arte nova". Captura: grupo `convidados`.
+- **Testes:** `test_pendencias` cobre o ícone, a visita dos pais, o aceno, a turma e o Easter egg.

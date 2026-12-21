@@ -1230,6 +1230,34 @@ func _run() -> void:
 				await _frames(2)
 		GameState.clock_enabled = false
 		await _frames(2)
+	if _wants("estrada_inteira"):
+		# Estrada inteira (Ano 3): vista afastada com a grade, para planejar construções.
+		GameState.new_game()
+		GameState.clock_enabled = false
+		GameState.day = 150
+		GameState.minutes = 11 * 60
+		GameState.weather_today = "sol"
+		await _main.change_map("road", "saida_vila", false, true)
+		GameState.weather_changed.emit()
+		var rcam := _main.player.get_node_or_null("Camera2D") as Camera2D
+		if rcam != null:
+			var rmap: GameMap = _main.current_map
+			var rused := rmap.ground.get_used_rect()
+			rcam.limit_left = -100000
+			rcam.limit_top = -100000
+			rcam.limit_right = 100000
+			rcam.limit_bottom = 100000
+			rcam.zoom = Vector2.ONE * minf(0.37 * 42.0 / rused.size.x, 0.37 * 30.0 / rused.size.y)
+			_main.player.global_position = rmap.cell_to_world(rused.position + rused.size / 2)
+			for y in range(rused.position.y, rused.end.y):
+				var row := ""
+				for x in range(rused.position.x, rused.end.x):
+					var c := Vector2i(x, y)
+					row += "#" if rmap.is_blocked(c) else ("~" if rmap.is_water(c) else ("o" if rmap.get_interactable(c) != null or rmap.get_warp(c) != null else "."))
+				print("ESTRADA %02d %s" % [y, row])
+			await _frames(20)
+			await _shot("estrada_inteira", tag)
+			rcam.zoom = Vector2.ONE
 	if _wants("vila_inteira"):
 		# Vila inteira (12/12): vista afastada para conferir caminhos e calçamento de uma vez.
 		GameState.new_game()
@@ -1635,6 +1663,108 @@ func _run() -> void:
 			await _frames(8)
 			GameState.clock_enabled = false
 			await _shot(String(spec[0]), tag)
+	if _wants("ano3"):
+		# Ano 3 (21/12): pousada e cooperativa na vila, hóspedes, interiores, inverno e o epílogo.
+		var saturday := 240 + (GameData.FAIR_WEEKDAY - GameData.weekday(240) + 7) % 7
+		var sunday := saturday + 1
+		var winter := GameData.YEAR3_FIRST_DAY + GameData.DAYS_PER_SEASON * 3 + 2
+		var shots := [["ano3_pousada", "village", Vector2i(8, 29), 600, 240, "sol", ""],
+			["ano3_cooperativa", "village", Vector2i(27, 8), 600, 240, "sol", ""],
+			["ano3_feira_hospedes", "village", Vector2i(32, 15), 660, saturday, "sol", ""],
+			["ano3_praca_domingo", "village", Vector2i(17, 27), 660, sunday, "sol", ""],
+			["ano3_pousada_dentro", "pousada", Vector2i(8, 7), 480, 240, "sol", ""],
+			["ano3_pousada_chuva", "pousada", Vector2i(8, 7), 660, saturday, "chuva", ""],
+			["ano3_quartos", "pousada_quartos", Vector2i(8, 7), 600, 240, "sol", ""],
+			["ano3_cooperativa_dentro", "cooperativa", Vector2i(8, 7), 600, 240, "sol", ""],
+			["ano3_pousada_inverno", "village", Vector2i(8, 29), 600, winter, "neve", ""],
+			["ano3_cooperativa_inverno", "village", Vector2i(27, 8), 600, winter, "neve", ""],
+			["ano3_epilogo", "village", Vector2i(17, 23), 1050, 262, "sol", "epilogo"],
+			["ano3_noite", "village", Vector2i(12, 27), 1230, 240, "sol", ""],
+			["ano3_festa", "village", Vector2i(20, 22), 720, GameData.YEAR3_FIRST_DAY + 11, "sol", ""],
+			["ano3_festa_escola", "village", Vector2i(30, 19), 720, GameData.YEAR3_FIRST_DAY + 11, "sol", ""]]
+		for spec: Array in shots:
+			GameState.new_game()
+			for chapter: Dictionary in GameData.CHAPTERS:
+				if chapter["id"] != "06_o_vale_que_fica":
+					GameState.chapters_seen.append(String(chapter["id"]))
+			for project: String in ["chafariz", "feira", "luz", "coreto"]:
+				GameState.restore["restored"][project] = 1
+			GameState.set_flag("pousada")
+			GameState.set_flag("cooperativa")
+			GameState.set_flag("riacho_salvo")
+			GameState.set_flag("tonho_fica")
+			GameState.set_flag("horta_escola")
+			if spec[6] == "epilogo":
+				GameState.set_flag("epilogo_marcado")
+			GameState.clock_enabled = true
+			GameState.day = int(spec[4])
+			GameState.weather_today = String(spec[5])
+			GameState.set_minutes(int(spec[3]))
+			var map_id := String(spec[1])
+			await _main.change_map(map_id, "porta" if map_id != "village" else "", false, true)
+			GameState.weather_changed.emit()
+			await _frames(12)
+			_main.player.global_position = _main.current_map.cell_to_world(spec[2])
+			(_main.player.get_node("Camera2D") as Camera2D).reset_smoothing()
+			await _frames(10)
+			GameState.clock_enabled = false
+			await _shot(String(spec[0]), tag)
+		# O capítulo 6 com a placa.
+		_main.show_chapter("06_o_vale_que_fica", false)
+		await _frames(30)
+		await _shot("ano3_capitulo6", tag)
+		_main.picture.close_now()
+		await _frames(3)
+	if _wants("convidados"):
+		# 21/12: os pais da Lina acenando na Festa da Colheita, a turma da Rosa na aula de campo e o
+		# Easter egg do biquíni.
+		var harvest := 1
+		while GameData.festival_on(harvest) != "colheita":
+			harvest += 1
+		GameState.new_game()
+		GameState.set_flag("lina_carta")
+		GameState.clock_enabled = true
+		GameState.day = harvest
+		GameState.weather_today = "sol"
+		GameState.set_minutes(660)
+		await _main.change_map("village", "", false, true)
+		await _frames(12)
+		_main.player.global_position = _main.current_map.cell_to_world(Vector2i(17, 16))
+		(_main.player.get_node("Camera2D") as Camera2D).reset_smoothing()
+		GameState.clock_enabled = false
+		_main._lina_parents_wave(true)
+		await _frames(6)
+		await _shot("convidados_pais_lina", tag)
+		_main._lina_parents_wave(false)
+		var wednesday := 150 + (3 - GameData.weekday(150) + 7) % 7
+		GameState.new_game()
+		GameState.quests["aula_campo"] = {"step": 0, "started": wednesday, "done": 0, "base": 0, "events": []}
+		GameState.clock_enabled = true
+		GameState.day = wednesday
+		GameState.weather_today = "sol"
+		GameState.set_minutes(600)
+		await _main.change_map("farm", "", false, true)
+		await _frames(12)
+		_main.player.global_position = _main.current_map.cell_to_world(Vector2i(13, 18))
+		(_main.player.get_node("Camera2D") as Camera2D).reset_smoothing()
+		GameState.clock_enabled = false
+		await _frames(6)
+		await _shot("convidados_turma_rosa", tag)
+		GameState.new_game()
+		GameState.clock_enabled = false
+		GameState.set_minutes(1140)
+		for d in range(146, 400):
+			GameState.day = d
+			if GameData.weekday(d) == GameData.ROSA_BIKINI_WEEKDAY and GameData.festival_on(d) == "" and GameData.rosa_bikini(1140):
+				break
+		GameState.weather_today = "sol"
+		await _main.change_map("casa_rosa", "porta", true, true)
+		await _frames(20)
+		await _shot("convidados_rosa_biquini", tag)
+		while _main.dialogue.is_open():
+			_main.dialogue.advance()
+			await _frames(1)
+		await _frames(40)
 	if _wants("historias_moradores"):
 		for spec: Array in [["helena_lua_cheia", GameData.FULL_MOON_DAY, 1230, Vector2i(11, 15)],
 				["rosa_aula_campo", -1, 600, Vector2i(14, 16)]]:

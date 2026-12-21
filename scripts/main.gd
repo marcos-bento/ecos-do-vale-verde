@@ -461,6 +461,9 @@ func change_map(map_id: String, entry_id: String, through_door: bool = true, rel
 	await screen_fade.fade_in()
 	_close_modal()
 	_transitioning = false
+	# Easter egg: sábado à noite a Rosa pode estar provando o biquíni (e expulsa o jogador).
+	if map_id == "casa_rosa" and through_door and current_map.get_node_or_null("RosaBiquini") != null:
+		_rosa_bikini_scene()
 	return true
 
 
@@ -753,6 +756,10 @@ func _use_interactable(interactable: Interactable) -> void:
 				Sfx.play("conquista")
 				hud.show_message("Entre as moedinhas novas, uma brilha diferente: uma moeda de 1965! Vale mostrar ao Seu Tião.")
 				return
+			# Ano 3: o quadro da Cooperativa mostra o produto da semana e o que o vale já vendeu.
+			if String(interactable.name) == "QuadroCooperativa":
+				hud.show_message(GameState.coop_board_text())
+				return
 			var notice := ValleyRestoration.notice_text(interactable)
 			hud.show_message(notice if notice != "" else interactable.locked_message)
 		Interactable.Kind.RESTORE:
@@ -874,6 +881,10 @@ func talk_to(npc: Npc) -> void:
 	if GameState.equipped == GameData.PENDANT and GameData.MARRIAGE_CANDIDATES.has(npc_id):
 		_propose_to(npc)
 		return
+	# Ano 3: hóspede da pousada não é morador (sem amizade): só conversa e compra a lembrança do dia.
+	if GameData.VISITOR_DEFS.has(npc_id):
+		_visitor_talk(npc)
+		return
 	var talk := GameState.register_talk(npc_id)
 	# Ano 2: a história toma a vez (Dr. Valter, assembleia da votação e Dia da Aurora).
 	if _story_talk(npc):
@@ -971,6 +982,10 @@ func _story_talk(npc: Npc) -> bool:
 		# Carta para a cidade: os pais da Lina vêm à Festa da Colheita.
 		GameState.set_flag("lina_pais")
 		pages.assign(GameData.LINA_PARENTS_LINES)
+		# Na segunda fala, os dois acenam ao lado do Tião (a mãe com o desenho da borboleta).
+		dialogue.set_face(GameData.npc_face("lina"), {1: LINA_MOTHER_PORTRAIT})
+		dialogue.line_shown.connect(_lina_parents_line)
+		after = _lina_parents_done
 	elif npc.npc_id == "valter":
 		pages = GameState.valter_lines()
 		after = _check_chapter
@@ -979,6 +994,9 @@ func _story_talk(npc: Npc) -> bool:
 			"votacao":
 				pages = _vote_lines(GameState.run_vote())
 				after = _check_chapter
+			"epilogo":
+				pages = _epilogue_lines()
+				after = _finish_epilogue
 			"aurora":
 				pages.assign(GameData.AURORA_DAY_LINES)
 				if GameState.ecos_seen_count() >= GameData.ECO_ORDER.size() and not GameState.eco_seen(GameData.ECO_FINAL):
@@ -998,6 +1016,44 @@ func _story_talk(npc: Npc) -> bool:
 		dialogue.finished.connect(func() -> void: after.call_deferred(), CONNECT_ONE_SHOT)
 	dialogue.open(_speaker_for(npc), filled, "fala", choice)
 	return true
+
+
+const LINA_MOTHER_PORTRAIT := preload("res://assets/ui/retrato_mae_lina.png")
+const LINA_PARENTS_WAVE := {"pai_lina": preload("res://assets/characters/npc_pai_lina_aceno.png"),
+	"mae_lina": preload("res://assets/characters/npc_mae_lina_aceno.png")}
+
+
+## Os pais da Lina acenam na segunda fala da cena (e voltam ao normal nas outras).
+func _lina_parents_line(index: int) -> void:
+	_lina_parents_wave(index == 1)
+
+
+func _lina_parents_done() -> void:
+	if dialogue.line_shown.is_connected(_lina_parents_line):
+		dialogue.line_shown.disconnect(_lina_parents_line)
+	_lina_parents_wave(false)
+
+
+## Troca a folha de passos pela pose de aceno (um quadro de 80×80, mesmo ponto de apoio dos pés).
+func _lina_parents_wave(on: bool) -> void:
+	if current_map == null:
+		return
+	for parent_id: String in LINA_PARENTS_WAVE:
+		var npc: Npc = current_map.find_npc(parent_id)
+		if npc == null:
+			continue
+		var wave := npc.get_node_or_null("Aceno") as Sprite2D
+		if on and wave == null:
+			wave = Sprite2D.new()
+			wave.name = "Aceno"
+			wave.texture = LINA_PARENTS_WAVE[parent_id]
+			wave.scale = npc.sprite.scale
+			wave.position = npc.sprite.position
+			wave.offset = npc.sprite.offset
+			npc.add_child(wave)
+		elif not on and wave != null:
+			wave.queue_free()
+		npc.sprite.visible = not on
 
 
 const HELENA_CHOICE := "Pedir que fique"
@@ -1022,6 +1078,66 @@ func _helena_decision(stay: bool) -> void:
 	_dialogue_choice = ""
 	var helena := current_map.find_npc("helena")
 	dialogue.open(_speaker_for(helena) if helena != null else "Helena", lines, "fala", "")
+
+
+## Ano 3: o Seu Tião fecha a história na praça (o tom muda com o resultado da votação).
+func _epilogue_lines() -> Array[String]:
+	var out: Array[String] = []
+	for line: String in GameData.EPILOGUE_LINES:
+		out.append(line.replace("{population}", str(GameState.population())))
+	out.append_array(GameData.EPILOGUE_LICENCA if GameState.has_flag("licenca_mineradora") else GameData.EPILOGUE_RIACHO)
+	out.append_array(GameData.EPILOGUE_END)
+	return out
+
+
+func _finish_epilogue() -> void:
+	GameState.set_flag("epilogo")
+	Sfx.play("conquista")
+	_check_chapter()
+
+
+const VISITOR_CHOICE := "Vender"
+var _visitor_pending := ""
+
+
+## Hóspede da pousada: cumprimenta e, se o jogador tem a lembrança que ele quer, oferece comprar.
+func _visitor_talk(npc: Npc) -> void:
+	var visitor_id := npc.npc_id
+	var definition := npc.definition
+	var pages: Array[String] = []
+	var talks := int(_visitor_talks.get(visitor_id, 0))
+	_visitor_talks[visitor_id] = talks + 1
+	pages.append(definition.greeting if talks == 0 else definition.line_for(talks))
+	var wish := GameData.visitor_wish(visitor_id, GameState.day)
+	var choice := ""
+	_visitor_pending = ""
+	if wish != "" and GameState.visitor_bought(visitor_id):
+		pages.append("Já comprei minha lembrança de hoje. Vai ficar na estante lá de casa!")
+	elif wish != "":
+		var item_name := GameData.item_name(wish).to_lower()
+		if GameState.count_any(wish) > 0:
+			pages.append("Me disseram que no vale tem %s de verdade, feito aqui. Você me vende um? Pago %d moedas." % [item_name, GameData.visitor_price(wish)])
+			choice = VISITOR_CHOICE
+			_visitor_pending = visitor_id
+		else:
+			pages.append("Eu queria levar %s do vale pra casa. Se você tiver, me procura até as 17h!" % item_name)
+	_gift_npc = ""
+	_open_modal()
+	_dialogue_choice = choice
+	dialogue.open(npc.display_name(), pages, "fala", choice)
+
+
+var _visitor_talks := {}
+
+
+func _sell_to_visitor() -> void:
+	var visitor_id := _visitor_pending
+	_visitor_pending = ""
+	if visitor_id == "" or not GameState.sell_to_visitor(visitor_id):
+		return
+	Sfx.play("comprar")
+	var definition := GameData.get_npc(visitor_id)
+	hud.show_message("%s comprou a lembrança. Obrigado(a)! Vou contar pra todo mundo da cidade." % definition.display_name)
 
 
 func _play_aurora_final() -> void:
@@ -1184,6 +1300,8 @@ func _propose_to(npc: Npc) -> void:
 func _on_dialogue_choice() -> void:
 	if _dialogue_choice == HELENA_CHOICE:
 		_helena_decision(true)
+	elif _dialogue_choice == VISITOR_CHOICE:
+		_sell_to_visitor()
 	elif _dialogue_choice == CADERNO_CHOICE:
 		caderno.open()
 	elif _dialogue_choice == CONTEST_CHOICE:
@@ -1521,6 +1639,18 @@ const ASSEMBLY_BANNER_POS := Vector2(-46, -68)
 
 func _add_story_decor() -> void:
 	var map_id := String(current_map.map_id)
+	if map_id == "casa_rosa" and GameData.rosa_bikini(GameState.minutes):
+		var rosa := Sprite2D.new()
+		rosa.name = "RosaBiquini"
+		rosa.texture = ROSA_BIKINI_SHEET
+		rosa.hframes = 2
+		rosa.vframes = 4
+		rosa.frame = 0
+		rosa.scale = Vector2(0.5, 0.5)
+		rosa.position = current_map.cell_to_world(GameData.ROSA_BIKINI_CELL) + Vector2(0, -2)
+		current_map.add_child(rosa)
+	if map_id == "farm":
+		_refresh_rosa_class()
 	if map_id == "road" and GameState.has_flag("fazendinha_juca"):
 		var farmlet := Sprite2D.new()
 		farmlet.name = "FazendinhaJuca"
@@ -1546,6 +1676,79 @@ func _add_story_decor() -> void:
 			banner.z_index = 1 # à frente das colunas do coreto
 			banner.set_meta("fx_child", true)
 			coreto.add_child(banner)
+
+
+const ROSA_BIKINI_SHEET := preload("res://assets/characters/npc_rosa_praia.png")
+
+
+## Easter egg da Rosa: grita e põe o jogador para fora (de volta à porta, na vila).
+func _rosa_bikini_scene() -> void:
+	var seen := GameState.has_flag("rosa_biquini")
+	GameState.set_flag("rosa_biquini")
+	var pages: Array[String] = []
+	for line: String in (GameData.ROSA_BIKINI_AGAIN if seen else GameData.ROSA_BIKINI_LINES):
+		pages.append(Falas.fill(line))
+	var rosa := GameData.get_npc("rosa")
+	dialogue.set_face(GameData.npc_face("rosa", "irritacao"))
+	_open_modal()
+	_dialogue_choice = ""
+	dialogue.finished.connect(func() -> void: _rosa_bikini_out.call_deferred(), CONNECT_ONE_SHOT)
+	dialogue.open(rosa.display_name, pages, "fala")
+
+
+func _rosa_bikini_out() -> void:
+	hud.show_message("A Rosa bateu a porta. Melhor bater antes de entrar, da próxima vez.")
+	await change_map("village", "porta_casa_rosa", true)
+
+
+## Aula de campo (Codex, 21/12): as quatro crianças da turma em volta da Rosa, em células livres (sem
+## cultivo, objeto, bicho ou obstáculo), enquanto a aula acontece na fazenda.
+func _refresh_rosa_class() -> void:
+	if current_map == null or String(current_map.map_id) != "farm":
+		return
+	var holder := current_map.get_node_or_null("TurmaRosa")
+	var on := GameData.rosa_class_on_farm(GameState.minutes)
+	if not on:
+		if holder != null:
+			holder.queue_free()
+		return
+	if holder != null:
+		return
+	holder = Node2D.new()
+	holder.name = "TurmaRosa"
+	holder.y_sort_enabled = true
+	current_map.add_child(holder)
+	var cells := rosa_class_cells()
+	for i in cells.size():
+		var kid := Sprite2D.new()
+		kid.name = GameData.ROSA_CLASS_ART[i]
+		kid.texture = load("res://assets/characters/%s.png" % GameData.ROSA_CLASS_ART[i])
+		kid.scale = Vector2(0.5, 0.5)
+		kid.position = current_map.cell_to_world(cells[i]) + Vector2(0, -2)
+		holder.add_child(kid)
+
+
+## Onde as crianças ficam: em semicírculo dos lados e à frente da Rosa (13,14), pulando o que estiver
+## ocupado (as reservas vêm depois, na mesma ordem).
+const ROSA_CLASS_OFFSETS: Array[Vector2i] = [Vector2i(-2, 0), Vector2i(2, 0), Vector2i(-1, 2), Vector2i(1, 2),
+	Vector2i(-3, 1), Vector2i(3, 1), Vector2i(-2, 2), Vector2i(2, 2), Vector2i(-3, 0), Vector2i(3, 0), Vector2i(0, 3), Vector2i(-1, 3)]
+
+
+func rosa_class_cells() -> Array[Vector2i]:
+	var rosa_cell: Vector2i = GameData.ROSA_FIELD_ROWS[1][2]
+	var out: Array[Vector2i] = []
+	var candidates: Array[Vector2i] = []
+	for offset: Vector2i in ROSA_CLASS_OFFSETS:
+		candidates.append(rosa_cell + offset)
+	for cell: Vector2i in candidates:
+		if out.size() >= GameData.ROSA_CLASS_ART.size():
+			break
+		var tile := GameState.get_tile("farm", cell)
+		if current_map.is_blocked(cell) or current_map.get_interactable(cell) != null or bool(tile.get("tilled", false)) \
+				or String(tile.get("crop_id", "")) != "" or GameState.placed_at("farm", cell) != "" or cell == get_player_cell():
+			continue
+		out.append(cell)
+	return out
 
 
 ## Escola (Codex, 21/12): o pátio de terra com amarelinha por baixo de tudo, a (0, 115) do canto da
@@ -1652,6 +1855,7 @@ func _refresh_music() -> void:
 ## Avisos do relógio (Pacote K): meia-noite e 1h.
 func _on_time_changed(minutes: int) -> void:
 	_refresh_music()
+	_refresh_rosa_class()
 	if minutes == GameData.MIDNIGHT_MINUTES:
 		hud.show_message("Meia-noite! Vá dormir antes das 2h.")
 	elif minutes == GameData.MIDNIGHT_MINUTES + 60:

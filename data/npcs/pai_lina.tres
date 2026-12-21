@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="NpcDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc_definition.gd" id="1_npc"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_pai_lina.png" id="2_sheet"]
+[ext_resource type="Texture2D" path="res://assets/ui/retrato_pai_lina.png" id="3_portrait"]
+
+[resource]
+script = ExtResource("1_npc")
+id = "pai_lina"
+display_name = "Pai da Lina"
+role = "Visita da cidade, na Festa da Colheita"
+home = "Na cidade; visita a Lina na Festa da Colheita"
+sheet = ExtResource("2_sheet")
+sprite_scale = 0.5
+greeting = "Opa! Você deve ser o fazendeiro de quem a Lina fala tanto. A carta dela chegou toda desenhada. A gente pegou o primeiro ônibus."
+lines = Array[String](["A Lina cresceu um palmo. E aprendeu o nome de todas as flores. Na cidade ela só sabia o nome dos ônibus.", "Toda Festa da Colheita a gente vem. Prometemos pra ela, e promessa pra filha não se quebra."])
+loves = PackedStringArray()
+likes = PackedStringArray()
+dislikes = PackedStringArray()
+schedule = {"doors": {"village": {"*": Vector2i(20, 1)}}, "dry": [[360, ""]], "wet": [[360, ""]]}
+arrives_year = 1
+arrives_day = 0
+arrives_flag = "lina_carta"
+portrait = ExtResource("3_portrait")

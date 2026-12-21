@@ -29,7 +29,8 @@ extends RefCounted
 
 const ORDER := ["pipoca", "borboletas", "mapa_do_pai", "moedinha", "semente_aurora", "tucunare_velho",
 	"livro_caixa", "banco_vazio", "irmao_dito", "caderno_bastiao", "pedra_mae",
-	"coracao_pescador", "moda_do_vale", "viga_mestra", "cha_lua_cheia", "cem_galinhas", "carta_cidade", "aula_campo"]
+	"coracao_pescador", "moda_do_vale", "viga_mestra", "cha_lua_cheia", "cem_galinhas", "carta_cidade", "aula_campo",
+	"dourado_rei", "carpa_de_pedra"]
 ## Colheitas vendidas pela caixa de envio para o Seu Tião dar a galinha Pipoca (História 2).
 const PIPOCA_SHIPPED := 30
 
@@ -401,6 +402,49 @@ const QUESTS := {
 				"Plantaram uma semente cada um, fizeram carinho no bicho e ninguém caiu na lagoa. Dia perfeito.",
 				"A escola quer fazer uma encomenda fixa: toda segunda, 3 flores iguais para enfeitar a sala. Girassol, cravo ou margarida. Pagamos direitinho."]}],
 		"reward": {"friendship": 200, "flag": "escola_flores"},
+	},
+	# Pacote Águas (21/12): os dois lendários que faltavam, um para cada água nova.
+	"dourado_rei": {
+		"npc": "marina", "title": "O Dourado-Rei",
+		"summary": "A Marina viu na corredeira do riacho um dourado do tamanho de uma canoa.",
+		"hint": {"hearts": 2, "text": "A Marina anda pela beira do riacho de manhã cedo, com o binóculo apontado para a corredeira.",
+			"needs": ["present:marina", "flag:fishing_rod"]},
+		"start": {"hearts": 3, "seasons": ["summer"], "needs": ["present:marina", "flag:fishing_rod"]},
+		"start_lines": [
+			"{player}, preciso te contar uma coisa e você vai achar que eu fiquei tempo demais no sol.",
+			"Hoje cedo, na corredeira, subiu um dourado de mais de um metro. Dourado não fica desse tamanho num riacho deste. Não devia.",
+			"O Zeca chama de Dourado-Rei e diz que ele só sobe de manhãzinha no verão, ou quando o riacho enche. Se você pescar, me deixa medir? Eu preciso desse registro."],
+		"steps": [{
+			"text": "Pescar o Dourado-Rei no riacho da Estrada (verão, das 6h às 9h, ou na cheia) e mostrar à Marina",
+			"goal": {"type": "caught", "item": "dourado_rei"},
+			"talk": {"npc": "marina"},
+			"remind": "Nada do Dourado-Rei? De manhãzinha, no verão, na corredeira do riacho. Com a cheia ele sobe a qualquer hora.",
+			"lines": [
+				"Cento e vinte e oito centímetros. Escamas de ouro velho, e uma nadadeira cortada, de anzol antigo. Ele já escapou de alguém.",
+				"Um peixe desses só chega a essa idade num riacho limpo, com mata na beira e ninguém tirando água demais. É o melhor relatório que o vale podia ter.",
+				"Vou mandar para a universidade com a sua foto. E o seu nome no caderno, do lado do dele. O peixe é seu, eu só queria a medida."]}],
+		"reward": {"friendship": 200, "money": 600, "items": {"isca_rara": 5}},
+	},
+	"carpa_de_pedra": {
+		"npc": "joana", "title": "A Carpa de Pedra",
+		"summary": "O pai da Joana passou anos tentando pescar a carpa cinzenta do Poço da Pedreira na hora do almoço.",
+		"hint": {"hearts": 3, "text": "No inverno, a Joana às vezes olha para o Poço da Pedreira e fala de um peixe com escama de pedra.",
+			"needs": ["quest:mapa_do_pai", "flag:fishing_rod"]},
+		"start": {"hearts": 4, "seasons": ["winter"], "needs": ["quest:mapa_do_pai", "flag:fishing_rod"]},
+		"start_lines": [
+			"Meu pai comia a marmita em cinco minutos e passava o resto do almoço com a vara no Poço da Pedreira. Todo inverno.",
+			"Ele dizia que lá embaixo mora uma carpa cinzenta, com escama que parece lasca de granito. A Carpa de Pedra. Nunca tirou ela da água. Nem uma vez.",
+			"Eu nunca tive paciência para pescar. Você tem. Inverno, meio-dia, no poço. Se pegar, me mostra?"],
+		"steps": [{
+			"text": "Pescar a Carpa de Pedra no Poço da Pedreira (inverno, das 12h às 14h) e mostrar à Joana",
+			"goal": {"type": "caught", "item": "carpa_de_pedra"},
+			"talk": {"npc": "joana"},
+			"remind": "A carpa do meu pai só sobe no inverno, na hora do almoço. Meio-dia em ponto, no Poço da Pedreira.",
+			"lines": [
+				"É ela. Olha a escama. Parece mesmo lasca de pedra. Ele não estava inventando.",
+				"Sabe o que é engraçado? Eu passei a vida achando que ele pescava para fugir da gente. Ele pescava para ter história para contar no jantar.",
+				"Fica com ela. E leva isso: é o anzol dele. Forjei de novo, do mesmo ferro. Ele ia querer que ficasse com quem pegou."]}],
+		"reward": {"friendship": 250, "money": 600, "items": {"isca_rara": 3, "iron_ingot": 3}},
 	},
 }
 

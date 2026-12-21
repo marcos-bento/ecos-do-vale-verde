@@ -1817,15 +1817,19 @@ func happenings_text() -> String:
 		parts.append("Cheia do riacho: a ponte da Estrada fechou. A Dita conserta com %d de madeira." % GameData.FLOOD_WOOD)
 	if int(happenings.get("correio_atrasado", -1)) == day:
 		parts.append("Correio atrasado: com a tempestade, as cartas de hoje chegam amanhã.")
+	if int(happenings.get("juca_mudou", -1)) == day:
+		parts.append("O Juca chegou com a mochila, o estilingue e um sapo numa caixa de sapato: agora mora na fazenda, no quarto das crianças.")
 	if int(happenings.get("juca_galinhas", -1)) == day:
 		parts.append("O Juca passou o dia no galinheiro: duas galinhas dormiram no telhado e uma foi parar na horta. Vale ouvir o que ele tem a dizer.")
-	var eggs: Array = happenings.get("juca_ovos", [])
-	if eggs.size() == 2 and int(eggs[0]) == day:
-		parts.append("Domingo: o Juca recolheu %d ovo%s e guardou no baú de casa." % [eggs[1], "" if int(eggs[1]) == 1 else "s"])
-	var order: Array = happenings.get("escola_flores", [])
-	if order.size() == 2 and int(order[0]) == day:
-		parts.append(("Encomenda da escola: 3 flores entregues, %d moedas." % order[1]) if int(order[1]) > 0
+	# (O save só guarda números em happenings: o dia e a quantidade vão em chaves separadas.)
+	if int(happenings.get("juca_ovos_dia", -1)) == day:
+		var eggs := int(happenings.get("juca_ovos", 0))
+		parts.append("Domingo: o Juca recolheu %d ovo%s e guardou no baú de casa." % [eggs, "" if eggs == 1 else "s"])
+	if int(happenings.get("escola_flores_dia", -1)) == day:
+		var pay := int(happenings.get("escola_flores", 0))
+		parts.append(("Encomenda da escola: 3 flores entregues, %d moedas." % pay) if pay > 0
 			else "A escola esperava 3 flores iguais (girassol, cravo ou margarida). Fica para segunda que vem.")
+	parts.append_array(_year3_happenings())
 	return " ".join(parts)
 
 
@@ -1853,7 +1857,9 @@ func chapter_reached(id: String) -> bool:
 			return season() == "winter" and is_restored("coreto") and is_restored("luz")
 		"05_a_vila_cresce":
 			return has_flag("votacao_feita") # a Associação votou
-	return false # 06 espera o epílogo (Ano 3)
+		"06_o_vale_que_fica":
+			return has_flag("epilogo") # o Seu Tião falou na praça (Ano 3)
+	return false
 
 
 ## População do vale para a placa do epílogo: quem já mora aqui, mais o jogador.
@@ -2025,8 +2031,17 @@ func end_day(fainted: bool = false, faint_reason: String = "clock") -> Dictionar
 			farm_tile_changed.emit(map_id, cell)
 	var sold: Array = []
 	var earned := 0
+	# Ano 3: com a Cooperativa do Vale, a caixa rende 10% a mais (e o produto da semana, 50%).
+	var coop := has_flag("cooperativa")
+	var coop_item := GameData.coop_week_item(day) if coop else ""
+	var coop_extra := 0
+	var count := 0
 	for entry: Dictionary in shipping_bin:
 		var value: int = GameData.get_item(entry["item_id"]).sell_price * int(entry["quantity"])
+		count += int(entry["quantity"])
+		if coop:
+			var rate := GameData.COOP_BONUS + (GameData.COOP_WEEK_BONUS if GameData.base_of(String(entry["item_id"])) == coop_item else 0.0)
+			coop_extra += roundi(value * rate)
 		# Primeira venda: o preço passa a aparecer (o resumo da manhã avisa).
 		var discovered := not price_known(entry["item_id"])
 		known_prices[GameData.base_of(String(entry["item_id"]))] = true
@@ -2036,6 +2051,11 @@ func end_day(fainted: bool = false, faint_reason: String = "clock") -> Dictionar
 			"price": GameData.get_item(entry["item_id"]).sell_price, "discovered": discovered})
 		earned += value
 	shipping_bin = []
+	# Ano 3: o total vendido (Cooperativa) e o que a semana rendeu (feira boa, Pousada).
+	if count > 0:
+		happenings["itens_vendidos"] = items_sold() + count
+	earned += coop_extra
+	happenings["semana_vendas"] = int(happenings.get("semana_vendas", 0)) + earned
 	if earned > 0:
 		wallet += earned
 		wallet_changed.emit(wallet)
@@ -2069,7 +2089,7 @@ func end_day(fainted: bool = false, faint_reason: String = "clock") -> Dictionar
 	_clock_accum = 0.0
 	time_changed.emit(minutes)
 	var report := {"day": day, "sold": sold, "earned": earned, "animals": pasture, "sick": sick_today, "fainted": fainted,
-		"faint_reason": faint_reason if fainted else "", "bia_cuidou": bia_cared}
+		"faint_reason": faint_reason if fainted else "", "bia_cuidou": bia_cared, "coop_bonus": coop_extra}
 	var arrived := _deliver_animal_orders()
 	if not arrived.is_empty():
 		report["animal_orders"] = arrived.map(func(a: Dictionary) -> String: return "%s (%s)" % [a["name"], GameData.get_animal(a["kind"]).display_name.to_lower()])
@@ -2084,6 +2104,9 @@ func end_day(fainted: bool = false, faint_reason: String = "clock") -> Dictionar
 	var restored_now := _restore_new_day()
 	if not restored_now.is_empty():
 		report["restored"] = restored_now
+	# Ano 3: a semana da feira, a Pousada, a Cooperativa, a padaria e o epílogo (antes do correio, para
+	# a carta de quem chegou vir na mesma manhã).
+	_year3_new_day()
 	var letters := mail_new_day(weather_tomorrow if climate_enabled else "sol") # (o tempo de hoje ainda é o de amanhã)
 	if letters > 0:
 		report["mail"] = letters
@@ -2536,6 +2559,8 @@ func gathering_today() -> Dictionary:
 		return {"from": GameData.VOTE_FROM, "to": GameData.VOTE_TO, "kind": "votacao"}
 	if aurora_day_today():
 		return {"from": GameData.AURORA_FROM, "to": GameData.AURORA_TO, "kind": "aurora"}
+	if epilogue_due():
+		return {"from": GameData.EPILOGUE_FROM, "to": GameData.EPILOGUE_TO, "kind": "epilogo"}
 	return {}
 
 
@@ -2607,6 +2632,10 @@ func _stories_new_day() -> void:
 	if quest_status("cem_galinhas") == "active" and int(quests["cem_galinhas"]["step"]) == 0 and int(quests["cem_galinhas"]["started"]) < day:
 		quest_event("cem_galinhas", "dia_do_juca")
 		happenings["juca_galinhas"] = day
+	# Casou com a Joana: o Juca muda junto para a fazenda (uma vez, com aviso).
+	if spouse == "joana" and not has_flag("juca_na_fazenda"):
+		set_flag("juca_na_fazenda")
+		happenings["juca_mudou"] = day
 	# Juca ajudante: aos domingos recolhe os ovos (vão para o baú de casa).
 	if has_flag("juca_ajudante") and GameData.weekday(day) == GameData.JUCA_EGG_WEEKDAY:
 		var eggs := 0
@@ -2616,17 +2645,152 @@ func _stories_new_day() -> void:
 				animal["product"] = ""
 				eggs += 1
 		if eggs > 0:
-			happenings["juca_ovos"] = [day, eggs]
+			happenings["juca_ovos_dia"] = day
+			happenings["juca_ovos"] = eggs
 			animals_changed.emit()
 	# Encomenda de flores da escola: toda segunda, 3 flores iguais por um valor fixo.
 	if has_flag("escola_flores") and GameData.weekday(day) == 1:
-		happenings["escola_flores"] = [day, 0]
+		happenings["escola_flores_dia"] = day
+		happenings["escola_flores"] = 0
 		for flower: String in GameData.SCHOOL_FLOWERS:
 			if count_any(flower) >= GameData.SCHOOL_FLOWER_COUNT:
 				remove_any(flower, GameData.SCHOOL_FLOWER_COUNT)
 				earn_money(GameData.SCHOOL_FLOWER_PAY)
-				happenings["escola_flores"] = [day, GameData.SCHOOL_FLOWER_PAY]
+				happenings["escola_flores"] = GameData.SCHOOL_FLOWER_PAY
 				break
+
+
+# ---------------------------------------------------------------- Ano 3 (21/12)
+
+## Itens vendidos pela caixa de envio no jogo todo (Cooperativa). Saves de antes contam pelo menos as
+## colheitas vendidas.
+func items_sold() -> int:
+	return maxi(int(happenings.get("itens_vendidos", 0)), crops_shipped)
+
+
+## Feiras boas seguidas (Pousada da Praça): semanas com feira em que a caixa rendeu FAIR_GOOD_EARNED.
+func good_fairs() -> int:
+	return int(happenings.get("feiras_boas", 0))
+
+
+## A vila se reúne hoje para o epílogo (marcado e ainda não ouvido; em dia de festa, fica para depois).
+func epilogue_due() -> bool:
+	return has_flag("epilogo_marcado") and not has_flag("epilogo") and festival_today() == ""
+
+
+## Manhã: fecha a semana da feira (domingo), traz a Pousada e a Cooperativa no Ano 3 (uma por semana),
+## faz a compra da padaria (sexta) e marca o epílogo.
+func _year3_new_day() -> void:
+	if GameData.weekday(day) == 0:
+		var saturday := day - 1
+		if saturday >= 1 and is_restored("feira") and GameData.festival_on(saturday) == "":
+			var good := int(happenings.get("semana_vendas", 0)) >= GameData.FAIR_GOOD_EARNED
+			happenings["feiras_boas"] = good_fairs() + 1 if good else 0
+			happenings["feira_semana_dia"] = day
+		happenings["semana_vendas"] = 0
+	if day < GameData.YEAR3_FIRST_DAY:
+		return
+	var last := int(happenings.get("ano3_chegada", 0))
+	var free := last == 0 or day >= last + GameData.YEAR3_UNLOCK_GAP
+	if free and not has_flag("pousada") and (good_fairs() >= GameData.POUSADA_FAIRS or day >= GameData.POUSADA_LATE_DAY):
+		set_flag("pousada")
+		happenings["pousada_dia"] = day
+		happenings["ano3_chegada"] = day
+		free = false
+	if free and not has_flag("cooperativa") and GameData.npc_present(GameData.CITY_TRADER) \
+			and (items_sold() >= GameData.COOP_ITEMS or day >= GameData.COOP_LATE_DAY):
+		set_flag("cooperativa")
+		happenings["cooperativa_dia"] = day
+		happenings["ano3_chegada"] = day
+	if has_flag("pousada") and has_flag("cooperativa") and int(happenings.get("epilogo_dia", 0)) == 0:
+		happenings["epilogo_dia"] = int(happenings.get("ano3_chegada", day)) + GameData.EPILOGUE_GAP
+	var epilogue := int(happenings.get("epilogo_dia", 0))
+	if epilogue > 0 and day >= epilogue and not has_flag("epilogo_marcado") and festival_today() == "":
+		set_flag("epilogo_marcado")
+		happenings["epilogo_convite"] = day
+	if has_flag("pousada") and GameData.weekday(day) == GameData.BAKERY_WEEKDAY:
+		_bakery_order()
+
+
+## Sexta: a padaria da Dona Nena leva do baú ovo, leite e farinha (até BAKERY_ORDER) e paga 25% a mais.
+func _bakery_order() -> void:
+	var value := 0
+	var taken := 0
+	for line: Array in GameData.BAKERY_ORDER:
+		var left := int(line[1])
+		for item_id: String in line[0]:
+			for variant: String in GameData.quality_variants(item_id):
+				var take := mini(left, chest_count(variant))
+				if take <= 0:
+					continue
+				chest[variant] = chest_count(variant) - take
+				if int(chest[variant]) <= 0:
+					chest.erase(variant)
+				value += GameData.get_item(variant).sell_price * take
+				taken += take
+				left -= take
+	var pay := roundi(value * GameData.BAKERY_PAY)
+	happenings["padaria_dia"] = day
+	happenings["padaria"] = pay
+	happenings["padaria_itens"] = taken
+	if taken > 0:
+		chest_changed.emit()
+		earn_money(pay)
+
+
+## Hóspede compra a lembrança do dia (uma vez por dia cada). false sem mudar nada se já comprou, se não
+## é dia de visita dele ou se falta o item.
+func sell_to_visitor(visitor_id: String) -> bool:
+	var wish := GameData.visitor_wish(visitor_id, day)
+	if wish == "" or visitor_bought(visitor_id) or not GameData.visitors_on(day).has(visitor_id) or count_any(wish) <= 0:
+		return false
+	var variant := ""
+	for each: String in GameData.quality_variants(wish):
+		if item_count(each) > 0:
+			variant = each # a melhor que tiver (as variantes vêm da comum para a de ouro)
+	remove_item(variant, 1)
+	earn_money(GameData.visitor_price(variant))
+	happenings["visita_" + visitor_id] = day
+	happenings["visitas_vendas"] = int(happenings.get("visitas_vendas", 0)) + 1
+	return true
+
+
+func visitor_bought(visitor_id: String) -> bool:
+	return int(happenings.get("visita_" + visitor_id, 0)) == day
+
+
+## Quadro da Cooperativa (o produto da semana e o que o vale já vendeu).
+func coop_board_text() -> String:
+	var item := GameData.coop_week_item(day)
+	var text := "Cooperativa do Vale. "
+	if item != "":
+		text += "Produto da semana: %s, pagando 50%% a mais na caixa de envio. " % GameData.item_name(item).to_lower()
+	text += "Todo o resto rende 10%% a mais. O vale já mandou %d itens para fora." % items_sold()
+	return text
+
+
+## Avisos da manhã do Ano 3.
+func _year3_happenings() -> Array[String]:
+	var parts: Array[String] = []
+	if int(happenings.get("pousada_dia", 0)) == day:
+		parts.append("A Pousada da Praça abriu, a oeste da praça! A Dona Nena chegou. Nos fins de semana, hóspedes da cidade passeiam pela vila e compram lembranças.")
+	if int(happenings.get("cooperativa_dia", 0)) == day:
+		parts.append("A Cooperativa do Vale abriu no alto da vila. A caixa de envio rende 10% a mais, e o produto da semana, 50%.")
+	elif has_flag("cooperativa") and GameData.weekday(day) == 1:
+		parts.append("Cooperativa: o produto da semana é %s (paga 50%% a mais)." % GameData.item_name(GameData.coop_week_item(day)).to_lower())
+	if int(happenings.get("padaria_dia", 0)) == day:
+		var taken := int(happenings.get("padaria_itens", 0))
+		parts.append(("Sexta de fornada: a padaria da Dona Nena levou %d ite%s do seu baú (ovo, leite e farinha) e pagou %d moedas." % [taken, "m" if taken == 1 else "ns", int(happenings.get("padaria", 0))])
+			if taken > 0 else "Sexta de fornada: a Dona Nena procurou ovo, leite e farinha no baú de casa, mas não achou nada.")
+	if int(happenings.get("feira_semana_dia", 0)) == day and not has_flag("pousada") and year() >= 2:
+		var streak := good_fairs()
+		parts.append(("A feira de ontem rendeu bem: %d semana%s seguida%s de feira boa." % [streak, "" if streak == 1 else "s", "" if streak == 1 else "s"])
+			if streak > 0 else "A semana da feira foi fraca: a caixa de envio rendeu menos de %d moedas." % GameData.FAIR_GOOD_EARNED)
+	if not GameData.visitors_on(day).is_empty():
+		parts.append("Fim de semana: hóspedes da pousada passeiam pela %s. Eles compram lembranças do vale." % ("feira" if GameData.weekday(day) == GameData.FAIR_WEEKDAY else "praça"))
+	if int(happenings.get("epilogo_convite", 0)) == day:
+		parts.append("Hoje às 17h a vila se reúne na praça. O Seu Tião pediu que você fosse.")
+	return parts
 
 
 ## Manhã do Ano 2: o Seu Zeca adoece no inverno (quest "Coração de pescador").
@@ -3111,6 +3275,14 @@ func roll_fish(rng: RandomNumberGenerator, bait_id: String = "", map_id: String 
 	if map_id.begins_with("mine") and quest_status("pedra_mae") == "active" and int(quests["pedra_mae"]["step"]) == 0 \
 			and not quest_goal_progress("pedra_mae")["done"] and rng.randf() < 0.35:
 		return "peixe_eco"
+	# Lendários (21/12): o Dourado-Rei no riacho (verão, das 6h às 9h, ou na cheia) e a Carpa de Pedra
+	# no Poço da Pedreira (inverno, das 12h às 14h), com a quest ativa: 40% das mordidas.
+	if map_id == "road" and _legend_on("dourado_rei") and season() == "summer" \
+			and ((minutes >= 360 and minutes < 540) or flood_active()) and rng.randf() < 0.4:
+		return "dourado_rei"
+	if map_id == "quarry" and _legend_on("carpa_de_pedra") and season() == "winter" \
+			and minutes >= 720 and minutes < 840 and rng.randf() < 0.4:
+		return "carpa_de_pedra"
 	# Achado no anzol: nunca no primeiro peixe da vida (a primeira fisgada é sempre peixe).
 	if map_id != "" and journal_count("caught") > 0 and rng.randf() < GameData.FISH_FIND_CHANCE:
 		return _pick_weighted(rng, GameData.FISH_FINDS, "bota_velha")
@@ -3118,6 +3290,8 @@ func roll_fish(rng: RandomNumberGenerator, bait_id: String = "", map_id: String 
 	var weights := GameData.fish_weights(season(), minutes, is_wet_today(), water, deep)
 	weights.erase("tucunare_velho")
 	weights.erase("peixe_eco")
+	weights.erase("dourado_rei")
+	weights.erase("carpa_de_pedra")
 	# Sorte e isca (Pacote T; C4: cada isca dobra os raros quantas vezes diz GameData.BAITS).
 	var boosts := (1 if has_luck() else 0) + (int(GameData.BAITS[bait_id]["rare"]) if GameData.BAITS.has(bait_id) else 0) \
 		+ (1 if has_flag("vara_dito") else 0) \
@@ -3128,6 +3302,11 @@ func roll_fish(rng: RandomNumberGenerator, bait_id: String = "", map_id: String 
 		if GameData.FISH.has(fish_id) and int(GameData.FISH[fish_id]["weight"]) <= GameData.RARE_FISH_WEIGHT:
 			weights[fish_id] = int(weights[fish_id]) * (1 << boosts) * (GameData.DEEP_RARE_MULT if deep else 1)
 	return _pick_weighted(rng, weights, "lambari")
+
+
+## A quest do lendário está ativa e o peixe ainda não foi pescado.
+func _legend_on(quest_id: String) -> bool:
+	return quest_status(quest_id) == "active" and not quest_goal_progress(quest_id)["done"]
 
 
 func _pick_weighted(rng: RandomNumberGenerator, weights: Dictionary, fallback: String) -> String:

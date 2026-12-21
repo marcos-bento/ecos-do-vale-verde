@@ -54,6 +54,8 @@ const TABLE := {
 	"confirmar": [-5.0, "confirmation_001.ogg", "confirmation_002.ogg", "confirmation_003.ogg", "confirmation_004.ogg"],
 	"voltar": [-6.0, "back_001.ogg", "back_002.ogg", "back_003.ogg", "back_004.ogg"],
 	"conquista": [-4.0, "maximize_006.ogg"],
+	# Sino da escola da Rosa (entrada, recreio e saída).
+	"sino": [-9.0, "bong_001.ogg"],
 }
 const VOICES := 8
 ## Variação leve de altura para repetições não soarem idênticas.

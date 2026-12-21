@@ -101,6 +101,9 @@ func show_summary(report: Dictionary, saved: bool, save_message: String) -> void
 	if lines.is_empty():
 		lines.append("Nada foi enviado para venda.")
 	else:
+		# Ano 3: o que a Cooperativa do Vale pagou a mais (10% e o produto da semana).
+		if int(report.get("coop_bonus", 0)) > 0:
+			lines.append("Cooperativa do Vale: +%d moedas" % int(report["coop_bonus"]))
 		lines.append("Total: %d moedas" % report["earned"])
 	# Pasto (Pacote G): o que os animais deixaram e quem ficou sem comer.
 	var pasture: Dictionary = report.get("animals", {})

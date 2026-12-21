@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="NpcDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc_definition.gd" id="1_npc"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_mae_lina.png" id="2_sheet"]
+[ext_resource type="Texture2D" path="res://assets/ui/retrato_mae_lina.png" id="3_portrait"]
+
+[resource]
+script = ExtResource("1_npc")
+id = "mae_lina"
+display_name = "Mãe da Lina"
+role = "Visita da cidade, na Festa da Colheita"
+home = "Na cidade; visita a Lina na Festa da Colheita"
+sheet = ExtResource("2_sheet")
+sprite_scale = 0.5
+greeting = "Oi! Olha o desenho que ela mandou: uma borboleta e uma fazenda. Disse que a fazenda era a sua. Obrigada por cuidar dela também."
+lines = Array[String](["O Seu Tião é um avô e tanto. Mas quem ensinou a Lina a plantar margarida foi você, não foi?", "Eu guardo todos os desenhos dela numa pasta. Essa borboleta vai pra parede da sala."])
+loves = PackedStringArray()
+likes = PackedStringArray()
+dislikes = PackedStringArray()
+schedule = {"doors": {"village": {"*": Vector2i(20, 1)}}, "dry": [[360, ""]], "wet": [[360, ""]]}
+arrives_year = 1
+arrives_day = 0
+arrives_flag = "lina_carta"
+portrait = ExtResource("3_portrait")

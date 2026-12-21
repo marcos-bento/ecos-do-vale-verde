@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ShopDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/shop_definition.gd" id="1_shop"]
+
+[resource]
+script = ExtResource("1_shop")
+id = "padaria"
+display_name = "Padaria da Pousada"
+keeper = "nena"
+keeper_map = "pousada"
+keeper_cell = Vector2i(8, 3)
+goods = PackedStringArray("cafe_coado", "bolo_de_milho", "pamonha", "torta_de_morango")
+prices = {"cafe_coado": 40, "bolo_de_milho": 460, "pamonha": 390, "torta_de_morango": 330}
+closed_message = "A Dona Nena não está no balcão. A padaria atende das 6h às 14h."
+note = "Fornada da Dona Nena, feita com ovo, leite e farinha do vale."

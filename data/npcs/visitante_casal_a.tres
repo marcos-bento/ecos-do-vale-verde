@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="NpcDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc_definition.gd" id="1_npc"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_visitante_casal_a.png" id="2_sheet"]
+[ext_resource type="Texture2D" path="res://assets/ui/retrato_visitante_casal_a.png" id="3_portrait"]
+
+[resource]
+script = ExtResource("1_npc")
+id = "visitante_casal_a"
+display_name = "Dona Lúcia"
+role = "Turista, hóspede da Pousada"
+home = "De passagem, na Pousada da Praça"
+sheet = ExtResource("2_sheet")
+sprite_scale = 0.5
+greeting = "Bom dia! A gente veio da capital passar o fim de semana. A Dona Nena disse que o pão é feito com ovo daqui."
+lines = Array[String](["Meu marido quer ver o coreto aceso. Eu quero ver tudo.", "Vale tão bonito e ninguém da cidade conhece. Melhor assim, né?"])
+loves = PackedStringArray()
+likes = PackedStringArray()
+dislikes = PackedStringArray()
+schedule = {"doors": {"village": {"*": Vector2i(7, 26)}, "pousada": {"*": Vector2i(7, 9)}}, "dry": [[360, ""]], "wet": [[360, ""]]}
+arrives_year = 3
+arrives_day = 0
+arrives_flag = "pousada"
+portrait = ExtResource("3_portrait")

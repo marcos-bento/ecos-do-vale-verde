@@ -57,6 +57,20 @@ const WINDOWS_TO := 1380
 var lit: Array = []
 ## Portas animadas do mapa: {"sprite", "fps", "row", "t", "playing"}.
 var doors: Array = []
+## Sino da escola (Codex, 21/12): parado no quadro 0; toca um ciclo (duas voltas) na entrada, no
+## recreio e na saída da aula da Rosa, com o som do sino.
+const BELL_TIMES := [480, 600, 840]
+const BELL_FPS := 12.0
+const BELL_LOOPS := 2
+## Fumaça das chaminés pela estação (Codex: "usar só em chaminés ativas"): no inverno o dia todo; no
+## outono e em dia de chuva, manhã e fim de tarde; na primavera, café e janta; no verão, só a janta.
+## [das, até] em minutos. A fumaça da forja da Joana não para.
+const SMOKE_HOURS := {
+	"winter": [[360, 1440]],
+	"autumn": [[360, 660], [960, 1320]],
+	"spring": [[360, 540], [1020, 1260]],
+	"summer": [[1080, 1230]],
+}
 ## Efeitos animados: {"sprite", "frames", "fps", "phase"}.
 var animated: Array = []
 var _clock := 0.0
@@ -135,7 +149,8 @@ func scan(map: Node) -> void:
 			anim.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			anim.set_meta("fx_child", true)
 			sprite.add_child(anim)
-			animated.append({"sprite": anim, "frames": int(effect[1]), "fps": float(effect[2]), "phase": index * 7})
+			var kind := "smoke" if String(effect[0]).begins_with("fumaca_chamine") else ("bell" if String(effect[0]).begins_with("sino") else "")
+			animated.append({"sprite": anim, "frames": int(effect[1]), "fps": float(effect[2]), "phase": index * 7, "kind": kind})
 			index += 1
 		sprite.set_meta("building_fx", true)
 	_apply()
@@ -261,10 +276,19 @@ func _layer(sprite: Sprite2D, path: String, layer_name: String) -> Sprite2D:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	var minutes := GameState.minutes # (o relógio de verdade, também com o relógio parado nos testes)
+	var smoke := chimney_active(GameState.season(), minutes, GameState.is_wet_today())
 	for a: Dictionary in animated:
 		var anim: Variant = a["sprite"]
-		if is_instance_valid(anim):
-			(anim as Sprite2D).frame = (int(_clock * float(a["fps"])) + int(a["phase"])) % int(a["frames"])
+		if not is_instance_valid(anim):
+			continue
+		match String(a.get("kind", "")):
+			"smoke":
+				(anim as Sprite2D).visible = smoke
+			"bell":
+				_bell_tick(a, anim as Sprite2D, minutes, delta)
+				continue
+		(anim as Sprite2D).frame = (int(_clock * float(a["fps"])) + int(a["phase"])) % int(a["frames"])
 	for d: Dictionary in doors:
 		if not bool(d["playing"]) or not is_instance_valid(d["sprite"]):
 			continue
@@ -279,6 +303,54 @@ func _process(delta: float) -> void:
 		else:
 			sprite.frame_coords = Vector2i(index, int(d["row"]))
 	_apply()
+
+
+## A chaminé está soltando fumaça agora? Com chuva, vale a regra da estação mais fria.
+static func chimney_active(season: String, minutes: int, wet: bool) -> bool:
+	if wet:
+		season = {"summer": "spring", "spring": "autumn", "autumn": "winter", "winter": "winter"}[season]
+	for span: Array in SMOKE_HOURS.get(season, []):
+		if minutes >= int(span[0]) and minutes < int(span[1]):
+			return true
+	return false
+
+
+## Hora de tocar o sino: o horário (de BELL_TIMES) que começou há menos de 10 minutos, ou -1. Só com a
+## Rosa dando aula (no vale, fora de festa).
+static func bell_due(minutes: int) -> int:
+	if not GameData.npc_present("rosa") or GameState.festival_today() != "":
+		return -1
+	for at: int in BELL_TIMES:
+		if minutes >= at and minutes < at + 10:
+			return at
+	return -1
+
+
+func _bell_tick(a: Dictionary, sprite: Sprite2D, minutes: int, delta: float) -> void:
+	var due := bell_due(minutes)
+	var key := GameState.day * 10000 + due
+	if due >= 0 and int(a.get("rung", -1)) != key:
+		a["rung"] = key
+		a["t"] = 0.0
+		Sfx.play("sino")
+	if a.has("t"):
+		a["t"] = float(a["t"]) + delta
+		var index := int(float(a["t"]) * BELL_FPS)
+		if index >= int(a["frames"]) * BELL_LOOPS:
+			a.erase("t")
+			sprite.frame = 0
+		else:
+			sprite.frame = index % int(a["frames"])
+	else:
+		sprite.frame = 0
+
+
+## O sino está tocando agora (para os testes e a Debug Room).
+func bell_ringing() -> bool:
+	for a: Dictionary in animated:
+		if String(a.get("kind", "")) == "bell" and a.has("t"):
+			return true
+	return false
 
 
 func _apply() -> void:

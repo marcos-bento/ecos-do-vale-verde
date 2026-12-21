@@ -30,6 +30,10 @@ const MASKS := {
 	"res://assets/interior/fundo_escola_2x.png": preload("res://assets/interior/fundo_escola_2x_janelas.png"),
 	"res://assets/interior/fundo_casa_rosa_2x.png": preload("res://assets/interior/fundo_casa_rosa_2x_janelas.png"),
 	"res://assets/interior/fundo_casa_tonho_2x.png": preload("res://assets/interior/fundo_casa_tonho_2x_janelas.png"),
+	# Ano 3: pousada (térreo e quartos) e cooperativa.
+	"res://assets/interior/fundo_pousada_2x.png": preload("res://assets/interior/fundo_pousada_2x_janelas.png"),
+	"res://assets/interior/fundo_pousada_quartos_2x.png": preload("res://assets/interior/fundo_pousada_quartos_2x_janelas.png"),
+	"res://assets/interior/fundo_cooperativa_2x.png": preload("res://assets/interior/fundo_cooperativa_2x_janelas.png"),
 }
 ## Vistas da estação (arte do Codex, 19/12): assets/interior/vistas/<nome>_<estação>.png (só as janelas,
 ## transparente no resto) com a máscara <nome>_<estação>_janelas.png. A primavera e a falta do par usam a

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="PlaceDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/maps/place_definition.gd" id="1_place"]
+[ext_resource type="Texture2D" path="res://assets/buildings/cooperativa_2x.png" id="2_art"]
+
+[resource]
+script = ExtResource("1_place")
+id = "Cooperativa"
+map_id = "village"
+kind = 0
+display_name = "Cooperativa do Vale"
+cells = Array[Vector2i]([Vector2i(27, 5), Vector2i(28, 5)])
+blocked = Array[Vector2i]([Vector2i(26, 5), Vector2i(29, 5), Vector2i(30, 5)])
+texture = ExtResource("2_art")
+texture_scale = 0.5
+foot = Vector2i(27, 5)
+foot_offset_x = 16
+target_map = "cooperativa"
+target_entry = "porta"
+entry_id = "porta_cooperativa"
+entry_cell = Vector2i(27, 6)
+clear_area = Rect2i(24, 1, 8, 6)
+condition = "flag:cooperativa"

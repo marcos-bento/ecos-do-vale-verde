@@ -207,6 +207,9 @@ const ITEMS := {
 	"bagre_cego": preload("res://data/items/bagre_cego.tres"),
 	"enguia_luminosa": preload("res://data/items/enguia_luminosa.tres"),
 	"peixe_eco": preload("res://data/items/peixe_eco.tres"),
+	# Lendários do Pacote Águas (21/12): o Dourado-Rei (Marina) e a Carpa de Pedra (Joana).
+	"dourado_rei": preload("res://data/items/dourado_rei.tres"),
+	"carpa_de_pedra": preload("res://data/items/carpa_de_pedra.tres"),
 	"bota_velha": preload("res://data/items/bota_velha.tres"),
 	"garrafa_com_bilhete": preload("res://data/items/garrafa_com_bilhete.tres"),
 	"moeda_antiga_1965": preload("res://data/items/moeda_antiga_1965.tres"),
@@ -767,6 +770,22 @@ const NPCS := {
 	# Ano 2 (20/12): a Enfermeira Bia (Posto de Saúde) e o Dr. Valter, que só visita (VISITORS).
 	"bia": preload("res://data/npcs/bia.tres"),
 	"valter": preload("res://data/npcs/valter.tres"),
+	# Ano 3 (21/12): Dona Nena, da Pousada da Praça (marca "pousada").
+	"nena": preload("res://data/npcs/nena.tres"),
+}
+## Ano 3 (21/12): os hóspedes da pousada, que visitam nos fins de semana. Não são moradores: ficam fora
+## de NPCS (sem amizade, presente, quadro ou população); a agenda sai de visitor_rows.
+const VISITOR_DEFS := {
+	"visitante_casal_a": preload("res://data/npcs/visitante_casal_a.tres"),
+	"visitante_casal_b": preload("res://data/npcs/visitante_casal_b.tres"),
+	"visitante_familia_mae": preload("res://data/npcs/visitante_familia_mae.tres"),
+	"visitante_familia_pai": preload("res://data/npcs/visitante_familia_pai.tres"),
+	"visitante_familia_crianca": preload("res://data/npcs/visitante_familia_crianca.tres"),
+	"visitante_mochileiro": preload("res://data/npcs/visitante_mochileiro.tres"),
+	# Os pais da Lina (Codex, 21/12): vêm de ônibus a cada Festa da Colheita depois da "Carta para a
+	# cidade" e ficam ao lado do Seu Tião (LINA_PARENTS_SPOTS).
+	"pai_lina": preload("res://data/npcs/pai_lina.tres"),
+	"mae_lina": preload("res://data/npcs/mae_lina.tres"),
 }
 ## TV da casa: começa desligada; Usar liga e pergunta o canal (TvScreen). Cada canal dá algo que
 ## vale a pena: 1 natureza (previsão de amanhã e um segredo da lagoa, do mato ou da roça), 2 receitas
@@ -926,6 +945,18 @@ const SPOUSE_SCHEDULES_BY := {
 	},
 }
 
+## Casando com a Joana, o Juca muda para a fazenda (o Quarto ampliado, nível 3, já é exigido para o
+## pedido): dorme em casa, passa a manhã com os bichos, vai à praça e à Estrada como antes e volta
+## para a fazenda no fim da tarde.
+const JUCA_FARM_SCHEDULE := {
+	"dry": [[360, "house", Vector2i(5, 4), Vector2i.DOWN], [540, "farm", Vector2i(16, 10), Vector2i.UP],
+		[720, "village", Vector2i(15, 24), Vector2i.LEFT], [840, "road", Vector2i(22, 14), Vector2i.DOWN],
+		[1020, "farm", Vector2i(16, 10), Vector2i.UP], [1140, "house", Vector2i(5, 4), Vector2i.DOWN]],
+	"wet": [[360, "house", Vector2i(5, 4), Vector2i.DOWN]],
+	"doors": {"house": {"*": Vector2i(4, 6)}, "farm": {"house": Vector2i(21, 4), "*": Vector2i(15, 18)},
+		"village": {"*": Vector2i(20, 1)}, "road": {"*": Vector2i(20, 24)}},
+}
+
 ## Relacionamento e casamento (Fase 7, Pacote S). Pretendente: Helena. Para pedir em casamento:
 ## 8 corações, a casa com o Quarto ampliado e o Pingente de quartzo (Empório, aparece com 6
 ## corações) na mão ao falar com ela. Aceito o pedido, o casamento é na manhã seguinte.
@@ -1067,6 +1098,12 @@ const HEART_EVENTS := {
 		5: "Minha avó morava num vale igual a este. Quando o posto de lá fechou, ela passou mal de madrugada e não tinha ninguém. Foi por isso que eu virei enfermeira.",
 		8: "Me ofereceram um plantão na cidade, com salário de cidade. Eu disse não. Aqui eu sei o nome de todo mundo que eu cuido. Vou ficar, viu?",
 	},
+	# Ano 3 (21/12): Dona Nena, no mesmo molde (o ofício, a dor, o motivo de ficar).
+	"nena": {
+		2: "Sabe a que horas eu acordo? Quatro. A massa precisa de duas horas, e hóspede não espera pão. Trinta anos assim, meu bem. O forno é meu relógio.",
+		5: "Eu tinha uma pousada na beira da rodovia velha. Quando abriram a estrada nova, o movimento sumiu numa semana. Fiquei servindo café pra cadeira vazia até o banco levar tudo.",
+		8: "Me chamaram pra cozinhar num hotel grande da capital. Recusei. Aqui hóspede volta, e quem volta vira vizinho. Eu vou ficar, viu? Pode contar com o pão das seis.",
+	},
 }
 ## Cenas de passagem (Pacote História 4, roteiro "Eventos para popular o vale"): a vila vivendo sem
 ## o jogador. Tocam sozinhas quando ele está no mapa na hora certa e os atores estão lá: cada fala
@@ -1095,6 +1132,13 @@ const PASSING_SCENES := {
 	"helena_livro": {"map": "farm", "from": 900, "to": 1080, "dry": true, "actors": ["helena"], "near": 3, "max_hearts": {"helena": 4},
 		"lines": [["helena", "Ah! Você chegou de mansinho... Não é nada, é só um livro.", "vergonha"],
 			["helena", "É de poesia. Ninguém na vila sabe que eu leio isso. Fica entre a gente?", "vergonha"]]},
+	# Roteiro (alergias): o Rafa é alérgico a gato. Com o gato da fazenda perto dele (a visita de domingo
+	# para fotografar a fazenda, ou em casa, se casou com ele), espirra ("pet": bicho de estimação e
+	# "pet_near": células até ele).
+	"rafa_gato": {"map": "farm", "from": 540, "to": 1200, "pet": "cat", "pet_near": 8, "actors": ["rafa"],
+		"lines": [["rafa", "Que gato lindo! Vem cá, bichano, deixa eu fazer um retrato... Atchim!", "surpresa"],
+			["rafa", "Atchim! ATCHIM! Desculpa. Sou alérgico a gato desde criança. Meu pai diz que é frescura.", "vergonha"],
+			["rafa", "Mas olha essa pose. Segura assim que eu fotografo daqui. Bem daqui. De longe.", "felicidade"]]},
 	"prego": {"map": "village", "from": 600, "to": 720, "weekday": 4, "dry": true, "actors": ["joana", "dita"],
 		"lines": [["dita", "Joana, me diz uma coisa: prego é ferro ou é madeira?", "duvida"],
 			["joana", "Ferro, Dita. Eu que faço.", "irritacao"], ["dita", "Mas só serve dentro da madeira. Então é meio madeira.", "ideia"],
@@ -1121,6 +1165,7 @@ const HEART_REWARDS := {
 	"tonho": {8: {"flag": "tonho_fica", "message": "O Tonho vai ficar no vale."}},
 	"dita": {8: {"items": {"wood": 20}, "flag": "dita_fica", "message": "A Dita vai ficar no vale."}},
 	"bia": {8: {"items": {"herbal_tea": 5}, "flag": "bia_fica", "message": "A Bia vai ficar no vale. Ela deixou 5 chás de ervas na sua mochila."}},
+	"nena": {8: {"items": {"bolo_de_milho": 2}, "flag": "nena_fica", "message": "A Dona Nena vai ficar no vale. Ela deixou 2 bolos de milho na sua mochila."}},
 }
 ## Ecos (roteiro, 12/12): as 8 lembranças do vale, na ordem do Diário. Cada uma: título, quem conta
 ## (id de morador, ou "bastiao"/"aurora" para quem não é morador), a pista que o Diário mostra antes
@@ -1309,6 +1354,9 @@ static func npc_schedules() -> Dictionary:
 		var definition := get_npc(npc_id)
 		if not out.has(npc_id) and definition != null and not definition.schedule.is_empty():
 			out[npc_id] = definition.schedule
+	# Ano 3: os hóspedes da pousada entram na agenda (só aparecem nos fins de semana de visita).
+	for visitor_id: String in VISITOR_DEFS:
+		out[visitor_id] = (VISITOR_DEFS[visitor_id] as NpcDefinition).schedule
 	return out
 
 
@@ -1330,6 +1378,8 @@ const SHOPS := {
 	"carpintaria": preload("res://data/shops/carpintaria.tres"),
 	# Ano 2: remédios caseiros da Bia, com as ervas da Helena.
 	"posto": preload("res://data/shops/posto.tres"),
+	# Ano 3: a padaria da Dona Nena, no balcão da pousada.
+	"padaria": preload("res://data/shops/padaria.tres"),
 }
 const PLACES := {
 	"rancho": preload("res://data/places/rancho.tres"),
@@ -1357,6 +1407,14 @@ const PLACES := {
 	"casa_rosa": preload("res://data/places/casa_rosa.tres"),
 	"casa_tonho": preload("res://data/places/casa_tonho.tres"),
 	"placa_vila": preload("res://data/places/placa_vila.tres"),
+	# Ano 3 (21/12): a Pousada da Praça (a oeste da praça, com as mesas do café) e a Cooperativa do Vale
+	# (no alto, do outro lado da rua do Seu Elias, com os caixotes).
+	"pousada": preload("res://data/places/pousada.tres"),
+	"mesa_pousada_cafe": preload("res://data/places/mesa_pousada_cafe.tres"),
+	"mesa_pousada_flores": preload("res://data/places/mesa_pousada_flores.tres"),
+	"cooperativa": preload("res://data/places/cooperativa.tres"),
+	"caixotes_cooperativa": preload("res://data/places/caixotes_cooperativa.tres"),
+	"laranjas_cooperativa": preload("res://data/places/laranjas_cooperativa.tres"),
 }
 ## D2: cavalo. Onde ele espera em casa (frente do estábulo) e quanto mais rápido anda montado
 ## (na Estrada, mais ainda). Montado não usa ferramentas; portas e lugares fechados desmontam sozinho.
@@ -1823,6 +1881,10 @@ const FISH := {
 		"rarity": 1, "size": [20, 50], "difficulty": 0.45, "motion": "fundo", "waters": ["riacho"]},
 	"dourado": {"seasons": ["summer"], "from": 360, "to": 1080, "weight": 4, "wet": 0,
 		"rarity": 2, "size": [40, 90], "difficulty": 0.8, "motion": "saltador", "waters": ["riacho"], "zone": "fundo"},
+	# Lendário (21/12, quest "O Dourado-Rei" da Marina): só morde com a quest, no riacho, de manhã
+	# cedo no verão ou em qualquer hora da cheia (GameState.roll_fish).
+	"dourado_rei": {"seasons": ["summer"], "from": 360, "to": 1560, "weight": 0, "wet": 0,
+		"rarity": 2, "size": [110, 140], "difficulty": 0.85, "motion": "saltador", "waters": ["riacho"]},
 	# Poço da Pedreira: fundo e frio, água de mina.
 	"piau": {"seasons": ["spring", "summer", "autumn", "winter"], "from": 360, "to": 1440, "weight": 30, "wet": 0,
 		"rarity": 0, "size": [15, 35], "difficulty": 0.3, "motion": "misto", "waters": ["poco"]},
@@ -1830,6 +1892,10 @@ const FISH := {
 		"rarity": 1, "size": [25, 55], "difficulty": 0.55, "motion": "saltador", "waters": ["poco"]},
 	"curimbata": {"seasons": ["autumn"], "from": 360, "to": 1560, "weight": 8, "wet": 0,
 		"rarity": 1, "size": [30, 60], "difficulty": 0.5, "motion": "fundo", "waters": ["poco"], "zone": "fundo"},
+	# Lendário (21/12, quest "A Carpa de Pedra" da Joana): só morde com a quest, no inverno, na hora do
+	# almoço da pedreira (12h às 14h), como o pai da Joana tentava.
+	"carpa_de_pedra": {"seasons": ["winter"], "from": 720, "to": 840, "weight": 0, "wet": 0,
+		"rarity": 2, "size": [80, 110], "difficulty": 0.8, "motion": "fundo", "waters": ["poco"]},
 	# Lago subterrâneo (mina, andar 15 em diante): sem estação nem hora lá embaixo.
 	"bagre_cego": {"seasons": ["spring", "summer", "autumn", "winter"], "from": 360, "to": 1560, "weight": 40, "wet": 0,
 		"rarity": 0, "size": [15, 35], "difficulty": 0.3, "motion": "fundo", "waters": ["lago_subterraneo"]},
@@ -2110,12 +2176,183 @@ const HELENA_GO_LINES: Array[String] = [
 	"Você acha que eu devo ir? ...É. Acho que eu precisava ouvir isso de alguém que não fosse eu.",
 	"Eu mando a carta hoje. Faço o semestre de inverno e volto para o plantio do verão. As mudas eu deixo com a Lina, que já sabe regar.",
 ]
+## Onde os pais da Lina ficam na Festa da Colheita (ao lado do Seu Tião, em (18,14)).
+const LINA_PARENTS_SPOTS := {"pai_lina": Vector2i(17, 14), "mae_lina": Vector2i(16, 14)}
+## Turma da Rosa (Codex, 21/12): as quatro crianças da aula de campo, em volta da professora.
+const ROSA_CLASS_ART := ["npc_turma_rosa_01", "npc_turma_rosa_02", "npc_turma_rosa_03", "npc_turma_rosa_04"]
+## Easter egg: sábado à noite, quem entra na casa da Rosa pode pegá-la provando o biquíni (metade das
+## vezes, sorteio fixo pelo dia). Ela expulsa o jogador.
+const ROSA_BIKINI_WEEKDAY := 6
+const ROSA_BIKINI_FROM := 1080
+const ROSA_BIKINI_TO := 1260
+const ROSA_BIKINI_CELL := Vector2i(12, 6)
+const ROSA_BIKINI_LINES: Array[String] = [
+	"AAAAH! {player}?! Não se bate mais na porta neste vale?!",
+	"É um biquíni, tá? Pra Festa do Verão... ou pra lagoa... ou pra ninguém, que eu nem sei se vou usar!",
+	"FORA! Agora! E se contar pro Tonho, eu te reprovo em matemática!",
+]
+const ROSA_BIKINI_AGAIN: Array[String] = [
+	"DE NOVO?! {player}, isso já é perseguição!",
+	"Sábado à noite é o meu dia de provar roupa, todo mundo no vale sabe! Menos você, pelo jeito. FORA!",
+]
+
+
+## A aula de campo da Rosa está acontecendo agora na fazenda (a turma aparece em volta dela).
+static func rosa_class_on_farm(minutes: int) -> bool:
+	var rows: Array = ROSA_FIELD_ROWS
+	return not GameState.is_wet_today() and weekday(GameState.day) == 3 and GameState.quest_status("aula_campo") == "active" \
+		and npc_present("rosa") and minutes >= int(rows[1][0]) and minutes < int(rows[2][0])
+
+
+## Easter egg da Rosa: hoje, a esta hora, ela está provando o biquíni em casa?
+static func rosa_bikini(minutes: int) -> bool:
+	if not npc_present("rosa") or weekday(GameState.day) != ROSA_BIKINI_WEEKDAY or GameState.festival_today() != "" \
+			or GameState.spouse == "rosa" or minutes < ROSA_BIKINI_FROM or minutes >= ROSA_BIKINI_TO:
+		return false
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(["biquini", GameState.weather_seed, GameState.day])
+	return rng.randf() < 0.5
+
+
 ## Os pais da Lina na Festa da Colheita (depois da Carta para a cidade).
 const LINA_PARENTS_LINES: Array[String] = [
 	"{player}! Olha quem veio! O papai e a mamãe! Eles leram a carta e vieram de ônibus!",
 	"(Ao lado do Tião, um casal acena de longe. A mãe segura o desenho de borboleta.)",
 	"Eles disseram que vão vir em toda Festa da Colheita. E que eu posso ficar com o vovô, porque aqui eu sou feliz. Eu sou mesmo.",
 ]
+
+
+# ---------------------------------------------------------------- Ano 3 (21/12)
+
+## O Ano 3 começa no dia 225 (1 da primavera). Dois desbloqueios, um por semana no máximo:
+## - Pousada da Praça (Dona Nena): 8 feiras boas seguidas, ou pelo tempo no dia 15 da primavera.
+## - Cooperativa do Vale (Seu Elias): 2.000 itens vendidos pela caixa de envio, ou no dia 1 do verão.
+## Quem chega segundo espera YEAR3_UNLOCK_GAP dias depois do primeiro.
+const YEAR3_FIRST_DAY := 225
+const POUSADA_FAIRS := 8
+const POUSADA_LATE_DAY := 239
+const COOP_ITEMS := 2000
+const COOP_LATE_DAY := 253
+const YEAR3_UNLOCK_GAP := 7
+## Feira boa: a semana (domingo a sábado) com feira no sábado em que a caixa de envio rendeu isto ou mais.
+const FAIR_GOOD_EARNED := 1000
+## Cooperativa: a caixa de envio paga 10% a mais; o produto da semana (uma colheita da estação), 50%.
+const COOP_BONUS := 0.10
+const COOP_WEEK_BONUS := 0.5
+const COOP_ELIAS_ROWS := [[360, ""], [480, "cooperativa", Vector2i(11, 4), Vector2i(0, 1)],
+	[1020, "village", Vector2i(29, 7), Vector2i(0, -1)], [1200, ""]]
+const COOP_ELIAS_WET_ROWS := [[360, ""], [480, "cooperativa", Vector2i(11, 4), Vector2i(0, 1)], [1080, ""]]
+## Padaria da Dona Nena: toda sexta de manhã leva do baú de casa até estas quantidades, pagando 25% a mais.
+## Cada linha: [itens aceitos, do melhor para o comum; quantos].
+const BAKERY_WEEKDAY := 5
+const BAKERY_ORDER := [[["egg_large", "egg"], 6], [["milk_large", "milk"], 3], [["farinha_de_mandioca"], 1]]
+const BAKERY_PAY := 1.25
+## Hóspedes da pousada: sábado e domingo (sem festa), das 9h às 17h. Dois dos três grupos por dia.
+## No sábado ficam na feira, no domingo na praça; com chuva, no café da pousada.
+const VISITOR_GROUPS := [["visitante_casal_a", "visitante_casal_b"],
+	["visitante_familia_mae", "visitante_familia_pai", "visitante_familia_crianca"], ["visitante_mochileiro"]]
+const VISITOR_FROM := 540
+const VISITOR_TO := 1020
+## Lugar de cada um: [sábado (feira), domingo (praça), chuva (pousada)], com a direção.
+const VISITOR_SPOTS := {
+	"visitante_casal_a": [[Vector2i(30, 13), Vector2i.UP], [Vector2i(15, 26), Vector2i.UP], [Vector2i(9, 8), Vector2i.LEFT]],
+	"visitante_casal_b": [[Vector2i(31, 13), Vector2i.UP], [Vector2i(16, 26), Vector2i.UP], [Vector2i(13, 7), Vector2i.DOWN]],
+	"visitante_familia_mae": [[Vector2i(34, 13), Vector2i.UP], [Vector2i(21, 26), Vector2i.UP], [Vector2i(5, 8), Vector2i.LEFT]],
+	"visitante_familia_pai": [[Vector2i(35, 13), Vector2i.UP], [Vector2i(22, 26), Vector2i.UP], [Vector2i(4, 7), Vector2i.DOWN]],
+	"visitante_familia_crianca": [[Vector2i(33, 13), Vector2i.UP], [Vector2i(20, 26), Vector2i.UP], [Vector2i(6, 7), Vector2i.DOWN]],
+	"visitante_mochileiro": [[Vector2i(32, 14), Vector2i.UP], [Vector2i(26, 23), Vector2i.LEFT], [Vector2i(9, 6), Vector2i.DOWN]],
+}
+## Lembranças: cada hóspede quer levar uma por dia (sorteada da lista dele), pagando 50% a mais.
+const VISITOR_PAY := 1.5
+const VISITOR_WISHES := {
+	"visitante_casal_a": ["geleia", "mel_silvestre", "mel_margarida", "sunflower", "tecido"],
+	"visitante_casal_b": ["queijo", "mel_girassol", "conserva", "molho_de_pimenta", "hidromel"],
+	"visitante_familia_mae": ["doce_de_leite", "geleia", "strawberry", "suco_de_maracuja", "la"],
+	"visitante_familia_pai": ["queijo", "pamonha", "pe_de_moleque", "tempero_pronto", "corn"],
+	"visitante_familia_crianca": ["pacoca", "pe_de_moleque", "doce_de_goiaba", "strawberry", "egg"],
+	"visitante_mochileiro": ["pacoca", "queijo", "mel_silvestre", "peixe_assado", "doce_de_abobora"],
+}
+## Epílogo: uma semana depois da segunda chegada, a vila se reúne na praça às 17h (repete todo dia,
+## fora de festa, até o jogador ouvir o Seu Tião). Depois, o capítulo 6 e o jogo segue livre.
+const EPILOGUE_GAP := 7
+const EPILOGUE_FROM := 1020
+const EPILOGUE_TO := 1200
+const EPILOGUE_LINES: Array[String] = [
+	"Chegou, {player}. Senta aqui. Olha a praça: a Dona Nena trouxe pão de queijo pra vila inteira, o Elias fechou a Cooperativa mais cedo e o Tonho afinou a viola duas vezes.",
+	"Quando você chegou, a placa da entrada não dizia nada. Hoje a Associação repintou: {population} moradores e contando. O \"e contando\" eu pintei de novo. Continua sendo a parte mais importante.",
+]
+const EPILOGUE_RIACHO: Array[String] = [
+	"E o riacho continua lá, correndo do mesmo jeito que corria quando a Aurora era menina. O Zeca jura que o tucunaré dele voltou. Deixa ele jurar.",
+]
+const EPILOGUE_LICENCA: Array[String] = [
+	"A mineradora ficou com a Pedreira de cima, como a votação mandou. Mas o riacho está protegido em lei, e ano que vem a gente conversa de novo. Com mais gente na praça. Olha quanta gente.",
+]
+const EPILOGUE_END: Array[String] = [
+	"A Aurora dizia que vale não se salva. Vale se habita. Você habitou, {player}. A gente só foi chegando junto.",
+	"Agora vai. A fazenda continua sua, o vale continua nosso, e amanhã o sol nasce do mesmo lado. Não tem fim, não. Tem é o dia seguinte.",
+]
+
+
+## Hóspedes da pousada hoje (lista vazia fora do fim de semana, em festa ou sem a pousada).
+static func visitors_on(day_number: int) -> Array[String]:
+	var out: Array[String] = []
+	var wd := weekday(day_number)
+	if not GameState.has_flag("pousada") or (wd != 0 and wd != FAIR_WEEKDAY) or festival_on(day_number) != "":
+		return out
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(["visitas", GameState.weather_seed, day_number])
+	var skip := rng.randi_range(0, VISITOR_GROUPS.size() - 1)
+	for i in VISITOR_GROUPS.size():
+		if i != skip:
+			for visitor_id: String in VISITOR_GROUPS[i]:
+				out.append(visitor_id)
+	return out
+
+
+## Agenda do hóspede hoje: da porta da pousada até o lugar dele, e de volta às 17h. Os pais da Lina:
+## na Festa da Colheita (depois da carta), das 10h às 19h, ao lado do Seu Tião.
+static func visitor_rows(visitor_id: String, wet: bool) -> Array:
+	if LINA_PARENTS_SPOTS.has(visitor_id):
+		if GameState.festival_today() != "colheita" or not GameState.has_flag("lina_carta"):
+			return []
+		return [[DAY_START_MINUTES, ""], [600, "village", LINA_PARENTS_SPOTS[visitor_id], Vector2i.DOWN], [1140, ""]]
+	if not visitors_on(GameState.day).has(visitor_id):
+		return []
+	var spots: Array = VISITOR_SPOTS[visitor_id]
+	if wet:
+		return [[DAY_START_MINUTES, ""], [VISITOR_FROM, "pousada", spots[2][0], spots[2][1]], [VISITOR_TO, ""]]
+	var spot: Array = spots[0] if weekday(GameState.day) == FAIR_WEEKDAY else spots[1]
+	return [[DAY_START_MINUTES, ""], [VISITOR_FROM, "village", spot[0], spot[1]], [VISITOR_TO, ""]]
+
+
+## O que o hóspede quer levar hoje (sorteio fixo pelo dia).
+static func visitor_wish(visitor_id: String, day_number: int) -> String:
+	var wishes: Array = VISITOR_WISHES.get(visitor_id, [])
+	if wishes.is_empty():
+		return ""
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(["lembranca", visitor_id, day_number])
+	return String(wishes[rng.randi_range(0, wishes.size() - 1)])
+
+
+## Quanto o hóspede paga pela lembrança (50% a mais, arredondado de 5 em 5).
+static func visitor_price(item_id: String) -> int:
+	return maxi(10, int(round(get_item(item_id).sell_price * VISITOR_PAY / 5.0)) * 5)
+
+
+## Produto da semana da Cooperativa: uma colheita da estação (sorteio fixo pela semana).
+static func coop_week_item(day_number: int) -> String:
+	var pool: Array[String] = []
+	for crop_id: String in CROPS:
+		var crop := get_crop(crop_id)
+		if crop.grows_in(season_of(day_number)) and not pool.has(crop.harvest_item_id):
+			pool.append(crop.harvest_item_id)
+	if pool.is_empty():
+		return ""
+	pool.sort()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(["cooperativa", board_week(day_number)])
+	return pool[rng.randi_range(0, pool.size() - 1)]
 
 
 ## Mascate fora de época (Ano 2 em diante): um dia sorteado por estação, barraca na praça com 1 raridade.
@@ -2224,6 +2461,10 @@ const MAPS := {
 	"escola": "res://scenes/maps/escola.tscn",
 	"casa_rosa": "res://scenes/maps/casa_rosa.tscn",
 	"casa_tonho": "res://scenes/maps/casa_tonho.tscn",
+	# Ano 3: a pousada (térreo e quartos) e a cooperativa.
+	"pousada": "res://scenes/maps/pousada.tscn",
+	"pousada_quartos": "res://scenes/maps/pousada_quartos.tscn",
+	"cooperativa": "res://scenes/maps/cooperativa.tscn",
 	# Pacote U: a mina (um mapa só; o andar vem de GameState.mine_floor e é gerado por código).
 	"mine": "res://scenes/maps/mine.tscn",
 	# Só em builds de depuração (alçapão na casa); ver DebugTools e DebugRoom.
@@ -2305,7 +2546,7 @@ const HOME_CLOSE := 1200
 const HOME_FRIEND_HEARTS := 6
 ## C2: lavouras de dentro (estufa): planta em qualquer estação, nada morre na virada, a chuva não rega.
 const INDOOR_FIELDS := ["greenhouse"]
-const MAP_MUSIC := {"galinheiro": "fazenda", "curral": "fazenda", "carpintaria": "casa", "casa_marina": "casa", "casa_rafa": "casa", "casa_elias": "casa", "posto_saude": "casa", "escola": "casa", "casa_rosa": "casa", "casa_tonho": "casa", "casa_tiao": "casa", "casa_cida": "casa", "greenhouse": "fazenda", "farm": "fazenda", "house": "casa", "village": "vila", "shop": "emporio", "quarry": "vila", "road": "fazenda", "debug_room": "casa", "mine": "casa"}
+const MAP_MUSIC := {"galinheiro": "fazenda", "curral": "fazenda", "carpintaria": "casa", "casa_marina": "casa", "casa_rafa": "casa", "casa_elias": "casa", "posto_saude": "casa", "escola": "casa", "casa_rosa": "casa", "casa_tonho": "casa", "pousada": "casa", "pousada_quartos": "casa", "cooperativa": "casa", "casa_tiao": "casa", "casa_cida": "casa", "greenhouse": "fazenda", "farm": "fazenda", "house": "casa", "village": "vila", "shop": "emporio", "quarry": "vila", "road": "fazenda", "debug_room": "casa", "mine": "casa"}
 ## Pacote M: ao ar livre a música muda à noite (a partir das 19h) e nos dias de chuva.
 const OUTDOOR_MUSIC := ["farm", "village", "quarry", "road"]
 const NIGHT_MUSIC_FROM := 1140
@@ -2397,6 +2638,8 @@ static func npc_door(npc_id: String, map_id: String, other_map: String) -> Vecto
 
 
 static func _schedule_rows(npc_id: String, wet: bool, festival: bool = false) -> Array:
+	if VISITOR_DEFS.has(npc_id):
+		return visitor_rows(npc_id, wet)
 	var schedule := _schedule_of(npc_id)
 	if schedule.is_empty() or (GameState.spouse != npc_id and not npc_present(npc_id)):
 		return []
@@ -2431,6 +2674,10 @@ static func _routine_rows(npc_id: String, schedule: Dictionary, wet: bool) -> Ar
 	if npc_id == "rosa" and not wet and weekday(GameState.day) == 3 and GameState.quest_status("aula_campo") == "active":
 		return ROSA_FIELD_ROWS
 	var key := "wet" if wet else "dry"
+	# Ano 3: com a Cooperativa aberta, o Seu Elias passa o dia na mesa de registro (menos às quartas,
+	# quando desce para a cidade).
+	if npc_id == CITY_TRADER and GameState.has_flag("cooperativa") and weekday(GameState.day) != 3:
+		return COOP_ELIAS_WET_ROWS if wet else COOP_ELIAS_ROWS
 	# História 3: com obra da Carpintaria em andamento, a Dita passa o dia trabalhando na fazenda.
 	if npc_id == CARPENTER and GameState.works_pending() and not wet:
 		return [[DAY_START_MINUTES, ""], [CARPENTER_FARM_FROM, "farm", CARPENTER_FARM_CELL, Vector2i.UP], [CARPENTER_FARM_TO, ""]]
@@ -2450,6 +2697,9 @@ static func _routine_rows(npc_id: String, schedule: Dictionary, wet: bool) -> Ar
 static func _schedule_of(npc_id: String) -> Dictionary:
 	if GameState.spouse == npc_id and npc_id != "":
 		return SPOUSE_SCHEDULES_BY.get(npc_id, SPOUSE_SCHEDULE)
+	# Roteiro (casamento com a Joana): o Juca muda junto e dorme no quarto das crianças da fazenda.
+	if npc_id == "juca" and GameState.spouse == "joana":
+		return JUCA_FARM_SCHEDULE
 	if NPC_SCHEDULES.has(npc_id):
 		return NPC_SCHEDULES[npc_id]
 	var definition := get_npc(npc_id)
@@ -2566,7 +2816,7 @@ static func seasons_text(seasons: PackedStringArray) -> String:
 
 
 static func get_npc(npc_id: String) -> NpcDefinition:
-	return NPCS.get(npc_id)
+	return NPCS.get(npc_id, VISITOR_DEFS.get(npc_id))
 
 
 static func get_item(item_id: String) -> ItemDefinition:
@@ -2924,7 +3174,8 @@ const LOADING_REGION := {"farm": "farm", "greenhouse": "farm", "galinheiro": "fa
 	"backdrop": "farm", "house": "house", "road": "road", "village": "village", "shop": "shop", "quarry": "quarry",
 	"mine": "mine", "casa_tiao": "village", "casa_cida": "village", "carpintaria": "village", "casa_marina": "village",
 	"casa_rafa": "village", "casa_elias": "village", "posto_saude": "village",
-	"escola": "village", "casa_rosa": "village", "casa_tonho": "village"}
+	"escola": "village", "casa_rosa": "village", "casa_tonho": "village", "pousada": "village", "pousada_quartos": "village",
+	"cooperativa": "village"}
 const LOADING_NAMES := {"farm": "Fazenda do Alto", "house": "Casa", "road": "Estrada do Vale", "village": "Vila",
 	"shop": "Empório", "quarry": "Pedreira", "mine": "Mina Velha"}
 

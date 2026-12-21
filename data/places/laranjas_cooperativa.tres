@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PlaceDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/maps/place_definition.gd" id="1_place"]
+[ext_resource type="Texture2D" path="res://assets/buildings/caixotes_cooperativa_laranjas.png" id="2_art"]
+
+[resource]
+script = ExtResource("1_place")
+id = "LaranjasCooperativa"
+map_id = "village"
+kind = 14
+display_name = "Caixote de laranjas"
+cells = Array[Vector2i]([Vector2i(29, 6)])
+texture = ExtResource("2_art")
+texture_scale = 0.5
+foot = Vector2i(29, 6)
+foot_offset_x = 9
+locked_message = "Laranjas da serra, separadas pelo Seu Elias. O que é do vale sai daqui com nome e sobrenome."
+condition = "flag:cooperativa"

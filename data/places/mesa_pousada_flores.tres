@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PlaceDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/maps/place_definition.gd" id="1_place"]
+[ext_resource type="Texture2D" path="res://assets/buildings/mesa_pousada_flores.png" id="2_art"]
+
+[resource]
+script = ExtResource("1_place")
+id = "MesaPousadaFlores"
+map_id = "village"
+kind = 14
+display_name = "Mesa das flores"
+cells = Array[Vector2i]([Vector2i(8, 27), Vector2i(9, 27)])
+texture = ExtResource("2_art")
+texture_scale = 0.5
+foot = Vector2i(9, 27)
+foot_offset_x = -8
+locked_message = "Mesa das flores. A Dona Nena troca o vaso toda semana, com o que a fazenda manda."
+condition = "npc:nena"

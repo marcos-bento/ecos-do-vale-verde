@@ -71,6 +71,9 @@ const LINES := [
 	["A minha mãe tem um mapa velho da mina, do vovô dela. Ela guarda numa gaveta trancada. | Eu já vi uma vez. Tinha um X desenhado lá no fundo. Será que é tesouro?", {}],
 	# Cem galinhas (21/12)
 	["Domingo eu sou ajudante oficial de galinheiro. Tenho até crachá. Fiz com papelão. | Não converso mais com elas. Só dou bom dia. Bom dia pode.", {"need": ["flag:juca_ajudante"]}],
+	# Casou com a Joana: o Juca mora na fazenda.
+	["Eu moro numa fazenda! Uma fazenda DE VERDADE! Acordei com o galo e nem reclamei. | Tá, reclamei um pouco. Mas depois fui ver as galinhas e passou.", {"need": ["flag:juca_na_fazenda"], "m": "farm"}],
+	["Minha mãe disse que agora eu posso ser fazendeiro se eu quiser. Ela que disse, eu não pedi! | Quer dizer, pedi umas trinta vezes. Mas ela que disse.", {"need": ["flag:juca_na_fazenda"]}],
 ]
 
 const FAREWELLS := [

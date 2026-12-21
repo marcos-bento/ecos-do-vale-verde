@@ -57,6 +57,16 @@ func scene_ok(id: String, map: GameMap) -> bool:
 	for npc_id: String in scene["actors"]:
 		if map.find_npc(npc_id) == null:
 			return false
+	# Bicho de estimação perto do primeiro ator (o gato e o Rafa alérgico).
+	if scene.has("pet"):
+		if String(GameState.pet.get("kind", "")) != String(scene["pet"]):
+			return false
+		var pet_layer := map.get_node_or_null("Pet") as PetLayer
+		if pet_layer == null or pet_layer.cell == Vector2i(-1, -1):
+			return false
+		var actor: Npc = map.find_npc(String(scene["actors"][0]))
+		if Vector2(map.world_to_cell(actor.global_position) - pet_layer.cell).length() > float(scene.get("pet_near", 4)):
+			return false
 	var near := int(scene.get("near", 0))
 	if near > 0:
 		var first: Npc = map.find_npc(String(scene["actors"][0]))

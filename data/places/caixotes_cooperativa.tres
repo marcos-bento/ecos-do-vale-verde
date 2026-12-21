@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PlaceDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/maps/place_definition.gd" id="1_place"]
+[ext_resource type="Texture2D" path="res://assets/buildings/caixotes_cooperativa_fechados.png" id="2_art"]
+
+[resource]
+script = ExtResource("1_place")
+id = "CaixotesCooperativa"
+map_id = "village"
+kind = 14
+display_name = "Caixotes"
+cells = Array[Vector2i]([Vector2i(26, 6)])
+texture = ExtResource("2_art")
+texture_scale = 0.5
+foot = Vector2i(26, 6)
+foot_offset_x = -10
+locked_message = "Caixotes fechados, com o carimbo da Cooperativa do Vale. Quarta-feira eles descem para a cidade."
+condition = "flag:cooperativa"

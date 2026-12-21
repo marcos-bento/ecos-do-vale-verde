@@ -110,6 +110,63 @@ const LAYOUTS := {
 			["fogao_lenha_tonho.png", Vector2(841, 95)], ["cadeira_simples.png", Vector2(765, 336)],
 			["mesa_cozinha_cida.png", Vector2(736, 368)], ["vaso.png", Vector2(895, 544)]],
 	},
+	# Ano 3 (21/12): a Pousada da Praça (térreo com recepção, padaria e café; os quartos em cima, pela
+	# escada) e a Cooperativa do Vale, nas posições da prévia do Codex. "links": escadas para outro mapa
+	# (a chegada fica em "arrive_cell"); "notices": avisos de texto (o quadro de pedidos). Peça com
+	# caminho "res://" vem de fora de assets/interior (os caixotes da fachada da Cooperativa).
+	"pousada": {
+		"name": "Pousada da Praça",
+		"backdrop": "fundo_pousada_2x.png",
+		"exit_map": "village", "exit_entry": "porta_pousada",
+		"walls": [],
+		"props": [["chaveiro_pousada.png", Vector2(465, 54), "parede"], ["tapete_trancado.png", Vector2(432, 553), "chao"],
+			["forno_padaria_pousada.png", Vector2(51, 72)], ["prateleira_paes_pousada.png", Vector2(182, 82)],
+			["balcao_recepcao_pousada.png", Vector2(422, 223)], ["vitrine_padaria_pousada.png", Vector2(104, 302)],
+			["cabideiro_chapeu.png", Vector2(811, 140)], ["vaso.png", Vector2(638, 244)],
+			["cadeira_pousada.png", Vector2(164, 453)], ["mesa_cafe_pousada.png", Vector2(133, 492)],
+			["cadeira_pousada.png", Vector2(89, 510)], ["cadeira_pousada.png", Vector2(239, 510)],
+			["cadeira_pousada.png", Vector2(740, 453)], ["mesa_cafe_pousada.png", Vector2(709, 492)],
+			["cadeira_pousada.png", Vector2(665, 510)], ["cadeira_pousada.png", Vector2(815, 510)],
+			["vaso.png", Vector2(936, 568)], ["vaso.png", Vector2(48, 569)]],
+		"shop": {"shop_id": "padaria", "name": "Padaria da Dona Nena", "cells": [Vector2i(6, 4), Vector2i(7, 4), Vector2i(8, 4), Vector2i(9, 4)]},
+		"links": [{"name": "Escada", "cells": [Vector2i(14, 4)], "map": "pousada_quartos", "entry": "porta",
+			"arrive": "escada", "arrive_cell": Vector2i(14, 5)}],
+	},
+	"pousada_quartos": {
+		"name": "Pousada da Praça · quartos",
+		"backdrop": "fundo_pousada_quartos_2x.png",
+		"exit_map": "pousada", "exit_entry": "escada",
+		"door": [Vector2i(14, 9)], "entry": Vector2i(13, 9),
+		# Divisórias dos quartos (x≈340–355 e 667–682) e a parede do corredor (y≈483–500), com as três
+		# passagens para o corredor.
+		"walls": [Vector2i(5, 3), Vector2i(5, 4), Vector2i(5, 5), Vector2i(5, 6), Vector2i(10, 3), Vector2i(10, 4),
+			Vector2i(10, 5), Vector2i(10, 6), Vector2i(1, 7), Vector2i(4, 7), Vector2i(5, 7), Vector2i(6, 7),
+			Vector2i(9, 7), Vector2i(10, 7), Vector2i(11, 7), Vector2i(14, 7)],
+		"props": [["tapete_trancado.png", Vector2(94, 309), "chao"], ["tapete_marina.png", Vector2(429, 311), "chao"],
+			["tapete_retalhos_cida.png", Vector2(761, 310), "chao"],
+			["cama_pousada.png", Vector2(61, 158)], ["criado_abajur_pousada.png", Vector2(138, 191)], ["comoda.png", Vector2(201, 161)],
+			["mala_pousada.png", Vector2(250, 258)],
+			["cama_pousada.png", Vector2(376, 158)], ["criado_abajur_pousada.png", Vector2(492, 191)], ["cama_pousada.png", Vector2(573, 158)],
+			["mala_pousada.png", Vector2(377, 387)],
+			["cama_pousada.png", Vector2(708, 158)], ["cama_pousada.png", Vector2(790, 158)], ["criado_abajur_pousada.png", Vector2(875, 191)],
+			["mala_pousada.png", Vector2(714, 391)], ["cabideiro_chapeu.png", Vector2(941, 297)],
+			["vaso.png", Vector2(53, 534)], ["vaso.png", Vector2(627, 518)]],
+	},
+	"cooperativa": {
+		"name": "Cooperativa do Vale",
+		"backdrop": "fundo_cooperativa_2x.png",
+		"exit_map": "village", "exit_entry": "porta_cooperativa",
+		"walls": [],
+		"props": [["quadro_pedidos_cooperativa.png", Vector2(435, 42), "parede"],
+			["pilha_caixotes_cooperativa.png", Vector2(58, 132)], ["sacos_graos_cooperativa.png", Vector2(860, 164)],
+			["res://assets/buildings/caixotes_cooperativa_fechados.png", Vector2(212, 201)],
+			["mesa_registro_cooperativa.png", Vector2(668, 266)], ["sacos_graos_cooperativa.png", Vector2(62, 288)],
+			["balanca_industrial_cooperativa.png", Vector2(233, 291)], ["pilha_caixotes_cooperativa.png", Vector2(810, 429)],
+			["pilha_hortifruti_cooperativa.png", Vector2(88, 473)], ["res://assets/buildings/caixotes_cooperativa_fechados.png", Vector2(747, 499)],
+			["res://assets/buildings/caixotes_cooperativa_laranjas.png", Vector2(235, 541)], ["sacos_graos_cooperativa.png", Vector2(827, 553)]],
+		"notices": [{"name": "QuadroCooperativa", "display": "Quadro de pedidos", "cells": [Vector2i(7, 2), Vector2i(8, 2)],
+			"text": "Quadro de pedidos da Cooperativa do Vale."}],
+	},
 }
 const DOOR: Array[Vector2i] = [Vector2i(7, 10), Vector2i(8, 10)]
 const ENTRY := Vector2i(7, 9)
@@ -169,7 +226,8 @@ func build(id: String) -> void:
 	props.name = "Props"
 	add_child(props)
 	for prop: Array in layout["props"]:
-		var texture := load(ART + String(prop[0])) as Texture2D
+		var path := String(prop[0])
+		var texture := load(path if path.begins_with("res://") else ART + path) as Texture2D
 		var corner: Vector2 = prop[1]
 		var size := texture.get_size()
 		var mode := String(prop[2]) if prop.size() > 2 else ""
@@ -178,7 +236,7 @@ func build(id: String) -> void:
 		if mode == "sobre":
 			var under := props.get_node_or_null(String(prop[3]))
 			var holder_sprite := Sprite2D.new()
-			holder_sprite.name = String(prop[0]).get_basename()
+			holder_sprite.name = path.get_file().get_basename()
 			holder_sprite.texture = texture
 			holder_sprite.centered = false
 			holder_sprite.scale = Vector2(0.5, 0.5)
@@ -188,7 +246,7 @@ func build(id: String) -> void:
 			props.add_child(holder_sprite)
 			continue
 		var sprite := Sprite2D.new()
-		sprite.name = String(prop[0]).get_basename()
+		sprite.name = path.get_file().get_basename()
 		sprite.texture = texture
 		sprite.centered = false
 		sprite.scale = Vector2(0.5, 0.5)
@@ -204,12 +262,15 @@ func build(id: String) -> void:
 		props.add_child(sprite)
 	var door_cells: Array = layout.get("door", DOOR)
 	var entry_cell: Vector2i = layout.get("entry", ENTRY)
+	var arrivals: Array[Vector2i] = [entry_cell]
+	for link: Dictionary in layout.get("links", []):
+		arrivals.append(link["arrive_cell"])
 	for x in SIZE.x:
 		for y in SIZE.y:
 			var cell := Vector2i(x, y)
 			ground_layer.set_cell(cell, 0, FLOOR)
 			var wall := x == 0 or y <= 2 or x == SIZE.x - 1 or y == SIZE.y - 1
-			if (wall or blocked.has(cell)) and cell != entry_cell:
+			if (wall or blocked.has(cell)) and not arrivals.has(cell):
 				obstacle_layer.set_cell(cell, 0, COLLIDER)
 	ground_layer.visible = false
 	var entries := Node2D.new()
@@ -219,6 +280,11 @@ func build(id: String) -> void:
 	entry.name = "porta"
 	entry.position = Vector2(entry_cell) * 32.0 + Vector2(16, 16)
 	entries.add_child(entry)
+	for link: Dictionary in layout.get("links", []):
+		var arrive := Marker2D.new()
+		arrive.name = String(link["arrive"])
+		arrive.position = Vector2(link["arrive_cell"]) * 32.0 + Vector2(16, 16)
+		entries.add_child(arrive)
 	var holder := Node2D.new()
 	holder.name = "Interactables"
 	add_child(holder)
@@ -242,3 +308,23 @@ func build(id: String) -> void:
 		counter.cells.assign(spec["cells"])
 		counter.position = Vector2(spec["cells"][0]) * 32.0 + Vector2(16, 16)
 		holder.add_child(counter)
+	# Ano 3: escadas para outro andar e avisos de texto.
+	for link: Dictionary in layout.get("links", []):
+		var stairs := Interactable.new()
+		stairs.name = String(link["name"])
+		stairs.kind = Interactable.Kind.DOOR
+		stairs.display_name = String(link["name"])
+		stairs.cells.assign(link["cells"])
+		stairs.target_map = String(link["map"])
+		stairs.target_entry = String(link["entry"])
+		stairs.position = Vector2(link["cells"][0]) * 32.0 + Vector2(16, 16)
+		holder.add_child(stairs)
+	for spec: Dictionary in layout.get("notices", []):
+		var notice := Interactable.new()
+		notice.name = String(spec["name"])
+		notice.kind = Interactable.Kind.NOTICE
+		notice.display_name = String(spec["display"])
+		notice.locked_message = String(spec["text"])
+		notice.cells.assign(spec["cells"])
+		notice.position = Vector2(spec["cells"][0]) * 32.0 + Vector2(16, 16)
+		holder.add_child(notice)

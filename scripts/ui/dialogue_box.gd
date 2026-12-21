@@ -5,6 +5,8 @@ class_name DialogueBox
 extends CanvasLayer
 
 signal finished
+## Cada fala que aparece (o índice dela na conversa): para cenas que mudam junto com o texto.
+signal line_shown(index: int)
 ## O jogador escolheu o botão extra da última fala (Pacote K: "Presentear"). A caixa fecha sem
 ## emitir finished: quem abriu decide o que vem depois (a tela de presente, ainda pausado).
 signal choice_chosen
@@ -184,6 +186,7 @@ func is_line_complete() -> bool:
 func _show_line() -> void:
 	Sfx.play(_line_sound)
 	text_label.text = _lines[_index]
+	line_shown.emit(_index)
 	if face_rect.visible or bust_rect.visible or _faces.has(_index):
 		_show_face(_faces.get(_index, _faces.get(-1)))
 	_shown = 0.0

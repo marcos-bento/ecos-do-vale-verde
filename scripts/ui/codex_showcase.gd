@@ -20,7 +20,7 @@ const NIGHT_TINT := Color(0.32, 0.36, 0.62)
 
 const NEW_NPCS := ["dita", "elias", "rafa", "marina", "valter"]
 const LATER_NPCS := ["bia", "nena", "visitante_casal_a", "visitante_casal_b", "visitante_familia_mae",
-	"visitante_familia_pai", "visitante_familia_crianca", "visitante_mochileiro"]
+	"visitante_familia_pai", "visitante_familia_crianca", "visitante_mochileiro", "pai_lina", "mae_lina"]
 const EXPRESSION_NPCS := ["bia", "cida", "dita", "elias", "helena", "joana", "juca", "lina", "marina", "nena", "rafa",
 	"rosa", "tiao", "tonho", "valter", "zeca"]
 const EXPRESSIONS := ["felicidade", "tristeza", "surpresa", "irritacao", "vergonha"]
@@ -62,7 +62,7 @@ const FURNITURE := ["bancada_marceneiro_dita", "cavaletes_tabua_dita", "pilha_ta
 	"pilha_hortifruti_cooperativa", "sacos_graos_cooperativa", "mesa_registro_cooperativa"]
 const ITEMS := ["piaba", "cascudo", "mandi", "jundia", "dourado", "pacu", "piau", "truta", "curimbata", "bagre_cego",
 	"enguia_luminosa", "tucunare_velho", "dourado_rei", "carpa_de_pedra", "peixe_eco", "bota_velha",
-	"garrafa_com_bilhete", "moeda_antiga_1965", "feno", "cafe_coado", "doce_de_leite", "madeira_de_lei", "farinha",
+	"garrafa_com_bilhete", "moeda_antiga_1965", "cha_do_luar", "feno", "cafe_coado", "doce_de_leite", "madeira_de_lei", "farinha",
 	"laranja", "foice"]
 const FESTAS := ["barraca_primavera", "arco_flores", "quermesse_pescaria", "barraca_lagoa", "trofeu_pesca",
 	"regata_canoas", "barraca_colheita", "arranjo_colheita", "festa_milho", "barraca_pinhao", "tacho_pinhao",
@@ -154,6 +154,12 @@ static func build_sections() -> Array:
 	for id: String in NEW_NPCS + LATER_NPCS + ["aurora", "aurora_jovem", "bastiao"]:
 		portraits.append({"p": _path("ui/retrato_" + id), "label": id.replace("visitante_", "")})
 	out.append(["Retratos novos (48 px, como na ficha)", 1.5, portraits])
+	# 21/12: o aceno dos pais da Lina (Festa da Colheita) e a turma da Rosa (Aula de campo).
+	var guests: Array = [{"p": _path("characters/npc_pai_lina_aceno"), "label": "pai da Lina: aceno"},
+		{"p": _path("characters/npc_mae_lina_aceno"), "label": "mãe da Lina: aceno"}]
+	for i in range(1, 5):
+		guests.append({"p": _path("characters/npc_turma_rosa_0%d" % i), "label": "turma da Rosa %d" % i})
+	out.append(["Pais da Lina e turma da Rosa", 0.5, guests])
 	var expressions: Array = []
 	for id: String in EXPRESSION_NPCS:
 		var faces: Array = [_path("ui/retrato_" + id)]
