@@ -35,6 +35,8 @@ func run() -> int:
 func _test_birthday_data() -> void:
 	var days := {}
 	for npc_id: String in GameData.NPCS:
+		if GameData.VISITORS.has(npc_id):
+			continue # o Dr. Valter só visita (Ano 2)
 		var has_lines := (GameData.BIRTHDAY_LINES.has(npc_id) and GameData.BIRTHDAY_THANKS.has(npc_id)) \
 			or (GameData.get_npc(npc_id).birthday_line != "" and GameData.get_npc(npc_id).birthday_thanks != "")
 		_check(not GameData.birthday_of(npc_id).is_empty() and has_lines, "%s tem aniversário e falas" % npc_id)
@@ -46,6 +48,8 @@ func _test_birthday_data() -> void:
 	# História 3: conta quem já mora no vale no dia do aniversário (Marina e Rafa chegam depois do deles).
 	var expected := 0
 	for npc_id: String in GameData.NPCS:
+		if GameData.VISITORS.has(npc_id):
+			continue
 		var date := GameData.birthday_of(npc_id)
 		var on_day := GameData.SEASONS.find(date[0]) * GameData.DAYS_PER_SEASON + int(date[1])
 		if GameData.npc_arrived_by(npc_id, on_day):

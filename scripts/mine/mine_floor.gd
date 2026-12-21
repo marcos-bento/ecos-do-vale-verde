@@ -16,6 +16,8 @@ var deposits := {}
 var ladder := Vector2i(-1, -1)
 ## Pacote Águas: lago subterrâneo (andar 15 em diante), Vector2i -> true. Fica no chão do salão.
 var lake := {}
+## Centro do salão principal (História 5: onde ficam os objetos da história).
+var hall_center := Vector2i.ZERO
 var size := GameData.MINE_SIZE
 
 
@@ -31,6 +33,7 @@ static func generate(seed_value: int, floor_number: int) -> MineFloor:
 			open[Vector2i(x, y)] = true
 	# Salão principal (elipse) e túnel da chegada até ele.
 	var center := Vector2i(rng.randi_range(13, 19), rng.randi_range(8, 11))
+	f.hall_center = center
 	var radius := Vector2(rng.randi_range(5, 8), rng.randi_range(3, 5))
 	_carve_ellipse(open, center, radius)
 	var y_tunnel := 10
@@ -126,6 +129,27 @@ static func _carve_ellipse(open: Dictionary, center: Vector2i, radius: Vector2) 
 			var d := Vector2(x - center.x, y - center.y) / radius
 			if d.length_squared() <= 1.0 and x > 0 and y > 0 and x < GameData.MINE_SIZE.x - 1 and y < GameData.MINE_SIZE.y - 1:
 				open[Vector2i(x, y)] = true
+
+
+## História 5: a célula do chão do salão mais perto do centro, fora do túnel da chegada, do lago e
+## das jazidas, com chão livre embaixo (para o jogador chegar de frente). Sempre a mesma para o andar.
+func relic_cell() -> Vector2i:
+	var best := Vector2i(-1, -1)
+	var best_d := 1 << 30
+	for y in range(2, size.y - 2):
+		for x in range(9, size.x - 2):
+			var cell := Vector2i(x, y)
+			if not _free(cell) or not _free(cell + Vector2i.DOWN) or y == 10 or y == 11:
+				continue
+			var d := (cell - hall_center).length_squared()
+			if d < best_d:
+				best_d = d
+				best = cell
+	return best
+
+
+func _free(cell: Vector2i) -> bool:
+	return not rock.has(cell) and not bedrock.has(cell) and not deposits.has(cell) and not lake.has(cell)
 
 
 ## O que sai da rocha quando cavada ("" se rocha comum).

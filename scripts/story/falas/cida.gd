@@ -69,6 +69,7 @@ const LINES := [
 	["Tinha um tempo em que a Fazenda do Alto mandava três carroças de verdura por semana pro Empório. | O vale comia bem e eu vendia o resto pra cidade. Era um bom tempo, {player}.", {}],
 	["A Aurora deixou um livro-caixa comigo antes de morrer. Disse: \"Cida, um dia alguém vai precisar disso.\" | Acho que esse alguém é você. Mas ainda não é a hora. Tudo tem o seu preço e o seu tempo.", {"h": 5}],
 	["Ouvi a fonte cantar ontem de noite e juro que era a voz do meu pai contando moeda. | Não ri, {player}. Tem coisa nesse vale que nem eu sei cobrar.", {"need": ["eco:chafariz"]}],
+	["O posto da Bia vende chá mais barato que eu. Fiquei brava um dia. Depois fui lá medir a pressão. | Está ótima, aliás. Ela disse que é de tanto rir dos fregueses.", {"need": ["present:bia"]}],
 ]
 
 const FAREWELLS := [

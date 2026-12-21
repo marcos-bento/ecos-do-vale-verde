@@ -347,7 +347,7 @@ func cycle_start() -> void:
 
 func charge() -> void:
 	var g := golem()
-	if int(g["charge"]) + GameData.GOLEM_STONE_CHARGE > GameData.GOLEM_CHARGE_MAX:
+	if int(g["charge"]) + GameState.golem_stone_charge() > GameData.GOLEM_CHARGE_MAX:
 		_refuse("A carga está cheia.")
 	elif GameState.item_count("glow_stone") < 1:
 		_refuse("Sem Pedra Luminosa na mochila. Ela aparece a partir do andar 3 da mina.")

@@ -28,6 +28,9 @@ const BUILDINGS := {
 	"res://assets/buildings/casa_tonho_2x.png": ["casa_tonho", [["fumaca_chamine_anim_2x", 32, 10.0, 163, -82]]],
 	"res://assets/buildings/posto_saude_2x.png": ["posto_saude", [["fumaca_chamine_anim_2x", 32, 10.0, 163, -82]]],
 	"res://assets/buildings/escola_2x.png": ["escola", []],
+	# Escola (Codex, 21/12): a base sem bandeira e sino fixos, com a bandeira tremulando e o sino parado.
+	"res://assets/buildings/escola_base_anim_2x.png": ["escola", [["bandeira_escola_anim_2x", 16, 10.0, 250, 38],
+		["sino_escola_anim_2x", 16, 0.0, 144, 48]]],
 	"res://assets/buildings/pousada_2x.png": ["pousada", [["fumaca_chamine_anim_2x", 32, 10.0, 262, -82]]],
 	"res://assets/buildings/cooperativa_2x.png": ["cooperativa", [["fumaca_chamine_anim_2x", 32, 10.0, 249, -83],
 		["lanterna_cooperativa_anim_2x", 16, 10.0, 144, 92]]],
@@ -96,6 +99,7 @@ func scan(map: Node) -> void:
 	lit.clear()
 	animated.clear()
 	doors.clear()
+	dito_lamp = []
 	var index := 0
 	var facades: Array[Sprite2D] = []
 	for node in map.find_children("*", "Sprite2D", true, false):
@@ -110,7 +114,12 @@ func scan(map: Node) -> void:
 				child.free()
 		var data: Array = BUILDINGS[base]
 		var windows := _layer(sprite, NIGHT_DIR + "janelas_%s_2x.png" % data[0], "LuzJanelas")
-		var door := _layer(sprite, NIGHT_DIR + "entrada_%s_2x.png" % data[0], "LuzEntrada")
+		# Codex (21/12): depois de "O irmão Dito", o lampião do Dito fica no lugar da lanterna da entrada
+		# do rancho (apagado de dia, aceso e com halo à noite).
+		var dito := String(data[0]) == "rancho_pesca" and GameState.quest_status("irmao_dito") == "done"
+		var door: Sprite2D = null if dito else _layer(sprite, NIGHT_DIR + "entrada_%s_2x.png" % data[0], "LuzEntrada")
+		if dito:
+			_dito_lamp(sprite)
 		lit.append([sprite, windows, door])
 		_door(sprite, String(data[0]))
 		for effect: Array in data[1]:
@@ -130,6 +139,36 @@ func scan(map: Node) -> void:
 			index += 1
 		sprite.set_meta("building_fx", true)
 	_apply()
+
+
+## Lampião do Dito na fachada do rancho: [apagado, aceso (folha 4×4), halo].
+var dito_lamp: Array = []
+const DITO_LAMP_CORNER := Vector2(22, 68)
+const DITO_HALO_CORNER := Vector2(0, 55)
+
+
+func _dito_lamp(facade: Sprite2D) -> void:
+	var origin := _origin(facade)
+	var off := Sprite2D.new()
+	off.name = "LampiaoDito"
+	off.texture = load(NIGHT_DIR + "lampiao_dito_rancho_2x.png")
+	off.centered = false
+	off.position = origin + DITO_LAMP_CORNER
+	off.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	off.set_meta("fx_child", true)
+	facade.add_child(off)
+	var halo := _layer(facade, NIGHT_DIR + "lampiao_dito_halo_2x.png", "HaloDito")
+	halo.centered = false
+	halo.offset = Vector2.ZERO
+	halo.position = origin + DITO_HALO_CORNER
+	var on := _layer(facade, NIGHT_DIR + "lampiao_dito_rancho_anim_2x.png", "LampiaoDitoAceso")
+	on.centered = false
+	on.offset = Vector2.ZERO
+	on.hframes = 4
+	on.vframes = 4
+	on.position = origin + DITO_LAMP_CORNER
+	animated.append({"sprite": on, "frames": 16, "fps": 10.0, "phase": 0})
+	dito_lamp = [off, on, halo]
 
 
 ## Porta da fachada: escondida, logo acima da fachada e abaixo das luzes (filha número 0).
@@ -255,3 +294,8 @@ func _apply() -> void:
 		if is_instance_valid(door):
 			door.visible = night > 0.02
 			door.modulate.a = night
+	if dito_lamp.size() == 3 and dito_lamp.all(is_instance_valid):
+		(dito_lamp[0] as Sprite2D).visible = night <= 0.02
+		(dito_lamp[1] as Sprite2D).visible = night > 0.02
+		(dito_lamp[2] as Sprite2D).visible = night > 0.02
+		(dito_lamp[2] as Sprite2D).modulate.a = clampf(0.68 + 0.28 * night, 0.0, 0.96) * night

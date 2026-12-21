@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="NpcDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc_definition.gd" id="1_npc"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_valter.png" id="2_sheet"]
+[ext_resource type="Texture2D" path="res://assets/ui/retrato_valter.png" id="3_portrait"]
+
+[resource]
+script = ExtResource("1_npc")
+id = "valter"
+display_name = "Dr. Valter"
+role = "Mineradora Serra Alta"
+home = "Visita o vale (não mora aqui)"
+sheet = ExtResource("2_sheet")
+sprite_scale = 0.5
+greeting = "Boa tarde! Valter, engenheiro da Mineradora Serra Alta. Estou só conhecendo o vale. Lugar bonito. Muito minério embaixo dele."
+lines = Array[String](["A Mina Velha tem minério para trinta anos. Com máquina moderna, em dez a gente tira tudo.", "Emprego, estrada asfaltada, posto de gasolina. É isso que a mineradora traz.", "O riacho? Ele muda de lugar, sim. Mas riacho a gente arruma outro."])
+loves = PackedStringArray("geode")
+likes = PackedStringArray("iron_ingot", "gold_ingot")
+dislikes = PackedStringArray("lambari", "herbal_tea")
+schedule = {"doors": {"village": {"*": Vector2i(20, 1)}}, "dry": [[360, ""]], "wet": [[360, ""]]}
+portrait = ExtResource("3_portrait")
+arrives_year = 1
+arrives_day = 0
+arrives_flag = "valter"

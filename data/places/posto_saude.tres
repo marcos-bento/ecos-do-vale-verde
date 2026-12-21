@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="PlaceDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/maps/place_definition.gd" id="1_place"]
+[ext_resource type="Texture2D" path="res://assets/buildings/posto_saude_2x.png" id="2_art"]
+
+[resource]
+script = ExtResource("1_place")
+id = "PostoSaude"
+map_id = "village"
+kind = 0
+display_name = "Posto de Saúde"
+cells = Array[Vector2i]([Vector2i(24, 20)])
+blocked = Array[Vector2i]([Vector2i(23, 20), Vector2i(25, 20)])
+texture = ExtResource("2_art")
+texture_scale = 0.5
+foot = Vector2i(24, 20)
+target_map = "posto_saude"
+target_entry = "porta"
+condition = "npc:bia"
+entry_id = "porta_posto_saude"
+entry_cell = Vector2i(24, 21)
+clear_area = Rect2i(21, 16, 7, 6)

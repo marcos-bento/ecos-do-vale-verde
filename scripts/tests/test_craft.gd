@@ -55,7 +55,7 @@ func _test_catalog() -> void:
 		all_ok = all_ok and GameData.is_food(dish_id) and GameData.get_item(dish_id).sell_price > cost
 		for buff: String in recipe["buffs"]:
 			all_ok = all_ok and GameData.BUFFS.has(buff)
-	_check(all_ok and GameData.RECIPES.size() == 23, "23 pratos: ingredientes existem, prato vale mais, efeitos conhecidos")
+	_check(all_ok and GameData.RECIPES.size() == 24, "24 pratos (com o Chá do Luar): ingredientes existem, prato vale mais, efeitos conhecidos")
 	all_ok = true
 	for item_id: String in GameData.CRAFT_RECIPES:
 		var item := GameData.get_item(item_id)

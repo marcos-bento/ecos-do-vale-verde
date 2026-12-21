@@ -43,11 +43,19 @@ static func _condition_ok(condition: String) -> bool:
 		return GameData.npc_present(condition.trim_prefix("npc:"))
 	if condition.begins_with("weekday:"):
 		return GameData.weekday(GameState.day) == int(condition.trim_prefix("weekday:"))
+	# Ano 2 (21/12): "flag:<marca>" (ex.: a casa do Tonho reformada) e "population:<n>" (a placa da vila).
+	if condition.begins_with("flag:"):
+		return GameState.has_flag(condition.trim_prefix("flag:"))
+	if condition.begins_with("population:"):
+		return GameState.population() >= int(condition.trim_prefix("population:"))
 	match condition:
 		"":
 			return true
 		"fair_day":
 			return GameState.fair_day()
+		"mascate_day":
+			# Ano 2: o Mascate também vem num dia extra por estação.
+			return GameState.fair_day() or GameState.mascate_extra_today()
 		"festival_day":
 			return GameState.festival_today() != ""
 	if condition.begins_with("shelter:"):
@@ -155,6 +163,33 @@ static func make_art(place: PlaceDefinition) -> Sprite2D:
 	return sprite
 
 
+## Placa da vila (Codex, 21/12): "N moradores / e contando" no painel creme, área (14, 41, 100, 26) da
+## textura 2x (o título "VALE VERDE" já vem pintado).
+const SIGN_TEXT_RECT := Rect2(14, 41, 100, 26)
+const SIGN_TEXT_COLOR := Color("#462714")
+
+
+static func population_label(place: PlaceDefinition) -> Node2D:
+	var holder := Node2D.new()
+	holder.name = "Moradores"
+	var art_offset := Vector2(-place.texture.get_width() / 2.0, -place.texture.get_height() + 1.0 / place.texture_scale)
+	# Duas linhas de 13 px no painel: "N moradores" e "e contando".
+	var lines := ["%d moradores" % GameState.population(), "e contando"]
+	for i in lines.size():
+		var label := Label.new()
+		label.name = "Linha%d" % i
+		label.text = lines[i]
+		label.position = art_offset + SIGN_TEXT_RECT.position + Vector2(0, 13 * i)
+		label.size = Vector2(SIGN_TEXT_RECT.size.x, 13)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.add_theme_color_override("font_color", SIGN_TEXT_COLOR)
+		label.add_theme_font_size_override("font_size", 11)
+		label.add_theme_constant_override("outline_size", 0)
+		holder.add_child(label)
+	return holder
+
+
 ## Em ruína (Pacote Abrigos): a arte de antes da reforma e sem porta.
 static func is_ruin(place: PlaceDefinition) -> bool:
 	return place.ruin_texture != null and place.ruin_until != "" and not _condition_ok(place.ruin_until)
@@ -192,6 +227,8 @@ func _make(place: PlaceDefinition) -> Interactable:
 		flag.set_meta("base_y", top)
 		flag.visible = GameState.mail_unread() > 0
 		node.add_child(flag)
+	if place.indicator == "population" and node.get_node_or_null("Arte") != null:
+		node.get_node("Arte").add_child(population_label(place))
 	map.add_interactable(node)
 	if place.clear_area.has_area():
 		_clear(place.clear_area)

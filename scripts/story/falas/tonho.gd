@@ -49,6 +49,9 @@ const LINES := [
 	["Encontrei uma partitura velha dentro do coreto, embaixo de uma tábua solta. \"Valsa da Aurora\". | Não sei quem escreveu. Mas toquei. Ficou bonita. O Tião chorou.", {"h": 3}],
 	["Às vezes, de madrugada, eu ouço uma música vindo da praça vazia. Uma tuba, um trompete. | Eu acho que é o vale lembrando da banda. Eu toco junto. Ninguém mais escuta.", {"need": ["restored:coreto"]}],
 	["Teve um tempo em que o vale era famoso pelas festas. Vinha gente de três cidades. | A sua avó dançava no coreto até o sol nascer, dizem. Eu queria ter tocado pra ela.", {"h": 4}],
+	# Ano 2
+	["A Moda do Vale já tem até coreografia. A Lina inventou, o Juca erra, e todo mundo dança igual. | Música que o povo canta sem querer é música que ficou. Essa ficou.", {"need": ["quest:moda_do_vale"]}],
+	["Ontem apagou a luz da praça e eu toquei no escuro. Ninguém foi embora. | Quando a vila prefere ficar no escuro ouvindo viola, é porque a vila é boa.", {"s": "winter"}],
 ]
 
 const FAREWELLS := [

@@ -15,6 +15,9 @@ var picture: TextureRect
 var previous: TextureRect
 var band: PanelContainer
 var band_label: Label
+## Texto sobre a placa pintada (epílogo): rect em px do quadro 640×360; vazio = sem placa.
+var plaque_label: Label
+var plaque_rect := Rect2()
 var title_label: Label
 var _tween: Tween
 var _showing := false
@@ -65,6 +68,14 @@ func _ready() -> void:
 	band_label.add_theme_font_size_override("font_size", 11)
 	band_label.add_theme_color_override("font_color", Color("#fff3d6"))
 	band.add_child(band_label)
+	plaque_label = Label.new()
+	plaque_label.name = "Placa"
+	plaque_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	plaque_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	plaque_label.add_theme_color_override("font_color", Color("#3b2414"))
+	plaque_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plaque_label.visible = false
+	root.add_child(plaque_label)
 
 
 func _make_picture() -> TextureRect:
@@ -103,6 +114,7 @@ func show_picture(path: String, band_text := "", title := "", hold := 2.4, skipp
 	title_label.text = title
 	title_label.size = Vector2(400, 30)
 	title_label.position = Vector2(346, 86) - title_label.size / 2.0
+	plaque_label.visible = false
 	_skippable = skippable
 	_showing = true
 	root.visible = true
@@ -118,6 +130,30 @@ func show_picture(path: String, band_text := "", title := "", hold := 2.4, skipp
 			if token == _token:
 				close())
 	return true
+
+
+## Escreve na placa da ilustração (em px do quadro 640×360), acompanhando o enquadramento da imagem.
+## Chamar depois de show_picture.
+func set_plaque(text: String, rect: Rect2) -> void:
+	plaque_rect = rect
+	plaque_label.text = text
+	plaque_label.visible = text != ""
+	_place_plaque()
+
+
+func _place_plaque() -> void:
+	if not plaque_label.visible or picture.texture == null:
+		return
+	# A imagem ocupa o maior 16:9 que cabe na tela, centrado (STRETCH_KEEP_ASPECT_CENTERED).
+	var area := root.size if root.size.x > 0.0 else Vector2(640, 360)
+	var tex := picture.texture.get_size()
+	var k := minf(area.x / tex.x, area.y / tex.y)
+	var drawn := tex * k
+	var origin := (area - drawn) / 2.0
+	var unit := drawn.x / 640.0
+	plaque_label.position = origin + plaque_rect.position * unit
+	plaque_label.size = plaque_rect.size * unit
+	plaque_label.add_theme_font_size_override("font_size", int(clampf(plaque_rect.size.y * unit * 0.42, 8.0, 40.0)))
 
 
 ## Some (suave) e avisa `finished`.

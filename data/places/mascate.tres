@@ -15,4 +15,4 @@ texture_scale = 0.5
 foot = Vector2i(27, 17)
 foot_offset_x = 16
 shop_id = "mascate"
-condition = "fair_day"
+condition = "mascate_day"

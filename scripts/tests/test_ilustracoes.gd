@@ -161,7 +161,8 @@ func _test_portraits() -> void:
 	_check(GameData.npc_face("tiao", "felicidade").resource_path.ends_with("expressoes_hd/retrato_tiao_felicidade.png"), "Primavera: expressão HD")
 	GameState.day = GameData.DAYS_PER_SEASON * 2 + 3
 	_check(GameData.npc_face("tiao").resource_path.ends_with("retrato_tiao_outono.png"), "Outono: roupa de outono")
-	_check(GameData.npc_face("tiao", "felicidade").resource_path.ends_with("retrato_tiao_outono.png"), "Outono: fica no neutro da estação (sem trocar de roupa)")
+	_check(GameData.npc_face("tiao", "felicidade").resource_path.ends_with("retrato_tiao_outono_felicidade.png"), "Outono: expressão na roupa de outono")
+	_check(GameData.npc_face("tiao", "inexistente").resource_path.ends_with("retrato_tiao_outono.png"), "Sem a expressão: neutro da estação (sem trocar de roupa)")
 	_check(GameData.hd_portrait("jogador", "surpresa").resource_path.ends_with("retrato_jogador_outono_surpresa.png"), "Jogador: expressão na roupa da estação")
 	_check(GameData.hd_portrait("bastiao") != null and GameData.hd_portrait("aurora_jovem") != null and GameData.hd_portrait("visitante_mochileiro") != null,
 		"Ecos e visitantes têm busto")

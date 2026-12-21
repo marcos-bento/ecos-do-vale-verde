@@ -49,7 +49,7 @@ const LINES := [
 	["Você pescou o Tucunaré Velho! Eu passei quarenta anos atrás daquele peixe. | Fiquei com raiva por um minuto. Depois fiquei orgulhoso. Ele escolheu bem quem ia pegar ele.", {"need": ["quest:tucunare_velho"]}],
 	["O Juca me contou da moedinha que achou no chafariz. O menino não parava de pular. | Eu disse que era sorte de pescador. Quem acha coisa na água tem o dom.", {"need": ["quest:moedinha"]}],
 	["Ouvi dizer que você está descendo fundo na mina. Toma cuidado, {player}. Por favor. | Eu já perdi gente lá dentro. Não preciso perder mais ninguém.", {"need": ["mina:5"]}],
-	["Lá no andar dez da mina tem galeria velha, do tempo do Dito. Se você achar um lampião de cobre lá embaixo... | Esquece. Coisa de velho. Mas se achar, me avisa.", {"need": ["mina:10"]}],
+	["O lampião do Dito está pendurado no rancho, de frente pro riacho. De noite eu acendo um pouquinho. | Ele era corajoso pra tudo, menos pro escuro. Agora ele não fica mais no escuro.", {"need": ["quest:irmao_dito"]}],
 	["Casou! Meus parabéns. Casamento é que nem pescaria: paciência, isca boa e muito silêncio na hora certa. | E nunca, nunca conte quanto pesava o peixe que escapou. Isso vira briga.", {"need": ["married"]}],
 	["A sua lagoa voltou a ter vida? Vi uma garça lá ontem. Garça só pousa onde tem peixe. | É sinal bom. Lagoa viva, fazenda viva.", {"need": ["animais"]}],
 	["Vi o seu ajudante de pedra regando na chuva. Até ele trabalha com água! | Eu gostei dele. Não fala, não reclama e não espanta o peixe. É o companheiro perfeito.", {"need": ["golem"]}],
@@ -69,6 +69,11 @@ const LINES := [
 	["Na época boa, o Tião, o Bastião, o Dito e eu pescávamos todo sábado. Quatro varas, um balde. | Agora sobrou o Tião e eu. E a gente pesca menos e conta mais.", {"h": 3}],
 	["Tem noite em que eu ouço uma risada do outro lado do riacho. Parece a do Dito. | O Tião diz que é eco. Eu digo que o riacho lembra de quem amou ele.", {"need": ["eco:chafariz"]}],
 	["Teve uma Festa da Lagoa, em 1980, que a Aurora pescou o maior peixe e deu pra mim. | Disse: \"Zeca, você precisa mais da vitória do que eu.\" Nunca esqueci isso.", {"h": 4}],
+	# História 5: a mina
+	["Terça passada eu fui até a boca da mina. Fiquei parado na entrada, de chapéu na mão. | Não desci. Mas assobiei. Do jeito que o Dito assobiava pra dizer que estava tudo bem.", {"need": ["quest:irmao_dito"]}],
+	["A Joana disse que você pescou um peixe que brilha, lá no fundo da mina. | O Dito jurava que tinha visto um desses. A gente riu dele a vida inteira. Hoje eu queria pedir desculpa.", {"need": ["quest:pedra_mae"]}],
+	["A Bia me proibiu de entrar no riacho gelado. Então eu aprendi a pescar de cima da pedra. | Pesca de inverno, {player}: peixe lento, pescador mais lento ainda. Funciona.", {"need": ["quest:coracao_pescador"]}],
+	["O riacho continua no lugar dele. A vila votou e o riacho ficou. | Eu chorei na praça, sabia? Na frente do doutor de terno. Não me arrependo.", {"need": ["flag:riacho_salvo"]}],
 ]
 
 const FAREWELLS := [

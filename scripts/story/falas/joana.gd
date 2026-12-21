@@ -69,6 +69,9 @@ const LINES := [
 	["O Bastião, o seu avô, e o meu pai trabalhavam juntos. Engenheiro e ferreiro. | Os dois saíram da mina naquele dia. Mas os dois deixaram alguma coisa lá dentro.", {"h": 5}],
 	["Tem dia em que eu ouço o som de martelo vindo da Pedreira. Ninguém trabalha lá. | O Zeca diz que é o vale lembrando. Eu não acredito nessas coisas. Mas escuto.", {"need": ["eco:chafariz"]}],
 	["Meu pai sempre dizia que a mina não era maldita. Era só mal cuidada. | Eu acho que ele tinha razão. Se alguém cuidar, ela pode voltar a ser boa. Mas não grande. Boa.", {"h": 4}],
+	# História 5: a mina
+	["Ainda penso naquele caderno do seu avô. Cada parafuso desenhado com régua. | Meu pai e ele planejaram as escoras juntos. Lendo o caderno, parece que os dois estão conversando de novo.", {"need": ["quest:caderno_bastiao"]}],
+	["A Pedra-Mãe existe. Eu desenhei ela no mapa do meu pai, do lado da seta dele. | Agora o mapa está terminado. Ele nunca teve coragem de descer até lá. Você teve, e eu fui junto, no mapa.", {"need": ["quest:pedra_mae"]}],
 ]
 
 const FAREWELLS := [

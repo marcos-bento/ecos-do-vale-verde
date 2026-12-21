@@ -213,6 +213,9 @@ func show_summary(report: Dictionary, saved: bool, save_message: String) -> void
 			lines.insert(0, "Sua energia acabou e você desmaiou. Acordou em casa no dia seguinte, com metade da energia.")
 		else:
 			lines.insert(0, "Você desmaiou de cansaço às 2h e acordou em casa, com metade da energia.")
+		# Ano 2: com a Bia no vale, ela cuida de quem desmaia (acorda com 3/4 da energia).
+		if report.get("bia_cuidou", false):
+			lines[0] = lines[0].replace("com metade da energia", "com três quartos da energia, porque a Bia passou para ver você")
 	if report.get("sick", false):
 		lines.append("Você dormiu esgotado e acordou gripado: metade da energia hoje.")
 	sales_label.text = "\n".join(lines)

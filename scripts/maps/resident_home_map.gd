@@ -53,6 +53,63 @@ const LAYOUTS := {
 			["fogareiro_elias.png", Vector2(420, 170)], ["cama_elias.png", Vector2(440, 450)],
 			["bancada_ferramentas_elias.png", Vector2(760, 140)], ["pneu_elias.png", Vector2(880, 500)]],
 	},
+	# Ano 2 (20/12): o Posto de Saúde da Bia. A mesa de ervas é o balcão dos remédios ("shop").
+	"posto_saude": {
+		"name": "Posto de Saúde",
+		"backdrop": "fundo_posto_saude_2x.png",
+		"exit_map": "village", "exit_entry": "porta_posto_saude",
+		"walls": [],
+		"props": [["maca_posto.png", Vector2(186, 176)], ["armario_remedios_posto.png", Vector2(854, 96)],
+			["balanca_posto.png", Vector2(380, 158)], ["biombo_posto.png", Vector2(138, 338)], ["mesa_ervas_posto.png", Vector2(716, 314)]],
+		"shop": {"shop_id": "posto", "name": "Remédios caseiros", "cells": [Vector2i(11, 6), Vector2i(12, 6), Vector2i(13, 6)]},
+	},
+	# Ano 2 (21/12): a escola da Rosa, a casa da Rosa e a casa do Tonho (depois da reforma), nas
+	# posições da prévia do Codex. "door"/"entry": saída fora do meio (casas com porta à esquerda).
+	"escola": {
+		"name": "Escola",
+		"backdrop": "fundo_escola_2x.png",
+		"exit_map": "village", "exit_entry": "porta_escola",
+		"walls": [],
+		"props": [["quadro_negro_escola.png", Vector2(380, 39), "parede"], ["mapa_brasil_escola.png", Vector2(870, 38), "parede"],
+			["estante_livros_escola.png", Vector2(48, 62)], ["mesa_professora_escola.png", Vector2(651, 181)],
+			["carteira_caderno_escola.png", Vector2(184, 306)], ["carteira_escola.png", Vector2(344, 306)],
+			["carteira_escola.png", Vector2(606, 306)], ["carteira_caderno_escola.png", Vector2(766, 306)],
+			["carteira_escola.png", Vector2(184, 428)], ["carteira_caderno_escola.png", Vector2(344, 428)],
+			["carteira_escola.png", Vector2(606, 428)], ["carteira_escola.png", Vector2(766, 428)],
+			["carteira_caderno_escola.png", Vector2(184, 550)], ["carteira_escola.png", Vector2(344, 550)],
+			["carteira_caderno_escola.png", Vector2(606, 550)], ["carteira_escola.png", Vector2(766, 550)],
+			["vaso.png", Vector2(58, 532)], ["vaso.png", Vector2(920, 180)]],
+	},
+	"casa_rosa": {
+		"name": "Casa da Rosa",
+		"backdrop": "fundo_casa_rosa_2x.png",
+		"exit_map": "village", "exit_entry": "porta_casa_rosa",
+		"door": [Vector2i(4, 10), Vector2i(5, 10)], "entry": Vector2i(4, 9),
+		# Divisória da sala com o quarto (x≈640–654), com abertura nas linhas 5 e 6.
+		"walls": [Vector2i(10, 3), Vector2i(10, 4), Vector2i(10, 7), Vector2i(10, 8), Vector2i(10, 9)],
+		"props": [["mural_alunos_rosa.png", Vector2(275, 45), "parede"], ["tapete_trancado.png", Vector2(409, 498), "chao"],
+			["tapete_retalhos_cida.png", Vector2(798, 286), "chao"],
+			["fogao.png", Vector2(43, 104)], ["pia_bancada_cida_frente.png", Vector2(110, 134)],
+			["cadeira_simples.png", Vector2(128, 275)], ["mesa_cozinha_cida.png", Vector2(99, 305)], ["estante.png", Vector2(506, 136)],
+			["escrivaninha_rosa.png", Vector2(338, 155)], ["poltrona_rosa.png", Vector2(443, 445)],
+			["mesa_centro_cida.png", Vector2(538, 485)], ["vaso_flores_rosas.png", Vector2(550, 447), "sobre", "mesa_centro_cida"],
+			["vaso.png", Vector2(44, 549)], ["comoda.png", Vector2(683, 140)], ["cama_rosa.png", Vector2(880, 154)],
+			["lampiao_banquinho.png", Vector2(838, 202)], ["cabideiro_chapeu.png", Vector2(691, 505)], ["vaso.png", Vector2(927, 556)]],
+	},
+	"casa_tonho": {
+		"name": "Casa do Tonho",
+		"backdrop": "fundo_casa_tonho_2x.png",
+		"exit_map": "village", "exit_entry": "porta_casa_tonho",
+		"door": [Vector2i(4, 10), Vector2i(5, 10)], "entry": Vector2i(4, 9),
+		# Divisória da sala com a cozinha (x≈592–621), com passagem das linhas 4 a 8.
+		"walls": [Vector2i(9, 3), Vector2i(9, 9)],
+		"props": [["violas_parede_tonho.png", Vector2(277, 45), "parede"], ["tapete_trancado.png", Vector2(76, 513), "chao"],
+			["comoda.png", Vector2(68, 148)], ["cadeira_simples.png", Vector2(230, 189)], ["bau_partituras_tonho.png", Vector2(350, 166)],
+			["vaso.png", Vector2(530, 152)], ["rede_tonho.png", Vector2(76, 457)], ["lampiao_banquinho.png", Vector2(47, 489)],
+			["cabideiro_chapeu.png", Vector2(520, 479)], ["pia_bancada_cida_frente.png", Vector2(676, 148)],
+			["fogao_lenha_tonho.png", Vector2(841, 95)], ["cadeira_simples.png", Vector2(765, 336)],
+			["mesa_cozinha_cida.png", Vector2(736, 368)], ["vaso.png", Vector2(895, 544)]],
+	},
 }
 const DOOR: Array[Vector2i] = [Vector2i(7, 10), Vector2i(8, 10)]
 const ENTRY := Vector2i(7, 9)
@@ -116,6 +173,20 @@ func build(id: String) -> void:
 		var corner: Vector2 = prop[1]
 		var size := texture.get_size()
 		var mode := String(prop[2]) if prop.size() > 2 else ""
+		# "sobre": peça em cima de outro móvel (o vaso de rosas na mesinha); vai na base desse móvel,
+		# logo depois dele, e não bloqueia nada a mais.
+		if mode == "sobre":
+			var under := props.get_node_or_null(String(prop[3]))
+			var holder_sprite := Sprite2D.new()
+			holder_sprite.name = String(prop[0]).get_basename()
+			holder_sprite.texture = texture
+			holder_sprite.centered = false
+			holder_sprite.scale = Vector2(0.5, 0.5)
+			var base_y: float = (under as Sprite2D).position.y if under != null else (corner.y + size.y) * 0.5
+			holder_sprite.position = Vector2(corner.x * 0.5, base_y + 0.1)
+			holder_sprite.offset = Vector2(0, corner.y - base_y * 2.0)
+			props.add_child(holder_sprite)
+			continue
 		var sprite := Sprite2D.new()
 		sprite.name = String(prop[0]).get_basename()
 		sprite.texture = texture
@@ -131,12 +202,14 @@ func build(id: String) -> void:
 			continue
 		blocked.append_array(base_cells(corner, size))
 		props.add_child(sprite)
+	var door_cells: Array = layout.get("door", DOOR)
+	var entry_cell: Vector2i = layout.get("entry", ENTRY)
 	for x in SIZE.x:
 		for y in SIZE.y:
 			var cell := Vector2i(x, y)
 			ground_layer.set_cell(cell, 0, FLOOR)
 			var wall := x == 0 or y <= 2 or x == SIZE.x - 1 or y == SIZE.y - 1
-			if (wall or blocked.has(cell)) and cell != ENTRY:
+			if (wall or blocked.has(cell)) and cell != entry_cell:
 				obstacle_layer.set_cell(cell, 0, COLLIDER)
 	ground_layer.visible = false
 	var entries := Node2D.new()
@@ -144,7 +217,7 @@ func build(id: String) -> void:
 	add_child(entries)
 	var entry := Marker2D.new()
 	entry.name = "porta"
-	entry.position = Vector2(ENTRY) * 32.0 + Vector2(16, 16)
+	entry.position = Vector2(entry_cell) * 32.0 + Vector2(16, 16)
 	entries.add_child(entry)
 	var holder := Node2D.new()
 	holder.name = "Interactables"
@@ -153,8 +226,19 @@ func build(id: String) -> void:
 	door.name = "Porta"
 	door.kind = Interactable.Kind.DOOR
 	door.display_name = "Porta"
-	door.cells.assign(DOOR)
+	door.cells.assign(door_cells)
 	door.target_map = String(layout["exit_map"])
 	door.target_entry = String(layout["exit_entry"])
-	door.position = Vector2(DOOR[0]) * 32.0 + Vector2(16, 16)
+	door.position = Vector2(door_cells[0]) * 32.0 + Vector2(16, 16)
 	holder.add_child(door)
+	# Balcão de loja de morador dentro de casa (Ano 2: os remédios da Bia na mesa de ervas).
+	if layout.has("shop"):
+		var spec: Dictionary = layout["shop"]
+		var counter := Interactable.new()
+		counter.name = "Balcao"
+		counter.kind = Interactable.Kind.NPC_SHOP
+		counter.display_name = String(spec["name"])
+		counter.shop_id = String(spec["shop_id"])
+		counter.cells.assign(spec["cells"])
+		counter.position = Vector2(spec["cells"][0]) * 32.0 + Vector2(16, 16)
+		holder.add_child(counter)

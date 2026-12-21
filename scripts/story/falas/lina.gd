@@ -69,6 +69,9 @@ const LINES := [
 	["Sabe o chafariz? O vovô disse que, quando secou, o vale ficou mudo. Ele chama de \"o ano em que o vale calou\". | Eu não gosto desse nome. Parece história de dar medo.", {}],
 	["Eu ouvi uma risada perto do chafariz e não tinha ninguém lá. O vovô disse que era eco. | Eco de quem? Ele só sorriu e não respondeu. Adulto é muito misterioso.", {"need": ["eco:chafariz"]}],
 	["Eu achei um desenho velho no sótão do vovô. Era uma fazenda com uma moça de chapéu de palha. | Embaixo estava escrito \"Aurora, 1979\". Era a sua avó! Ela era bonita igual você.", {"h": 5}],
+	# Carta para a cidade (21/12)
+	["O Seu Elias disse que entregou a carta na mão da mamãe. Na mão! | Ela chorou um pouquinho, ele contou. Chorar de feliz conta?", {"need": ["flag:lina_carta"]}],
+	["O papai e a mamãe vêm na Festa da Colheita. O vovô já está limpando a casa desde agora. | Ele diz que é poeira. Eu acho que é saudade.", {"need": ["flag:lina_carta"]}],
 ]
 
 const FAREWELLS := [

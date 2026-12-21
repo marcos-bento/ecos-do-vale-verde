@@ -524,7 +524,13 @@ func _build_ecos() -> void:
 		rows.add_child(row)
 	var seen_count := GameState.ecos_seen_count()
 	summary_label.text = "Ecos vistos: %d de %d" % [seen_count, GameData.ECO_ORDER.size()]
-	if seen_count == GameData.ECO_ORDER.size():
+	if GameState.eco_seen(GameData.ECO_FINAL):
+		_note("O Caderno da Aurora foi lido no Dia da Aurora, na praça, com a vila inteira.")
+		var again := Button.new()
+		again.text = "Rever: O Caderno da Aurora"
+		again.pressed.connect(func() -> void: replay_eco(GameData.ECO_FINAL))
+		rows.add_child(again)
+	elif seen_count == GameData.ECO_ORDER.size():
 		_note("Com os 8 Ecos, o Caderno da Aurora está completo. Algo vai acontecer no Dia da Aurora (28 de outono).")
 
 

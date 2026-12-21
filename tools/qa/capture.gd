@@ -1234,6 +1234,10 @@ func _run() -> void:
 		# Vila inteira (12/12): vista afastada para conferir caminhos e calçamento de uma vez.
 		GameState.new_game()
 		GameState.clock_enabled = false
+		GameState.day = 150 # Ano 2 (verão): casas da História 3 e o posto da Bia
+		for project: String in ["chafariz", "feira", "luz", "coreto"]:
+			GameState.restore["restored"][project] = 1
+		GameState.set_flag("horta_escola")
 		GameState.minutes = 11 * 60
 		GameState.weather_today = "sol"
 		await _main.change_map("village", "saida_estrada", false, true)
@@ -1245,8 +1249,8 @@ func _run() -> void:
 			vcam.limit_top = -100000
 			vcam.limit_right = 100000
 			vcam.limit_bottom = 100000
-			vcam.zoom = Vector2(0.48, 0.48)
-			_main.player.global_position = _main.current_map.cell_to_world(Vector2i(20, 15))
+			vcam.zoom = Vector2(0.37, 0.37)
+			_main.player.global_position = _main.current_map.cell_to_world(Vector2i(21, 15))
 			# Grade da vila no log (planejar casas): # bloqueado, ~ água, o porta/objeto, = caminho.
 			var vmap: GameMap = _main.current_map
 			var vused := vmap.ground.get_used_rect()
@@ -1492,6 +1496,260 @@ func _run() -> void:
 			(_main.player.get_node("Camera2D") as Camera2D).reset_smoothing()
 			await get_tree().create_timer(0.6).timeout
 			await _shot("pegadas_lama", tag)
+	if _wants("historia4"):
+		for spec: Array in [["peixe_1980", 5, 1140], ["prego", 32, 620], ["sapo", 30, 560]]:
+			GameState.new_game()
+			GameState.clock_enabled = true
+			GameState.day = int(spec[1])
+			while GameData.PASSING_SCENES[spec[0]].has("weekday") and GameData.weekday(GameState.day) != int(GameData.PASSING_SCENES[spec[0]]["weekday"]):
+				GameState.day += 1
+			GameState.weather_today = "sol"
+			GameState.restore["restored"]["chafariz"] = 1
+			GameState.set_minutes(int(spec[2]))
+			await _main.change_map("village", "", false, true)
+			await _frames(6)
+			GameState.clock_enabled = false
+			var actor: Npc = _main.current_map.find_npc(String(GameData.PASSING_SCENES[spec[0]]["actors"][0]))
+			if actor == null:
+				print("H4 sem ator ", spec)
+				continue
+			_main.player.global_position = actor.global_position + Vector2(60, 30)
+			(_main.player.get_node("Camera2D") as Camera2D).reset_smoothing()
+			_main.passing.stop()
+			GameState.scenes_seen.clear()
+			_main.passing.play(String(spec[0]))
+			await get_tree().create_timer(4.0).timeout
+			await _shot("cena_" + String(spec[0]), tag)
+			_main.passing.stop()
+	if _wants("ano2_historia"):
+		var y2 := GameData.DAYS_PER_SEASON * 4
+		var shots := [
+			["posto_vila", GameData.POSTO_ARRIVAL_DAY + 3, 700, "village", Vector2i(24, 22), "sol"],
+			["posto_dentro", GameData.POSTO_ARRIVAL_DAY + 3, 700, "posto_saude", Vector2i(12, 8), "sol"],
+			["valter_praca", GameData.VALTER_VISIT_DAY, 700, "village", Vector2i(17, 24), "sol"],
+			["assembleia", GameData.VOTE_DAY, 720, "village", Vector2i(19, 17), "sol"],
+			["zeca_doente", y2 + GameData.DAYS_PER_SEASON * 3 + 12, 700, "road", Vector2i(28, 17), "sol"],
+			["dia_da_aurora", y2 + GameData.DAYS_PER_SEASON * 2 + GameData.AURORA_DAY, 1100, "village", Vector2i(19, 17), "sol"]]
+		for spec: Array in shots:
+			GameState.new_game()
+			for chapter: Dictionary in GameData.CHAPTERS:
+				GameState.chapters_seen.append(String(chapter["id"]))
+			GameState.clock_enabled = true
+			GameState.day = int(spec[1])
+			GameState.weather_today = String(spec[5])
+			for project: String in ["chafariz", "feira", "luz", "coreto"]:
+				GameState.restore["restored"][project] = 1
+			if spec[0] == "zeca_doente":
+				GameState.set_flag("zeca_doente")
+			GameState.set_minutes(int(spec[2]))
+			await _main.change_map(String(spec[3]), "porta" if spec[3] == "posto_saude" else "", false, true)
+			await _frames(10)
+			GameState.clock_enabled = false
+			_main.player.global_position = _main.current_map.cell_to_world(spec[4])
+			(_main.player.get_node("Camera2D") as Camera2D).reset_smoothing()
+			await _frames(6)
+			await _shot(String(spec[0]), tag)
+	if _wants("codex_historia"):
+		var specs := [["mina_lampiao_dito", "mine7", 700], ["mina_pedra_mae", "mine25", 700], ["rancho_dito_noite", "road", 1260],
+			["ponte_cheia", "road_flood", 700], ["fazendinha_juca", "road", 700], ["faixa_assembleia", "village_vote", 700],
+			["nevasca", "village_blizzard", 700], ["espantalho_aurora", "farm", 700], ["vila_sem_faixa", "village_plain", 700]]
+		for spec: Array in specs:
+			GameState.new_game()
+			for chapter: Dictionary in GameData.CHAPTERS:
+				GameState.chapters_seen.append(String(chapter["id"]))
+			GameState.clock_enabled = true
+			GameState.set_minutes(int(spec[2]))
+			var where := String(spec[1])
+			var focus := Vector2i(-1, -1)
+			GameState.quests["irmao_dito"] = {"step": 0 if where == "mine7" else 1, "started": 1, "done": 0 if where == "mine7" else 2, "base": 0, "events": []}
+			GameState.set_flag("fazendinha_juca")
+			match where:
+				"mine7", "mine25":
+					GameState.mine["deepest"] = 25
+					await _main.go_to_mine_floor(7 if where == "mine7" else 25)
+				"road":
+					await _main.change_map("road", "", false, true)
+					focus = Vector2i(14, 17) if spec[0] == "fazendinha_juca" else Vector2i(27, 15)
+				"road_flood":
+					GameState.day = GameData.DAYS_PER_SEASON + 5
+					GameState.set_flag("cheia_riacho")
+					await _main.change_map("road", "", false, true)
+					var ponte := _main.current_map.get_node_or_null("Ponte") as Sprite2D
+					focus = _main.current_map.world_to_cell(ponte.to_global(ponte.get_rect().get_center()))
+				"village_vote":
+					GameState.day = GameData.VOTE_DAY
+					GameState.weather_today = "sol"
+					await _main.change_map("village", "", false, true)
+					focus = Vector2i(21, 27)
+				"village_plain":
+					GameState.day = GameData.VOTE_DAY + 3
+					GameState.weather_today = "sol"
+					await _main.change_map("village", "", false, true)
+					focus = Vector2i(21, 27)
+				"village_blizzard":
+					GameState.climate_enabled = true
+					for d in range(GameData.DAYS_PER_SEASON * 3 + 1, GameData.DAYS_PER_SEASON * 4 + 1):
+						if GameState.is_blizzard_day(d):
+							GameState.day = d
+							break
+					GameState.weather_today = "neve"
+					await _main.change_map("village", "", false, true)
+					focus = Vector2i(20, 15)
+				"farm":
+					GameState.add_item("scarecrow_aurora", 1)
+					GameState.add_item("scarecrow", 1)
+					GameState.place_item("farm", Vector2i(10, 10), "scarecrow_aurora")
+					GameState.place_item("farm", Vector2i(12, 10), "scarecrow")
+					await _main.change_map("farm", "", false, true)
+					focus = Vector2i(11, 12)
+			await _frames(8)
+			GameState.clock_enabled = false
+			if where.begins_with("mine"):
+				var mm := _main.current_map as MineMap
+				if mm != null and mm.relic != null:
+					_main.player.global_position = mm.relic.global_position + Vector2(40, 16)
+			elif focus.x >= 0:
+				_main.player.global_position = _main.current_map.cell_to_world(focus)
+			(_main.player.get_node("Camera2D") as Camera2D).reset_smoothing()
+			await _frames(8)
+			await _shot(String(spec[0]), tag)
+			GameState.climate_enabled = false
+	if _wants("ano2_casas"):
+		var shots := [["escola_dentro", "escola", Vector2i(8, 8), 600, false], ["casa_rosa_dentro", "casa_rosa", Vector2i(8, 7), 600, false],
+			["casa_tonho_dentro", "casa_tonho", Vector2i(8, 7), 600, true], ["casa_tonho_reformada", "village", Vector2i(31, 29), 1260, true],
+			["placa_vila", "road", Vector2i(19, 24), 700, false]]
+		for spec: Array in shots:
+			GameState.new_game()
+			for chapter: Dictionary in GameData.CHAPTERS:
+				GameState.chapters_seen.append(String(chapter["id"]))
+			GameState.clock_enabled = true
+			GameState.day = 150
+			GameState.weather_today = "sol"
+			if spec[4]:
+				GameState.set_flag("tonho_fica")
+			GameState.set_minutes(int(spec[3]))
+			await _main.change_map(String(spec[1]), "porta" if spec[1] != "village" and spec[1] != "road" else "", false, true)
+			await _frames(10)
+			_main.player.global_position = _main.current_map.cell_to_world(spec[2])
+			(_main.player.get_node("Camera2D") as Camera2D).reset_smoothing()
+			await _frames(8)
+			GameState.clock_enabled = false
+			await _shot(String(spec[0]), tag)
+	if _wants("historias_moradores"):
+		for spec: Array in [["helena_lua_cheia", GameData.FULL_MOON_DAY, 1230, Vector2i(11, 15)],
+				["rosa_aula_campo", -1, 600, Vector2i(14, 16)]]:
+			GameState.new_game()
+			for chapter: Dictionary in GameData.CHAPTERS:
+				GameState.chapters_seen.append(String(chapter["id"]))
+			GameState.clock_enabled = true
+			GameState.weather_today = "sol"
+			if int(spec[1]) > 0:
+				GameState.day = int(spec[1])
+			else:
+				GameState.day = GameData.DAYS_PER_SEASON * 4 + 3
+				while GameData.weekday(GameState.day) != 3:
+					GameState.day += 1
+				GameState.quests["aula_campo"] = {"step": 0, "started": 1, "done": 0, "base": 0, "events": []}
+			GameState.set_minutes(int(spec[2]))
+			await _main.change_map("farm", "", false, true)
+			await _frames(12)
+			_main.player.global_position = _main.current_map.cell_to_world(spec[3])
+			(_main.player.get_node("Camera2D") as Camera2D).reset_smoothing()
+			await _frames(8)
+			GameState.clock_enabled = false
+			await _shot(String(spec[0]), tag)
+	if _wants("quadro_campeoes"):
+		GameState.new_game()
+		GameState.clock_enabled = false
+		GameState.player_name = "Mariana"
+		GameState.festivals["lagoa_1"] = {"item": "tilapia", "place": 1}
+		await _main.change_map("shop", "", false, true)
+		await _frames(6)
+		await _shot("quadro_campeoes", tag)
+	if _wants("historia5"):
+		# Os objetos da história no chão da mina (lampião 7, caderno 12, Pedra-Mãe 25).
+		for spec: Array in [["lampiao", 7], ["caderno", 12], ["pedra_mae", 25]]:
+			GameState.new_game()
+			GameState.clock_enabled = false
+			GameState.mine["deepest"] = 25
+			if spec[0] == "lampiao":
+				GameState.quests["irmao_dito"] = {"step": 0, "started": 1, "done": 0, "base": 0, "events": []}
+			await _main.go_to_mine_floor(int(spec[1]))
+			await _frames(6)
+			var mine := _main.current_map as MineMap
+			if mine == null or mine.relic == null:
+				print("H5 sem objeto ", spec)
+				continue
+			_main.player.global_position = mine.relic.global_position + Vector2(48, 16)
+			(_main.player.get_node("Camera2D") as Camera2D).reset_smoothing()
+			await _frames(4)
+			await _shot("mina_" + String(spec[0]), tag)
+		# Terça seca: o Seu Zeca na boca da mina.
+		GameState.new_game()
+		GameState.clock_enabled = true
+		GameState.set_flag("zeca_mina")
+		for chapter: Dictionary in GameData.CHAPTERS:
+			GameState.chapters_seen.append(String(chapter["id"]))
+		GameState.quests["mapa_do_pai"] = {"step": 0, "started": 1, "done": 1, "base": 0, "events": []}
+		GameState.day = 3
+		while GameData.weekday(GameState.day) != 2:
+			GameState.day += 1
+		GameState.weather_today = "sol"
+		GameState.set_minutes(700)
+		await _main.change_map("quarry", "", false, true)
+		await _frames(8)
+		GameState.clock_enabled = false
+		var zeca: Npc = _main.current_map.find_npc("zeca")
+		if zeca == null:
+			print("H5 sem Zeca na Pedreira")
+		else:
+			_main.player.global_position = zeca.global_position + Vector2(50, 40)
+			(_main.player.get_node("Camera2D") as Camera2D).reset_smoothing()
+			await _frames(4)
+			await _shot("zeca_boca_da_mina", tag)
+	if _wants("capitulos"):
+		GameState.new_game()
+		GameState.clock_enabled = false
+		for chapter: Dictionary in GameData.CHAPTERS:
+			_main.show_chapter(String(chapter["id"]), false)
+			await get_tree().create_timer(0.8).timeout
+			await _shot("capitulo_" + String(chapter["id"]), tag)
+			_main.picture.close_now()
+			await _frames(2)
+	if _wants("reacoes"):
+		GameState.new_game()
+		GameState.clock_enabled = true
+		GameState.day = 3
+		GameState.set_minutes(600)
+		await _main.change_map("village", "", false, true)
+		await _frames(4)
+		GameState.clock_enabled = false
+		var shots := 0
+		for npc_name: String in ["tiao", "lina", "juca", "helena", "cida", "zeca"]:
+			var npc: Npc = _main.current_map.find_npc(npc_name)
+			if npc == null:
+				print("REAC sem ", npc_name)
+				continue
+			ReactionBubble.pop(npc, ReactionBubble.KINDS[shots % 12], 2.0)
+			_main.player.global_position = npc.global_position + Vector2(40, 10)
+			(_main.player.get_node("Camera2D") as Camera2D).reset_smoothing()
+			await get_tree().create_timer(0.6).timeout
+			await _shot("reacao_" + npc_name, tag)
+			shots += 1
+	if _wants("luzes_casas"):
+		for room: String in ["casa_tiao", "casa_cida", "carpintaria", "casa_marina", "casa_rafa", "casa_elias", "house", "shop"]:
+			for night: float in [0.0, 1.0]:
+				GameState.new_game()
+				GameState.clock_enabled = false
+				InteriorLights.debug_night = night
+				await _main.change_map(room, "", false, true)
+				await _frames(6)
+				var lights := _main.current_map.get_node_or_null("InteriorLights") as InteriorLights
+				print("LUZ ", room, " ", night, " fontes ", lights.sources.map(func(x: Dictionary) -> String: return "%s@%s" % [x["kind"], (x["sprite"] as Sprite2D).get_parent().name]) if lights else "nenhuma")
+				_main.player.visible = false
+				await _shot("luz_%s_%d" % [room, int(night)], tag)
+				_main.player.visible = true
+		InteriorLights.debug_night = -1.0
 	if _wants("reflexos"):
 		for spec: Array in [["farm", 0.0, 1], ["farm", 0.5, 2], ["farm", 1.0, 3], ["road", 0.0, 50], ["road", 1.0, 100], ["quarry", 0.0, 1]]:
 			GameState.new_game()

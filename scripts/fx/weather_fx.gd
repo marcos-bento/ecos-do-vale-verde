@@ -23,6 +23,12 @@ const SPLASH_RATE := {"chuva": 240.0, "tempestade": 430.0}
 const SPLASH_LIFE := 0.36
 ## Clima mostrado agora ("" = nada).
 var shown := ""
+## Nevasca (Codex, 21/12): rajadas e flocos grossos em folhas 6×4 de 640×360, a 12 fps, no lugar das
+## partículas de neve nos dias de GameState.blizzard_today().
+const BLIZZARD_LAYERS := ["res://assets/fx/clima/nevasca_rajadas_anim.png", "res://assets/fx/clima/nevasca_flocos_anim.png"]
+const BLIZZARD_FPS := 12.0
+var blizzard: Array[Sprite2D] = []
+var _blizzard_clock := 0.0
 
 
 func _ready() -> void:
@@ -36,6 +42,17 @@ func _ready() -> void:
 	particles.emitting = false
 	particles.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
 	add_child(particles)
+	for path: String in BLIZZARD_LAYERS:
+		var layer_sprite := Sprite2D.new()
+		layer_sprite.name = path.get_file().get_basename()
+		layer_sprite.texture = load(path)
+		layer_sprite.hframes = 6
+		layer_sprite.vframes = 4
+		layer_sprite.centered = false
+		layer_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		layer_sprite.visible = false
+		add_child(layer_sprite)
+		blizzard.append(layer_sprite)
 	get_viewport().size_changed.connect(_layout)
 	_layout()
 	_build_splashes()
@@ -44,6 +61,8 @@ func _ready() -> void:
 func _layout() -> void:
 	var size := get_viewport().get_visible_rect().size
 	particles.position = Vector2(size.x / 2.0 + 40.0, -8.0)
+	for layer_sprite: Sprite2D in blizzard:
+		layer_sprite.scale = size / Vector2(640, 360)
 	particles.emission_rect_extents = Vector2(size.x / 2.0 + 80.0, 4.0)
 
 
@@ -53,7 +72,10 @@ func refresh(map_id: String) -> void:
 	shown = "" if weather == "sol" else weather
 	tint.visible = TINT.has(weather)
 	tint.color = TINT.get(weather, Color.TRANSPARENT)
-	var falling := weather in ["chuva", "tempestade", "neve"]
+	var storm := weather == "neve" and GameState.blizzard_today()
+	for layer_sprite: Sprite2D in blizzard:
+		layer_sprite.visible = storm
+	var falling := weather in ["chuva", "tempestade", "neve"] and not storm
 	particles.emitting = falling
 	particles.visible = falling
 	_set_splashes(weather)
@@ -133,7 +155,12 @@ func _set_splashes(weather: String) -> void:
 	splashes.restart()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if not blizzard.is_empty() and blizzard[0].visible:
+		_blizzard_clock += delta
+		var frame := int(_blizzard_clock * BLIZZARD_FPS) % 24
+		for layer_sprite: Sprite2D in blizzard:
+			layer_sprite.frame = frame
 	if splashes != null and splashes.emitting:
 		_follow_camera()
 

@@ -4229,3 +4229,373 @@ Em `res://assets/ui/carregamento/`, sete destinos de MapScreen.REGION_SPOTS e tr
   - Suítes novas: `test_silo_pegadas`, `test_caderno` e `test_luz_reflexos`.
   - `test_filhotes` agora aceita save v43 ou mais novo.
   - A bateria inteira e o reinício passam.
+
+## Balões de reação dos moradores — 12 folhas instaladas, integração pendente
+
+Pasta `res://assets/fx/reacoes/`. Cada PNG RGBA de 1024×64 contém 16 quadros horizontais de 64×64, sem margens entre células. São efeitos independentes compartilhados por todos os moradores, visitantes e trajes. Preservar as folhas de gestos sociais.
+
+- Mesmas chaves dos retratos emocionais — felicidade.png, tristeza.png, surpresa.png, irritacao.png, vergonha.png.
+- Complementares — afeto.png (coração pulsante), duvida.png (interrogação), ideia.png (lâmpada), musica.png (notas), nervosismo.png (gota), pausa.png (reticências), admiracao.png (estrela).
+- Reproduzir uma vez a 10 fps, 1,6 s. Entrada 0–2, expressão 3–12, saída 13–15. Ocultar ao terminar. Para uma pausa longa, repetir apenas 3–12. Não espelhar com o personagem.
+- Escala 0,5 e filtro nearest. Usar o ponto local (32, 58) da célula como ponta, centralizado cerca de 4 px lógicos acima da cabeça ou do chapéu. Usar altura estável por personagem, aproximar o balão para Lina e Juca, evitar oscilações entre poses. Manter dentro da câmera e fora da caixa de diálogo.
+- Sugestão de uso pontual com os gestos já existentes, como felicidade ao rir, afeto ao receber presente querido e pausa ao pensar. Evitar empilhar balões ou revelar afinidade sem intenção narrativa.
+- Na Debug Room, oferecer as 12 reações sobre qualquer morador com reprodução individual. Conferir alturas, quatro direções, chapéus, roupas sazonais e sobreposição com a interface.
+
+[GIF demonstrativo com gestos existentes](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/reacoes/reacoes.gif) · [Galeria estática](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/reacoes/galeria.png)
+
+## Encerramentos de capítulo — seis ilustrações instaladas, integração pendente
+
+Em `res://assets/ui/capitulos/`, PNGs RGB 1280×720, 16:9. A divisão segue as seis fases da seção Progressão do ROTEIRO_DO_JOGO.md. Os momentos abaixo são sugestões de exibição condicionadas à história, sem presumir que os eventos já foram programados. Não antecipar conquistas pela data nem bloquear a passagem das estações.
+
+| Imagem | Fase e sugestão de exibição |
+|---|---|
+| 01_chegada.png | Primavera do Ano 1. Após o Tião entregar a Pipoca, não ao atingir a contagem de vendas. |
+| 02_o_vale_acorda.png | Verão. Após Joana abrir a Mina Velha em O mapa do pai. |
+| 03_fartura_e_ameaca.png | Outono. Após a chegada do Dr. Valter, com Elias, feira e chafariz disponíveis. Aguardar a implementação da visita. |
+| 04_as_luzes.png | Inverno. Coreto já restaurado e praça iluminada, com a carta de aniversário da fazenda. |
+| 05_a_vila_cresce.png | Fim do Ano 2. Assembleia com relatório da Marina. Reservar para a votação em favor do riacho prevista no roteiro. |
+| 06_o_vale_que_fica.png | Epílogo do Ano 3 com a Pousada e a Cooperativa. Após a cena, manter o jogo livre. |
+
+- No epílogo, colocar a população real da partida na placa abaixo de VALE VERDE. Área segura medida na imagem, origem no canto superior esquerdo, em x=74, y=492, largura 270 e altura 66. Em 640×360 usar x=37, y=246, largura 135 e altura 33. Centralizar texto marrom escuro, por exemplo “18 moradores”, com pluralização e sem fixar o valor.
+- Usar enquadramento completo a 0,5 no viewport 640×360, sem modulação do cenário. Permitir avançar a cena. Manter as telas de transição sazonal independentes.
+- Incluir prévias das seis ilustrações na Debug Room sem alterar o save. Conferir retorno ao jogo, prevenção de repetição e encaixe de 1, 2 e 3 algarismos na placa.
+
+[Galeria das seis fases](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/capitulos/galeria.png)
+
+## Reprodução dos animais — seis ícones provisórios substituídos
+
+- Em `res://assets/items/`, maçã, açúcar, erva do amor e maçã do amor em PNG transparente de 32×32, nos arquivos `maca.png`, `acucar.png`, `erva_do_amor.png` e `maca_do_amor.png`.
+- Em `res://assets/ui/`, `sexo_macho.png` e `sexo_femea.png` em 16×16, com contorno escuro e centro vazado.
+
+Os caminhos e dimensões foram preservados. Claude, conferir a reimportação e testar inventário, receita e identificação dos animais no pasto e no abrigo. Incluir os seis na Debug Room em escala nativa, com filtro nearest. Nenhuma mudança de código nesta entrega.
+
+[Comparação em escala ampliada e nativa](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/icones_reproducao/galeria.png) · [Cópia dos provisórios](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/icones_reproducao/originais)
+
+## Iluminação de interiores e expressões sazonais dos moradores
+
+- [Mapa de iluminação](arte_luzes_interiores.md) com as nove peças distribuídas em oito ambientes, posições, focos, bases de colisão e prévias de dia e de noite. Aplicar nas cenas e conferir no Debug Room.
+- 240 PNGs transparentes de 96×96 instalados em `assets/ui/expressoes_hd/retrato_<id>_<estacao>_<emocao>.png`. Estações `verao`, `outono`, `inverno`. Expressões `felicidade`, `tristeza`, `surpresa`, `irritacao`, `vergonha`. Primavera preservada sem sufixo de estação.
+- GameData.hd_portrait já consulta esse padrão. Reimportar no Godot, revisar o comentário antigo e conferir os 16 moradores no Debug Room e nos diálogos, alternando emoção sem mudar o traje. Prévias locais em `C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/luzes_e_expressoes/` nos arquivos verao.png, outono.png e inverno.png.
+
+## Feito pelo Claude — reações, capítulos, luzes nas casas, expressões por estação e ícones (20/12)
+
+- **Balões de reação** (`scripts/fx/reaction_bubble.gd`):
+  - `ReactionBubble.pop(morador, reacao, hold)` toca a folha uma vez a 10 fps e some em 1,6 s. Com `hold`, repete só os quadros 3–12 pelo tempo pedido.
+  - Escala 0,5, filtro nearest, ponta em (32, 58), 4 px acima da cabeça. A altura é fixa por personagem (35 px; 23 para a Lina e 25 para o Juca).
+  - Não espelha com o personagem, não empilha (o novo substitui o anterior) e anda mesmo com a conversa pausando o jogo.
+  - No jogo: ao receber presente, coração quando adora, alegria quando gosta e tristeza quando não gosta, junto com o gesto de rir que já existia. Presente neutro não mostra balão, para não revelar afinidade.
+- **Encerramentos de capítulo (save v46):**
+  - A ilustração aparece uma vez, por 5 s (toque avança), com o jogo pausado, logo depois que a fase acontece e com o jogo livre:
+    - 01: o Seu Tião entregou a Pipoca;
+    - 02: a Joana abriu a Mina Velha;
+    - 04: inverno, com o coreto e a luz restaurados.
+  - 03, 05 e 06 esperam a visita do Dr. Valter, a assembleia e o epílogo, que ainda não estão no jogo.
+  - Placa do epílogo: a população real (moradores já chegados + o jogador), com plural, na área (37, 246, 135, 33). Ela acompanha o enquadramento da imagem e cabe com 1, 2 ou 3 algarismos.
+  - `main.show_chapter(id, false)` mostra a prévia sem marcar como vista.
+- **Luzes das casas** (mapa `docs/arte_luzes_interiores.md`, em `GameData.LIGHT_LAYOUT`):
+  - As nove peças estão nos oito ambientes, postas pelo `InteriorLights` ao entrar.
+  - As de mesa vão presas ao móvel embaixo delas, por cima dele: as velas na mesa do Tião, o castiçal na mesa da Cida, a vela no quarto, o lampião no balcão do Empório e o de ferro na bancada do Elias.
+  - O lampião da Marina fica na parede, e as lareiras logo acima do fundo, bloqueando só a base.
+  - O lampião do banquinho do Tião continua.
+- **Expressões HD por estação:** as 240 estão instaladas. O `GameData.hd_portrait` já as usava; só o comentário foi corrigido.
+- **Ícones da reprodução:** os seis do Codex substituíram os provisórios, nos mesmos caminhos e tamanhos.
+- **Debug Room:** a vitrine "Arte nova" ganhou 4 seções: as 12 reações animadas, os 6 capítulos, os ícones em escala nativa e as expressões por estação.
+- **Teste novo:** `test_reacoes_capitulos`. A bateria inteira e o reinício passam.
+
+## Feito pelo Claude — Pacote História 4 (20/12)
+
+- **Cenas de coração (2, 5 e 8 corações):** Tião, Lina, Cida, Zeca, Juca, Rosa, Tonho e Dita, conforme a tabela do roteiro.
+  - Os moradores novos seguem o molde ofício, dor e motivo.
+  - Os 5 candidatos continuam com 2, 4, 6 e 8.
+  - Cada cena mostra o balão de reação: alegria na de 2, pausa na de 5 e coração na de 8.
+  - A cena de quem não é candidato espera a vez se o morador tem receita para ensinar ou história do roteiro para dar ou receber. Ela volta na próxima conversa.
+  - O que fica (`GameData.HEART_REWARDS`):
+    - Tião: o galpão velho, com 30 de madeira, 20 de pedra e o espantalho da Aurora;
+    - Cida: a placa nova do Empório ("Empório · produtos da Fazenda do Alto");
+    - Zeca: a vara de bambu do Dito, que faz peixe raro morder mais;
+    - Rosa: a horta da escola e 15 sementes de flor;
+    - Dita: 20 de madeira;
+    - Juca, Lina e Tonho: marcas para o futuro (a fazendinha, a família e o Tonho que fica).
+- **Cenas de passagem** (`scripts/story/passing_scenes.gd`, dados em `GameData.PASSING_SCENES`):
+  - Tocam sozinhas quando o jogador está no mapa na hora certa e os atores estão lá. Cada fala aparece no canto, com o balão sobre quem fala, sem pausar o jogo. Trocar de mapa interrompe. Cada uma acontece uma vez por estação (save v47).
+  - Sapo: Lina e Juca, verão, das 9h às 12h, na praça. O Juca ganhou rotina de verão perto da Lina.
+  - Peixe de 1980: Tião e Zeca, das 19h às 20h, na praça.
+  - Galinha fugida do caminhão do Elias: a Cida no Empório, quarta, das 9h às 11h.
+  - Livro escondido: a Helena na lagoa da fazenda, com menos de 4 corações, quando o jogador chega a 3 células.
+  - Prego é ferro ou madeira?: Joana e Dita, quinta, das 10h às 12h. A Dita vai à forja nas quintas.
+- **Acontecimentos do dia** (aviso ao acordar e na TV na véspera):
+  - Nevasca: 1 ou 2 dias por inverno, sempre de neve. Todos ficam em casa, e conversar vale o dobro de amizade.
+  - Apagão: tempestade no inverno com o Projeto Luz feito. Postes e coreto não acendem à noite.
+  - Cheia do riacho: dois dias seguidos de tempestade no verão. A ponte da Estrada fecha. A Dita conserta com 10 de madeira, e enquanto durar o peixe raro sobe o riacho. A água baixa sozinha no fim do verão.
+  - Correio atrasado: tempestade numa quarta. As cartas chegam na quinta, junto com um doce de leite e o pedido de desculpas do Elias.
+  - Corvos: depois da noite dos corvos, o Seu Tião ensina o espantalho e dá um (uma vez só).
+- **Marcos da vila (cartas):**
+  - "10 moradores e contando", quando a população chega a 10;
+  - quadro de campeões, no primeiro 1º lugar numa festa (com 100 moedas);
+  - a tradição do arroz, depois do primeiro casamento.
+- **Fica para o Ano 2:** o Mascate fora de época, o Tonho tocando no escuro do apagão e a votação da mineradora.
+- **Teste novo:** `test_historia4`. Testes antigos ajustados: o save inválido agora usa a Bia, que não tem cenas.
+
+## História 4 — Quadro de campeões das festas
+
+Arte instalada em `res://assets/interior/quadro_campeoes_emporio.png`, 116×44 px, transparência binária. Título fixo e painel livre para o nome do jogador após o primeiro lugar em uma festa.
+
+- Em shop.tscn, acima das mercadorias à esquerda das janelas, usar o canto superior esquerdo (6, 12) em pixels do fundo original fundo_emporio.png. Com o offset atual do fundo (64, 16) e escala 0,5, a posição na cena é (35, 14), centered=false, tamanho 58×22. Camada de parede, sem colisão.
+- Centralizar o nome real na área local (10, 22, 96, 14) da textura 2×, em marrom #4F2811. Ajustar a fonte para nomes compridos. A prévia usa um nome fictício.
+- Vincular ao marco de primeiro lugar já existente. Incluir na Debug Room e conferir antes e depois da conquista, nomes com acentos, leitura no zoom real e iluminação noturna.
+
+[Prévia com nome simulado](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/quadro_campeoes/previa.png) · [Empório com painel vazio](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/quadro_campeoes/emporio.png)
+
+## Feito pelo Claude — Pacote História 5 (20/12)
+
+- **O irmão Dito (Seu Zeca):** começa conversando com o Zeca depois de chegar ao andar 5 da mina.
+  - O lampião do Dito aparece no chão do salão do andar 7 enquanto o Zeca espera por ele. Pegar o lampião o tira do chão.
+  - Levar ao Zeca toca o Eco 5. Depois disso, nas terças secas, o Zeca passa a manhã na boca da mina, na Pedreira (`GameData.ZECA_MINE_SCHEDULE`).
+  - A fala antiga do Zeca sobre "um lampião de cobre no andar dez" virou a fala do lampião pendurado no rancho.
+- **O caderno do Bastião (Joana):** o caderno fica no chão do andar 12 até ser lido, e ler toca o Eco 7 na hora.
+  - Com o caderno, a Joana pede 2 lingotes de ferro e forja as juntas. Só então se aprende a receita do Golem (a receita deixou de vir só por chegar ao andar 12; quem já sabia continua sabendo).
+  - Recompensa nova no `QuestBook`: `"recipe"`.
+- **A Pedra-Mãe (Joana, 3 corações, depois do caderno e do andar 15):**
+  - Peixe-Eco lendário (`peixe_eco`, venda 2000) no lago subterrâneo. Só morde com a quest, em um terço das fisgadas da mina.
+  - Mostrar o peixe à Joana manda ao andar 25, onde a Pedra-Mãe fica para sempre. Encostar a mão toca o Eco 8 e conclui a história, com 10 Pedras Luminosas.
+  - Depois disso, cada Pedra Luminosa carrega 40 no golem, em vez de 30 (`GameState.golem_stone_charge`).
+- **Objetos da mina:** `GameData.MINE_RELICS` (andar, nome, arte e luz) e `GameState.mine_relic`/`use_mine_relic`. Ficam na célula livre do salão mais perto do centro (`MineFloor.relic_cell`), com chão livre embaixo e alcançável a pé.
+- **Condição nova nas quests:** `"mine:<andar>"`.
+- **Falas novas:** 2 do Zeca, 2 da Joana e 3 do Tião sobre o lampião, o caderno e a Pedra-Mãe.
+- **Arte provisória:** `assets/mine/caderno_bastiao.png` e `assets/mine/pedra_mae.png`, desenhos simples à espera do Codex (pedido no topo de `ARTE_PENDENTE_CODEX.md`).
+- **Save:** sem campo novo (tudo vive em `quests` e `flags`); continua na versão 47.
+- **Teste novo:** `test_historia5`. Testes antigos ajustados: `test_golem` (a receita vem do caderno) e `test_aguas` (o Peixe-Eco no lago subterrâneo).
+
+## Feito pelo Claude — Quadro de campeões e Pacote Ano 2 (20/12)
+
+- **Quadro de campeões (Codex):** fica na parede do Empório em (35, 14), escala 0,5, logo acima do fundo. Depois do primeiro 1º lugar numa festa, mostra o nome do jogador em marrom #4F2811, centrado na área (10, 22, 96, 14) da textura; a fonte diminui para nomes compridos. Está também na vitrine "Arte nova".
+- **Enfermeira Bia:**
+  - Chega no verão do Ano 2 (dia 141), quando a vila passa de 10 moradores (marca de chegada `posto`), com carta.
+  - Mora e atende no Posto de Saúde, ao norte da praça (porta em (24, 20) na vila). Por dentro, a sala usa os 5 móveis do Codex nas posições sugeridas, e a mesa de ervas é o balcão (`data/shops/posto.tres`), com chá de ervas a 45.
+  - Desmaiar com a Bia no vale faz acordar com 3/4 da energia, e o resumo da noite avisa.
+  - Tem cenas de 2, 5 e 8 corações (ofício, dor, motivo de ficar). Com 8 corações, deixa 5 chás de ervas.
+- **Coração de pescador (Bia):**
+  - A partir do dia 8 do inverno do Ano 2, o Zeca adoece e fica na porta do rancho. Dois dias depois, a Bia pede ajuda.
+  - O jogador leva um chá de ervas e um lambari ao Zeca e depois chama a Bia.
+  - O Zeca volta à rotina e ensina a pesca de inverno: mais peixe raro no inverno (marca `pesca_inverno`).
+- **Dr. Valter e a votação:**
+  - O Valter é visitante (`GameData.VISITORS`): não conta na população nem nos aniversários.
+  - Aparece na praça no dia 15 do outono do Ano 1, com carta do Tião na véspera, e volta no dia da votação. A visita dispara o capítulo 3. A carta "A Associação vai votar" chega no dia 16.
+  - Votação no dia 28 do inverno do Ano 2 (`GameData.VOTE_DAY`, 224). Das 10h às 14h, todos vão para a praça, cada um no seu lugar de festa (`GameData.with_gathering`). Falar com o Tião faz a contagem.
+  - Os sinais de vale vivo (`GameState.vote_signs`) são 8: os 4 projetos, 12 moradores, o relatório da Marina (12 peixes avistados), 6 Ecos e a Moda do Vale. Eles definem os votos pela vila.
+  - Sem derrota. Vencendo, fica a marca `riacho_salvo`. Perdendo, `licenca_mineradora`: a mineradora leva só uma licença pequena, e o epílogo muda de tom.
+  - Quem não vai à praça vota no fim do dia. A carta da Associação traz o resultado, e o capítulo 5 aparece depois.
+- **Dia da Aurora (28 de outono, do Ano 2 em diante):**
+  - Das 17h às 20h, todos vão para a praça, e o Tião faz a homenagem.
+  - Com os 8 Ecos vistos, toca o Eco final, "O Caderno da Aurora" (`GameData.ECO_FINAL`, fora das 8 molduras). No dia seguinte chega a carta "O que a Aurora queria".
+  - No Diário, o Eco final aparece com o botão Rever.
+- **A Moda do Vale (Tonho):**
+  - Começa numa sexta de inverno do Ano 2 depois do aniversário dele (dia 18 em diante), das 18h às 21h, no coreto.
+  - O jogador ouve 5 causos, na ordem: Tião, Zeca, Cida, Joana e Helena. A estreia é numa sexta no coreto.
+  - A Moda do Vale conta como sinal de vale vivo na votação.
+- **Mascate fora de época:** do Ano 2 em diante, num dia sorteado por estação (nunca sábado nem festa), a barraca do Mascate aparece na praça com 1 raridade (condição de lugar `mascate_day`).
+- **Tonho no apagão:** nos dias de apagão, ele vai ao coreto das 18h às 21h, e a cena de passagem "viola no escuro" toca.
+- **Peças novas:**
+  - nos gatilhos de carta: `flag`;
+  - nas condições das quests: `year:<n>` e `zeca_sumido`;
+  - nas recompensas das quests: `clear_flag`.
+  - As falas das quests agora trocam {player}.
+- **Falas novas:** do Tonho, do Zeca, do Tião e da Cida, sobre a Moda, a pesca de inverno, a votação e o posto.
+- **Save:** sem campo novo; continua na versão 47.
+- **Teste novo:** `test_ano2_historia`. Testes antigos ajustados:
+  - `test_ano2`: os aniversários contam só quem já chegou, sem visitantes;
+  - `test_package_s`: o save inválido agora usa o Valter, porque a Bia ganhou cenas.
+- **Ainda não feito:** as casas da Rosa e do Tonho e a escola (a arte já está no projeto) e a animação da Bia conferindo o frasco.
+
+## História 4 — Fazendinha de pedrinhas do Juca
+
+Instalada em `res://assets/road/fazendinha_juca_2x.png`, 96×60 px com transparência binária. Casinha de pedras, cerca de gravetos, seis mudas e plaquinha de madeira.
+
+- Mostrar na Estrada após a cena de oito corações do Juca, usando a marca existente `fazendinha_juca`. Sugestão para road.tscn na margem sul do riacho, a oeste da ponte, canto superior esquerdo (418, 567) em coordenadas de mundo, centered=false e escala 0,5. Ocupa 48×30. Centro (442, 582). Enfeite de chão sem bloquear a pesca.
+- A placa está livre. Área interna aproximada de 20×7 px na textura a partir de (71, 43). Usar iniciais na miniatura e exibir o nome completo do jogador ao examinar, em uma placa ampliada ou diálogo.
+- Conferir na Debug Room e no mapa antes e depois da cena, inclusive após recarregar e durante a cheia. Validar sobreposição com a vegetação e acesso à margem. A montagem usa o terreno da Estrada e inclui Juca só para escala, sem os demais objetos do mapa.
+
+[Prévia ampliada](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/fazendinha_juca/previa.png) · [Escala da textura](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/fazendinha_juca/escala.png)
+
+## Ano 2 — Horta da escola da professora Rosa
+
+Dois enfeites independentes em escala dupla, 144×64 px cada, com transparência binária e base alinhada na última linha. A 0,5 cada um ocupa 72×32 unidades.
+
+- `res://assets/village/horta_escola_flores_2x.png` reúne margaridas, girassóis e cravos, as espécies das sementes entregues pela Rosa.
+- `res://assets/village/horta_escola_verduras_2x.png` reúne alfaces, cenouras e tomates com tutores.
+- Exibir junto à escola quando a marca existente `horta_escola` da cena de oito corações da Rosa estiver ativa. Manter como decoração e preservar a recompensa já programada.
+- Na [prévia de composição](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/horta_escola/previa.png), os cantos superiores esquerdos ficam a (352, 104) e (352, 192) px em relação ao canto superior esquerdo da textura escola_2x.png. Na escala 0,5 usar deslocamentos (176, 52) e (176, 96) com centered=false. São sugestões relativas, com o pátio livre. Rosa aparece para escala.
+- Adicionar os dois à Debug Room e validar passagem, ordem de desenho, persistência e exibição antes e depois da cena. As peças representam a horta em plena floração.
+
+## Estrada — Ponte durante a cheia
+
+- `res://assets/road/ponte_cheia_anim_2x.png` é a ponte completa com tábuas levantadas, correnteza, espuma e respingos. Atlas 640×1024, 4 colunas × 4 linhas, 16 quadros de 160×256 sem separação. Ler da esquerda para a direita e de cima para baixo, quadros 0 a 15 em loop a 10 fps (1,6 s).
+- `res://assets/road/ponte_cheia_2x.png` é a versão estática do primeiro quadro. Usar uma versão por vez.
+- Na cena road.tscn manter o Sprite2D Ponte e o retângulo original. Escala 0,5, centered=false, offset (1264, 992), tamanho em jogo 80×128. Configurar hframes e vframes em 4 antes de consultar get_rect() com a folha, pois _apply_flood() usa esse retângulo para bloquear as células de água.
+- Enquanto GameState.flood_active() estiver ativo, exibir a ponte danificada. No conserto pela Dita ou fim da cheia, parar a animação e restaurar ponte_2x.png, frame 0 e grade 1×1. Manter a lógica de obstáculos existente.
+- Conferir na Debug Room a ponte normal e a cheia. Na Estrada validar bloqueio, alinhamento da água, passagem após reparo, recarga e repetição do ciclo.
+
+[Prévia animada ampliada sobre água do projeto](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/ponte_cheia/previa.gif)
+
+## Nevasca — flocos grossos e rajadas animadas
+
+Duas camadas transparentes em `res://assets/fx/clima/`. Cada folha tem 3840×1440 px, grade de 6 colunas e 4 linhas sem margem, 24 quadros de 640×360 em ordem de leitura. Reproduzir de 0 a 23 a 12 fps em ciclo de 2 s. Escala 1 no viewport nativo, origem (0, 0), sem centralização, filtro nearest, sem mipmaps. Já incluem o deslocamento.
+
+- `nevasca_rajadas_anim.png` traz vento e neve em suspensão da direita para a esquerda. Sobrepor ao cenário, acima da tonalização.
+- `nevasca_flocos_anim.png` traz flocos em queda diagonal. Sobrepor às rajadas, abaixo do HUD.
+- Em WeatherFx, respeitar OUTDOOR e GameState.blizzard_today(). A nevasca também tem clima "neve". Durante o evento, substituir as partículas comuns pelas duas camadas para evitar excesso. Ligar e desligar as duas juntas, inclusive ao mudar entre dias consecutivos de neve comum e nevasca. Manter a neve leve fora do evento.
+- Na Debug Room permitir comparar neve e nevasca e isolar as camadas. Conferir ciclo, legibilidade, entrada e saída de interiores, clima desativado, troca de dia e recarga.
+
+[Montagem animada de referência](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/nevasca/previa.gif) com cenário ilustrativo. A tonalização é simulada.
+
+## Espantalho da Aurora — galpão do Tião
+
+- Cenário em `res://assets/craft/scarecrow_aurora_2x.png`, 64×96 px. Mesma área visível do comum, x de 2 a 59 e y de 12 a 95 inclusive. Usar a mesma âncora e escala de 0,5 em PLACED_HD.
+- Ícone em `res://assets/items/scarecrow_aurora.png`, 32×32 px. Ambos os PNGs têm transparência binária. Os arquivos do espantalho comum foram preservados.
+- Sugestão de ID `scarecrow_aurora`. No evento de oito corações de Tião (`galpao_tiao`), trocar somente a unidade de espantalho comum pela variante. Manter madeira e pedra. Preservar a receita do comum e fazer a variante compartilhar a proteção contra corvos e o raio de 4 células.
+- Testar na Debug Room lado a lado com o comum. Conferir a recompensa, inventário, colocação, proteção, recolhimento e recarga sem perder a variante.
+
+[Comparação ampliada](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/espantalho_aurora/previa.png) · [Escala nativa](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/espantalho_aurora/escala.png)
+
+## Eco final — O Caderno da Aurora
+
+Instalada a ilustração sépia em `res://assets/ecos/eco_final.png`, PNG RGB opaco de 1280×720. A última página traz a assinatura da Aurora. Moldura, título, retrato e falas ficam a cargo de EcoScene.
+
+- O caminho segue a convenção de carregamento de GameData.ECO_FINAL. Reimportar e confirmar que a cena exibe a imagem no lugar do fundo liso. Preservar os oito Ecos na contagem e o final separado.
+- Conferir no Dia da Aurora com os oito Ecos vistos, em Rever no Diário e na Debug Room sem alterar o save. Validar as seis falas em 640×360, inclusive a mais longa, mantendo visíveis a assinatura, a margarida e os músicos no coreto.
+- [Simulação de enquadramento](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/eco_final/previa.png) com a moldura do projeto e painel de diálogo aproximado de 120 px. Ainda falta validar no Godot.
+
+## Associação — Assembleia do Vale
+
+Instalada `res://assets/village/festas/faixa_assembleia_2x.png`, 184×36 px, transparência binária, com “Assembleia do Vale” pintado na própria textura. Tamanho em jogo de 92×18 a 0,5.
+
+- Sugestão para a praça no dia 28 do inverno do Ano 2 (GameData.VOTE_DAY, dia 224). Exibir a faixa no dia da votação e retirar na virada do dia. Não alterar horários, interações ou colisões da assembleia.
+- Na prévia, a faixa fica sobre o beiral do coreto de inverno, a (4, 88) px da origem da textura 192×224. Como filha direta de Interactables/Coreto em village.tscn, usar posição local (-46, -68), centered=false, escala 0,5 e offset zero. Desenhar à frente do coreto. Conferir também a variante antiga, se aplicável.
+- Incluir na Debug Room e conferir leitura, presença dos moradores das 10h às 14h, conversa com Tião, retorno à praça e troca de dia.
+
+[Montagem no coreto de inverno](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/faixa_assembleia/previa3.png) · [Escala da textura](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/faixa_assembleia/previa1.png)
+
+## História 5 — Caderno do Bastião, andar 12
+
+Substituído o provisório em `res://assets/mine/caderno_bastiao.png`. PNG de 64×48 px com transparência binária, capa dura verde, etiqueta com o losango do Golem, lona dobrada e lápis. Mantidos o caminho e o tamanho já usados por GameData.MINE_RELICS.
+
+- Reimportar a textura, manter escala 0,5 (32×24 no mapa) e conferir a luz quente já configurada. Validar legibilidade do lápis, apoio no chão e interação com a relíquia do andar 12. Conferir o Eco 7 e incluir a peça na Debug Room.
+- [Comparação sobre o piso da mina](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/caderno_bastiao/previa5.png) · [Cópia do provisório](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/caderno_bastiao/provisorio.png)
+
+## História 5 — Pedra-Mãe, andar 25
+
+- `res://assets/mine/pedra_mae.png` substitui o provisório em 128×128 px, com fundo transparente e sem partículas. Manter como imagem estática em GameData.MINE_RELICS.
+- `res://assets/mine/pedra_mae_anim.png` contém a relíquia completa com pulsação nas facetas e partículas ascendentes. Atlas 1024×512, 8 colunas × 4 linhas, sem margens. São 32 quadros de 128×128 em ordem de leitura. Reproduzir de 0 a 31 a 12 fps em ciclo de 2,67 s. Exibir apenas uma versão por vez.
+- Em mine_map.gd, manter escala 0,5 e centered=true. Usar offset (0, -64) em pixels do quadro. O cálculo atual usa a altura da textura inteira e deslocaria a base se aplicado diretamente à folha de 512 px. Preservar a célula de interação e o bloqueio na base. Conferir a luz verde-água existente no pico da pulsação antes de ajustar a intensidade.
+- Conferir a versão animada e a estática na Debug Room. Testar alinhamento, partículas, repetição, leitura do jogador e acesso ao Eco 8 no andar 25 após a pesca do Peixe-Eco.
+
+[Prévia animada sobre piso da mina com luz simulada](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/pedra_mae/previa.gif) · [Provisório preservado](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/pedra_mae/provisorio.png)
+
+## História 5 — Lampião do Dito, andar 7
+
+Arte instalada em `res://assets/mine/lampiao_dito.png`, 64×48 px, fundo transparente. Lampião tombado e apagado, com vidro sujo e o D riscado na base voltada para o jogador.
+
+- Na entrada `lampiao` de GameData.MINE_RELICS, apontar o campo art para o novo PNG. O lampião de ferro dos interiores continua intacto.
+- Manter escala 0,5 e apoio inferior central de mine_map.gd, com tamanho de 32×24 em jogo. Conferir se o realce quente da relíquia preserva o D sem parecer uma chama.
+- Incluir na Debug Room e validar no andar 7 a leitura da marca no zoom normal, a interação, o Eco 5 e a retirada da peça do chão. A versão pendurada no Rancho do Zeca é uma arte separada.
+
+[Comparação ampliada sobre o piso da mina](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/lampiao_dito/previa5.png) · [Simulação em 32×24](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/lampiao_dito/mapa.png)
+
+## Rancho do Zeca — Lampião do Dito restaurado
+
+Instalados em `res://assets/fx/noturno/` para a fachada do Rancho de Pesca na Estrada.
+
+- `lampiao_dito_rancho_2x.png` apagado de dia, 20×32.
+- `lampiao_dito_rancho_anim_2x.png` aceso, atlas 80×128 com 4 colunas × 4 linhas, sem espaços. Quadros completos de 20×32 em ordem de leitura, 0–15 a 10 fps em ciclo de 1,6 s. Alternar com o apagado.
+- `lampiao_dito_halo_2x.png` luz âmbar suave de 64×64. Centralizar atrás do vidro, modulada pela noite. A prévia varia a opacidade de 0,68 a 0,96.
+- Exibir após GameState.quest_status("irmao_dito") == "done". Na textura 128×128 de rancho_pesca_2x e variante de inverno, canto superior esquerdo do lampião em (22, 68), foco em (32, 87), canto do halo em (0, 55). Coordenadas relativas à origem visual da textura, antes da escala 0,5.
+- A camada entrada_rancho_pesca_2x já tem uma lanterna nesse ponto. Após a entrega, substituir só essa camada de entrada pela nova iluminação, mantendo as janelas. Antes da entrega, preservar o visual original. Usar a transição de DayNight.night_amount e conferir se a luz continua legível sob a modulação noturna.
+- Testar na Debug Room e na Estrada antes e depois da entrega, ao anoitecer e amanhecer, no inverno e após recarga. O sprite tombado da mina permanece separado.
+
+[Prévia de dia e de noite com iluminação simulada](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/rancho_dito/previa.gif)
+
+## Feito pelo Claude — arte do Codex de 21/12 (História 4, História 5 e Ano 2)
+
+Conferi as 18 peças: todas com o tamanho combinado e a transparência certa (binária nas peças de mapa; suave nas camadas de nevasca, no halo e nas partículas da Pedra-Mãe, como descrito).
+
+- **Lampião do Dito (andar 7):** `GameData.MINE_RELICS["lampiao"]` aponta para `assets/mine/lampiao_dito.png`. O lampião dos interiores ficou intacto.
+- **Caderno do Bastião e Pedra-Mãe estática:** substituíram os provisórios nos mesmos caminhos.
+- **Pedra-Mãe animada:** a relíquia do andar 25 usa a folha 8×4 a 12 fps, com o offset pela altura do quadro (0, -64). A luz verde-água continua como estava.
+- **Lampião do Dito no rancho:** depois de "O irmão Dito", a lanterna da entrada do rancho sai e entra o lampião. De dia fica apagado; à noite, aceso (folha 4×4 a 10 fps) e com o halo modulado pela noite (`BuildingFx._dito_lamp`).
+- **Espantalho da Aurora:** é o item `scarecrow_aurora`, que se põe na fazenda e tem arte 2× (`PLACED_HD`). Protege dos corvos no mesmo raio do comum (`GameData.SCARECROWS`). O galpão do Tião (8 corações) agora dá esse espantalho no lugar do comum.
+- **Ponte na cheia:** enquanto a cheia durar, a "Ponte" da Estrada usa a folha 4×4 a 10 fps. A água continua bloqueando como antes. Com o conserto da Dita ou o fim da cheia, volta `ponte_2x.png`.
+- **Fazendinha do Juca:** fica na Estrada, em (418, 567), com a marca `fazendinha_juca`. É enfeite de chão, sem bloquear a pesca. A plaquinha ficou sem texto.
+- **Faixa da Assembleia:** fica no coreto só no dia da votação, em (-46, -68), e está à frente das colunas.
+  - Correção: `ValleyRestoration._set_texture` trocava a arte de todos os Sprite2D do coreto e transformava a faixa num segundo coreto. Agora ele pula os enfeites marcados com `decor`.
+- **Nevasca:** no dia de nevasca, as rajadas e os flocos (6×4 a 12 fps, esticados na tela) entram no lugar das partículas de neve, só ao ar livre. A neve comum continua igual.
+- **Eco final:** a cena carrega `eco_final.png` sozinha.
+- **Debug Room:** a vitrine "Arte nova" ganhou "História 4, 5 e Ano 2" com as peças estáticas, e o Eco final.
+- **Ainda não ligada:** a horta da escola. Ela fica ao lado da escola, que ainda não está no mapa da vila; entra junto com a escola.
+- **Teste novo:** `test_codex_historia`. A bateria inteira e o reinício passam.
+
+## História 4 — Placa de entrada da vila já pronta
+
+Claude, a placa opcional mencionada em 21/12 já está instalada em `res://assets/buildings/placa_vila_2x.png` e disponível na vitrine da Debug Room como `placa_vila`. Falta integrá-la à Estrada.
+
+- Posicionar na entrada da vila em `res://scenes/maps/road.tscn`, sem bloquear a passagem. A textura transparente mede 128 × 96 px. Usar escala 0,5 para exibir em 64 × 48 e alinhar a profundidade à base dos postes.
+- Pelo roteiro, a Associação pinta a placa ao atingir 10 moradores. Vincular a exibição ao marco e atualizar a contagem com `GameState.population()` ao entrar no mapa e quando a população mudar.
+- O título “VALE VERDE” já está pintado. Centralizar no painel creme apenas duas linhas, “{quantidade} moradores” e “e contando”. Usar a área local `Rect2(14, 41, 100, 26)` da textura antes da escala, com origem no canto superior esquerdo. Sugestão de letra em negrito de 11 px, cor `#462714`, com 13 px por linha.
+- Conferir na Debug Room e na Estrada a leitura no zoom real, a passagem de 9 para 10 moradores, o encaixe de três algarismos, a atualização após recarregar a partida e a circulação junto aos postes.
+
+## Feito pelo Claude — escola, casas da Rosa e do Tonho, horta e placa da vila (21/12)
+
+Com a arte que o Codex já tinha entregado (fachadas de 18/12, interiores, ambiente da vila, horta e placa de 21/12):
+
+- **Escola:** fica a leste, abaixo da rua principal, com porta em (32, 20) na vila e só com a Rosa no vale (Ano 2).
+  - A fachada usa `escola_base_anim_2x`, com a bandeira tremulando (16 quadros a 10 fps, em (250, 38)) e o sino parado no quadro 0 (em (144, 48)). As janelas, a entrada, a porta animada e a troca de inverno vêm do `BuildingFx`.
+  - O pátio com amarelinha fica em (0, 115) do canto da fachada, por baixo de tudo e sem colisão. Ele é filho do mapa com o nó em y = -15: como filho da camada "Caminho", os quadrantes do tilemap cobriam metade dele.
+- **Horta da escola:** com a marca `horta_escola` (8 corações da Rosa), os dois canteiros aparecem a (176, 52) e (176, 96) do canto da escola. Ficam ordenados pela base, e a linha da base de cada um bloqueia.
+- **Casa da Rosa:** fica a oeste, abaixo da rua, com porta em (5, 20).
+- **Casa do Tonho:** fica a leste da praça, perto do coreto, com porta em (31, 27).
+  - Existe desde o Ano 1 como ruína de porta pregada. Usar mostra o recado da casa velha. Ela usa o mecanismo de ruína dos abrigos, com `ruin_until = "flag:tonho_fica"`.
+  - Com os 8 corações do Tonho (`tonho_fica`), vira a casa reformada com porta, e ele passa a voltar para ela (`GameData.TONHO_HOME_DOOR`).
+- **Interiores:** escola, casa da Rosa e casa do Tonho em `ResidentHomeMap`, com os móveis nas posições das prévias do Codex. O que vai na parede não bloqueia, e os tapetes ficam por baixo.
+  - As casas da Rosa e do Tonho têm a saída à esquerda, em (4–5, 10), e as divisórias como paredes.
+  - Modo novo `"sobre"`: o vaso de rosas fica em cima da mesinha.
+  - Janelas acesas pela máscara do Codex.
+- **Rotina da Rosa:** dá aula na escola das 8h às 14h, parada junto à mesa da professora, depois vai à praça e às 18h volta para casa.
+- **Placa da vila (Codex, 21/12):** fica na Estrada, ao lado da passagem para a vila, em (18–19, 23), e não bloqueia o caminho.
+  - Aparece com 10 moradores ou mais (condição nova `population:10`).
+  - Mostra "N moradores" e "e contando" em duas linhas de 13 px na área (14, 41, 100, 26), cor #462714 e letra de 11 px. A contagem é refeita ao abrir o mapa.
+- **Condições novas nos lugares:** `flag:<marca>` e `population:<n>`. O Debug Room ganhou os atalhos da escola e das duas casas.
+- **Testes:** novo `test_ano2_casas`.
+  - `test_ano2`: a Rosa agora dá aula na escola de manhã.
+  - `test_arvores`: a vila tem 21 árvores, porque o terreno da casa velha do Tonho tirou 3.
+- **Ainda não feito:** o sino da escola tocar nos horários de aula (hoje fica parado) e a fumaça das chaminés ligada à estação.
+
+## Feito pelo Claude — as 6 histórias de morador que faltavam (21/12)
+
+- **A viga mestra (Dita):** começa no verão e vale em qualquer ano.
+  - Cortar uma árvore grande (`cut_tree` marca o evento) e levar 7 de madeira à Dita.
+  - Recompensa: a primeira obra da Carpintaria sai pela metade do preço (`GameState.order_price`, marcas `viga_mestra` e `viga_usada`).
+- **Chá de lua cheia (Helena, 3 corações):**
+  - No dia 15 de qualquer estação, a Helena fica na lagoa da fazenda até as 22h (`HELENA_MOON_ROWS`).
+  - É preciso levar 2 erva-cidreira (`lemon_balm`) a ela numa noite de lua cheia, das 20h às 22h.
+  - Recompensa: a receita Chá do Luar (`cha_do_luar`: 2 erva-cidreira, +20 de energia e Disposição). O ícone é provisório; pedido no topo de `ARTE_PENDENTE_CODEX.md`.
+  - Desvio do roteiro: o roteiro pedia "+10 de energia máxima"; usei o efeito Disposição, que já existe e dá +30.
+- **A carta que ela não mandou (Helena, 5 corações):** inverno, dias 1 a 3, das 9h às 13h.
+  - Na conversa, avançar até o fim incentiva a ida (`helena_cidade`); o botão "Pedir que fique" faz ela ficar (`helena_fica`).
+  - As falas mudam conforme a escolha. A cena de 6 corações agora espera essa decisão (`GameData.HEART_EVENT_NEEDS`).
+- **Cem galinhas (Juca):** começa no verão, das 14h às 18h, com 4 galinhas.
+  - No dia seguinte, o aviso ao acordar conta o desastre; depois o Juca conta como foi.
+  - Recompensa: aos domingos ele recolhe os ovos das galinhas e guarda no baú de casa (`juca_ajudante`).
+- **Carta para a cidade (Lina, 2 corações, com o Elias no vale):** dia 28 de qualquer estação, das 17h às 20h, na casa do Tião.
+  - A carta vai ao Seu Elias numa terça, porque às quartas ele está na cidade e o roteiro dizia "numa quarta".
+  - Depois chega a carta dos pais. Na Festa da Colheita, falar com a Lina mostra a visita deles, uma cena falada (decisão aberta do roteiro, feita como a proposta).
+- **Aula de campo (Rosa, 2 corações, Ano 2):** numa quarta de sol, a Rosa vai à fazenda das 9h às 11h.
+  - A fazenda precisa ter plantação, bicho e máquina (irrigador ou golem). Objetivo novo: `farm_show`.
+  - Recompensa: toda segunda, a escola compra 3 flores iguais (girassol, cravo ou margarida) por 300 moedas, com aviso ao acordar.
+- **Peças novas nas quests:**
+  - nas janelas: `season_day` e `season_day_max`;
+  - nas condições: `chickens:<n>` e `present:<npc>`;
+  - nas receitas que vêm de história: dica própria (`QUEST_RECIPE_HINTS`).
+- **Falas novas:** Helena (4), Lina (2), Juca (1) e Tião (1), conforme as escolhas.
+- **Testes:** novo `test_historias_moradores`.
+  - `test_craft`: agora são 24 pratos.
+  - `test_package_s`: a cena de 6 da Helena espera a carta.
+- **Save:** sem campo novo (tudo em `flags`, `quests` e `happenings`); continua na versão 47.

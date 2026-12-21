@@ -38,6 +38,18 @@ var _cracks: Node2D
 var _crack_sprites := {}
 ## Clima da mina: escuridão, névoa e a visão do jogador (MineLighting).
 var lighting: MineLighting
+## História 5: o objeto da história neste andar (lampião, caderno ou Pedra-Mãe), ou null.
+var relic: Interactable
+## Objeto da história animado (a Pedra-Mãe) e o ritmo dele.
+var relic_sprite: Sprite2D
+var relic_fps := 0.0
+var _relic_clock := 0.0
+
+
+func _process(delta: float) -> void:
+	if relic_sprite != null and is_instance_valid(relic_sprite):
+		_relic_clock += delta
+		relic_sprite.frame = int(_relic_clock * relic_fps) % (relic_sprite.hframes * relic_sprite.vframes)
 
 
 func state_id() -> String:
@@ -79,6 +91,7 @@ func _ready() -> void:
 	_station_light(lift, ELEVATOR_LAMP, Color("#ffbf76"), 0.36, Vector2(0.24, 0.24))
 	if GameState.is_dug(floor_number, layout.ladder):
 		_add_ladder_down()
+	_add_relic()
 	_cracks = Node2D.new()
 	_cracks.name = "Rachaduras"
 	_cracks.draw.connect(_draw_cracks)
@@ -223,6 +236,60 @@ func _station_light(station: Interactable, origin: Vector2, tint: Color, strengt
 	lamp.energy = strength
 	lamp.scale = extent
 	station.add_child(lamp)
+
+
+## História 5: põe no salão o objeto da história do andar (GameState.mine_relic), se houver.
+func _add_relic() -> void:
+	var relic_id := GameState.mine_relic(floor_number)
+	var cell := layout.relic_cell()
+	if relic_id == "" or cell.x < 0:
+		return
+	# Save antigo com máquina bem ali: o objeto vai para a célula livre de baixo.
+	if not GameState.machine_at(floor_number, cell).is_empty():
+		cell += Vector2i.DOWN
+		if not GameState.machine_at(floor_number, cell).is_empty():
+			return
+	var spec: Dictionary = GameData.MINE_RELICS[relic_id]
+	var station := Interactable.new()
+	station.name = "Reliquia_" + relic_id
+	station.display_name = String(spec["name"])
+	station.kind = Interactable.Kind.NOTICE
+	station.cells.assign([cell])
+	var tile := Vector2(ground.tile_set.tile_size)
+	station.position = ground.map_to_local(cell) + Vector2(0, tile.y / 2)
+	var texture := load(String(spec["art"])) as Texture2D
+	if texture != null:
+		var sprite := Sprite2D.new()
+		sprite.texture = texture
+		sprite.scale = Vector2.ONE * 0.5 # arte em densidade 2x
+		# Codex (21/12): a Pedra-Mãe pulsa (folha 8×4 a 12 fps); o offset é pela altura do quadro.
+		if spec.has("anim") and ResourceLoader.exists(String(spec["anim"][0])):
+			sprite.texture = load(String(spec["anim"][0]))
+			sprite.hframes = int(spec["anim"][1])
+			sprite.vframes = int(spec["anim"][2])
+			relic_fps = float(spec["anim"][3])
+			relic_sprite = sprite
+		var frame_height := sprite.texture.get_height() / float(sprite.vframes)
+		sprite.offset = Vector2(0, -frame_height / 2.0)
+		station.add_child(sprite)
+	var light: Array = spec["light"]
+	_station_light(station, Vector2(0, -12), light[0], float(light[1]), Vector2(0.6, 0.6) if relic_id != "pedra_mae" else Vector2(1.6, 1.6))
+	get_node("Interactables").add_child(station)
+	obstacles.set_cell(cell, SOURCE, BEDROCK)
+	relic = station
+	if is_inside_tree():
+		_interactables[cell] = station
+
+
+## O objeto da história foi levado (lampião, caderno): some do chão.
+func take_relic() -> void:
+	if relic == null:
+		return
+	for cell: Vector2i in relic.cells:
+		obstacles.erase_cell(cell)
+		_interactables.erase(cell)
+	relic.queue_free()
+	relic = null
 
 
 func _add_ladder_down() -> void:

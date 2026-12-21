@@ -69,6 +69,13 @@ const LINES := [
 	["O Bastião, marido da Aurora, era engenheiro da mina. Homem quieto, mão boa pra desenho. | Depois do desabamento ele não falou mais da mina. Só desenhava, noite adentro.", {"h": 4}],
 	["A Aurora me disse uma vez: \"Tião, eu não quero que salvem a fazenda. Quero que o vale volte a ser lugar de ficar.\" | Eu não entendi na hora. Acho que agora eu entendo.", {"h": 5}],
 	["Eu ouvi um eco ontem perto do chafariz. Juro que era a voz da Aurora rindo. | Pode rir de mim, mas a terra lembra de quem cuidou dela.", {"need": ["eco:chafariz"]}],
+	# História 5: a mina
+	["A Joana me mostrou o caderno do Bastião. A letra dele, miudinha, igual formiga em fila. | Ele queria que ninguém mais descesse sozinho. Olha só: agora tem um amigo de pedra na sua roça.", {"need": ["quest:caderno_bastiao"]}],
+	["O Zeca anda assobiando pela Estrada. Faz trinta anos que eu não ouvia aquele assobio. | Era o assobio do Dito. Você trouxe a luz do menino de volta, {player}.", {"need": ["quest:irmao_dito"]}],
+	["Você encostou a mão na Pedra-Mãe, foi? A Aurora me contou dela uma vez, baixinho, feito segredo. | Ela dizia que o vale tinha um coração. Eu achava que era jeito de falar.", {"need": ["eco:pedra_mae"]}],
+	["Depois da votação, eu dormi feito menino. Trinta anos esperando o vale escolher alguma coisa. | E ele escolheu ficar. Do jeito dele, teimoso.", {"need": ["flag:votacao_feita"]}],
+	["O Dr. Valter veio de terno pra praça. De terno! No calor do outono! | Gente que quer conhecer o vale vem de botina, {player}. Guarda o que eu disse.", {"need": ["flag:votacao_feita"], "s": "autumn"}],
+	["Os pais da Lina vieram na Festa da Colheita. Fazia três anos que eu não via meu filho sorrir daquele jeito. | A Lina fica comigo, eles disseram. Mas a casa agora tem mais cadeira na mesa.", {"need": ["flag:lina_pais"]}],
 ]
 
 const FAREWELLS := [

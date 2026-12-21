@@ -75,7 +75,8 @@ func _test_scene_trees() -> void:
 	_check(with_parts == 4, "Cada árvore achou tronco, copa, sombra e folhas (%d/4)" % with_parts)
 	_check(not (GameState.trees["farm"]["spots"] as Array).is_empty(), "Lugares para a bolota cair sozinha (%d)" % (GameState.trees["farm"]["spots"] as Array).size())
 	await _main.change_map("village", "saida_estrada")
-	_check((GameState.trees["village"]["cells"] as Dictionary).size() == 24 and (GameState.trees["village"]["spots"] as Array).is_empty(), "Vila: 24 árvores; lá a bolota não cai sozinha (%d)" % (GameState.trees["village"]["cells"] as Dictionary).size())
+	# 21/12: o terreno da casa velha do Tonho (atrás do coreto, desde o Ano 1) tirou 3 das 24 árvores.
+	_check((GameState.trees["village"]["cells"] as Dictionary).size() == 21 and (GameState.trees["village"]["spots"] as Array).is_empty(), "Vila: 21 árvores; lá a bolota não cai sozinha (%d)" % (GameState.trees["village"]["cells"] as Dictionary).size())
 	await _main.change_map("road", "saida_fazenda")
 	_check((GameState.trees["road"]["cells"] as Dictionary).size() == 28 and not (GameState.trees["road"]["spots"] as Array).is_empty(),
 		"Estrada: 28 árvores, e a bolota cai sozinha (%d)" % (GameState.trees["road"]["cells"] as Dictionary).size())

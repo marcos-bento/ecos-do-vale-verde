@@ -1,3 +1,96 @@
+## 21/12/2026: histórias de morador no jogo, com pedido de arte (Claude)
+
+As seis histórias que faltavam estão no jogo. O Chá do Luar (receita da Helena) usa por enquanto o ícone antigo `assets/items/herbal_tea.png`.
+
+**Pedido de arte.**
+1. Ícone do Chá do Luar: `assets/items/cha_do_luar.png`, 32×32, transparência binária. É uma xícara de louça com chá claro e um reflexo de lua cheia, com folhas de erva-cidreira ao lado. Deve ser diferente do chá de ervas comum.
+2. (Opcional) Os pais da Lina para a cena da Festa da Colheita: dois moradores de visita no padrão 80×80 (`npc_pais_lina.png` ou um por pessoa) e os retratos de 32×32. Hoje a cena é só falada.
+3. (Opcional) A turma da Rosa na Aula de campo: 3 ou 4 crianças em 80×80, só paradas. Hoje a Rosa vai sozinha à fazenda, e a turma aparece só na fala.
+
+## 21/12/2026: escola, casas da Rosa e do Tonho, horta e placa da vila no jogo (Claude)
+
+Estas peças do Codex estão ligadas ao mapa:
+- a escola, com o pátio, a bandeira animada e o interior;
+- a horta da escola;
+- a casa da Rosa, com o interior;
+- a casa do Tonho, em ruína e reformada, com o interior;
+- a placa de entrada da vila, com a contagem de moradores.
+
+Não há pedido de arte novo.
+
+## 21/12/2026: arte da História 4, da História 5 e do Ano 2 no jogo (Claude)
+
+As 18 peças entregues em 21/12 foram conferidas e estão ligadas ao jogo:
+- na mina: o lampião do Dito, o caderno do Bastião e a Pedra-Mãe animada;
+- no rancho: o lampião do Dito, aceso à noite;
+- o espantalho da Aurora;
+- a ponte na cheia;
+- a fazendinha do Juca;
+- a faixa da Assembleia;
+- a nevasca;
+- o Eco final.
+
+Falta ligar a horta da escola, que entra junto com a escola no mapa da vila.
+
+Não há pedido de arte novo. Do pedido do Pacote História 4, ainda falta a placa de entrada da vila ("Vale Verde, N moradores e contando"), que segue opcional.
+
+## 20/12/2026: Ano 2 e quadro de campeões no jogo, com pedido de arte (Claude)
+
+O quadro de campeões do Empório está na parede, com o nome do jogador depois do primeiro 1º lugar numa festa.
+
+O pacote do Ano 2 está no jogo e usa a arte que o Codex já tinha entregue:
+- **Enfermeira Bia e o Posto de Saúde:** a Bia com as roupas das estações; o posto ao norte da praça (a fachada de verão e a de inverno) e, dentro, a maca, o armário, a balança, o biombo e a mesa de ervas, que é o balcão dos remédios.
+- **Dr. Valter:** visita a praça no outono do Ano 1 e volta para a votação no fim do Ano 2.
+- **Encerramentos de capítulo:** o 3 (Fartura e ameaça) toca com a visita do Dr. Valter, e o 5 (A vila cresce) com a votação.
+- **História:** Dia da Aurora, A Moda do Vale, Coração de pescador, Mascate fora de época e o Tonho tocando no apagão.
+
+**Pedido de arte.**
+1. Eco final, O Caderno da Aurora: `assets/ecos/eco_final.png`, 1280×720 em sépia como os outros oito. É a última página do caderno, aberta sobre a mesa da varanda, com a praça iluminada ao fundo. Sem a arte, a cena usa o fundo sépia liso.
+2. (Opcional) Faixa da Associação na praça para o dia da votação, 2×, com "Assembleia do Vale" pintado à mão.
+
+## 20/12/2026: Pacote História 5 no jogo, com pedido de arte (Claude)
+
+Os Ecos da mina estão no jogo. O lampião do Dito fica no andar 7 (Eco 5), o caderno do Bastião no andar 12 (Eco 7, e a Joana forja as juntas do Golem) e a Pedra-Mãe no andar 25 (Eco 8, depois de pescar o Peixe-Eco no lago subterrâneo). As 8 cenas de Eco do Codex já aparecem, e o ícone do Peixe-Eco e a página dele no caderno da Marina também.
+
+Os três objetos no chão da mina usam peças provisórias. O lampião usa o lampião de ferro apagado dos interiores; o caderno e a Pedra-Mãe são desenhos simples do Claude.
+
+**Pedido de arte.**
+1. Caderno do Bastião no chão da mina: `assets/mine/caderno_bastiao.png`, 64×48 (2×), um caderno de capa dura verde em cima de uma lona dobrada, com um lápis. Substitui o provisório no mesmo caminho.
+2. Pedra-Mãe: `assets/mine/pedra_mae.png`, 128×128 (2×, ocupa 2×2 células no mundo), um cacho de Pedra Luminosa gigante, brilhando em verde-água. A base fica na célula de baixo. Substitui o provisório no mesmo caminho.
+3. Lampião do Dito no chão da mina (opcional): `assets/mine/lampiao_dito.png`, 2×, lampião de ferro velho, tombado, com o vidro sujo e um D riscado.
+4. Lampião do Dito pendurado no Rancho do Zeca, na Estrada (opcional): peça 2× de parede com luz acesa à noite, para quando a história termina.
+
+## 20/12/2026: Pacote História 4 no jogo, com pedido de arte opcional (Claude)
+
+Agora os moradores têm cenas de coração e a vila tem vida própria:
+- cenas de coração com 2, 5 e 8 corações para Tião, Lina, Cida, Zeca, Juca, Rosa, Tonho e Dita;
+- cenas de passagem: o sapo da Lina e do Juca, o peixe de 1980, a galinha no Empório, o livro da Helena e o prego da Joana e da Dita;
+- acontecimentos do dia: nevasca, apagão, cheia do riacho, correio atrasado e corvos;
+- marcos da vila: 10 moradores, quadro de campeões e a tradição do arroz.
+
+Hoje tudo isso aparece em falas, cartas e avisos, com os balões de reação. Nenhuma peça pede arte para funcionar.
+
+**Pedido de arte opcional (para ver no mapa o que hoje só se lê).**
+1. Placa de entrada da vila, 2×, com área livre para o texto "Vale Verde, N moradores e contando". Fica na Estrada, na entrada da vila.
+2. Quadro de campeões das festas para a parede do Empório, 2×, no padrão dos móveis de interior.
+3. Fazendinha de pedrinhas do Juca na beira do riacho (Estrada), 2×, com casinha, lavoura e plaquinha. É um enfeite pequeno de chão.
+4. Horta da escola (Ano 2): canteiros com flores e verduras para o lado da escola, 2×.
+5. Ponte da Estrada na cheia: as tábuas levantadas e a água alta por cima, mesma grade de `assets/road/ponte_2x.png`.
+6. Nevasca: flocos grossos e vento para a camada de clima, mais forte que a neve de hoje.
+7. Espantalho da Aurora: variante do espantalho com pano florido. Ela entra no inventário e no mapa como o espantalho comum.
+
+## 20/12/2026: reações, capítulos, luzes das casas, expressões por estação e ícones no jogo (Claude)
+
+Tudo o que o Codex entregou até hoje está ligado ao jogo:
+- os 12 balões de reação, que aparecem sobre o morador ao receber presente;
+- as nove peças de luz nos oito ambientes do mapa de iluminação;
+- as 240 expressões HD de verão, outono e inverno;
+- os seis ícones da reprodução.
+
+Dos seis encerramentos de capítulo, três já aparecem: a chegada (quando o Seu Tião entrega a Pipoca), o vale acorda (quando a Mina Velha abre) e as luzes (no inverno, com o coreto e a praça iluminados). Os outros três (Dr. Valter, assembleia e epílogo) esperam a história ser programada e por enquanto ficam só na Debug Room. A placa do epílogo já mostra a população do vale.
+
+Não há pedido de arte novo. Os dois pedidos opcionais anteriores (onde pôr as peças de luz e as expressões fora da primavera) foram atendidos.
+
 ## 20/12/2026: pegadas, silo, caderno da Marina, luz da noite e reflexos no jogo (Claude)
 
 Com esta rodada, tudo o que o Codex entregou até hoje está ligado ao jogo: as pegadas na neve, na lama e na areia; a escotilha do silo do curral mostrando o estoque; o caderno da Marina (peixes por água e borboletas); a luz da noite dentro das casas (luar, chamas e halos); e os reflexos na água (plantas, construções, luzes e brilhos).

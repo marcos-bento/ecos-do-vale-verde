@@ -174,7 +174,8 @@ func _set_texture(node_name: String, texture: Texture2D) -> void:
 	if interactable == null:
 		return
 	for child in interactable.get_children():
-		if child is Sprite2D:
+		# Enfeite posto por cima (a faixa da Assembleia, Codex 21/12) não é a arte da construção.
+		if child is Sprite2D and not child.has_meta("decor"):
 			set_building_art(child, texture)
 
 
@@ -210,6 +211,10 @@ func _build_lights() -> void:
 			light.queue_free()
 	lamp_lights.clear()
 	var spots: Array[Vector2] = []
+	# Apagão (Pacote História 4): tempestade no inverno, postes e coreto não acendem.
+	if GameState.blackout_today():
+		_apply_night()
+		return
 	if GameState.is_restored("luz"):
 		for poste: Sprite2D in postes():
 			spots.append(poste_glass(poste))

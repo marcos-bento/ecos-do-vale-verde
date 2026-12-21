@@ -69,6 +69,11 @@ const LINES := [
 	["Eu achei umas sementes de erva secas dentro de um livro velho no Empório. Estava escrito \"A.\" na capa. | A tia disse que era da Aurora. Eu plantei uma. Nasceu. Tem coisas que não desistem.", {"h": 4}],
 	["Tem uma melodia que eu escuto perto da lagoa de vez em quando. Ninguém mais escuta. | O Tião disse que é o vale lembrando. Eu acho que acredito nele.", {"need": ["eco:semente"]}],
 	["Quando o chafariz voltou, eu ouvi um eco de riso perto da água. A tia disse que era imaginação. | Mas ela ficou com o olho marejado. Acho que ela ouviu também.", {"need": ["eco:chafariz"]}],
+	# A carta que ela não mandou (21/12)
+	["Ainda tenho os pedaços da carta numa gaveta. Às vezes penso em colar. | Depois olho pela janela, vejo a lagoa, e guardo a gaveta de novo.", {"need": ["flag:helena_fica"]}],
+	["Você pediu, eu fiquei. Agora aguenta: vou te ensinar o nome de todas as ervas do vale. | Começando pela tanchagem. Repete comigo: tan-cha-gem.", {"need": ["flag:helena_fica"]}],
+	["Mandei a carta. Me matriculei no semestre de inverno. Dá um frio na barriga. | Mas é bom saber que tem um vale me esperando na volta.", {"need": ["flag:helena_cidade"], "s": "winter"}],
+	["Voltei! Mestre em botânica, com diploma e tudo. As mudas que a Lina cuidou estão maiores que eu. | Obrigada por ter me empurrado, {player}. Às vezes a gente só precisa de um empurrão.", {"need": ["flag:helena_cidade"], "s": "summer"}],
 ]
 
 const FAREWELLS := [

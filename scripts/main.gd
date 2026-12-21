@@ -26,6 +26,8 @@ var footprints: FootprintLayer
 var reflections: WaterReflections
 ## Caderno da Marina (20/12): pela conversa com ela.
 var caderno: CadernoScreen
+## Pacote História 4: cenas de passagem da vila (sem pausar o jogo).
+var passing: PassingScenes
 const CADERNO_CHOICE := "Caderno"
 
 @onready var world: Node2D = $World
@@ -140,6 +142,8 @@ func _ready() -> void:
 	item_up = ItemUp.attach(player)
 	item_feed = ItemFeed.attach(hud)
 	GameState.item_gained.connect(_on_item_gained)
+	passing = PassingScenes.new(self)
+	add_child(passing)
 	caderno = CadernoScreen.new()
 	caderno.name = "CadernoScreen"
 	add_child(caderno)
@@ -283,6 +287,9 @@ func _boot() -> void:
 
 func _process(delta: float) -> void:
 	GameState.play_seconds += delta # A1: tempo de jogo (só corre sem pausa)
+	if _bridge_anim != null and is_instance_valid(_bridge_anim):
+		_bridge_clock += delta
+		_bridge_anim.frame = int(_bridge_clock * BRIDGE_FLOOD_FPS) % 16
 	if footprints != null and is_instance_valid(footprints):
 		footprints.follow_player(player, player.facing, GameState.is_mounted())
 	_observe_butterflies()
@@ -502,6 +509,18 @@ func _on_map_loaded() -> void:
 	PlacedLayer.attach(current_map)
 	# Pegadas do Codex (20/12): neve, lama e areia.
 	footprints = FootprintLayer.attach(current_map)
+	# Pacote História 4: a cena de passagem da vez e a ponte da cheia.
+	_flood_cells.clear()
+	_apply_flood()
+	if passing != null:
+		passing.stop()
+		passing.check.call_deferred()
+	# Cida, 8 corações (Pacote História 4): a placa nova do Empório.
+	if String(current_map.map_id) == "shop" and GameState.has_flag("placa_emporio"):
+		current_map.display_name = "Empório · produtos da Fazenda do Alto"
+	if String(current_map.map_id) == "shop":
+		_add_champion_board()
+	_add_story_decor()
 	# Luz da noite nos interiores (Codex, 20/12): luar nas janelas, chamas e halos.
 	InteriorLights.attach.call_deferred(current_map)
 	# Reflexos na água (Codex, 20/12): depois que plantas e obras do mapa estão no lugar.
@@ -724,6 +743,10 @@ func _use_interactable(interactable: Interactable) -> void:
 			else:
 				change_map(interactable.target_map, interactable.target_entry)
 		Interactable.Kind.NOTICE:
+			# História 5: o lampião do Dito, o caderno do Bastião e a Pedra-Mãe, no chão da mina.
+			if String(interactable.name).begins_with("Reliquia_"):
+				_use_mine_relic(String(interactable.name).trim_prefix("Reliquia_"))
+				return
 			# Quest "A moedinha do chafariz" (14/12): à noite, a moeda antiga aparece no fundo.
 			if String(interactable.name) == "Chafariz" and GameState.minutes >= 1200 and GameState.minutes < 1320 \
 					and GameState.quest_event("moedinha", "moeda"):
@@ -735,7 +758,7 @@ func _use_interactable(interactable: Interactable) -> void:
 		Interactable.Kind.RESTORE:
 			open_trade(TradeScreen.Mode.RESTORE)
 		Interactable.Kind.FAIR:
-			if GameState.fair_open():
+			if GameState.fair_open() or (interactable.shop_id == "mascate" and GameState.mascate_open()):
 				# B2: cada barraca mostra as suas raridades (shop_id "" = as da feira restaurada).
 				if _is_busy():
 					return
@@ -852,6 +875,9 @@ func talk_to(npc: Npc) -> void:
 		_propose_to(npc)
 		return
 	var talk := GameState.register_talk(npc_id)
+	# Ano 2: a história toma a vez (Dr. Valter, assembleia da votação e Dia da Aurora).
+	if _story_talk(npc):
+		return
 	var line := npc.definition.line_for(talk)
 	# Casados (Pacote S): falas de casa e, de manhã, a marmita.
 	if GameState.spouse == npc_id:
@@ -862,9 +888,18 @@ func talk_to(npc: Npc) -> void:
 	# Falas de coração (Pacote S): uma vez, quando os corações chegam lá.
 	var heart_event := GameState.pending_heart_event(npc_id)
 	var friend_recipe := GameState.pending_friend_recipe(npc_id)
+	# Pacote História 4: a cena de coração de quem não é candidato espera a vez se o morador tem
+	# receita para ensinar ou história do roteiro para dar ou receber (volta na próxima conversa).
+	if heart_event > 0 and not GameData.MARRIAGE_CANDIDATES.has(npc_id) \
+			and (friend_recipe != "" or not GameState.quest_talk(npc_id, String(current_map.map_id)).is_empty()):
+		heart_event = 0
 	if heart_event > 0 and GameState.festival_now() == "":
 		GameState.mark_heart_event(npc_id, heart_event)
 		line = String(GameData.HEART_EVENTS[npc_id][heart_event])
+		var reward := GameState.apply_heart_reward(npc_id, heart_event)
+		if reward != "":
+			hud.show_message(reward)
+		ReactionBubble.pop(npc, "afeto" if heart_event >= 8 else ("pausa" if heart_event == 5 else "felicidade"), 1.0)
 		# Cena romântica do Codex (20/12): a ilustração da lembrança antes da fala (toque pula).
 		var scene_path := "res://assets/ui/romance/%s_%d.png" % [npc_id, heart_event]
 		if BedRoutine.animate and picture.show_picture(scene_path, "%s · %d corações" % [npc.display_name(), heart_event], "", 0.0):
@@ -875,6 +910,11 @@ func talk_to(npc: Npc) -> void:
 		# Receita de amizade (Pacote T): o morador ensina quando os corações chegam lá.
 		line = String(GameData.RECIPE_SOURCES[friend_recipe]["line"])
 		GameState.learn_recipe(friend_recipe)
+	# Acontecimentos do dia (Pacote História 4): a ponte da cheia e os corvos.
+	if heart_event <= 0 and GameState.festival_now() == "":
+		var happening := _happening_line(npc_id)
+		if happening != "":
+			line = happening
 	var request_id := GameState.open_request(npc_id)
 	var festival := GameState.festival_now()
 	var board_request := GameState.board_request_for(npc_id)
@@ -916,6 +956,100 @@ func talk_to(npc: Npc) -> void:
 	dialogue.open(speaker, pages, "fala", choice)
 
 
+## Ano 2: falas da assembleia e do Dia da Aurora com o Seu Tião, e do Dr. Valter. true se falou.
+func _story_talk(npc: Npc) -> bool:
+	var pages: Array[String] = []
+	var after := Callable()
+	var choice := ""
+	if npc.npc_id == "helena" and GameState.helena_letter_now():
+		# A carta que ela não mandou (21/12): avançar = incentivar a ida; o botão = pedir que fique.
+		pages.assign(GameData.HELENA_LETTER_LINES)
+		choice = HELENA_CHOICE
+		_helena_pending = _helena_decision.bind(false)
+		after = _helena_pending
+	elif npc.npc_id == "lina" and GameState.festival_today() == "colheita" and GameState.has_flag("lina_carta") and not GameState.has_flag("lina_pais"):
+		# Carta para a cidade: os pais da Lina vêm à Festa da Colheita.
+		GameState.set_flag("lina_pais")
+		pages.assign(GameData.LINA_PARENTS_LINES)
+	elif npc.npc_id == "valter":
+		pages = GameState.valter_lines()
+		after = _check_chapter
+	elif npc.npc_id == "tiao" and String(current_map.map_id) == "village":
+		match GameState.gathering_now():
+			"votacao":
+				pages = _vote_lines(GameState.run_vote())
+				after = _check_chapter
+			"aurora":
+				pages.assign(GameData.AURORA_DAY_LINES)
+				if GameState.ecos_seen_count() >= GameData.ECO_ORDER.size() and not GameState.eco_seen(GameData.ECO_FINAL):
+					pages.append("A Aurora deixou uma última página no caderno dela. Pediu que fosse lida hoje, aqui, quando os oito Ecos tivessem voltado. Escuta.")
+					after = _play_aurora_final
+	if pages.is_empty():
+		return false
+	var filled: Array[String] = []
+	for page: String in pages:
+		filled.append(Falas.fill(page))
+	_gift_npc = npc.npc_id
+	_open_modal()
+	_dialogue_choice = choice
+	if after == _helena_pending and after.is_valid():
+		dialogue.finished.connect(_helena_pending, CONNECT_ONE_SHOT)
+	elif after.is_valid():
+		dialogue.finished.connect(func() -> void: after.call_deferred(), CONNECT_ONE_SHOT)
+	dialogue.open(_speaker_for(npc), filled, "fala", choice)
+	return true
+
+
+const HELENA_CHOICE := "Pedir que fique"
+var _helena_pending := Callable()
+
+
+## A Helena decide: ficar (o jogador pediu) ou ir terminar o mestrado e voltar no verão (incentivou).
+func _helena_decision(stay: bool) -> void:
+	if GameState.has_flag("carta_helena"):
+		return
+	if _helena_pending.is_valid() and dialogue.finished.is_connected(_helena_pending):
+		dialogue.finished.disconnect(_helena_pending)
+	_helena_pending = Callable()
+	GameState.set_flag("carta_helena")
+	GameState.set_flag("helena_fica" if stay else "helena_cidade")
+	var lines: Array[String] = []
+	for line: String in (GameData.HELENA_STAY_LINES if stay else GameData.HELENA_GO_LINES):
+		lines.append(Falas.fill(line))
+	await get_tree().process_frame
+	_gift_npc = "helena"
+	_open_modal()
+	_dialogue_choice = ""
+	var helena := current_map.find_npc("helena")
+	dialogue.open(_speaker_for(helena) if helena != null else "Helena", lines, "fala", "")
+
+
+func _play_aurora_final() -> void:
+	GameState.set_flag("dia_aurora_final")
+	Sfx.play("conquista")
+	play_eco(GameData.ECO_FINAL)
+
+
+## A assembleia: a contagem e o que pesou ("o chafariz", "o relatório da Marina"...).
+func _vote_lines(result: Dictionary) -> Array[String]:
+	var vila := int(result["vila"])
+	var total := int(result["total"])
+	var reasons := PackedStringArray()
+	for sign_id: String in result["signs"]:
+		reasons.append(String(GameData.VOTE_SIGN_WORDS.get(sign_id, sign_id)))
+	var out: Array[String] = ["Bom dia, {player}. Chegou a hora. A Associação do Vale está reunida, e o Dr. Valter está ali, de terno, suando no sol."]
+	if not reasons.is_empty():
+		out.append("Antes do voto, cada um falou. Falaram de %s." % ", ".join(reasons))
+	out.append("Contei os votos duas vezes, que eu sou velho mas não sou bobo: %d pelo riacho, %d pela mineradora." % [vila, total - vila])
+	if vila * 2 > total:
+		out.append("O vale escolheu ficar com o riacho. O Dr. Valter apertou a minha mão, pegou o chapéu e foi embora. Educado, até.")
+		out.append("Trinta anos atrás o vale calou. Hoje ele votou. Obrigado por ter vindo, {player}. Por ter ficado.")
+	else:
+		out.append("Foi apertado. A mineradora leva uma licença pequena, só na Pedreira de cima, e o riacho fica protegido por lei.")
+		out.append("Não é o que eu queria, mas o vale continua nosso. E ano que vem a gente conversa de novo, com mais gente na praça.")
+	return out
+
+
 var _dialogue_choice := ""
 ## Cena de Eco do roteiro (a primeira vez que cada um toca; o "Rever" é o do Diário).
 var eco_scene: EcoScene
@@ -926,7 +1060,7 @@ var eco_scene: EcoScene
 func _quest_dialogue(npc: Npc, quest: Dictionary) -> bool:
 	var lines: Array[String] = []
 	for line in quest["lines"]:
-		lines.append(String(line))
+		lines.append(Falas.fill(String(line)))
 	if lines.is_empty():
 		return false
 	var quest_id: String = quest["quest"]
@@ -952,6 +1086,61 @@ func _quest_dialogue(npc: Npc, quest: Dictionary) -> bool:
 		dialogue.finished.connect(play_eco.bind(eco), CONNECT_ONE_SHOT)
 	dialogue.open(_speaker_for(npc), lines, "fala", _dialogue_choice)
 	return true
+
+
+## Quadro de campeões das festas (Codex, 20/12) na parede do Empório: o painel fica vazio até o primeiro
+## 1º lugar numa festa; depois mostra o nome do jogador.
+const CHAMPION_BOARD := preload("res://assets/interior/quadro_campeoes_emporio.png")
+const CHAMPION_BOARD_POS := Vector2(35, 14)
+const CHAMPION_NAME_RECT := Rect2(10, 22, 96, 14)
+
+
+func _add_champion_board() -> void:
+	var board := Sprite2D.new()
+	board.name = "QuadroCampeoes"
+	board.texture = CHAMPION_BOARD
+	board.centered = false
+	board.scale = Vector2(0.5, 0.5)
+	board.position = CHAMPION_BOARD_POS
+	var background := current_map.get_node_or_null("FundoEmporio")
+	current_map.add_child(board)
+	if background != null:
+		current_map.move_child(board, background.get_index() + 1)
+	var champion := GameState.champion_name()
+	if champion == "":
+		return
+	var label := Label.new()
+	label.name = "Nome"
+	label.text = champion
+	label.position = CHAMPION_NAME_RECT.position
+	label.size = CHAMPION_NAME_RECT.size
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.clip_text = true
+	label.add_theme_color_override("font_color", Color("#4f2811"))
+	# Nomes compridos: a fonte diminui para caber nos 96 px do painel.
+	var font_size := 12 if champion.length() <= 12 else (10 if champion.length() <= 16 else 8)
+	label.add_theme_font_size_override("font_size", font_size)
+	board.add_child(label)
+
+
+## História 5: usa o objeto da história da mina (mensagem, Eco e, se foi levado, some do chão).
+func _use_mine_relic(relic_id: String) -> void:
+	var was_done := GameState.quest_status("pedra_mae") == "done"
+	var result := GameState.use_mine_relic(relic_id)
+	if String(result["message"]) == "":
+		return
+	var message := String(result["message"])
+	if not was_done and GameState.quest_status("pedra_mae") == "done":
+		message += " História concluída: A Pedra-Mãe!"
+	hud.show_message(message)
+	if bool(result["taken"]) and current_map is MineMap:
+		(current_map as MineMap).take_relic()
+	if String(result["eco"]) != "":
+		Sfx.play("conquista")
+		play_eco(String(result["eco"]))
+	elif bool(result["taken"]):
+		Sfx.play("colher")
 
 
 ## Toca um Eco pela primeira vez (marca como visto no fim). Pausa o jogo enquanto toca.
@@ -993,7 +1182,9 @@ func _propose_to(npc: Npc) -> void:
 
 ## "Presentear" (ou "Concurso", na festa) na conversa: troca a caixa pela tela, sem despausar no meio.
 func _on_dialogue_choice() -> void:
-	if _dialogue_choice == CADERNO_CHOICE:
+	if _dialogue_choice == HELENA_CHOICE:
+		_helena_decision(true)
+	elif _dialogue_choice == CADERNO_CHOICE:
 		caderno.open()
 	elif _dialogue_choice == CONTEST_CHOICE:
 		trade.open(TradeScreen.Mode.CONTEST, "", _gift_npc)
@@ -1241,12 +1432,214 @@ func _close_modal() -> void:
 	if is_instance_valid(_talk_npc):
 		_talk_npc.end_talk()
 	_talk_npc = null
+	# Fim de conversa, tela ou noite: hora de ver se uma fase da história fechou.
+	_check_chapter.call_deferred()
 
 
-## Presente entregue (trade): o morador ri se adorou ou gostou.
+## Fala de quem tem a ver com o acontecimento do dia ("" se nada): a Dita conserta a ponte da cheia
+## com a madeira; o Seu Tião ensina o espantalho depois da noite dos corvos (e dá um).
+func _happening_line(npc_id: String) -> String:
+	if npc_id == "dita" and GameState.flood_active():
+		if GameState.fix_flooded_bridge():
+			if current_map != null and String(current_map.map_id) == "road":
+				_apply_flood()
+			return "Madeira boa! Já mandei reforçar a ponte da Estrada: pode passar. E dizem que o peixe graúdo subiu o riacho com a cheia..."
+		return "A cheia levantou as tábuas da ponte da Estrada. Me traz %d de madeira que eu conserto hoje mesmo." % GameData.FLOOD_WOOD
+	if npc_id == "tiao" and GameState.day - int(GameState.happenings.get("corvos_dia", -99)) <= 2 and not GameState.has_flag("espantalho_tiao"):
+		GameState.set_flag("espantalho_tiao")
+		GameState.add_item("scarecrow", 1)
+		return "Corvo na sua roça, é? No meu tempo a gente punha espantalho. Toma este, finca no meio da lavoura: ele guarda as plantas em volta."
+	return ""
+
+
+## Cheia do riacho: as tábuas da ponte da Estrada (as células de água debaixo da ponte que dão
+## passagem) ficam bloqueadas enquanto a cheia durar.
+var _flood_cells: Array[Vector2i] = []
+
+
+func _apply_flood() -> void:
+	if current_map == null or String(current_map.map_id) != "road":
+		return
+	var obstacles := current_map.obstacles
+	for cell in _flood_cells:
+		obstacles.erase_cell(cell)
+	_flood_cells.clear()
+	var bridge := current_map.get_node_or_null("Ponte") as Sprite2D
+	# Codex (21/12): na cheia, a ponte de tábuas levantadas e correnteza (folha 4×4 a 10 fps); depois
+	# do conserto ou do fim da cheia, a ponte de sempre.
+	if bridge != null:
+		_set_bridge_art(bridge, GameState.flood_active())
+	if not GameState.flood_active():
+		return
+	if bridge == null:
+		return
+	var used := obstacles.get_used_cells()
+	if used.is_empty():
+		return
+	var source := obstacles.get_cell_source_id(used[0])
+	var atlas := obstacles.get_cell_atlas_coords(used[0])
+	var rect := bridge.get_rect()
+	var a := current_map.world_to_cell(bridge.to_global(rect.position))
+	var b := current_map.world_to_cell(bridge.to_global(rect.end))
+	for x in range(a.x, b.x + 1):
+		for y in range(a.y, b.y + 1):
+			var cell := Vector2i(x, y)
+			if current_map.is_water(cell) and not current_map.is_blocked(cell):
+				obstacles.set_cell(cell, source, atlas)
+				_flood_cells.append(cell)
+
+
+const BRIDGE_ART := preload("res://assets/road/ponte_2x.png")
+const BRIDGE_FLOOD_ART := preload("res://assets/road/ponte_cheia_anim_2x.png")
+const BRIDGE_FLOOD_FPS := 10.0
+var _bridge_anim: Sprite2D
+var _bridge_clock := 0.0
+
+
+func _set_bridge_art(bridge: Sprite2D, flooded: bool) -> void:
+	if flooded:
+		bridge.texture = BRIDGE_FLOOD_ART
+		bridge.hframes = 4
+		bridge.vframes = 4
+		_bridge_anim = bridge
+	else:
+		if bridge.texture == BRIDGE_FLOOD_ART:
+			bridge.texture = BRIDGE_ART
+		bridge.hframes = 1
+		bridge.vframes = 1
+		bridge.frame = 0
+		_bridge_anim = null
+
+
+## Enfeites da história nos mapas (Codex, 21/12): a fazendinha do Juca na Estrada (8 corações dele) e a
+## faixa da Assembleia no coreto no dia da votação.
+const FAZENDINHA_ART := preload("res://assets/road/fazendinha_juca_2x.png")
+const FAZENDINHA_CORNER := Vector2(418, 567)
+const ASSEMBLY_BANNER_ART := preload("res://assets/village/festas/faixa_assembleia_2x.png")
+const ASSEMBLY_BANNER_POS := Vector2(-46, -68)
+
+
+func _add_story_decor() -> void:
+	var map_id := String(current_map.map_id)
+	if map_id == "road" and GameState.has_flag("fazendinha_juca"):
+		var farmlet := Sprite2D.new()
+		farmlet.name = "FazendinhaJuca"
+		farmlet.texture = FAZENDINHA_ART
+		farmlet.centered = false
+		farmlet.scale = Vector2(0.5, 0.5)
+		# Nó na base (ordem de profundidade com quem passa); o desenho sobe pelo offset.
+		farmlet.position = FAZENDINHA_CORNER + Vector2(0, FAZENDINHA_ART.get_height() * 0.5)
+		farmlet.offset = Vector2(0, -FAZENDINHA_ART.get_height())
+		current_map.add_child(farmlet)
+	if map_id == "village":
+		_add_school_yard()
+	if map_id == "village" and GameState.day == GameData.VOTE_DAY:
+		var coreto := current_map.get_node_or_null("Interactables/Coreto")
+		if coreto != null:
+			var banner := Sprite2D.new()
+			banner.name = "FaixaAssembleia"
+			banner.texture = ASSEMBLY_BANNER_ART
+			banner.centered = false
+			banner.scale = Vector2(0.5, 0.5)
+			banner.position = ASSEMBLY_BANNER_POS
+			banner.set_meta("decor", true)
+			banner.z_index = 1 # à frente das colunas do coreto
+			banner.set_meta("fx_child", true)
+			coreto.add_child(banner)
+
+
+## Escola (Codex, 21/12): o pátio de terra com amarelinha por baixo de tudo, a (0, 115) do canto da
+## fachada, e a horta da escola (8 corações da Rosa) ao lado, a (176, 52) e (176, 96).
+const SCHOOL_YARD_ART := preload("res://assets/buildings/patio_escola_2x.png")
+const SCHOOL_YARD_AT := Vector2(0, 115)
+const SCHOOL_GARDEN: Array = [["res://assets/village/horta_escola_flores_2x.png", Vector2(176, 52)],
+	["res://assets/village/horta_escola_verduras_2x.png", Vector2(176, 96)]]
+
+
+func _add_school_yard() -> void:
+	var art := current_map.get_node_or_null("Interactables/Escola/Arte") as Sprite2D
+	if art == null:
+		return
+	var corner := art.global_position + art.offset * art.scale
+	# Por baixo de tudo: o mapa ordena pela altura do nó, então o nó fica logo acima das camadas do
+	# chão (y = -15) e o desenho desce pelo offset até o lugar certo.
+	var yard := Sprite2D.new()
+	yard.name = "PatioEscola"
+	yard.texture = SCHOOL_YARD_ART
+	yard.centered = false
+	yard.scale = Vector2(0.5, 0.5)
+	yard.set_meta("decor", true)
+	var spot := corner + SCHOOL_YARD_AT
+	yard.position = Vector2(spot.x, -15.0)
+	yard.offset = Vector2(0, (spot.y + 15.0) * 2.0)
+	current_map.add_child(yard)
+	if not GameState.has_flag("horta_escola"):
+		return
+	var garden_cells: Array[Vector2i] = []
+	for spec: Array in SCHOOL_GARDEN:
+		var texture := load(String(spec[0])) as Texture2D
+		var bed := Sprite2D.new()
+		bed.name = String(spec[0]).get_file().get_basename()
+		bed.texture = texture
+		bed.centered = false
+		bed.scale = Vector2(0.5, 0.5)
+		# Nó na base do canteiro (profundidade com quem passa); o desenho sobe pelo offset.
+		bed.position = corner + spec[1] + Vector2(0, texture.get_height() * 0.5)
+		bed.offset = Vector2(0, -texture.get_height())
+		current_map.add_child(bed)
+		# A linha da base do canteiro bloqueia (ninguém pisa na horta).
+		var left := current_map.world_to_cell(bed.position - Vector2(0, 1))
+		var right := current_map.world_to_cell(bed.position + Vector2(texture.get_width() * 0.5 - 1, -1))
+		for x in range(left.x, right.x + 1):
+			garden_cells.append(Vector2i(x, left.y))
+	var obstacles := current_map.obstacles
+	var used := obstacles.get_used_cells()
+	if used.is_empty():
+		return
+	for cell in garden_cells:
+		if obstacles.get_cell_source_id(cell) == -1:
+			obstacles.set_cell(cell, obstacles.get_cell_source_id(used[0]), obstacles.get_cell_atlas_coords(used[0]))
+
+
+## Encerramento de capítulo (Codex, 20/12): quando a fase da história acontece (Pipoca entregue, Mina
+## Velha aberta, praça iluminada no inverno), a ilustração da fase uma vez, com o título; toque
+## avança. Só com o jogo livre (nada aberto, sem troca de mapa, de noite ou em teste).
+func _check_chapter() -> void:
+	if not BedRoutine.animate or _is_busy() or picture.is_showing():
+		return
+	var id := GameState.next_chapter()
+	if id != "":
+		show_chapter(id)
+
+
+## Mostra uma ilustração de capítulo (também da Debug Room, sem marcar como vista).
+func show_chapter(id: String, mark_seen := true) -> bool:
+	if not picture.show_picture("res://assets/ui/capitulos/%s.png" % id, "", "", 5.0):
+		return false
+	if id == "06_o_vale_que_fica":
+		var people := GameState.population()
+		picture.set_plaque("%d %s" % [people, "morador" if people == 1 else "moradores"], GameData.CHAPTER_PLAQUE)
+	if mark_seen and not GameState.chapters_seen.has(id):
+		GameState.chapters_seen.append(id)
+	_open_modal()
+	picture.finished.connect(_close_modal_after_chapter, CONNECT_ONE_SHOT)
+	return true
+
+
+func _close_modal_after_chapter() -> void:
+	pause_menu.locked = false
+	get_tree().paused = false
+
+
+## Presente entregue (trade): o morador ri se adorou ou gostou, com o balão da reação.
 func _on_gifted(npc_id: String, reaction: String) -> void:
-	if is_instance_valid(_talk_npc) and _talk_npc.npc_id == npc_id and reaction in ["love", "like"]:
+	if not is_instance_valid(_talk_npc) or _talk_npc.npc_id != npc_id:
+		return
+	if reaction in ["love", "like"]:
 		_talk_npc.play_gesture("rir", "conversar")
+	# Balão de reação (Codex, 20/12): coração quando adora, alegria quando gosta, tristeza quando não.
+	if ReactionBubble.GIFT.has(reaction):
+		ReactionBubble.pop(_talk_npc, String(ReactionBubble.GIFT[reaction]))
 
 
 ## Música do lugar, da hora e do clima (Pacote M).
@@ -1400,7 +1793,8 @@ func _on_day_end_finished() -> void:
 	await _wedding_scene()
 	_sleeping = false
 	_close_modal()
-	hud.show_message("Dia %d." % GameState.day)
+	var news := GameState.happenings_text()
+	hud.show_message("Dia %d." % GameState.day + (" " + news if news != "" else ""))
 
 
 ## Manhã do casamento (romance do Codex, 19/12): na praça, a cerimônia com o Seu Tião, a Lina, a Cida

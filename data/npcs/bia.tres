@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="NpcDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc_definition.gd" id="1_npc"]
+[ext_resource type="Texture2D" path="res://assets/characters/npc_bia.png" id="2_sheet"]
+[ext_resource type="Texture2D" path="res://assets/ui/retrato_bia.png" id="3_portrait"]
+
+[resource]
+script = ExtResource("1_npc")
+id = "bia"
+display_name = "Enfermeira Bia"
+role = "Enfermeira do Posto de Saúde"
+home = "Posto de Saúde, ao norte da praça"
+sheet = ExtResource("2_sheet")
+sprite_scale = 0.5
+greeting = "Oi! Bia, enfermeira. O Posto de Saúde voltou a abrir porque o vale voltou a ter gente. Dor, tosse ou só vontade de conversar: a porta está aberta."
+lines = Array[String](["Chá de ervas da Helena resolve muita coisa. O resto, a gente resolve junto.", "Se você desmaiar de cansaço, eu fico sabendo. Vila pequena, notícia rápida.", "O Seu Tião mede a pressão toda segunda. Diz que é pra mim não ficar sozinha no posto.", "Água, chapéu e dormir cedo. Parece conselho de avó, e é.", "Já atendi três crianças hoje: dois joelhos ralados e um Juca com um feijão no nariz."])
+loves = PackedStringArray("herbal_tea", "mel_margarida", "salada")
+likes = PackedStringArray("suco_de_pitanga", "pitanga", "mushroom")
+dislikes = PackedStringArray("molho_de_pimenta", "hidromel")
+love_line = "%s! Você cuida de quem cuida. Obrigada de verdade."
+like_line = "%s, que delícia. Obrigada!"
+neutral_line = "Ah, %s. Obrigada pela lembrança."
+dislike_line = "%s... vou guardar pra uma emergência. Obrigada."
+birthday_season = "winter"
+birthday_day = 3
+birthday_line = "Hoje é meu aniversário! Passei o dia atendendo, mas o Juca trouxe um desenho. Valeu o dia."
+birthday_thanks = "Pra mim? Vou deixar no posto, que todo mundo vai ver."
+board_notes = PackedStringArray("Posto de Saúde precisa de %s. Obrigada!", "Bia procura %s para os remédios caseiros.")
+schedule = {"doors": {"village": {"": Vector2i(24, 20), "posto_saude": Vector2i(24, 20)}, "posto_saude": {"*": Vector2i(7, 9)}}, "dry": [[360, ""], [480, "posto_saude", Vector2i(12, 5), Vector2i(0, 1)], [1020, "village", Vector2i(15, 23), Vector2i(0, 1)], [1140, ""]], "wet": [[360, ""], [480, "posto_saude", Vector2i(12, 5), Vector2i(0, 1)], [1080, ""]]}
+festival_cell = Vector2i(12, 22)
+festival_facing = Vector2i(1, 0)
+festival_line = "Festa boa é festa com água e chapéu. Bebe água, viu?"
+portrait = ExtResource("3_portrait")
+arrives_year = 2
+arrives_day = 0
+arrives_flag = "posto"

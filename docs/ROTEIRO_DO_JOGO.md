@@ -193,6 +193,8 @@ São 16 quests únicas, uma ou duas por morador. Cada uma só começa numa janel
 
 **Já no jogo (16/12):** O livro-caixa (Cida, no Empório no dia 28 de cada estação, das 16h às 18h: 5 colheitas diferentes, Eco 3 e desconto de freguesia de 5% nas compras) e O banco vazio (Seu Tião, com o coreto reformado, na praça ao fim da tarde de sol, com 5 corações: o Eco 4 toca na própria conversa). Com elas, os 4 Ecos da vila estão no jogo.
 
+**Já no jogo (21/12):** A viga mestra (Dita), Chá de lua cheia e A carta que ela não mandou (Helena), Cem galinhas (Juca), Carta para a cidade (Lina) e Aula de campo (Rosa). Com elas, as 16 histórias da tabela estão no jogo.
+
 **Os 8 Ecos.** Cada um é aberto por uma das quests acima ou da mina:
 
 1. Chafariz: a moedinha do Juca.
@@ -394,9 +396,9 @@ Quase tudo cabe nos sistemas que já existem. As cartas já têm gatilhos por da
 5. **Pacote Abrigos:** galinheiro e curral, feno, foice e venda de animais por encomenda. *Feito em 19/12.*
 6. **Pacote Águas:** pesca por água (beira e fundo), Poço da Pedreira, 10 peixes novos e iscas. *Feito em 19/12.*
 7. **Pacote História 3:** Dita, Seu Elias, Marina e Rafa (moradores, casas e a expansão da vila), mais as cenas de casamento dos 5 candidatos. *Feito em 19/12.*
-8. **Pacote História 4:** cenas de coração de todos e os eventos menores do calendário.
-9. **Pacote História 5:** Ecos da mina, lago subterrâneo e o caderno do Bastião ligado ao Golem.
-10. **Ano 2:** Enfermeira Bia, Dia da Aurora, A Moda do Vale e a votação da mineradora.
+8. **Pacote História 4:** cenas de coração de todos e os eventos menores do calendário. *Feito em 20/12.*
+9. **Pacote História 5:** Ecos da mina, lago subterrâneo e o caderno do Bastião ligado ao Golem. *Feito em 20/12.*
+10. **Ano 2:** Enfermeira Bia, Dia da Aurora, A Moda do Vale e a votação da mineradora. *Feito em 20/12.*
 11. **Ano 3:** Cooperativa e Pousada, com o epílogo.
 
 **Arte para o Codex.** O pedido completo está em `docs/arte_roteiro_moradores.md`, no projeto: pessoas, casas, interiores e móveis dos moradores novos, abrigos dos animais, peixes novos e as imagens dos Ecos, em três prioridades (Ano 1, Ano 2 e Ano 3).
@@ -409,6 +411,6 @@ Estas escolhas mudam o tom ou o tamanho do trabalho. Cada uma tem uma proposta p
 - [x] **A mineradora entra?** Proposta: sim, como pressão leve e sem derrota. Sem ela, o Ano 2 perde o grande objetivo.
 - [ ] **Segundo pretendente?** Decidido: Joana, Seu Elias e os novos Rafa e Marina, além da Helena (5 candidatos).
 - [x] **Até onde vai o jogo?** Proposta: o roteiro fecha no Ano 3, com um epílogo, e o jogo continua livre depois.
-- [ ] **Os pais da Lina aparecem?** Proposta: só de visita na Festa da Colheita do Ano 2; a Lina continua com o Tião.
+- [x] **Os pais da Lina aparecem?** Feito como a proposta (21/12): respondem por carta e visitam na Festa da Colheita depois da Carta para a cidade (cena falada, sem sprite); a Lina continua com o Tião.
 - [x] **Nomes dos moradores novos** (Dita, Seu Elias, Bia, Dona Nena) e do avô (Bastião): todos ajustáveis.
 - [x] **Os Ecos têm arte própria?** Proposta: sim, uma imagem sépia por Eco (8 peças do Codex). Sem ela, a cena usa o mapa atual com filtro sépia.

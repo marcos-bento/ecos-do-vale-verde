@@ -92,7 +92,10 @@ func _test_heart_events() -> void:
 	GameState.mark_heart_event("helena", 2)
 	_check(GameState.pending_heart_event("helena") == 0, "Vista: não repete")
 	GameState.add_friendship("helena", 500)
-	_check(GameState.pending_heart_event("helena") == 6, "Pulou para 7 corações: mostra a de 6 (a maior)")
+	# 21/12: a cena de 6 da Helena espera "A carta que ela não mandou".
+	_check(GameState.pending_heart_event("helena") == 4, "Pulou para 7 corações: sem a carta, mostra a de 4")
+	GameState.set_flag("carta_helena")
+	_check(GameState.pending_heart_event("helena") == 6, "Com a carta: mostra a de 6 (a maior)")
 	_check(GameState.pending_heart_event("tiao") == 0, "Outros moradores não têm")
 
 
@@ -228,7 +231,7 @@ func _test_save_v15() -> void:
 		"noivo e casado": func(d: Dictionary) -> void: d["relationship"]["engaged"] = "helena",
 		"casado sem dia": func(d: Dictionary) -> void: d["relationship"]["married_day"] = 0,
 		"fala de coração inventada": func(d: Dictionary) -> void: d["relationship"]["heart_events"]["helena"] = [3],
-		"fala de quem não tem": func(d: Dictionary) -> void: d["relationship"]["heart_events"]["tiao"] = [2],
+		"fala de quem não tem": func(d: Dictionary) -> void: d["relationship"]["heart_events"]["valter"] = [2],
 	}
 	for label: String in bad_cases:
 		var data: Dictionary = good.duplicate(true)

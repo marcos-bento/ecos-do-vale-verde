@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="PlaceDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/maps/place_definition.gd" id="1_place"]
+[ext_resource type="Texture2D" path="res://assets/buildings/escola_base_anim_2x.png" id="2_art"]
+
+[resource]
+script = ExtResource("1_place")
+id = "Escola"
+map_id = "village"
+kind = 0
+display_name = "Escola"
+cells = Array[Vector2i]([Vector2i(32, 20)])
+blocked = Array[Vector2i]([Vector2i(30, 20), Vector2i(31, 20), Vector2i(33, 20), Vector2i(34, 20)])
+texture = ExtResource("2_art")
+texture_scale = 0.5
+foot = Vector2i(32, 20)
+target_map = "escola"
+target_entry = "porta"
+condition = "npc:rosa"
+entry_id = "porta_escola"
+entry_cell = Vector2i(32, 21)
+clear_area = Rect2i(29, 16, 10, 7)

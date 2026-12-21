@@ -92,6 +92,8 @@ const ITEMS := {
 	"milk": preload("res://data/items/milk.tres"),
 	"milk_large": preload("res://data/items/milk_large.tres"),
 	"herbal_tea": preload("res://data/items/herbal_tea.tres"),
+	# Histórias de morador (21/12): o chá da Helena na lua cheia.
+	"cha_do_luar": preload("res://data/items/cha_do_luar.tres"),
 	"fishing_rod": preload("res://data/items/fishing_rod.tres"),
 	"lambari": preload("res://data/items/lambari.tres"),
 	"tilapia": preload("res://data/items/tilapia.tres"),
@@ -204,12 +206,15 @@ const ITEMS := {
 	"curimbata": preload("res://data/items/curimbata.tres"),
 	"bagre_cego": preload("res://data/items/bagre_cego.tres"),
 	"enguia_luminosa": preload("res://data/items/enguia_luminosa.tres"),
+	"peixe_eco": preload("res://data/items/peixe_eco.tres"),
 	"bota_velha": preload("res://data/items/bota_velha.tres"),
 	"garrafa_com_bilhete": preload("res://data/items/garrafa_com_bilhete.tres"),
 	"moeda_antiga_1965": preload("res://data/items/moeda_antiga_1965.tres"),
 	"isca_minhoca": preload("res://data/items/isca_minhoca.tres"),
 	"isca_cupim": preload("res://data/items/isca_cupim.tres"),
 	"scarecrow": preload("res://data/items/scarecrow.tres"),
+	# Codex (21/12): o espantalho da Aurora, do galpão do Tião (8 corações). Protege igual ao comum.
+	"scarecrow_aurora": preload("res://data/items/scarecrow_aurora.tres"),
 	"fence": preload("res://data/items/fence.tres"),
 	"bait": preload("res://data/items/bait.tres"),
 	"copper_ring": preload("res://data/items/copper_ring.tres"),
@@ -346,6 +351,7 @@ const RECIPES := {
 	"doce_de_abobora": {"ingredients": {"pumpkin": 1, "milk": 1}, "energy": 45, "buffs": ["affinity"]},
 	"peixe_assado": {"ingredients": {"tilapia": 1}, "energy": 30, "buffs": ["luck"]},
 	"pinhao_cozido": {"ingredients": {"pinhao": 3}, "energy": 30, "buffs": ["cure"]},
+	"cha_do_luar": {"ingredients": {"lemon_balm": 2}, "energy": 20, "buffs": ["max_energy"]},
 	"suco_de_pitanga": {"ingredients": {"pitanga": 2}, "energy": 15, "buffs": ["speed"]},
 	"torta_de_morango": {"ingredients": {"strawberry": 2, "egg": 1, "milk": 1}, "energy": 40, "buffs": ["charisma"]},
 	"caldo_de_peixe": {"ingredients": {"lambari": 2, "potato": 1}, "energy": 35, "buffs": ["luck"]},
@@ -431,6 +437,7 @@ const CRAFT_INFO := {
 	"fertilizer": "Use na terra arada: a planta cresce mais rápido até a colheita.",
 	"bait": "Na mochila, o peixe morde mais rápido e vem peixe melhor. Gasta uma por peixe.",
 	"scarecrow": "Ponha na fazenda: os corvos não chegam a %d células dele.",
+	"scarecrow_aurora": "O espantalho de pano florido da Aurora. Ponha na fazenda: os corvos não chegam a %d células dele.",
 	"sprinkler": "Ponha na fazenda: rega sozinho as 8 células em volta toda manhã.",
 	"copper_ring": "Na mochila: as ferramentas gastam 1 de energia a menos.",
 	"quartz_amulet": "Na mochila: mais sorte na pesca, na Pedreira, no mato e na lenha.",
@@ -457,7 +464,7 @@ const CRAFT_INFO := {
 ## Objetos que se põem no chão (segure e Usar numa célula livre à frente): onde podem ficar.
 ## Machado ou picareta na mão, Usar no objeto o devolve para a mochila.
 const PLACEABLES := {
-	"fence": ["farm"], "scarecrow": ["farm"], "sprinkler": ["farm"],
+	"fence": ["farm"], "scarecrow": ["farm"], "scarecrow_aurora": ["farm"], "sprinkler": ["farm"],
 	"chair": ["house", "farm"], "small_table": ["house", "farm"], "flower_pot": ["house", "farm"],
 	"wooden_chest": ["house", "farm", "mine"],
 	"cheese_press": ["farm", "house"], "mayo_machine": ["farm", "house"], "jelly_pot": ["farm", "house"], "pickle_barrel": ["farm", "house"],
@@ -466,6 +473,7 @@ const PLACEABLES := {
 }
 const PLACED_TEXTURES := {
 	"fence": preload("res://assets/craft/fence_2x.png"), "scarecrow": preload("res://assets/craft/scarecrow_2x.png"),
+	"scarecrow_aurora": preload("res://assets/craft/scarecrow_aurora_2x.png"),
 	"sprinkler": preload("res://assets/craft/sprinkler_2x.png"), "chair": preload("res://assets/craft/chair_2x.png"),
 	"small_table": preload("res://assets/craft/small_table_2x.png"), "flower_pot": preload("res://assets/craft/flower_pot_2x.png"),
 	"wooden_chest": preload("res://assets/interior/bau.png"),
@@ -477,7 +485,7 @@ const PLACED_TEXTURES := {
 }
 ## Objetos postos com arte 2x (o dobro do tamanho no mundo, desenhados em 0.5) que não animam.
 ## 04/12: cadeira, cerca, vaso e espantalho do Codex; 05/12: mesinha e irrigador (jatos: SprinklerVisual).
-const PLACED_HD := ["wooden_chest", "juicer", "flour_oven", "mortar", "chair", "fence", "flower_pot", "scarecrow", "small_table", "sprinkler"]
+const PLACED_HD := ["wooden_chest", "juicer", "flour_oven", "mortar", "chair", "fence", "flower_pot", "scarecrow", "scarecrow_aurora", "small_table", "sprinkler"]
 
 ## Máquinas de produtos (passo 2 do plano): postas no chão, recebem o insumo e, depois de "minutes"
 ## de jogo, o produto fica pronto para pegar. "inputs": insumo -> [quantidade, qualidade forçada ("" =
@@ -591,6 +599,8 @@ const BAIT := "bait"
 const BAIT_WAIT := 0.5
 const SPRINKLER := "sprinkler"
 const SCARECROW := "scarecrow"
+## Tudo o que espanta corvo (o comum e o da Aurora).
+const SCARECROWS: Array[String] = ["scarecrow", "scarecrow_aurora"]
 const SCARECROW_RADIUS := 4
 ## Corvos: com CROW_MIN_CROPS ou mais plantas sem espantalho por perto, à noite um corvo pode
 ## comer uma (chance CROW_CHANCE).
@@ -606,6 +616,8 @@ const WORKBENCH_CELL := Vector2i(24, 4)
 ##   friend: o morador ensina na conversa ao chegar aos corações; milestone: ao completar uma marca
 ##   do diário (categoria, total, item opcional); book: livro à venda no Empório.
 const RECIPE_SOURCES := {
+	# Histórias de morador (21/12): a Helena ensina na noite de lua cheia.
+	"cha_do_luar": {"type": "quest", "quest": "cha_lua_cheia"},
 	"sopa_de_nabo": {"type": "start"}, "omelete": {"type": "start"}, "salada": {"type": "start"},
 	"fence": {"type": "start"}, "fertilizer": {"type": "start"}, "maca_do_amor": {"type": "start"},
 	"pure_de_batata": {"type": "tv"}, "pamonha": {"type": "tv"}, "caldo_de_peixe": {"type": "tv"},
@@ -653,8 +665,9 @@ const RECIPE_SOURCES := {
 	"crusher": {"type": "milestone", "category": "mine_floor", "target": 5},
 	"washer": {"type": "milestone", "category": "mine_floor", "target": 8},
 	"smelter": {"type": "milestone", "category": "mine_floor", "target": 10},
-	# Pacote V: o Golem se aprende no fundo da mina (mais golens nos andares de GOLEM_FLOORS).
-	"golem": {"type": "milestone", "category": "mine_floor", "target": 12},
+	# História 5 (20/12): o Golem se aprende com o caderno do Bastião (andar 12), quando a Joana forja
+	# as juntas (quest "caderno_bastiao"); mais golens nos andares de GOLEM_FLOORS.
+	"golem": {"type": "quest", "quest": "caderno_bastiao"},
 }
 const TV_RECIPES: Array[String] = ["pure_de_batata", "pamonha", "caldo_de_peixe", "doce_de_abobora", "bolo_de_milho", "salada_verde", "quiabo_refogado"]
 const TV_COOKING_SHOW := "Cozinha do Vale"
@@ -751,6 +764,9 @@ const NPCS := {
 	"marina": preload("res://data/npcs/marina.tres"),
 	"elias": preload("res://data/npcs/elias.tres"),
 	"rafa": preload("res://data/npcs/rafa.tres"),
+	# Ano 2 (20/12): a Enfermeira Bia (Posto de Saúde) e o Dr. Valter, que só visita (VISITORS).
+	"bia": preload("res://data/npcs/bia.tres"),
+	"valter": preload("res://data/npcs/valter.tres"),
 }
 ## TV da casa: começa desligada; Usar liga e pergunta o canal (TvScreen). Cada canal dá algo que
 ## vale a pena: 1 natureza (previsão de amanhã e um segredo da lagoa, do mato ou da roça), 2 receitas
@@ -970,7 +986,8 @@ const PROPOSAL_LINES := {
 	"married": "Você já me deu o pingente mais bonito do vale. Eu uso todo dia, viu?",
 }
 ## Falas especiais que aparecem uma vez, na primeira conversa do dia em que os corações chegam lá.
-## História 3: os arcos dos 4 candidatos novos (2, 4, 6 e 8 corações), além da Helena.
+## História 3: os arcos dos 4 candidatos novos (2, 4, 6 e 8 corações), além da Helena. Pacote
+## História 4: os outros moradores, com 2, 5 e 8 (o que deixam está em HEART_REWARDS).
 const HEART_EVENTS := {
 	"joana": {
 		2: "O martelo que eu uso era do meu pai. Ninguém mais pega nele. Só estou te contando porque você perguntou com jeito.",
@@ -996,17 +1013,121 @@ const HEART_EVENTS := {
 		6: "Escrevi no relatório que o riacho é o mais vivo da região. Não escrevi que o vale também me deixou mais viva.",
 		8: "Se eu ficar no vale, quero que seja por um motivo bom. Acho que encontrei. A Cida vende pingentes de quartzo, sabia?",
 	},
+	# Pacote História 4 (roteiro, "Cenas de coração"): os outros moradores com 2, 5 e 8 corações. Os
+	# do Ano 1 contam um pedaço do passado; os que chegam depois seguem o molde ofício, dor e motivo.
+	"tiao": {
+		2: "Olha esta foto. Festa da Colheita de 1979: eu, magrelo, e a sua avó com a maior abóbora do vale no colo. Ela ganhou de lavada. Eu carreguei a abóbora.",
+		5: "No ano em que o vale calou, a Aurora ficou sozinha lá em cima. Eu tinha a Lina pequena, a horta, as costas doendo... Fui adiando a visita. Quando subi, ela já tinha parado de plantar. Nunca me perdoei por isso.",
+		8: "Toma. É a chave do galpão velho da fazenda; a Aurora me deu pra guardar. Tem madeira, pedra e um espantalho que ela mesma costurou. Agora é seu. Sempre foi, na verdade.",
+	},
+	"lina": {
+		2: "Posso te contar um segredo? Tem noite que eu acho que o papai e a mamãe não vão voltar da cidade. Não conta pro vovô, ele fica triste.",
+		5: "Olha meu caderno! Desenhei a sua fazenda do jeito que o vovô conta que era: cheia de bicho, de flor e de gente. Falta pouco pra ficar igual.",
+		8: "Pessoal! Essa pessoa aqui é da minha família: é da fazenda! ...Pode, né? Eu já falei pra todo mundo.",
+	},
+	"cida": {
+		2: "Sabe quanto o vale me deve de fiado? Metade. E eu não cobro. Quem vai cobrar de quem está começando de novo?",
+		5: "Esse livro-caixa era do meu pai. Tem uma coluna inteira só pra Fazenda do Alto, da época da sua avó. Um dia eu queria ver essa coluna cheia de novo.",
+		8: "Mandei pintar a placa nova do Empório: \"produtos da Fazenda do Alto\". Vai lá ver. Freguês bom a gente põe na placa.",
+	},
+	"zeca": {
+		2: "Peixe gosta de assobio. Assim, ó: fiu-fiu-fiuuu. Funciona? Não sei. Mas pescar assobiando é melhor.",
+		5: "O Dito, meu irmão, assobiava descendo a mina pra eu saber que estava tudo bem. Até o dia em que o assobio parou. Desde então eu só desço até a beira do riacho.",
+		8: "Essa vara de bambu era do Dito. Ninguém pescou com ela desde aquele dia. Fica com você; ela gosta de peixe raro, e ele ia gostar de saber que voltou pra água.",
+	},
+	"juca": {
+		2: "Posso ver a sua vaca de perto? De pertinho mesmo? Eu nunca fiz carinho numa vaca.",
+		5: "Vou te contar uma coisa, mas não conta pra mãe: eu não quero ser ferreiro. Quero ser fazendeiro, igual você. Tenho medo de ela ficar triste.",
+		8: "Vem ver! Fiz uma fazendinha de pedrinha na beira do riacho: tem casa, tem lavoura e tem uma placa com o seu nome. A Lina ajudou só um pouco.",
+	},
+	"rosa": {
+		2: "Na cidade eu tinha 40 alunos numa sala só. Aqui são sete, e cada um me conta como foi o dia. Ainda estou me acostumando com tanto silêncio bom.",
+		5: "Queria que a escola tivesse uma horta. Criança que planta aprende conta, paciência e de onde vem a comida. Você me ajuda a pensar como?",
+		8: "A horta da escola nasceu! As crianças plantaram tudo sozinhas, do jeito que você ensinou. Separaram umas sementes de flor pra sua fazenda.",
+	},
+	"tonho": {
+		2: "Fiz uma moda pra você. Chama \"Terra que lembra\". Não ri, que eu fico sem graça e erro a afinação.",
+		5: "Sabe que eu nunca fiquei mais de um ano num lugar? Viola nas costas e estrada. É mais fácil ir embora antes de alguém pedir pra ficar.",
+		8: "Comprei a casa velha atrás do coreto. Vou reformar devagar, com a Dita. Pela primeira vez eu não estou contando os dias pra ir embora.",
+	},
+	"dita": {
+		2: "Olha esse encaixe: nem prego, nem cola. Meu tio-avô Bento fazia assim, e a casa dele está em pé faz setenta anos. Madeira boa conversa com a mão da gente.",
+		5: "Na cidade eu montava móvel de caixa, tudo igual, tudo de aglomerado. Um dia a fábrica fechou e eu percebi que nunca tinha feito nada que durasse.",
+		8: "Decidi: fico no vale. Aqui o que eu faço vira casa de gente, cocho de bicho, porta que fecha direito. Isso aqui é seu: sobrou da obra, e madeira boa não se joga fora.",
+	},
 	"helena": {
 		2: "Sabe que você é a primeira pessoa que pergunta das minhas ervas sem rir? Obrigada por isso.",
 		4: "Hoje acordei pensando na lagoa da sua fazenda... e em quem cuida dela. Bobagem minha.",
 		6: "Quando eu vim da cidade, achei que ia ficar só um verão. Agora não consigo imaginar ir embora. Acho que a culpa é sua.",
 		8: "Eu gosto muito de você. Pronto, falei. Não precisa responder agora... mas a tia vende uns pingentes de quartzo lindos, sabia?",
 	},
+	# Ano 2 (20/12): a Enfermeira Bia, no molde dos moradores novos (ofício, dor, motivo de ficar).
+	"bia": {
+		2: "Sabe o que eu mais faço no posto? Escuto. Metade da doença do vale é solidão. A outra metade é o Zeca que não usa chapéu.",
+		5: "Minha avó morava num vale igual a este. Quando o posto de lá fechou, ela passou mal de madrugada e não tinha ninguém. Foi por isso que eu virei enfermeira.",
+		8: "Me ofereceram um plantão na cidade, com salário de cidade. Eu disse não. Aqui eu sei o nome de todo mundo que eu cuido. Vou ficar, viu?",
+	},
+}
+## Cenas de passagem (Pacote História 4, roteiro "Eventos para popular o vale"): a vila vivendo sem
+## o jogador. Tocam sozinhas quando ele está no mapa na hora certa e os atores estão lá: cada fala
+## aparece no canto com o balão de reação sobre quem fala. Uma vez por estação cada.
+## Campos: map, from/to (minutos), season, weekday (0 = domingo), dry (só sem chuva), actors,
+## near (células até o primeiro ator; 0 = qualquer lugar do mapa), max_hearts ({morador: corações
+## abaixo dos quais acontece}), lines [quem, fala, reação].
+const PASSING_SCENES := {
+	# Ano 2: no apagão, o Tonho toca no coreto escuro, só com o lampião ("blackout": só em dia de apagão).
+	"viola_escuro": {"map": "village", "from": 1080, "to": 1260, "blackout": true, "actors": ["tonho"],
+		"lines": [["tonho", "Apagou tudo? Então a viola acende. Chega mais perto, que no escuro a música vai mais longe.", "musica"],
+			["tonho", "Essa aqui é de quando o vale ainda não tinha poste. O povo cantava pra achar o caminho de casa.", "musica"],
+			["tonho", "Pronto. Ninguém se perdeu. Viola é o lampião mais antigo que tem.", "felicidade"]]},
+	"sapo": {"map": "village", "from": 540, "to": 720, "season": "summer", "dry": true, "actors": ["lina", "juca"],
+		"lines": [["juca", "Esse sapo é meu! Eu vi primeiro!", "irritacao"], ["lina", "Ele pulou no MEU pé. Então ele escolheu.", "irritacao"],
+			["juca", "Sapo não escolhe nada, Lina!", "irritacao"], ["lina", "...Tá. Ele pode ser dos dois. Vai chamar Coronel.", "ideia"],
+			["juca", "Coronel. Gostei.", "felicidade"]]},
+	"peixe_1980": {"map": "village", "from": 1140, "to": 1200, "dry": true, "actors": ["tiao", "zeca"],
+		"lines": [["zeca", "Era um tucunaré deste tamanho, Tião. Em 1980. Você estava lá.", "admiracao"],
+			["tiao", "Estava, e era deste tamanho aqui. Um palmo, Zeca. Um palmo e meio, com boa vontade.", "duvida"],
+			["zeca", "Você é que tinha a mão pequena.", "irritacao"], ["tiao", "Quarenta anos e ele não larga esse peixe.", "felicidade"]]},
+	"galinha": {"map": "shop", "from": 540, "to": 660, "weekday": 3, "present": "elias", "actors": ["cida"],
+		"lines": [["cida", "Volta aqui, sua danada! Ela pulou do caminhão do Elias e entrou direto no Empório!", "surpresa"],
+			["cida", "Não, no balcão não! Nem no saco de farinha!", "irritacao"],
+			["cida", "Pronto... peguei. Quarta-feira é sempre assim. Esse Elias ainda me mata.", "nervosismo"]]},
+	"helena_livro": {"map": "farm", "from": 900, "to": 1080, "dry": true, "actors": ["helena"], "near": 3, "max_hearts": {"helena": 4},
+		"lines": [["helena", "Ah! Você chegou de mansinho... Não é nada, é só um livro.", "vergonha"],
+			["helena", "É de poesia. Ninguém na vila sabe que eu leio isso. Fica entre a gente?", "vergonha"]]},
+	"prego": {"map": "village", "from": 600, "to": 720, "weekday": 4, "dry": true, "actors": ["joana", "dita"],
+		"lines": [["dita", "Joana, me diz uma coisa: prego é ferro ou é madeira?", "duvida"],
+			["joana", "Ferro, Dita. Eu que faço.", "irritacao"], ["dita", "Mas só serve dentro da madeira. Então é meio madeira.", "ideia"],
+			["joana", "...Toda quinta essa conversa.", "pausa"]]},
+}
+const PASSING_REPEAT_DAYS := 28
+## Cheia do riacho: madeira que a Dita pede para consertar a ponte.
+const FLOOD_WOOD := 10
+const PASSING_LINE_SECONDS := 3.2
+
+
+## O que algumas falas de coração deixam (Pacote História 4): itens, uma marca (GameState.flags) e o
+## aviso no canto. A marca muda algo no jogo: o galpão do Tião, a placa do Empório, a vara do Dito
+## (mais peixe raro), a horta da escola etc.
+const HEART_REWARDS := {
+	"tiao": {8: {"items": {"wood": 30, "stone": 20, "scarecrow_aurora": 1}, "flag": "galpao_tiao",
+		"message": "Galpão velho aberto: madeira, pedra e o espantalho da Aurora."}},
+	"cida": {8: {"flag": "placa_emporio", "message": "O Empório agora vende \"produtos da Fazenda do Alto\"."}},
+	"zeca": {8: {"flag": "vara_dito", "message": "Vara de bambu do Dito: peixe raro morde mais."}},
+	"juca": {8: {"flag": "fazendinha_juca", "message": "A fazendinha do Juca está na beira do riacho."}},
+	"lina": {8: {"flag": "lina_tio", "message": "A Lina agora chama você de família."}},
+	"rosa": {8: {"items": {"daisy_seed": 5, "sunflower_seed": 5, "carnation_seed": 5}, "flag": "horta_escola",
+		"message": "A horta da escola nasceu."}},
+	"tonho": {8: {"flag": "tonho_fica", "message": "O Tonho vai ficar no vale."}},
+	"dita": {8: {"items": {"wood": 20}, "flag": "dita_fica", "message": "A Dita vai ficar no vale."}},
+	"bia": {8: {"items": {"herbal_tea": 5}, "flag": "bia_fica", "message": "A Bia vai ficar no vale. Ela deixou 5 chás de ervas na sua mochila."}},
 }
 ## Ecos (roteiro, 12/12): as 8 lembranças do vale, na ordem do Diário. Cada uma: título, quem conta
 ## (id de morador, ou "bastiao"/"aurora" para quem não é morador), a pista que o Diário mostra antes
 ## de ver e as falas da cena. A arte de cada uma (quando o Codex entregar) fica em
 ## res://assets/ecos/eco_<id>.png (1280x720, sépia); sem ela, a cena usa um fundo sépia liso.
+## O Eco final (Ano 2): toca no Dia da Aurora com os 8 de ECO_ORDER vistos.
+const ECO_FINAL := "final"
 const ECO_ORDER := ["chafariz", "semente", "livro", "banco", "lampiao", "mapa", "caderno", "pedra_mae"]
 const ECO_ART_DIR := "res://assets/ecos/"
 const ECO_NARRATOR_NAMES := {"bastiao": "Caderno do Bastião", "aurora": "Dona Aurora"}
@@ -1067,6 +1188,15 @@ const ECOS := {
 			"Quando a mina calou, achei que o coração tinha parado. Mas toda noite eu via um brilho fraquinho lá na Pedreira. Ele só estava esperando.",
 			"Eu não consegui manter o vale de pé sozinha. Ninguém consegue. É pra isso que existem as vilas.",
 			"Não cuide da fazenda por mim. Cuide do vale por vocês. E, de vez em quando, encosta a orelha no chão."]},
+	# Ano 2 (20/12): o Eco final, no Dia da Aurora, com os 8 vistos. Fica fora de ECO_ORDER (não é moldura).
+	"final": {"title": "O Caderno da Aurora", "narrator": "aurora",
+		"hint": "Com os 8 Ecos, algo acontece no Dia da Aurora (28 de outono).",
+		"lines": ["Última página. Escrevo devagar, que a mão já não obedece como antes.",
+			"Passei a vida achando que tinha de segurar o vale sozinha. A fazenda, a feira, a saudade do Bastião. Segurei até cansar.",
+			"Mas o vale nunca foi meu. Era do Tião que guardava semente, da Cida que guardava o livro, do Zeca que guardava o rio.",
+			"Se alguém da família ler isto, saiba: eu não queria que você salvasse a fazenda. Queria que o vale voltasse a ser um lugar onde se fica.",
+			"Se as luzes da praça estão acesas e tem gente no coreto, então deu certo. Obrigada por ficar.",
+			"Com amor, Aurora."]},
 }
 ## Diário, aba Moradores: onde a agenda põe o morador agora, em palavras ("" = em casa).
 const PLACE_WORDS := {"": "em casa", "village": "na vila", "shop": "no Empório", "farm": "na sua fazenda",
@@ -1198,6 +1328,8 @@ const SHOPS := {
 	"ferraria": preload("res://data/shops/ferraria.tres"),
 	# História 3: as obras da fazenda passam do Empório para a Dita quando ela chega.
 	"carpintaria": preload("res://data/shops/carpintaria.tres"),
+	# Ano 2: remédios caseiros da Bia, com as ervas da Helena.
+	"posto": preload("res://data/shops/posto.tres"),
 }
 const PLACES := {
 	"rancho": preload("res://data/places/rancho.tres"),
@@ -1217,6 +1349,14 @@ const PLACES := {
 	"casa_elias": preload("res://data/places/casa_elias.tres"),
 	"caminhao_elias": preload("res://data/places/caminhao_elias.tres"),
 	"casa_marina": preload("res://data/places/casa_marina.tres"),
+	# Ano 2: o Posto de Saúde da Bia, ao norte da praça.
+	"posto_saude": preload("res://data/places/posto_saude.tres"),
+	# Ano 2 (21/12): a escola e a casa da Rosa, a casa do Tonho (ruína até ele decidir ficar) e a placa
+	# da vila na Estrada (com 10 moradores).
+	"escola": preload("res://data/places/escola.tres"),
+	"casa_rosa": preload("res://data/places/casa_rosa.tres"),
+	"casa_tonho": preload("res://data/places/casa_tonho.tres"),
+	"placa_vila": preload("res://data/places/placa_vila.tres"),
 }
 ## D2: cavalo. Onde ele espera em casa (frente do estábulo) e quanto mais rápido anda montado
 ## (na Estrada, mais ainda). Montado não usa ferramentas; portas e lugares fechados desmontam sozinho.
@@ -1315,6 +1455,12 @@ static func npc_arrived_by(npc_id: String, day: int) -> bool:
 
 
 static func arrival_flag_ok(flag: String) -> bool:
+	# Ano 2: o Posto de Saúde abre no verão do Ano 2 com a vila passando de 10 moradores (contando os
+	# outros, sem a própria Bia); o Dr. Valter só "está" no vale nos dias de visita.
+	if flag == "posto":
+		return GameState.day >= POSTO_ARRIVAL_DAY and GameState.population(["bia"]) >= POSTO_POPULATION
+	if flag == "valter":
+		return GameState.day == VALTER_VISIT_DAY or GameState.day == VOTE_DAY
 	if flag.begins_with("restored:"):
 		return GameState.is_restored(flag.trim_prefix("restored:"))
 	return GameState.has_flag(flag)
@@ -1356,9 +1502,9 @@ const WEDDING_VOWS := ["Nem acredito que chegou o dia.", "Tô com as mãos treme
 
 
 ## Busto HD 96×96 (fundo transparente) na roupa da estação. id: morador, "jogador", "aurora",
-## "aurora_jovem", "bastiao" ou "visitante_<x>". Expressão: a variante HD (os moradores só têm as
-## expressões na roupa de primavera; nas outras estações fica o neutro da estação, sem trocar de roupa
-## no meio da fala). null sem arte HD.
+## "aurora_jovem", "bastiao" ou "visitante_<x>". Expressão: a variante HD na roupa da estação
+## (retrato_<id>_<estacao>_<emocao>; a primavera não leva sufixo). Sem a expressão daquela estação,
+## fica o neutro da estação, sem trocar de roupa no meio da fala. null sem arte HD.
 static func hd_portrait(id: String, expression := "", season_id := "") -> Texture2D:
 	var season := season_id if season_id != "" else GameState.season()
 	var suffix := String(SEASON_SUFFIX.get(season, ""))
@@ -1689,6 +1835,9 @@ const FISH := {
 		"rarity": 0, "size": [15, 35], "difficulty": 0.3, "motion": "fundo", "waters": ["lago_subterraneo"]},
 	"enguia_luminosa": {"seasons": ["spring", "summer", "autumn", "winter"], "from": 360, "to": 1560, "weight": 6, "wet": 0,
 		"rarity": 2, "size": [40, 80], "difficulty": 0.7, "motion": "saltador", "waters": ["lago_subterraneo"], "zone": "fundo"},
+	# Lendário (História 5, quest "A Pedra-Mãe"): peso 0 = só morde com a quest (GameState.roll_fish).
+	"peixe_eco": {"seasons": ["spring", "summer", "autumn", "winter"], "from": 360, "to": 1560, "weight": 0, "wet": 0,
+		"rarity": 2, "size": [50, 90], "difficulty": 0.8, "motion": "misto", "waters": ["lago_subterraneo"]},
 }
 ## Pacote Águas: as águas de pesca. "maps": onde fica (a mina vale em qualquer andar com lago);
 ## "fallback": o que morde quando nada mais está na hora.
@@ -1697,6 +1846,42 @@ const WATERS := {
 	"riacho": {"name": "Riacho", "maps": ["road"], "fallback": "piaba"},
 	"poco": {"name": "Poço da Pedreira", "maps": ["quarry"], "fallback": "piau"},
 	"lago_subterraneo": {"name": "Lago subterrâneo", "maps": ["mine"], "fallback": "bagre_cego"},
+}
+## Encerramentos de capítulo (Codex, 20/12): uma ilustração 1280×720 por fase da Progressão do roteiro,
+## mostrada uma vez quando a fase acontece. 03, 05 e 06 ainda não têm o evento da história no jogo.
+const CHAPTERS := [
+	{"id": "01_chegada", "title": "Capítulo 1 · A chegada"},
+	{"id": "02_o_vale_acorda", "title": "Capítulo 2 · O vale acorda"},
+	{"id": "03_fartura_e_ameaca", "title": "Capítulo 3 · Fartura e ameaça"},
+	{"id": "04_as_luzes", "title": "Capítulo 4 · As luzes"},
+	{"id": "05_a_vila_cresce", "title": "Capítulo 5 · A vila cresce"},
+	{"id": "06_o_vale_que_fica", "title": "Capítulo 6 · O vale que fica"},
+]
+## Placa do epílogo: área livre para a população, em px do quadro de 640×360.
+const CHAPTER_PLAQUE := Rect2(37, 246, 135, 33)
+
+
+static func chapter_title(id: String) -> String:
+	for chapter: Dictionary in CHAPTERS:
+		if chapter["id"] == id:
+			return String(chapter["title"])
+	return ""
+
+
+## Peças de luz nas casas (Codex, 20/12, docs/arte_luzes_interiores.md): por fundo, [peça, canto em px
+## da arte 2x do fundo, apoio, base bloqueada (x, y, largura, altura em px do fundo; só lareiras)].
+## Apoio "mesa": a peça vai presa ao móvel embaixo dela, desenhada por cima; "parede": logo acima do
+## fundo. A arte de apagados/ é trocada pela acesa e ganha halo pelo InteriorLights.
+const LIGHT_LAYOUT := {
+	"fundo_casa_tiao_v3_2x": [["velas_trio", Vector2(366, 366), "mesa"]],
+	"fundo_casa_cida_v3_2x": [["castical", Vector2(247, 364), "mesa"]],
+	"fundo_carpintaria_2x": [["lareira_tijolo", Vector2(352, 102), "parede", Rect2(356, 174, 120, 40)]],
+	"fundo_casa_marina_2x": [["lampiao_parede", Vector2(388, 78), "parede"]],
+	"fundo_casa_rafa_2x": [["lareira_reboco", Vector2(680, 372), "parede", Rect2(684, 444, 120, 40)]],
+	"fundo_casa_elias_2x": [["lareira_pedra", Vector2(238, 102), "parede", Rect2(242, 174, 120, 40)],
+		["lampiao_ferro", Vector2(812, 174), "mesa"]],
+	"fundo_quarto": [["vela_pires", Vector2(356, 94), "mesa"]],
+	"fundo_emporio": [["lampiao_cobre", Vector2(145, 124), "mesa"]],
 }
 ## Caderno da Marina (Codex, 20/12): a ordem das águas nas páginas e as três borboletas do vale (as
 ## cores de scripts/fx/butterflies.gd, na mesma ordem dos tints).
@@ -1713,6 +1898,27 @@ const DEEP_SIZE_CURVE := 1.2
 const DEEP_CAST_REACH := 2
 ## Lago subterrâneo: andar da mina a partir do qual o salão tem lago.
 const MINE_LAKE_FROM := 15
+## História 5 (20/12): os objetos da história no chão da mina, por andar (GameState.mine_relic diz
+## quando cada um aparece): o lampião do Dito (Eco 5), o caderno do Bastião (Eco 7) e a Pedra-Mãe
+## (Eco 8). "art": a peça (sem arte própria ainda; ver ARTE_PENDENTE), "light": cor e força do brilho.
+const MINE_RELICS := {
+	"lampiao": {"floor": 7, "name": "Lampião velho", "art": "res://assets/mine/lampiao_dito.png",
+		"light": [Color("#ffcf8a"), 0.25]},
+	"caderno": {"floor": 12, "name": "Caderno de projeto", "art": "res://assets/mine/caderno_bastiao.png",
+		"light": [Color("#ffe3b0"), 0.2]},
+	"pedra_mae": {"floor": 25, "name": "Pedra-Mãe", "art": "res://assets/mine/pedra_mae.png",
+		"anim": ["res://assets/mine/pedra_mae_anim.png", 8, 4, 12.0],
+		"light": [Color(0.45, 1.0, 0.92), 1.6]},
+}
+## Receita que vem de história: de onde ela sai (dica do caderno de receitas).
+const QUEST_RECIPE_HINTS := {"caderno_bastiao": "caderno do Bastião, no andar 12 da mina (a Joana forja as juntas)",
+	"cha_lua_cheia": "a Helena ensina numa noite de lua cheia (dia 15), na lagoa da fazenda"}
+## Com a Pedra-Mãe (História 5), cada Pedra Luminosa carrega mais o golem.
+const GOLEM_STONE_CHARGE_MAE := 40
+## Seu Zeca na boca da mina às terças (História 5, depois de "O irmão Dito"), em dia seco.
+const ZECA_MINE_SCHEDULE := [[360, ""], [420, "road", Vector2i(26, 13), Vector2i(0, 1)],
+	[600, "quarry", Vector2i(13, 3), Vector2i(0, -1)], [900, "road", Vector2i(26, 13), Vector2i(0, 1)],
+	[1080, "village", Vector2i(19, 26), Vector2i(0, 1)], [1200, ""]]
 ## Achados no anzol: chance por mordida e o peso de cada objeto (vale pouco na venda).
 const FISH_FIND_CHANCE := 0.05
 const FISH_FINDS := {"bota_velha": 50, "garrafa_com_bilhete": 30, "moeda_antiga_1965": 20}
@@ -1810,6 +2016,148 @@ static func festival(festival_id: String, year: int = 0) -> Dictionary:
 
 
 ## Onde cada morador fica na festa (praça da vila).
+# ---------------------------------------------------------------- Ano 2 (20/12)
+
+## Enfermeira Bia: chega no verão do Ano 2, com a vila passando de 10 moradores (marca "posto").
+const POSTO_ARRIVAL_DAY := 141
+const POSTO_POPULATION := 10
+## Desmaio com a Bia no vale: acorda com 3/4 da energia (sem ela, metade).
+const FAINT_ENERGY_BIA := 0.75
+## Dr. Valter, da Mineradora Serra Alta: visita a praça no outono do Ano 1 (dia 15) e volta no dia da
+## votação (28 de inverno do Ano 2). Não mora no vale (não conta na população).
+const VISITORS: Array[String] = ["valter"]
+const VALTER_VISIT_DAY := 71
+const VOTE_DAY := 224
+const VALTER_ROWS := [[360, ""], [540, "village", Vector2i(16, 23), Vector2i(0, 1)], [960, ""]]
+const VALTER_VOTE_ROWS := [[360, ""], [570, "village", Vector2i(16, 23), Vector2i(0, -1)], [900, ""]]
+## A assembleia (dia da votação) e o Dia da Aurora (28 de outono, do Ano 2 em diante): os moradores
+## se juntam na praça (no lugar de festa de cada um) entre "from" e "to".
+const VOTE_FROM := 600
+const VOTE_TO := 840
+const AURORA_SEASON := "autumn"
+const AURORA_DAY := 28
+const AURORA_FROM := 1020
+const AURORA_TO := 1200
+## Sinais de "vale vivo" que pesam na votação (cada um vale um): os 4 projetos, a população, o
+## relatório da Marina (peixes avistados), os Ecos e a Moda do Vale.
+const VOTE_POPULATION := 12
+const VOTE_FISH_REPORT := 12
+const VOTE_ECOS := 6
+const VOTE_SIGNS := 8
+## Seu Zeca doente (quest "Coração de pescador"): a partir do dia 8 do inverno do Ano 2 ele fica na
+## porta do rancho; a Bia percebe depois de dois dias.
+const ZECA_SICK_FROM_DAY := 8
+const ZECA_SICK_ROWS := [[360, ""], [480, "road", Vector2i(28, 15), Vector2i(0, 1)], [1020, ""]]
+## Tonho no apagão: toca no coreto escuro.
+const TONHO_BLACKOUT_ROWS := [[360, ""], [1080, "village", Vector2i(22, 26), Vector2i(0, -1)], [1260, ""]]
+## O que se diz na assembleia sobre cada sinal de vale vivo.
+const VOTE_SIGN_WORDS := {"chafariz": "o chafariz jorrando", "feira": "a feira de sábado", "luz": "as luzes da praça",
+	"coreto": "o coreto com banda", "populacao": "a vila cheia de gente", "relatorio_marina": "o relatório da Marina sobre o riacho",
+	"ecos": "as lembranças da Aurora", "moda_do_vale": "a Moda do Vale"}
+## Dia da Aurora com o Seu Tião, na praça.
+const AURORA_DAY_LINES: Array[String] = [
+	"Hoje é o Dia da Aurora. A vila inteira vem pra praça, cada um com uma lembrança dela.",
+	"A Cida trouxe o livro-caixa, o Zeca trouxe o lampião do Dito, a Lina trouxe um desenho de borboleta. Eu trouxe semente de milho, como sempre.",
+	"Ela ia rir de ver tanta gente parada por causa dela. Depois ia mandar todo mundo de volta pro trabalho.",
+]
+## Dr. Valter: na visita do outono do Ano 1 e no dia da votação.
+const VALTER_VISIT_LINES: Array[String] = [
+	"Boa tarde! Valter, da Mineradora Serra Alta. Estou fazendo um levantamento do vale.",
+	"A Mina Velha tem minério para trinta anos. Com máquina moderna, a gente tira tudo em dez. Emprego, estrada asfaltada, progresso.",
+	"O riacho? Bom, ele vai precisar mudar de lugar. Mas riacho a gente arruma outro. A Associação vai votar, no fim do ano que vem. Pense com carinho.",
+]
+const VALTER_VOTE_LINES: Array[String] = [
+	"Dia de votação. Eu trouxe os papéis, o mapa e um bolo de fubá da cidade, pra ninguém dizer que eu não sei chegar.",
+	"Seja qual for o resultado, eu respeito. Mas é a última vez que a mineradora faz proposta para este vale.",
+]
+const VALTER_AFTER_LINES: Array[String] = [
+	"A vila votou. Eu faço relatório para a diretoria e volto pra cidade. Vale bonito, o de vocês. Teimoso, mas bonito.",
+]
+
+# ---------------------------------------------------------------- histórias de morador (21/12)
+
+## Lua cheia: dia 15 de qualquer estação. A Helena fica na lagoa da fazenda até as 22h.
+const FULL_MOON_DAY := 15
+const HELENA_MOON_ROWS := [[360, ""], [540, "village", Vector2i(23, 17), Vector2i.UP], [780, "casa_cida", Vector2i(12, 8), Vector2i.UP],
+	[900, "farm", Vector2i(10, 14), Vector2i.LEFT], [1320, ""]]
+## Aula de campo: na quarta de sol, a Rosa leva a turma à fazenda das 9h às 11h.
+const ROSA_FIELD_ROWS := [[360, ""], [540, "farm", Vector2i(13, 14), Vector2i.DOWN], [660, "escola", Vector2i(8, 3), Vector2i(0, 1)],
+	[840, "village", Vector2i(17, 25), Vector2i(0, 1)], [1080, ""]]
+## Encomenda de flores da escola (depois da Aula de campo): toda segunda, 3 flores iguais por um valor fixo.
+const SCHOOL_FLOWERS: Array[String] = ["sunflower", "carnation", "daisy"]
+const SCHOOL_FLOWER_COUNT := 3
+const SCHOOL_FLOWER_PAY := 300
+## Juca ajudante (Cem galinhas): aos domingos recolhe os ovos e guarda no baú de casa.
+const JUCA_EGG_WEEKDAY := 0
+## Cenas de coração que esperam uma história (a de 6 da Helena espera "A carta que ela não mandou").
+const HEART_EVENT_NEEDS := {"helena": {6: "carta_helena"}}
+## A carta da Helena: inverno, dias 1 a 3, das 9h às 13h, com 5 corações.
+const HELENA_LETTER_DAYS := 3
+const HELENA_LETTER_HEARTS := 5
+
+
+## A carta que a Helena não mandou.
+const HELENA_LETTER_LINES: Array[String] = [
+	"Bom dia, {player}. Posso te mostrar uma coisa? A universidade me escreveu. Querem que eu volte para terminar o mestrado em botânica.",
+	"É um ano na cidade. Eu escrevi a resposta faz uma semana. Está aqui no bolso. Não mandei.",
+	"O que você acha que eu devo fazer? Pode ser sincero.",
+]
+const HELENA_STAY_LINES: Array[String] = [
+	"Você quer que eu fique? ...Então eu fico. Olha: rasguei a carta.",
+	"O mestrado pode esperar. As ervas daqui não esperam, e eu também não quero esperar. Mas guarda esse pedido, que um dia eu vou cobrar.",
+]
+const HELENA_GO_LINES: Array[String] = [
+	"Você acha que eu devo ir? ...É. Acho que eu precisava ouvir isso de alguém que não fosse eu.",
+	"Eu mando a carta hoje. Faço o semestre de inverno e volto para o plantio do verão. As mudas eu deixo com a Lina, que já sabe regar.",
+]
+## Os pais da Lina na Festa da Colheita (depois da Carta para a cidade).
+const LINA_PARENTS_LINES: Array[String] = [
+	"{player}! Olha quem veio! O papai e a mamãe! Eles leram a carta e vieram de ônibus!",
+	"(Ao lado do Tião, um casal acena de longe. A mãe segura o desenho de borboleta.)",
+	"Eles disseram que vão vir em toda Festa da Colheita. E que eu posso ficar com o vovô, porque aqui eu sou feliz. Eu sou mesmo.",
+]
+
+
+## Mascate fora de época (Ano 2 em diante): um dia sorteado por estação, barraca na praça com 1 raridade.
+const MASCATE_EXTRA_ITEMS := 1
+
+
+## Dia (1–28) da visita extra do Mascate na estação de `day` (sorteio fixo pela partida, nunca sábado
+## nem dia de festa).
+static func mascate_extra_day(day_number: int) -> int:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([GameState.weather_seed, "mascate", year_of(day_number), season_of(day_number)])
+	var first := day_number - day_of_season_of(day_number) + 1
+	for i in 40:
+		var d := rng.randi_range(3, 26)
+		if weekday(first + d - 1) != FAIR_WEEKDAY and festival_on(first + d - 1) == "":
+			return d
+	return 3
+
+
+static func day_of_season_of(day_number: int) -> int:
+	return (day_number - 1) % DAYS_PER_SEASON + 1
+
+
+## A linha da agenda com a reunião na praça entre `from` e `to`: antes e depois, a rotina de sempre.
+static func with_gathering(rows: Array, from: int, to: int, spot: Array) -> Array:
+	var out: Array = []
+	var at_to: Array = [0, ""]
+	for row: Array in rows:
+		if int(row[0]) < from:
+			out.append(row)
+		if int(row[0]) <= to:
+			at_to = row
+	out.append([from, "village", spot[0], spot[1]])
+	var back := at_to.duplicate()
+	back[0] = to
+	out.append(back)
+	for row: Array in rows:
+		if int(row[0]) > to:
+			out.append(row)
+	return out
+
+
 const FESTIVAL_SPOTS := {
 	"helena": [Vector2i(22, 15), Vector2i.DOWN],
 	"tiao": [Vector2i(18, 14), Vector2i.DOWN],
@@ -1872,6 +2220,10 @@ const MAPS := {
 	"casa_marina": "res://scenes/maps/casa_marina.tscn",
 	"casa_rafa": "res://scenes/maps/casa_rafa.tscn",
 	"casa_elias": "res://scenes/maps/casa_elias.tscn",
+	"posto_saude": "res://scenes/maps/posto_saude.tscn",
+	"escola": "res://scenes/maps/escola.tscn",
+	"casa_rosa": "res://scenes/maps/casa_rosa.tscn",
+	"casa_tonho": "res://scenes/maps/casa_tonho.tscn",
 	# Pacote U: a mina (um mapa só; o andar vem de GameState.mine_floor e é gerado por código).
 	"mine": "res://scenes/maps/mine.tscn",
 	# Só em builds de depuração (alçapão na casa); ver DebugTools e DebugRoom.
@@ -1953,7 +2305,7 @@ const HOME_CLOSE := 1200
 const HOME_FRIEND_HEARTS := 6
 ## C2: lavouras de dentro (estufa): planta em qualquer estação, nada morre na virada, a chuva não rega.
 const INDOOR_FIELDS := ["greenhouse"]
-const MAP_MUSIC := {"galinheiro": "fazenda", "curral": "fazenda", "carpintaria": "casa", "casa_marina": "casa", "casa_rafa": "casa", "casa_elias": "casa", "casa_tiao": "casa", "casa_cida": "casa", "greenhouse": "fazenda", "farm": "fazenda", "house": "casa", "village": "vila", "shop": "emporio", "quarry": "vila", "road": "fazenda", "debug_room": "casa", "mine": "casa"}
+const MAP_MUSIC := {"galinheiro": "fazenda", "curral": "fazenda", "carpintaria": "casa", "casa_marina": "casa", "casa_rafa": "casa", "casa_elias": "casa", "posto_saude": "casa", "escola": "casa", "casa_rosa": "casa", "casa_tonho": "casa", "casa_tiao": "casa", "casa_cida": "casa", "greenhouse": "fazenda", "farm": "fazenda", "house": "casa", "village": "vila", "shop": "emporio", "quarry": "vila", "road": "fazenda", "debug_room": "casa", "mine": "casa"}
 ## Pacote M: ao ar livre a música muda à noite (a partir das 19h) e nos dias de chuva.
 const OUTDOOR_MUSIC := ["farm", "village", "quarry", "road"]
 const NIGHT_MUSIC_FROM := 1140
@@ -2030,7 +2382,13 @@ static func npc_previous_slot(npc_id: String, minutes: int, wet: bool, festival:
 
 
 ## Célula por onde o morador entra/sai de map_id vindo de (ou indo para) other_map; (-1,-1) se não houver.
+## A porta da casa do Tonho, quando ele decide ficar (8 corações) e a casa sai da ruína.
+const TONHO_HOME_DOOR := Vector2i(31, 27)
+
+
 static func npc_door(npc_id: String, map_id: String, other_map: String) -> Vector2i:
+	if npc_id == "tonho" and map_id == "village" and other_map == "" and GameState.has_flag("tonho_fica"):
+		return TONHO_HOME_DOOR
 	var doors: Dictionary = _schedule_of(npc_id).get("doors", {}).get(map_id, {})
 	for key in [other_map, "*", ""]:
 		if doors.has(key):
@@ -2048,10 +2406,37 @@ static func _schedule_rows(npc_id: String, wet: bool, festival: bool = false) ->
 			# Casados vão à festa saindo de casa e voltam para casa.
 			return [schedule["dry"][0], [FESTIVAL_START_MINUTES, "village", spot[0], spot[1]], schedule["dry"][-1]]
 		return [[DAY_START_MINUTES, ""], [FESTIVAL_START_MINUTES, "village", spot[0], spot[1]], [FESTIVAL_END_MINUTES, ""]]
+	# Ano 2: o Dr. Valter só aparece na visita e na votação.
+	if npc_id == "valter":
+		if GameState.day == VALTER_VISIT_DAY:
+			return VALTER_ROWS
+		return VALTER_VOTE_ROWS if GameState.day == VOTE_DAY else []
+	var rows := _routine_rows(npc_id, schedule, wet)
+	# Ano 2: assembleia da votação e Dia da Aurora: todos na praça, no lugar de festa de cada um.
+	var gathering := GameState.gathering_today()
+	if not gathering.is_empty() and not spot.is_empty() and not rows.is_empty():
+		return with_gathering(rows, int(gathering["from"]), int(gathering["to"]), spot)
+	return rows
+
+
+static func _routine_rows(npc_id: String, schedule: Dictionary, wet: bool) -> Array:
+	# Ano 2: Seu Zeca doente fica na porta do rancho; o Tonho toca no apagão.
+	if npc_id == "zeca" and GameState.has_flag("zeca_doente"):
+		return ZECA_SICK_ROWS
+	if npc_id == "tonho" and GameState.blackout_today():
+		return TONHO_BLACKOUT_ROWS
+	# Histórias de morador: a Helena na lagoa na lua cheia; a Rosa com a turma na fazenda.
+	if npc_id == "helena" and not wet and GameState.day_of_season() == FULL_MOON_DAY and GameState.spouse != "helena":
+		return HELENA_MOON_ROWS
+	if npc_id == "rosa" and not wet and weekday(GameState.day) == 3 and GameState.quest_status("aula_campo") == "active":
+		return ROSA_FIELD_ROWS
 	var key := "wet" if wet else "dry"
 	# História 3: com obra da Carpintaria em andamento, a Dita passa o dia trabalhando na fazenda.
 	if npc_id == CARPENTER and GameState.works_pending() and not wet:
 		return [[DAY_START_MINUTES, ""], [CARPENTER_FARM_FROM, "farm", CARPENTER_FARM_CELL, Vector2i.UP], [CARPENTER_FARM_TO, ""]]
+	# História 5: depois de "O irmão Dito", o Seu Zeca passa as manhãs de terça na boca da mina.
+	if npc_id == "zeca" and not wet and GameState.has_flag("zeca_mina") and weekday(GameState.day) == 2:
+		return ZECA_MINE_SCHEDULE
 	# História 3: rotina por dia da semana ("wed_dry": o Elias viaja às quartas), antes da estação.
 	var weekday_key := "%s_%s" % [WEEKDAY_KEYS[weekday(GameState.day)], key]
 	if schedule.has(weekday_key):
@@ -2358,6 +2743,9 @@ static func fish_weights(season: String, minutes: int, wet: bool, water: String 
 	var out := {}
 	for fish_id: String in FISH:
 		var f: Dictionary = FISH[fish_id]
+		# Lendários (peso 0) só mordem pela quest deles (GameState.roll_fish).
+		if int(f["weight"]) == 0 and int(f["wet"]) == 0:
+			continue
 		if water != "" and not (f.get("waters", []) as Array).has(water):
 			continue
 		if water != "" and String(f.get("zone", "")) == "fundo" and not deep:
@@ -2485,6 +2873,8 @@ static func recipe_hint(recipe_id: String) -> String:
 			return String(texts[0]) if int(source["target"]) == 1 else String(texts[1]) % int(source["target"])
 		"book":
 			return "livro no Empório"
+		"quest":
+			return String(QUEST_RECIPE_HINTS.get(String(source.get("quest", "")), "história de morador"))
 	return ""
 
 
@@ -2500,7 +2890,7 @@ static func book_recipes() -> Array[String]:
 ## Para que serve um item da bancada, ou "".
 static func craft_info(item_id: String) -> String:
 	var info := String(CRAFT_INFO.get(item_id, ""))
-	if item_id == SCARECROW:
+	if SCARECROWS.has(item_id):
 		return info % SCARECROW_RADIUS
 	return info % GENERATOR_RADIUS if item_id == "generator" else info
 
@@ -2533,7 +2923,8 @@ const LOADING_DIR := "res://assets/ui/carregamento/"
 const LOADING_REGION := {"farm": "farm", "greenhouse": "farm", "galinheiro": "farm", "curral": "farm", "debug_room": "farm",
 	"backdrop": "farm", "house": "house", "road": "road", "village": "village", "shop": "shop", "quarry": "quarry",
 	"mine": "mine", "casa_tiao": "village", "casa_cida": "village", "carpintaria": "village", "casa_marina": "village",
-	"casa_rafa": "village", "casa_elias": "village"}
+	"casa_rafa": "village", "casa_elias": "village", "posto_saude": "village",
+	"escola": "village", "casa_rosa": "village", "casa_tonho": "village"}
 const LOADING_NAMES := {"farm": "Fazenda do Alto", "house": "Casa", "road": "Estrada do Vale", "village": "Vila",
 	"shop": "Empório", "quarry": "Pedreira", "mine": "Mina Velha"}
 

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ShopDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/shop_definition.gd" id="1_shop"]
+
+[resource]
+script = ExtResource("1_shop")
+id = "posto"
+display_name = "Posto de Saúde"
+keeper = "bia"
+keeper_map = "posto_saude"
+keeper_cell = Vector2i(12, 5)
+goods = PackedStringArray("herbal_tea")
+prices = {"herbal_tea": 45}
+closed_message = "A Bia não está no balcão. O posto atende das 8h às 17h."
+note = "Remédios caseiros da Bia, feitos com as ervas da Helena. Mais baratos que no Empório."

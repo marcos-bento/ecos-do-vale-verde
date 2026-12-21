@@ -60,7 +60,7 @@ func _test_data() -> void:
 		every = every and not (GameData.FISH[fish_id].get("waters", []) as Array).is_empty()
 	_check(every, "Todo peixe mora em pelo menos uma água conhecida")
 	_check(GameData.fish_of_water("poco") == ["carpa", "piau", "truta", "curimbata"], "Poço: carpa, piau, truta e curimbatá")
-	_check(GameData.fish_of_water("lago_subterraneo") == ["bagre_cego", "enguia_luminosa"], "Lago subterrâneo: bagre-cego e enguia")
+	_check(GameData.fish_of_water("lago_subterraneo") == ["bagre_cego", "enguia_luminosa", "peixe_eco"], "Lago subterrâneo: bagre-cego, enguia e o Peixe-Eco (lendário)")
 	for find_id: String in GameData.FISH_FINDS:
 		ok = ok and GameData.get_item(find_id) != null
 	_check(ok, "Achados no anzol existem como item")

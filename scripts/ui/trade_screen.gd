@@ -339,7 +339,7 @@ func _build_npc_shop() -> void:
 				continue
 			var u: Dictionary = GameData.UPGRADES[upgrade_id]
 			var materials := GameData.upgrade_materials(upgrade_id)
-			var cost := GameState.price(int(u["price"]))
+			var cost := GameState.order_price(upgrade_id)
 			var days := int(shop.forge_days.get(int(u["level"]), 1))
 			var cost_text := "%d moedas" % cost
 			if not materials.is_empty():
@@ -504,10 +504,10 @@ func _donate(collection_id: String, key: String) -> void:
 func _build_fair() -> void:
 	var stall := shop_id if shop_id != "" else "feira"
 	title_label.text = String(GameData.FAIR_STALL_NAMES.get(stall, "Feira do vale"))
-	if not GameState.fair_open():
+	if not GameState.fair_open() and not (stall == "mascate" and GameState.mascate_open()):
 		_note("A feira está fechada. Abre aos sábados, das 9h às 18h.")
 		return
-	for entry: Array in GameData.fair_stock(GameState.day, stall):
+	for entry: Array in GameState.stall_stock(stall):
 		var key: String = entry[0]
 		var left := GameState.fair_left(key)
 		var recipe := key.begins_with(GameData.FAIR_RECIPE)

@@ -45,7 +45,8 @@ func _test_rollover() -> void:
 	_check(GameData.npc_present("rosa") and GameData.npc_present("tonho"), "Rosa e Tonho chegaram")
 	_check(not GameState.mail_entry("ano_novo_2").is_empty() and not GameState.mail_entry("chegou_rosa").is_empty() and not GameState.mail_entry("chegou_tonho").is_empty(),
 		"Cartas de ano novo e de chegada dos moradores novos")
-	_check(GameData.npc_slot("rosa", 600, false)["map"] == "village", "Rosa já tem rotina na vila")
+	_check(GameData.npc_slot("rosa", 600, false)["map"] == "escola" and GameData.npc_slot("rosa", 900, false)["map"] == "village",
+		"Rosa já tem rotina: escola de manhã, praça à tarde")
 	# Aniversários de todos no ano 2, sem cair em festa.
 	var seen := {}
 	for d in range(YEAR + 1, YEAR * 2 + 1):
@@ -53,7 +54,8 @@ func _test_rollover() -> void:
 		if npc != "":
 			seen[npc] = true
 			_check(GameData.festival_on(d) == "", "Ano 2: aniversário de %s não cai em festa" % npc)
-	_check(seen.size() == GameData.NPCS.size(), "No ano 2 os 9 moradores fazem aniversário")
+	var residents := GameData.present_npcs().filter(func(n: String) -> bool: return not GameData.VISITORS.has(n))
+	_check(seen.size() == residents.size(), "No ano 2 os moradores que já chegaram fazem aniversário (%d)" % residents.size())
 	_check(GameData.fair_stock(YEAR + 6) != GameData.fair_stock(6) and GameState.board["week"] == GameData.board_week(GameState.day), "Feira e quadro seguem pela semana absoluta")
 
 
@@ -129,7 +131,8 @@ func _test_in_game() -> void:
 	GameState.set_minutes(600)
 	await _go("road", "saida_vila")
 	await _go("village", "saida_estrada")
-	_check(_main.current_map.find_npc("rosa") != null, "Ano 2, 10h: a professora Rosa está na vila")
+	_check(_main.current_map.get_node_or_null("Interactables/Escola") != null and GameData.npc_slot("rosa", 600, false)["map"] == "escola",
+		"Ano 2, 10h: a escola está na vila e a professora Rosa dá aula")
 	_check(_main.current_map.get_interactable(Vector2i(29, 17)) == null, "Sem festa: sem barraca de brincadeira")
 	GameState.day = _festival_day("pinhao", 2)
 	GameState.set_minutes(660)

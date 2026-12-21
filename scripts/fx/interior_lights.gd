@@ -51,6 +51,7 @@ var _time := 0.0
 
 ## Monta no mapa; devolve null (e não fica nada) se ele não tem luar nem fonte de luz.
 static func attach(map: Node) -> InteriorLights:
+	place_pieces(map)
 	var existing := map.get_node_or_null("InteriorLights") as InteriorLights
 	if existing != null:
 		existing.scan(map)
@@ -63,6 +64,75 @@ static func attach(map: Node) -> InteriorLights:
 		return null
 	map.add_child(node)
 	return node
+
+
+## Põe as peças de GameData.LIGHT_LAYOUT nos fundos do mapa (uma vez por fundo). As de mesa vão
+## presas ao móvel que fica embaixo delas (acompanham o móvel e ficam por cima dele); sem móvel, ou
+## de parede, vão logo acima do fundo. Lareira bloqueia só a base.
+static func place_pieces(map: Node) -> void:
+	for node in map.find_children("*", "Sprite2D", true, false):
+		var backdrop := node as Sprite2D
+		if backdrop.texture == null or backdrop.has_meta("pecas_luz") or backdrop.material is ShaderMaterial:
+			continue
+		var stem := backdrop.texture.resource_path.get_file().trim_suffix(".png")
+		if not backdrop.texture.resource_path.begins_with("res://assets/interior/") or not GameData.LIGHT_LAYOUT.has(stem):
+			continue
+		backdrop.set_meta("pecas_luz", true)
+		var top_left := backdrop.offset - (backdrop.texture.get_size() / 2.0 if backdrop.centered else Vector2.ZERO)
+		for entry: Array in GameData.LIGHT_LAYOUT[stem]:
+			var texture: Texture2D = load(DIR + "apagados/%s_2x.png" % entry[0])
+			var corner: Vector2 = top_left + Vector2(entry[1])
+			var piece := Sprite2D.new()
+			piece.name = "Luz_" + String(entry[0])
+			piece.texture = texture
+			piece.centered = false
+			var support: Sprite2D = null
+			if String(entry[2]) == "mesa":
+				support = _support_under(map, backdrop, backdrop.to_global(corner + Vector2(texture.get_width() / 2.0, texture.get_height() - 2.0)))
+			if support == null:
+				piece.position = corner
+				backdrop.add_child(piece)
+			else:
+				var at := support.to_local(backdrop.to_global(corner))
+				piece.position = at
+				piece.scale = backdrop.global_scale / support.global_scale
+				support.add_child(piece)
+			if entry.size() > 3 and map is GameMap:
+				_block_base(map as GameMap, backdrop, top_left, entry[3])
+
+
+## O móvel (sprite do mapa) cujo desenho contém o ponto, o menor deles; null se nenhum.
+static func _support_under(map: Node, backdrop: Sprite2D, point: Vector2) -> Sprite2D:
+	var best: Sprite2D = null
+	var best_area := INF
+	for node in map.find_children("*", "Sprite2D", true, false):
+		var sprite := node as Sprite2D
+		if sprite == backdrop or sprite.texture == null or not sprite.texture.resource_path.begins_with("res://assets/interior/") \
+				or sprite.texture.resource_path.contains("/iluminacao/") or sprite.texture.resource_path.get_file().begins_with("fundo_"):
+			continue
+		var local := sprite.to_local(point)
+		var rect := sprite.get_rect()
+		if rect.has_point(local):
+			var area := rect.get_area() * absf(sprite.global_scale.x * sprite.global_scale.y)
+			if area < best_area:
+				best = sprite
+				best_area = area
+	return best
+
+
+static func _block_base(map: GameMap, backdrop: Sprite2D, top_left: Vector2, rect: Rect2) -> void:
+	if map.obstacles == null:
+		return
+	var used := map.obstacles.get_used_cells()
+	if used.is_empty():
+		return
+	var source := map.obstacles.get_cell_source_id(used[0])
+	var atlas := map.obstacles.get_cell_atlas_coords(used[0])
+	var a := map.world_to_cell(backdrop.to_global(top_left + rect.position + Vector2(1, 1)))
+	var b := map.world_to_cell(backdrop.to_global(top_left + rect.end - Vector2(1, 1)))
+	for x in range(mini(a.x, b.x), maxi(a.x, b.x) + 1):
+		for y in range(mini(a.y, b.y), maxi(a.y, b.y) + 1):
+			map.obstacles.set_cell(Vector2i(x, y), source, atlas)
 
 
 ## Nome da peça de luz pela textura do sprite ("" se não é uma).

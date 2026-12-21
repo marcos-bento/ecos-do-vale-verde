@@ -5,7 +5,7 @@ extends Node
 
 enum Result { OK, NO_SAVE, READ_ERROR, PARSE_ERROR, INVALID, INCOMPATIBLE_VERSION, WRITE_ERROR }
 
-const SCHEMA_VERSION := 45
+const SCHEMA_VERSION := 47
 const DEFAULT_DIR := "user://saves/"
 ## Arquivo do slot 1. O save único de antes (A1) já se chamava assim: vira o slot 1 sem cópia.
 const SLOT_FILE := "slot_01.json"
@@ -350,6 +350,11 @@ func _validate_file(path: String) -> Dictionary:
 	if version <= 44:
 		data["fish_seen"] = {} # v45: caderno da Marina
 		data["butterflies_seen"] = {}
+	if version <= 45:
+		data["chapters_seen"] = [] # v46: encerramentos de capítulo
+	if version <= 46:
+		data["scenes_seen"] = {} # v47: cenas de passagem e acontecimentos do dia
+		data["happenings"] = {}
 	if version <= 42:
 		# v43 (filhotes, 20/12): quem já existia é adulto; o sexo alterna pela ordem de chegada.
 		for animal in data.get("animals", []):
@@ -689,7 +694,10 @@ static func validate_data(data: Dictionary) -> bool:
 		return false
 	if not _is_int_at_least(data.get("silo_hay", 0), 0):
 		return false
-	for field in ["fish_seen", "butterflies_seen"]:
+	var chapters = data.get("chapters_seen", [])
+	if not (chapters is Array) or chapters.any(func(c) -> bool: return not (c is String)):
+		return false
+	for field in ["fish_seen", "butterflies_seen", "scenes_seen", "happenings"]:
 		var marks = data.get(field, {})
 		if not (marks is Dictionary):
 			return false

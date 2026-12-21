@@ -67,7 +67,7 @@ func _test_stalls_data() -> void:
 		_check(place.texture_scale == 0.5 and place.texture.resource_path.ends_with("_2x.png") and place.art_size() == Vector2(64, 64)
 				and is_equal_approx(bottom, 1.0), "%s: arte 2x com 64x64 lógicos e base no pé" % place.display_name)
 		art.free()
-	_check(GameData.PLACES["mascate"].condition == "fair_day" and GameData.PLACES["barraca_festa"].condition == "festival_day",
+	_check(GameData.PLACES["mascate"].condition == "mascate_day" and GameData.PLACES["barraca_festa"].condition == "festival_day",
 			"Barracas: condições de feira e de festa preservadas")
 
 

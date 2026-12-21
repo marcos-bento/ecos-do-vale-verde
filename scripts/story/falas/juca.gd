@@ -69,6 +69,8 @@ const LINES := [
 	["Eu achei uma pedra no riacho com um desenho riscado. Parecia uma casa com um moinho. | O Seu Zeca disse que era coisa do tempo da sua avó. Eu guardei. Quer ver?", {"h": 2}],
 	["Eu ouvi um barulho de moeda caindo na água perto do chafariz. Mas não tinha ninguém lá. | O Seu Tião disse que era eco. Eco de moeda? Isso existe? Eu acho isso muito sinistro.", {"need": ["eco:chafariz"]}],
 	["A minha mãe tem um mapa velho da mina, do vovô dela. Ela guarda numa gaveta trancada. | Eu já vi uma vez. Tinha um X desenhado lá no fundo. Será que é tesouro?", {}],
+	# Cem galinhas (21/12)
+	["Domingo eu sou ajudante oficial de galinheiro. Tenho até crachá. Fiz com papelão. | Não converso mais com elas. Só dou bom dia. Bom dia pode.", {"need": ["flag:juca_ajudante"]}],
 ]
 
 const FAREWELLS := [

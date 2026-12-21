@@ -218,6 +218,13 @@ var buy_young := true
 var silo_hay := 0
 ## Caderno da Marina (v45): peixes fisgados que escaparam (id -> dia) e borboletas observadas (cor -> dia).
 var fish_seen: Dictionary = {}
+## Cenas de passagem já vistas (v47; id -> dia), para repetir só uma vez por estação.
+var scenes_seen: Dictionary = {}
+## Acontecimentos do dia (v47): contadores e dias marcados (tempestades seguidas, correio atrasado,
+## noite dos corvos). Inteiros, à parte das marcas (flags, que são sim/não).
+var happenings: Dictionary = {}
+## Encerramentos de capítulo já mostrados (v46; ids de GameData.CHAPTERS).
+var chapters_seen: Array[String] = []
 var butterflies_seen: Dictionary = {}
 ## Fotos do Rafa no álbum (v42): id -> dia em que chegou.
 var photos: Dictionary = {}
@@ -377,6 +384,9 @@ func _reset() -> void:
 	silo_hay = 0
 	fish_seen = {}
 	butterflies_seen = {}
+	chapters_seen = []
+	scenes_seen = {}
+	happenings = {}
 	mail = {"inbox": [], "seen": {}}
 	pet = empty_pet()
 	festival_games = {}
@@ -1281,7 +1291,24 @@ func mail_entry(key: String) -> Dictionary:
 
 
 ## De manhã: entrega as cartas cujo gatilho aconteceu (cada chave uma vez só). Retorna quantas chegaram.
-func mail_new_day() -> int:
+func mail_new_day(today_weather := "") -> int:
+	var arrived := 0
+	# Correio atrasado (Pacote História 4): tempestade numa quarta, as cartas ficam para quinta.
+	if mail_late_on(day, today_weather if today_weather != "" else weather_today):
+		happenings["correio_atrasado"] = day
+		return 0
+	if int(happenings.get("correio_atrasado", -1)) == day - 1:
+		# As de ontem chegam junto com as de hoje (os gatilhos de um dia só olham para ontem).
+		day -= 1
+		arrived += _deliver_letters()
+		day += 1
+	arrived += _deliver_letters()
+	if arrived > 0:
+		mail_changed.emit()
+	return arrived
+
+
+func _deliver_letters() -> int:
 	var arrived := 0
 	for letter: Dictionary in GameData.LETTERS.letters:
 		for pair: Array in _letter_matches(letter):
@@ -1291,8 +1318,6 @@ func mail_new_day() -> int:
 			mail["seen"][key] = day
 			mail["inbox"].append({"key": key, "letter": String(letter["id"]), "day": day, "arg": String(pair[1]), "read": false, "taken": false})
 			arrived += 1
-	if arrived > 0:
-		mail_changed.emit()
 	return arrived
 
 
@@ -1335,6 +1360,20 @@ func _letter_matches(letter: Dictionary) -> Array:
 			var npc := String(trigger.get("npc", ""))
 			var definition := GameData.get_npc(npc)
 			return [[id, npc]] if definition != null and GameData.npc_present(npc) else []
+		# Pacote História 4: acontecimentos e marcos da vila.
+		# Ano 2: marcas da história (votação, Dia da Aurora).
+		"flag":
+			return [[id, ""]] if has_flag(String(trigger.get("flag", ""))) else []
+		"mail_late":
+			return [["%s:%d" % [id, day], ""]] if int(happenings.get("correio_atrasado", -1)) == day - 1 else []
+		"population":
+			return [[id, ""]] if population() >= int(trigger.get("count", 10)) else []
+		"champion":
+			for key: String in festivals:
+				if int(festivals[key].get("place", 0)) == 1:
+					return [[id, ""]]
+		"married":
+			return [[id, spouse]] if spouse != "" else []
 	return []
 
 
@@ -1406,11 +1445,14 @@ func forge_order(upgrade_id: String) -> Dictionary:
 	var job := job_of(shop)
 	if String(job.get("upgrade", "")) != "":
 		return {"ok": false, "reason": "busy"}
-	if wallet < price(int(u["price"])):
+	var cost := order_price(upgrade_id)
+	if wallet < cost:
 		return {"ok": false, "reason": "money"}
 	if not has_materials(upgrade_id):
 		return {"ok": false, "reason": "materials"}
-	spend_money(price(int(u["price"])))
+	spend_money(cost)
+	if cost < price(int(u["price"])):
+		set_flag("viga_usada") # a primeira obra pela metade do preço já foi
 	var materials := GameData.upgrade_materials(upgrade_id)
 	for item_id: String in materials:
 		remove_item(item_id, int(materials[item_id]))
@@ -1420,6 +1462,16 @@ func forge_order(upgrade_id: String) -> Dictionary:
 	forge_changed.emit()
 	places_changed.emit()
 	return {"ok": true, "reason": "", "days": days}
+
+
+## Preço da encomenda: a primeira obra da Carpintaria sai pela metade depois de "A viga mestra".
+func order_price(upgrade_id: String) -> int:
+	var u: Dictionary = GameData.UPGRADES[upgrade_id]
+	var full := price(int(u["price"]))
+	var shop := GameData.forge_shop_for(String(u["target"]))
+	if shop != null and shop.job_slot == "works" and has_flag("viga_mestra") and not has_flag("viga_usada"):
+		return full / 2
+	return full
 
 
 ## Encomenda em andamento da loja (a forja da Joana ou a obra da Carpintaria).
@@ -1682,6 +1734,139 @@ func silo_level() -> int:
 	return 3 if fill > 0.66 else (2 if fill > 0.33 else 1)
 
 
+# ---------------------------------------------------------------- acontecimentos do dia (História 4)
+
+## Nevasca: 1 ou 2 dias por inverno, sorteados pelo ano (sempre neve; ninguém sai de casa).
+func is_blizzard_day(for_day: int) -> bool:
+	if GameData.season_of(for_day) != "winter":
+		return false
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([weather_seed, GameData.year_of(for_day), "nevasca"])
+	var first := rng.randi_range(4, 13)
+	var second := rng.randi_range(15, 26) if rng.randf() < 0.5 else -1
+	var at := GameData.day_of_season(for_day)
+	return at == first or at == second
+
+
+func blizzard_today() -> bool:
+	return climate_enabled and is_blizzard_day(day)
+
+
+## Apagão: tempestade no inverno, com o Projeto Luz feito. Postes e coreto não acendem.
+func blackout_today() -> bool:
+	return climate_enabled and season() == "winter" and weather_today == "tempestade" and is_restored("luz")
+
+
+## Cheia do riacho: no verão, depois de 2 dias de tempestade. A ponte da Estrada fecha até o jogador
+## levar 10 de madeira para a Dita; enquanto isso, peixe raro sobe o riacho.
+func flood_active() -> bool:
+	return has_flag("cheia_riacho")
+
+
+## Correio atrasado: tempestade numa quarta.
+func mail_late_on(for_day: int, weather: String) -> bool:
+	return climate_enabled and GameData.weekday(for_day) == 3 and weather == "tempestade"
+
+
+## Dá madeira para a Dita consertar a ponte. true se a cheia acabou.
+func fix_flooded_bridge() -> bool:
+	if not flood_active() or count_any("wood") < GameData.FLOOD_WOOD:
+		return false
+	remove_any("wood", GameData.FLOOD_WOOD)
+	flags.erase("cheia_riacho")
+	add_friendship("dita", GameData.TALK_POINTS)
+	return true
+
+
+func _happenings_new_day(crow: String) -> void:
+	var streak := int(happenings.get("tempestades_seguidas", 0))
+	streak = streak + 1 if weather_today == "tempestade" else 0
+	happenings["tempestades_seguidas"] = streak
+	if climate_enabled and season() == "summer" and streak >= 2 and not flood_active():
+		set_flag("cheia_riacho")
+	if season() != "summer" and flood_active():
+		flags.erase("cheia_riacho") # a água baixa sozinha com o fim do verão
+	if crow != "":
+		happenings["corvos_dia"] = day
+
+
+## Avisos da TV para amanhã (Pacote História 4).
+func _tv_happenings(tomorrow_weather: String) -> Array[String]:
+	var out: Array[String] = []
+	if not climate_enabled:
+		return out
+	if is_blizzard_day(day + 1):
+		out.append("Alerta de nevasca para amanhã! Ninguém vai sair de casa. Boa hora para visitar os vizinhos.")
+	elif GameData.season_of(day + 1) == "winter" and tomorrow_weather == "tempestade" and is_restored("luz"):
+		out.append("Com a tempestade de amanhã, a companhia de luz avisa: pode faltar energia nos postes da vila.")
+	if mail_late_on(day + 1, tomorrow_weather):
+		out.append("E com a tempestade, o caminhão do correio não deve conseguir descer amanhã.")
+	if GameData.season_of(day + 1) == "summer" and weather_today == "tempestade" and tomorrow_weather == "tempestade" and not flood_active():
+		out.append("Atenção, pescadores: dois dias de tempestade enchem o riacho. Cuidado com a ponte da Estrada.")
+	return out
+
+
+## O que muda hoje, para o aviso da manhã (vazio se nada).
+func happenings_text() -> String:
+	var parts: Array[String] = []
+	if blizzard_today():
+		parts.append("Nevasca: todo mundo ficou em casa. Visitar alguém hoje vale o dobro.")
+	if blackout_today():
+		parts.append("Apagão: com a tempestade, postes e coreto ficam apagados esta noite.")
+	if flood_active():
+		parts.append("Cheia do riacho: a ponte da Estrada fechou. A Dita conserta com %d de madeira." % GameData.FLOOD_WOOD)
+	if int(happenings.get("correio_atrasado", -1)) == day:
+		parts.append("Correio atrasado: com a tempestade, as cartas de hoje chegam amanhã.")
+	if int(happenings.get("juca_galinhas", -1)) == day:
+		parts.append("O Juca passou o dia no galinheiro: duas galinhas dormiram no telhado e uma foi parar na horta. Vale ouvir o que ele tem a dizer.")
+	var eggs: Array = happenings.get("juca_ovos", [])
+	if eggs.size() == 2 and int(eggs[0]) == day:
+		parts.append("Domingo: o Juca recolheu %d ovo%s e guardou no baú de casa." % [eggs[1], "" if int(eggs[1]) == 1 else "s"])
+	var order: Array = happenings.get("escola_flores", [])
+	if order.size() == 2 and int(order[0]) == day:
+		parts.append(("Encomenda da escola: 3 flores entregues, %d moedas." % order[1]) if int(order[1]) > 0
+			else "A escola esperava 3 flores iguais (girassol, cravo ou margarida). Fica para segunda que vem.")
+	return " ".join(parts)
+
+
+## Encerramento de capítulo pronto para mostrar: a fase da história aconteceu e ainda não foi vista.
+## "" se nenhum (vai na ordem; os que dependem de história ainda não feita ficam de fora).
+func next_chapter() -> String:
+	for chapter: Dictionary in GameData.CHAPTERS:
+		var id := String(chapter["id"])
+		if not chapters_seen.has(id) and chapter_reached(id):
+			return id
+	return ""
+
+
+func chapter_reached(id: String) -> bool:
+	match id:
+		"01_chegada":
+			return quest_status("pipoca") != "" # o Seu Tião já deu a Pipoca
+		"02_o_vale_acorda":
+			return quest_status("mapa_do_pai") == "done" # a Joana abriu a Mina Velha
+		"03_fartura_e_ameaca":
+			# O Dr. Valter apareceu na praça (ou foi o dia dele, e a vila só fala disso por um mês).
+			return int(happenings.get("valter_visitou", 0)) > 0 \
+				or (day >= GameData.VALTER_VISIT_DAY and day < GameData.VALTER_VISIT_DAY + GameData.DAYS_PER_SEASON)
+		"04_as_luzes":
+			return season() == "winter" and is_restored("coreto") and is_restored("luz")
+		"05_a_vila_cresce":
+			return has_flag("votacao_feita") # a Associação votou
+	return false # 06 espera o epílogo (Ano 3)
+
+
+## População do vale para a placa do epílogo: quem já mora aqui, mais o jogador.
+func population(skip: Array = []) -> int:
+	var count := 1
+	for npc_id: String in GameData.NPCS:
+		if skip.has(npc_id) or GameData.VISITORS.has(npc_id):
+			continue
+		if GameData.npc_present(npc_id):
+			count += 1
+	return count
+
+
 ## Caderno da Marina: o peixe fisgou (mesmo que escape) fica "avistado". true se é novidade.
 func see_fish(fish_id: String) -> bool:
 	if not GameData.FISH.has(fish_id) or fish_seen.has(fish_id):
@@ -1784,6 +1969,8 @@ func is_storm() -> bool:
 func roll_weather(for_day: int) -> String:
 	if for_day <= 1:
 		return "sol"
+	if is_blizzard_day(for_day):
+		return "neve"
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([weather_seed, for_day])
 	var roll := rng.randf()
@@ -1870,12 +2057,19 @@ func end_day(fainted: bool = false, faint_reason: String = "clock") -> Dictionar
 	# Dormir esgotado (energia zerada) gripa: o dia seguinte começa com metade da energia.
 	sick_today = climate_enabled and energy <= 0
 	energy = max_energy / 2 if sick_today or fainted else max_energy
+	# Ano 2: com a Bia no vale, desmaiar custa menos (ela cuida).
+	var bia_cared := fainted and not sick_today and GameData.npc_present("bia")
+	if bia_cared:
+		energy = roundi(max_energy * GameData.FAINT_ENERGY_BIA)
+	# Ano 2: quem não foi à assembleia fica sabendo pela carta.
+	if day == GameData.VOTE_DAY and not has_flag("votacao_feita"):
+		run_vote()
 	day += 1
 	minutes = GameData.DAY_START_MINUTES
 	_clock_accum = 0.0
 	time_changed.emit(minutes)
 	var report := {"day": day, "sold": sold, "earned": earned, "animals": pasture, "sick": sick_today, "fainted": fainted,
-		"faint_reason": faint_reason if fainted else ""}
+		"faint_reason": faint_reason if fainted else "", "bia_cuidou": bia_cared}
 	var arrived := _deliver_animal_orders()
 	if not arrived.is_empty():
 		report["animal_orders"] = arrived.map(func(a: Dictionary) -> String: return "%s (%s)" % [a["name"], GameData.get_animal(a["kind"]).display_name.to_lower()])
@@ -1890,7 +2084,7 @@ func end_day(fainted: bool = false, faint_reason: String = "clock") -> Dictionar
 	var restored_now := _restore_new_day()
 	if not restored_now.is_empty():
 		report["restored"] = restored_now
-	var letters := mail_new_day()
+	var letters := mail_new_day(weather_tomorrow if climate_enabled else "sol") # (o tempo de hoje ainda é o de amanhã)
 	if letters > 0:
 		report["mail"] = letters
 	var young_news := _young_new_day()
@@ -1919,6 +2113,9 @@ func end_day(fainted: bool = false, faint_reason: String = "clock") -> Dictionar
 	# Clima do dia novo: chuva, tempestade e neve regam tudo o que está arado.
 	weather_today = weather_tomorrow
 	weather_tomorrow = roll_weather(day + 1)
+	_happenings_new_day(crow)
+	_year2_new_day()
+	_stories_new_day()
 	var frost := _frost_night()
 	if not frost.is_empty():
 		report["frost"] = frost
@@ -1968,7 +2165,9 @@ func register_talk(npc_id: String) -> int:
 		f["talk_day"] = day
 		# Dia de festa (Pacote P): conversar na praça vale mais.
 		var bonus := GameData.FESTIVAL_TALK_BONUS if festival_now() != "" else 0
-		add_friendship(npc_id, GameData.TALK_POINTS + bonus)
+		# Nevasca (Pacote História 4): todo mundo em casa, e quem visita vale o dobro.
+		var points := (GameData.TALK_POINTS + bonus) * (2 if blizzard_today() else 1)
+		add_friendship(npc_id, points)
 	return npc_talks[npc_id]
 
 
@@ -2124,7 +2323,7 @@ func see_eco(eco_id: String) -> bool:
 
 
 func ecos_seen_count() -> int:
-	return diary["ecos"].size()
+	return GameData.ECO_ORDER.filter(eco_seen).size()
 
 
 # ---------------------------------------------------------------- quests do roteiro (14/12)
@@ -2264,6 +2463,204 @@ func _quest_reward(quest_id: String) -> void:
 		add_friendship(q["npc"], int(reward["friendship"]))
 	if reward.has("flag"):
 		set_flag(String(reward["flag"]))
+	if reward.has("recipe"):
+		learn_recipe(String(reward["recipe"]))
+	if reward.has("clear_flag"):
+		flags.erase(String(reward["clear_flag"]))
+
+
+# ---------------------------------------------------------------- a mina na história (História 5)
+
+## O objeto da história que está no chão deste andar agora ("" = nenhum): o lampião do Dito no andar 7
+## (enquanto o Zeca espera por ele), o caderno do Bastião no 12 (até ser lido) e a Pedra-Mãe no 25
+## (fica para sempre).
+func mine_relic(floor_number: int) -> String:
+	for relic_id: String in GameData.MINE_RELICS:
+		if int(GameData.MINE_RELICS[relic_id]["floor"]) != floor_number:
+			continue
+		match relic_id:
+			"lampiao":
+				if quest_status("irmao_dito") == "active" and int(quests["irmao_dito"]["step"]) == 0:
+					return relic_id
+			"caderno":
+				if not has_flag("caderno_bastiao"):
+					return relic_id
+			_:
+				return relic_id
+	return ""
+
+
+## Usa o objeto da mina: {"message": texto, "eco": Eco a tocar ("" = nenhum), "taken": some do chão}.
+func use_mine_relic(relic_id: String) -> Dictionary:
+	match relic_id:
+		"lampiao":
+			if quest_event("irmao_dito", "lampiao"):
+				return {"message": "Um lampião de ferro, frio e coberto de pó. No vidro, um D riscado de prego. É o do Dito: vale levar ao Seu Zeca.",
+					"eco": "", "taken": true}
+		"caderno":
+			if not has_flag("caderno_bastiao"):
+				set_flag("caderno_bastiao")
+				journal_changed.emit()
+				return {"message": "Um caderno de capa dura, embrulhado em lona: \"Projeto do ajudante de pedra, Eng. Bastião\". A Joana vai querer ver isso.",
+					"eco": "caderno", "taken": true}
+		"pedra_mae":
+			if quest_event("pedra_mae", "pedra_mae"):
+				return {"message": "A pedra é morna, feito bicho dormindo. A luz dela pulsa devagar, no ritmo da sua mão.",
+					"eco": "pedra_mae", "taken": false}
+			if eco_seen("pedra_mae"):
+				return {"message": "A Pedra-Mãe brilha devagar, como quem respira. Daqui, as Pedras Luminosas do golem parecem render mais.",
+					"eco": "", "taken": false}
+			return {"message": "Uma Pedra Luminosa do tamanho de uma casa, brilhando devagar, como quem respira. A Joana precisa saber disso.",
+				"eco": "", "taken": false}
+	return {"message": "", "eco": "", "taken": false}
+
+
+## Quadro de campeões do Empório: o nome do jogador depois do primeiro 1º lugar numa festa ("" antes).
+func champion_name() -> String:
+	for key: String in festivals:
+		if int(festivals[key].get("place", 0)) == 1:
+			return player_name if player_name != "" else "Fazenda do Alto"
+	return ""
+
+
+# ---------------------------------------------------------------- Ano 2 (20/12)
+
+## Dia da Aurora (28 de outono, do Ano 2 em diante).
+func aurora_day_today() -> bool:
+	return year() >= 2 and season() == GameData.AURORA_SEASON and day_of_season() == GameData.AURORA_DAY
+
+
+## Reunião na praça hoje: {"from", "to", "kind"} (assembleia da votação ou Dia da Aurora) ou {}.
+func gathering_today() -> Dictionary:
+	if day == GameData.VOTE_DAY and not has_flag("votacao_feita"):
+		return {"from": GameData.VOTE_FROM, "to": GameData.VOTE_TO, "kind": "votacao"}
+	if aurora_day_today():
+		return {"from": GameData.AURORA_FROM, "to": GameData.AURORA_TO, "kind": "aurora"}
+	return {}
+
+
+## A reunião está acontecendo agora (no horário)?
+func gathering_now() -> String:
+	var g := gathering_today()
+	if g.is_empty() or minutes < int(g["from"]) or minutes >= int(g["to"]):
+		return ""
+	return String(g["kind"])
+
+
+## Os sinais de "vale vivo" para a votação (cada um vale um voto a mais pela vila).
+func vote_signs() -> Array[String]:
+	var out: Array[String] = []
+	for project: String in ["chafariz", "feira", "luz", "coreto"]:
+		if is_restored(project):
+			out.append(project)
+	if population() >= GameData.VOTE_POPULATION:
+		out.append("populacao")
+	if fish_seen.size() >= GameData.VOTE_FISH_REPORT and GameData.npc_present("marina"):
+		out.append("relatorio_marina")
+	if ecos_seen_count() >= GameData.VOTE_ECOS:
+		out.append("ecos")
+	if quest_status("moda_do_vale") == "done":
+		out.append("moda_do_vale")
+	return out
+
+
+## A Associação vota (uma vez): {"vila": votos pelo riacho, "total": votantes, "signs": [...]}. Sem
+## derrota: com a vila perdendo, a mineradora leva só uma licença pequena e o epílogo muda de tom.
+func run_vote() -> Dictionary:
+	if has_flag("votacao_feita"):
+		return {"vila": int(happenings.get("votacao_vila", 0)), "total": int(happenings.get("votacao_total", 0)), "signs": vote_signs()}
+	var signs := vote_signs()
+	var total := population() - 1
+	var vila := clampi(roundi(total * (0.3 + 0.7 * float(signs.size()) / GameData.VOTE_SIGNS)), 1, total)
+	happenings["votacao_vila"] = vila
+	happenings["votacao_total"] = total
+	set_flag("votacao_feita")
+	set_flag("riacho_salvo" if vila * 2 > total else "licenca_mineradora")
+	journal_changed.emit()
+	return {"vila": vila, "total": total, "signs": signs}
+
+
+## O que o Dr. Valter diz hoje (e a visita conta para o capítulo 3).
+func valter_lines() -> Array[String]:
+	var out: Array[String] = []
+	if day == GameData.VALTER_VISIT_DAY:
+		if int(happenings.get("valter_visitou", 0)) <= 0:
+			happenings["valter_visitou"] = day
+		out.assign(GameData.VALTER_VISIT_LINES)
+	elif has_flag("votacao_feita"):
+		out.assign(GameData.VALTER_AFTER_LINES)
+	else:
+		out.assign(GameData.VALTER_VOTE_LINES)
+	return out
+
+
+## A carta que a Helena não mandou: inverno, dias 1 a 3, das 9h às 13h, com 5 corações (uma vez).
+func helena_letter_now() -> bool:
+	return season() == "winter" and day_of_season() <= GameData.HELENA_LETTER_DAYS and minutes >= 540 and minutes < 780 \
+		and hearts("helena") >= GameData.HELENA_LETTER_HEARTS and not has_flag("carta_helena") and spouse != "helena"
+
+
+## Manhã: o que as histórias de morador deixaram (21/12): o Juca no galinheiro, os ovos de domingo e
+## a encomenda de flores da escola.
+func _stories_new_day() -> void:
+	# Cem galinhas: o dia do Juca no galinheiro passou (e ele errou tudo).
+	if quest_status("cem_galinhas") == "active" and int(quests["cem_galinhas"]["step"]) == 0 and int(quests["cem_galinhas"]["started"]) < day:
+		quest_event("cem_galinhas", "dia_do_juca")
+		happenings["juca_galinhas"] = day
+	# Juca ajudante: aos domingos recolhe os ovos (vão para o baú de casa).
+	if has_flag("juca_ajudante") and GameData.weekday(day) == GameData.JUCA_EGG_WEEKDAY:
+		var eggs := 0
+		for animal: Dictionary in animals:
+			if String(animal["kind"]) == "chicken" and String(animal["product"]) != "":
+				_chest_add(String(animal["product"]), 1)
+				animal["product"] = ""
+				eggs += 1
+		if eggs > 0:
+			happenings["juca_ovos"] = [day, eggs]
+			animals_changed.emit()
+	# Encomenda de flores da escola: toda segunda, 3 flores iguais por um valor fixo.
+	if has_flag("escola_flores") and GameData.weekday(day) == 1:
+		happenings["escola_flores"] = [day, 0]
+		for flower: String in GameData.SCHOOL_FLOWERS:
+			if count_any(flower) >= GameData.SCHOOL_FLOWER_COUNT:
+				remove_any(flower, GameData.SCHOOL_FLOWER_COUNT)
+				earn_money(GameData.SCHOOL_FLOWER_PAY)
+				happenings["escola_flores"] = [day, GameData.SCHOOL_FLOWER_PAY]
+				break
+
+
+## Manhã do Ano 2: o Seu Zeca adoece no inverno (quest "Coração de pescador").
+func _year2_new_day() -> void:
+	if year() >= 2 and season() == "winter" and day_of_season() >= GameData.ZECA_SICK_FROM_DAY \
+			and GameData.npc_present("bia") and quest_status("coracao_pescador") == "" and not has_flag("zeca_doente") \
+			and not has_flag("pesca_inverno"):
+		set_flag("zeca_doente")
+		happenings["zeca_doente_desde"] = day
+
+
+## Mascate fora de época: hoje é o dia extra da estação (Ano 2 em diante).
+func mascate_extra_today() -> bool:
+	return year() >= 2 and day_of_season() == GameData.mascate_extra_day(day) and festival_today() == ""
+
+
+## A barraca do Mascate está aberta agora (no sábado da feira ou no dia extra, das 9h às 18h).
+func mascate_open() -> bool:
+	if fair_open():
+		return true
+	return mascate_extra_today() and (not clock_enabled or (minutes >= GameData.SHOP_OPEN_MINUTES and minutes < 1080))
+
+
+## O que a barraca vende hoje: as raridades da feira (sábado) ou 1 só no dia extra.
+func stall_stock(stall: String) -> Array:
+	var stock := GameData.fair_stock(day, stall)
+	if stall == "mascate" and not fair_day() and mascate_extra_today():
+		return stock.slice(0, GameData.MASCATE_EXTRA_ITEMS)
+	return stock
+
+
+## Carga que cada Pedra Luminosa dá ao golem (mais depois da Pedra-Mãe).
+func golem_stone_charge() -> int:
+	return GameData.GOLEM_STONE_CHARGE_MAE if has_flag("pedra_mae") else GameData.GOLEM_STONE_CHARGE
 
 
 ## O que a conversa com o morador faz pelas quests, agora, em `map_id`:
@@ -2429,11 +2826,12 @@ func fair_left(item_id: String) -> int:
 ## Compra 1 raridade da feira. false sem mudar nada se não está à venda, acabou, falta dinheiro ou espaço.
 func fair_buy(item_id: String) -> bool:
 	var price := -1
-	for entry: Array in GameData.fair_stock(day):
+	var stock: Array = GameData.fair_stock(day) if fair_open() else (stall_stock("mascate") if mascate_open() else [])
+	for entry: Array in stock:
 		if entry[0] == item_id:
 			price = int(entry[1])
 	var recipe := item_id.begins_with(GameData.FAIR_RECIPE)
-	if price < 0 or not fair_open() or fair_left(item_id) <= 0 or (not recipe and not has_room_for(item_id)) or not spend_money(price):
+	if price < 0 or fair_left(item_id) <= 0 or (not recipe and not has_room_for(item_id)) or not spend_money(price):
 		return false
 	if int(restore.get("fair_week", -1)) != GameData.board_week(day):
 		restore["fair_week"] = GameData.board_week(day)
@@ -2709,14 +3107,23 @@ func roll_fish(rng: RandomNumberGenerator, bait_id: String = "", map_id: String 
 	if map_id == "farm" and quest_status("tucunare_velho") == "active" and not quest_goal_progress("tucunare_velho")["done"] \
 			and season() == "summer" and is_wet_today() and minutes >= 1080 and minutes < 1200 and rng.randf() < 0.5:
 		return "tucunare_velho"
+	# História 5, "A Pedra-Mãe": no lago subterrâneo, enquanto a Joana espera, um terço das mordidas é do Peixe-Eco.
+	if map_id.begins_with("mine") and quest_status("pedra_mae") == "active" and int(quests["pedra_mae"]["step"]) == 0 \
+			and not quest_goal_progress("pedra_mae")["done"] and rng.randf() < 0.35:
+		return "peixe_eco"
 	# Achado no anzol: nunca no primeiro peixe da vida (a primeira fisgada é sempre peixe).
 	if map_id != "" and journal_count("caught") > 0 and rng.randf() < GameData.FISH_FIND_CHANCE:
 		return _pick_weighted(rng, GameData.FISH_FINDS, "bota_velha")
 	var water := GameData.water_of(map_id)
 	var weights := GameData.fish_weights(season(), minutes, is_wet_today(), water, deep)
 	weights.erase("tucunare_velho")
+	weights.erase("peixe_eco")
 	# Sorte e isca (Pacote T; C4: cada isca dobra os raros quantas vezes diz GameData.BAITS).
-	var boosts := (1 if has_luck() else 0) + (int(GameData.BAITS[bait_id]["rare"]) if GameData.BAITS.has(bait_id) else 0)
+	var boosts := (1 if has_luck() else 0) + (int(GameData.BAITS[bait_id]["rare"]) if GameData.BAITS.has(bait_id) else 0) \
+		+ (1 if has_flag("vara_dito") else 0) \
+		+ (1 if has_flag("pesca_inverno") and season() == "winter" else 0) # a vara do Dito e a pesca de inverno do Zeca
+	if map_id == "road" and flood_active():
+		boosts += 1 # cheia: peixe raro sobe o riacho
 	for fish_id: String in weights:
 		if GameData.FISH.has(fish_id) and int(GameData.FISH[fish_id]["weight"]) <= GameData.RARE_FISH_WEIGHT:
 			weights[fish_id] = int(weights[fish_id]) * (1 << boosts) * (GameData.DEEP_RARE_MULT if deep else 1)
@@ -2884,10 +3291,28 @@ func pending_heart_event(npc_id: String) -> int:
 	var events: Dictionary = GameData.HEART_EVENTS.get(npc_id, {})
 	var seen: Array = heart_events.get(npc_id, [])
 	var best := 0
+	var needs: Dictionary = GameData.HEART_EVENT_NEEDS.get(npc_id, {})
 	for threshold: int in events:
+		# Cena que espera uma história (a de 6 da Helena, depois da carta que ela não mandou).
+		if needs.has(threshold) and not has_flag(String(needs[threshold])):
+			continue
 		if hearts(npc_id) >= threshold and not seen.has(threshold) and threshold > best:
 			best = threshold
 	return best
+
+
+## O que a fala de coração deixa (Pacote História 4): itens, marca. Devolve o aviso ("" sem nada).
+func apply_heart_reward(npc_id: String, threshold: int) -> String:
+	var reward: Dictionary = GameData.HEART_REWARDS.get(npc_id, {}).get(threshold, {})
+	if reward.is_empty():
+		return ""
+	var items: Dictionary = reward.get("items", {})
+	for item_id: String in items:
+		if not add_item(item_id, int(items[item_id]), false):
+			_chest_add(item_id, int(items[item_id])) # mochila cheia: vai para o baú de casa
+	if reward.has("flag"):
+		set_flag(String(reward["flag"]))
+	return String(reward.get("message", ""))
 
 
 func mark_heart_event(npc_id: String, threshold: int) -> void:
@@ -3064,6 +3489,7 @@ func tv_program(channel: int) -> Array[String]:
 			var tomorrow := weather_tomorrow if climate_enabled else "sol"
 			var lines := GameData.tv_lines(tomorrow, day)
 			lines[0] = "Boa noite, Vale Verde! Aqui é o Vale Vivo. Primeiro, a previsão do tempo."
+			lines.append_array(_tv_happenings(tomorrow))
 			lines.append(GameData.tv_nature_tip(day))
 			return lines
 		1:
@@ -3453,7 +3879,7 @@ func _run_sprinklers() -> int:
 ## A planta está a SCARECROW_RADIUS células (em qualquer direção) de um espantalho do mapa.
 func is_protected(map_id: String, cell: Vector2i) -> bool:
 	for key: String in placed.get(map_id, {}):
-		if placed[map_id][key] == GameData.SCARECROW:
+		if GameData.SCARECROWS.has(String(placed[map_id][key])):
 			var at := key_to_cell(key)
 			if absi(at.x - cell.x) <= GameData.SCARECROW_RADIUS and absi(at.y - cell.y) <= GameData.SCARECROW_RADIUS:
 				return true
@@ -3643,6 +4069,9 @@ func cut_tree(map_id: String, cell: Vector2i) -> Dictionary:
 		return {}
 	var key := cell_to_key(cell)
 	trees[map_id]["cells"].erase(key)
+	# "A viga mestra" (Dita): a madeira de lei sai de uma árvore grande.
+	if stage == "grande":
+		quest_event("viga_mestra", "arvore_grande")
 	if wood > 0:
 		add_item("wood", wood)
 	if acorns > 0:
@@ -4125,12 +4554,12 @@ func charge_golem(golem_id: int, stones: int = 1) -> int:
 	var g := get_golem(golem_id)
 	if g.is_empty():
 		return 0
-	var room := (GameData.GOLEM_CHARGE_MAX - int(g["charge"])) / GameData.GOLEM_STONE_CHARGE
+	var room := (GameData.GOLEM_CHARGE_MAX - int(g["charge"])) / golem_stone_charge()
 	var used := mini(mini(stones, room), item_count("glow_stone"))
 	if used <= 0:
 		return 0
 	remove_item("glow_stone", used)
-	g["charge"] = mini(int(g["charge"]) + used * GameData.GOLEM_STONE_CHARGE, GameData.GOLEM_CHARGE_MAX)
+	g["charge"] = mini(int(g["charge"]) + used * golem_stone_charge(), GameData.GOLEM_CHARGE_MAX)
 	if String(g["status"]) == "no_charge":
 		g["status"] = "idle"
 	golems_changed.emit()
@@ -4261,6 +4690,9 @@ func to_dict() -> Dictionary:
 		"photos": photos.duplicate(),
 		"silo_hay": silo_hay,
 		"fish_seen": fish_seen.duplicate(),
+		"chapters_seen": chapters_seen.duplicate(),
+		"scenes_seen": scenes_seen.duplicate(),
+		"happenings": happenings.duplicate(),
 		"butterflies_seen": butterflies_seen.duplicate(),
 		"mail": mail.duplicate(true),
 		"pet": pet.duplicate(),
@@ -4328,6 +4760,13 @@ func apply_dict(data: Dictionary) -> void:
 	forge = {"upgrade": String(data["forge"]["upgrade"]), "ready_day": int(data["forge"]["ready_day"])}
 	works = {"upgrade": String(data["works"]["upgrade"]), "ready_day": int(data["works"]["ready_day"])}
 	silo_hay = int(data.get("silo_hay", 0))
+	chapters_seen.assign(data.get("chapters_seen", []))
+	happenings = {}
+	for key: String in data.get("happenings", {}):
+		happenings[key] = int(data["happenings"][key])
+	scenes_seen = {}
+	for key: String in data.get("scenes_seen", {}):
+		scenes_seen[key] = int(data["scenes_seen"][key])
 	fish_seen = {}
 	for key: String in data.get("fish_seen", {}):
 		fish_seen[key] = int(data["fish_seen"][key])

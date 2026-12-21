@@ -94,7 +94,8 @@ func _test_catalog() -> void:
 	_check(GameData.get_item(GameData.GOLEM) != null and GameData.get_item(GameData.GOLEM).icon != null, "Item Golem com ícone")
 	_check(GameData.CRAFT_RECIPES.has("golem") and GameData.craft_info("golem") != "" and GameData.is_hand_item("golem"), "Receita na bancada, descrição e vai para a mão")
 	var source: Dictionary = GameData.RECIPE_SOURCES["golem"]
-	_check(source["category"] == "mine_floor" and int(source["target"]) == GameData.GOLEM_FLOORS[0], "Aprende no andar 12 da mina")
+	_check(source["type"] == "quest" and source["quest"] == "caderno_bastiao" and GameData.MINE_RELICS["caderno"]["floor"] == GameData.GOLEM_FLOORS[0],
+		"Aprende com o caderno do Bastião, no andar 12 da mina (História 5)")
 	_check(GameData.golem_limit(0) == 0 and GameData.golem_limit(12) == 1 and GameData.golem_limit(17) == 1 and GameData.golem_limit(18) == 2
 		and GameData.golem_limit(40) == 3, "Golens liberados: 1 no andar 12, 2 no 18, 3 no 25")
 	var ok := true
@@ -108,7 +109,12 @@ func _test_catalog() -> void:
 	GameState.mine["deepest"] = 11
 	GameState.enter_mine_floor(12)
 	GameState.check_recipe_milestones()
-	_check(GameState.knows_recipe("golem"), "Chegar ao andar 12 ensina o Golem")
+	_check(not GameState.knows_recipe("golem") and GameState.mine_relic(12) == "caderno", "No andar 12 está o caderno (a receita ainda não)")
+	GameState.use_mine_relic("caderno")
+	GameState.quests["caderno_bastiao"] = {"step": 0, "started": 1, "done": 0, "base": 0, "events": []}
+	GameState.add_item("iron_ingot", 2)
+	GameState.advance_quest("caderno_bastiao")
+	_check(GameState.knows_recipe("golem"), "A Joana forja as juntas: aprende o Golem")
 
 
 func _test_field() -> void:

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="PlaceDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/maps/place_definition.gd" id="1_place"]
+[ext_resource type="Texture2D" path="res://assets/buildings/casa_rosa_2x.png" id="2_art"]
+
+[resource]
+script = ExtResource("1_place")
+id = "CasaRosa"
+map_id = "village"
+kind = 0
+display_name = "Casa da Rosa"
+cells = Array[Vector2i]([Vector2i(5, 20)])
+blocked = Array[Vector2i]([Vector2i(4, 20), Vector2i(6, 20)])
+texture = ExtResource("2_art")
+texture_scale = 0.5
+foot = Vector2i(5, 20)
+target_map = "casa_rosa"
+target_entry = "porta"
+condition = "npc:rosa"
+entry_id = "porta_casa_rosa"
+entry_cell = Vector2i(5, 21)
+clear_area = Rect2i(2, 16, 7, 6)

@@ -415,6 +415,32 @@ static func build_sections() -> Array:
 	for base: String in ["fundo_quarto", "fundo_emporio", "fundo_casa_cida_v3_2x", "fundo_casa_tonho_2x", "fundo_curral_2x", "fundo_escola_2x"]:
 		moonlit.append({"p": _path("interior/" + base), "k": 0.25, "layers": [_path("interior/iluminacao/janelas/" + base)], "label": base + " (luar à noite: N)"})
 	out.append(["Luar pelas janelas (aperte N)", 0.5, moonlit])
+	# 20/12 (6ª instalação): reações, capítulos, ícones da reprodução e expressões por estação.
+	var bubbles: Array = []
+	for kind: String in ReactionBubble.KINDS:
+		bubbles.append({"p": _path("fx/reacoes/" + kind), "h": 16, "v": 1, "frames": 16, "fps": 10.0, "label": kind})
+	out.append(["Balões de reação (a 0,5 sobre o morador)", 1.0, bubbles])
+	var chapters: Array = []
+	for chapter: Dictionary in GameData.CHAPTERS:
+		chapters.append({"p": _path("ui/capitulos/" + String(chapter["id"])), "k": 0.2, "label": chapter["title"]})
+	out.append(["Encerramentos de capítulo", 0.5, chapters])
+	var icons: Array = []
+	for icon: String in ["items/maca", "items/acucar", "items/erva_do_amor", "items/maca_do_amor", "ui/sexo_macho", "ui/sexo_femea"]:
+		icons.append({"p": _path(icon), "k": 1.0, "label": icon.get_file()})
+	out.append(["Reprodução: ícones (escala nativa)", 1.0, icons])
+	var seasonal_faces: Array = []
+	for season: String in ["verao", "outono", "inverno"]:
+		for emotion: String in ["felicidade", "tristeza", "surpresa", "irritacao", "vergonha"]:
+			seasonal_faces.append({"p": _path("ui/expressoes_hd/retrato_tiao_%s_%s" % [season, emotion]), "k": 0.5, "label": "%s %s" % [season, emotion]})
+	out.append(["Expressões HD por estação (Seu Tião; os 16 têm)", 0.5, seasonal_faces])
+	out.append(["Quadro de campeões do Empório (escala nativa)", 1.0, [{"p": _path("interior/quadro_campeoes_emporio"), "k": 1.0, "label": "quadro_campeoes_emporio"}]])
+	var hist: Array = []
+	for rel: String in ["road/fazendinha_juca_2x", "village/horta_escola_flores_2x", "village/horta_escola_verduras_2x",
+			"craft/scarecrow_aurora_2x", "items/scarecrow_aurora", "village/festas/faixa_assembleia_2x", "mine/caderno_bastiao",
+			"mine/lampiao_dito", "mine/pedra_mae", "fx/noturno/lampiao_dito_rancho_2x", "fx/noturno/lampiao_dito_halo_2x", "road/ponte_cheia_2x"]:
+		hist.append({"p": _path(rel), "k": 1.0 if rel.begins_with("items/") else 0.5, "label": rel.get_file()})
+	out.append(["História 4, 5 e Ano 2 (Codex, 21/12)", 0.5, hist])
+	out.append(["Eco final (1280×720 reduzido)", 0.22, [{"p": _path("ecos/eco_final"), "label": "eco_final"}]])
 	return out
 
 
