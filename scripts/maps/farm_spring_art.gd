@@ -1,6 +1,7 @@
 ## Fazenda modular da primavera (Codex, 23/12): relva, terreiro da cabana, lavoura, lagoa animada e
-## Estrada Sul em camadas 2x (assets/farm/modular/), só na primavera. Nas outras estações volta a arte de
-## sempre. Só desenho: as camadas de dados (TerraFertil, Agua, AguaFunda) continuam no mapa com as
+## Estrada Sul em camadas 2x (assets/farm/modular/). Desde 23/12 vale nas quatro estações: o Codex
+## entregou as variantes _verao, _outono e _inverno ao lado de cada PNG, e o SeasonArt troca as texturas
+## (na montagem, na virada da estação e ao carregar). Peça sem variante fica com a da primavera. Só desenho: as camadas de dados (TerraFertil, Agua, AguaFunda) continuam no mapa com as
 ## mesmas células, regras de plantio, pesca, rega e colisão; ficam apenas invisíveis enquanto a arte nova
 ## está por cima.
 ##
@@ -43,16 +44,11 @@ var road_wide: Array[Sprite2D] = []
 var _time := 0.0
 
 
-## Monta (primavera) ou desfaz (outras estações) a fazenda modular. Seguro de chamar várias vezes.
+## Monta a fazenda modular (ou só atualiza a estação, se já estiver montada). Seguro de chamar várias vezes.
 static func apply(target: Node) -> FarmSpringArt:
 	if target == null or not "map_id" in target or String(target.map_id) != "farm":
 		return null
 	var existing := target.get_node_or_null("PrimaveraModular") as FarmSpringArt
-	var spring := String(GameState.season()) == "spring"
-	if not spring:
-		if existing != null:
-			existing.remove()
-		return null
 	if existing != null:
 		existing.refresh()
 		return existing
@@ -62,6 +58,15 @@ static func apply(target: Node) -> FarmSpringArt:
 	target.add_child(node)
 	node.build()
 	return node
+
+
+## Texturas da estação atual em todas as camadas (as da primavera quando não há variante).
+func apply_season(season := "") -> void:
+	if season.is_empty():
+		season = GameState.season()
+	for holder in [lawn, under, over]:
+		if is_instance_valid(holder):
+			SeasonArt.apply_tree(holder, season)
 
 
 static func _sprite(file: String, corner: Vector2, layer_name: String) -> Sprite2D:
@@ -148,6 +153,7 @@ func refresh() -> void:
 	var marks := map.get_node_or_null("LavouraAmpliada") as CanvasItem
 	if marks != null:
 		marks.visible = false
+	apply_season()
 	_update_night()
 
 

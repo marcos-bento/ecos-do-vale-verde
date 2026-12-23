@@ -2487,6 +2487,42 @@ func _run() -> void:
 			_main.dialogue.advance()
 			await _frames(1)
 		_main._close_modal()
+	if _wants("mina_modular"):
+		# Mina Velha modular (Codex, 23/12): andares com túneis cavados, sem e com a escuridão, e um
+		# andar com lago (15 em diante).
+		GameState.new_game()
+		GameState.clock_enabled = false
+		GameState.set_flag("pickaxe")
+		var lake_floor := 15
+		while lake_floor < 40 and MineFloor.generate(GameState.weather_seed, lake_floor).lake.is_empty():
+			lake_floor += 1
+		for floor_spec: Array in [[3, "claro"], [3, "escuro"], [27, "claro"], [lake_floor, "lago"]]:
+			var number := int(floor_spec[0])
+			GameState.mine["deepest"] = maxi(int(GameState.mine.get("deepest", 0)), number)
+			GameState.mine_floor = number
+			var mlayout := MineFloor.generate(GameState.weather_seed, number)
+			var mdug := {}
+			for x in range(3, 26):
+				for y in range(3, 17):
+					if mlayout.rock.has(Vector2i(x, y)) and (y == 6 or y == 12 or x == 8 or x == 19) and Vector2i(x, y) != mlayout.ladder:
+						mdug[GameState.cell_to_key(Vector2i(x, y))] = true
+			GameState.mine["floors"][str(number)] = mdug
+			await _main.go_to_mine_floor(number)
+			var mine_map := _main.current_map as MineMap
+			_main.player.global_position = mine_map.cell_to_world(Vector2i(8, 9))
+			if String(floor_spec[1]) != "escuro":
+				mine_map.lighting.visible = false
+			var mcam := _main.player.get_node("Camera2D") as Camera2D
+			mcam.limit_left = -100000
+			mcam.limit_top = -100000
+			mcam.limit_right = 100000
+			mcam.limit_bottom = 100000
+			mcam.zoom = Vector2.ONE * (0.66 if String(floor_spec[1]) != "escuro" else 1.0)
+			if String(floor_spec[1]) != "escuro":
+				_main.player.global_position = Vector2(480, 330)
+			mcam.reset_smoothing()
+			await _frames(20)
+			await _shot("mina_modular_%d_%s" % [number, floor_spec[1]], tag)
 	if _wants("mine"):
 		# Pacote U: boca da mina na Pedreira, andar com túneis cavados, veios e Pedra Luminosa, a
 		# linha de máquinas trabalhando, a tela da máquina e o elevador.
@@ -2759,6 +2795,32 @@ func _run() -> void:
 				await _frames(10)
 				# Com o relógio ligado até a foto (desligado é sempre meio-dia para a luz).
 				await _shot("modular_%s_%s" % [spec[0], when[1]], tag)
+				GameState.clock_enabled = false
+	if _wants("mapas_modulares"):
+		# Chão modular do Codex (23/12): Vila, Estrada, Pedreira e Fazenda inteiras nas quatro estações.
+		var views := {"village": [Vector2(672, 480), 0.46], "road": [Vector2(640, 416), 0.5],
+			"quarry": [Vector2(384, 260), 0.75], "farm": [Vector2(480, 320), 0.6]}
+		for map_id: String in ["village", "road", "quarry", "farm"]:
+			for season_day: Array in [["primavera", 3], ["verao", 31], ["outono", 59], ["inverno", 87]]:
+				GameState.new_game()
+				GameState.clock_enabled = true
+				GameState.day = int(season_day[1])
+				GameState.weather_today = "sol"
+				GameState.set_minutes(720)
+				await _main.change_map(map_id, "", false, true)
+				await _frames(12)
+				_main.picture.close_now()
+				await _frames(4)
+				var mcam := _main.player.get_node("Camera2D") as Camera2D
+				mcam.limit_left = -100000
+				mcam.limit_top = -100000
+				mcam.limit_right = 100000
+				mcam.limit_bottom = 100000
+				mcam.zoom = Vector2.ONE * float(views[map_id][1])
+				_main.player.global_position = views[map_id][0]
+				mcam.reset_smoothing()
+				await _frames(10)
+				await _shot("modular_%s_%s" % [map_id, season_day[0]], tag)
 				GameState.clock_enabled = false
 	if _wants("fazenda_modular"):
 		# Fazenda modular da primavera (Codex, 23/12): a fazenda inteira de dia, de noite, com a lavoura

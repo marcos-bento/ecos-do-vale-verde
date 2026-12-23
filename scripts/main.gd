@@ -492,8 +492,10 @@ func _refresh_season_art() -> void:
 		if wind != null:
 			wind.scan()
 		SeasonArt.apply_map(current_map)
-		# Fazenda modular da primavera (Codex, 23/12): entra ou sai com a estação.
+		# Chão modular do Codex (23/12): a fazenda e os mapas de fora trocam as texturas da estação.
 		FarmSpringArt.apply(current_map)
+		ModularMapArt.apply(current_map)
+		_refresh_bridge_season()
 		for npc: Npc in current_map.find_children("*", "Npc", true, false):
 			npc.refresh_season()
 
@@ -543,6 +545,8 @@ func _on_map_loaded() -> void:
 	# Arte da estação por cima de tudo que já foi trocado para 2x (grama, árvores, chãos, telhados).
 	SeasonArt.apply_map(current_map)
 	FarmSpringArt.apply(current_map)
+	ModularMapArt.apply(current_map)
+	_refresh_bridge_season()
 	player.apply_season()
 	# Arte do Codex (19/12): luzes noturnas das fachadas, fumaça das chaminés e a brasa da forja.
 	BuildingFx.attach(current_map)
@@ -1610,11 +1614,21 @@ func _apply_flood() -> void:
 				_flood_cells.append(cell)
 
 
-const BRIDGE_ART := preload("res://assets/road/ponte_2x.png")
+## Ponte de sempre: a modular do Codex (23/12), com as variantes da estação ao lado.
+const BRIDGE_ART := preload("res://assets/road/modular/ponte_2x.png")
 const BRIDGE_FLOOD_ART := preload("res://assets/road/ponte_cheia_anim_2x.png")
 const BRIDGE_FLOOD_FPS := 10.0
 var _bridge_anim: Sprite2D
 var _bridge_clock := 0.0
+
+
+## Virada de estação ou mapa novo: a ponte normal acompanha a estação (a da cheia fica como está).
+func _refresh_bridge_season() -> void:
+	if current_map == null or String(current_map.map_id) != "road":
+		return
+	var bridge := current_map.get_node_or_null("Ponte") as Sprite2D
+	if bridge != null and bridge.texture != BRIDGE_FLOOD_ART:
+		_set_bridge_art(bridge, false)
 
 
 func _set_bridge_art(bridge: Sprite2D, flooded: bool) -> void:
@@ -1624,8 +1638,7 @@ func _set_bridge_art(bridge: Sprite2D, flooded: bool) -> void:
 		bridge.vframes = 4
 		_bridge_anim = bridge
 	else:
-		if bridge.texture == BRIDGE_FLOOD_ART:
-			bridge.texture = BRIDGE_ART
+		bridge.texture = SeasonArt.texture_for(BRIDGE_ART, GameState.season())
 		bridge.hframes = 1
 		bridge.vframes = 1
 		bridge.frame = 0

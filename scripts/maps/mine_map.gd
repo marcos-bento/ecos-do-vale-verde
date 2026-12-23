@@ -38,6 +38,8 @@ var _cracks: Node2D
 var _crack_sprites := {}
 ## Clima da mina: escuridão, névoa e a visão do jogador (MineLighting).
 var lighting: MineLighting
+## Mina Velha modular (Codex, 23/12): desenho novo do andar por cima das camadas de lógica.
+var modular_art: MineModularArt
 ## História 5: o objeto da história neste andar (lampião, caderno ou Pedra-Mãe), ou null.
 var relic: Interactable
 ## Objeto da história animado (a Pedra-Mãe) e o ritmo dele.
@@ -99,9 +101,12 @@ func _ready() -> void:
 	super._ready()
 	factory_layer = FactoryLayer.attach(self)
 	lighting = MineLighting.attach(self)
+	modular_art = MineModularArt.attach(self)
 	GameState.state_replaced.connect(func() -> void:
 		hits.clear()
-		_sync_crack_sprites())
+		_sync_crack_sprites()
+		if modular_art != null:
+			modular_art.refresh())
 
 
 ## Tileset da mina feito por código (um atlas só, mina_tiles.png); a rocha dura da borda tem colisão
@@ -377,6 +382,8 @@ func dig(cell: Vector2i) -> Dictionary:
 		lighting.refresh()
 	for offset: Vector2i in [Vector2i.UP, Vector2i.ZERO, Vector2i.DOWN]:
 		_update_relief(cell + offset)
+	if modular_art != null:
+		modular_art.refresh()
 	_cracks.queue_redraw()
 	var ladder := cell == layout.ladder
 	if ladder:

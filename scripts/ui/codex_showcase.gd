@@ -513,6 +513,41 @@ static func build_sections() -> Array:
 	farm_layers.append({"p": _path("farm/modular/primavera/lagoa_ondulacoes_anim_2x"), "k": 0.2, "h": 4, "v": 4, "frames": 16, "fps": 10.0,
 		"label": "ondulações da lagoa (16 quadros)"})
 	out.append(["Fazenda modular da primavera (Codex, 23/12)", 1.0, farm_layers])
+	# Fazenda nas outras estações e os chãos modulares da Vila, Estrada, Pedreira e Mina (Codex, 23/12).
+	var seasons_farm: Array = []
+	for suffix in ["_verao", "_outono", "_inverno"]:
+		for rel in ["primavera/relva_fazenda_2x", "terreiro/piso_terreiro_2x", "primavera/lavoura_sulcos_2x", "primavera/lagoa_margem_2x"]:
+			seasons_farm.append({"p": _path("farm/modular/" + rel + suffix), "k": 0.1 if rel.contains("relva") else 0.2, "label": rel.get_file() + suffix})
+	out.append(["Fazenda modular: verão, outono e inverno (Codex, 23/12)", 1.0, seasons_farm])
+	var modular_maps := {
+		"Praça da Vila modular (Codex, 23/12)": ["village/modular/", ["relva_2x", "relva_2x_inverno", "entrada_2x", "rua_2x", "passagem_2x",
+			"largo_2x", "mosaico_2x", "bordas_2x", "bordas_2x_inverno", "soleira_2x", "contato_128_2x"]],
+		"Estrada do Vale modular (Codex, 23/12)": ["road/modular/", ["relva_2x", "relva_2x_inverno", "recantos_2x", "bordas_2x", "caminhos_2x",
+			"riacho_2x", "riacho_2x_inverno", "margens_2x", "ponte_2x", "ponte_2x_outono", "ponte_2x_inverno"]],
+		"Pedreira modular (Codex, 23/12)": ["mining/modular/", ["relva_2x", "relva_2x_inverno", "afloramento_2x", "trilhas_2x", "bordas_2x",
+			"poco_agua_2x", "poco_margem_2x", "sombra_paredao_2x", "paredao_norte_2x", "paredao_norte_2x_inverno", "borda_pedreira_2x"]],
+		"Mina Velha modular (Codex, 23/12)": ["mine/modular/", ["piso_2x", "rocha_continua_2x", "rocha_dura_2x", "faces_2x", "sombras_2x",
+			"veios_jazidas_2x", "cristal_jade_2x", "cristal_ametista_2x", "cristal_gelo_2x", "cristal_jade_halo_2x", "lampiao_halo_2x",
+			"lago_4x3_agua_2x", "lago_4x3_margem_2x", "lago_3x3_agua_2x", "lago_3x3_margem_2x"]],
+	}
+	for title: String in modular_maps:
+		var entries: Array = []
+		for file: String in modular_maps[title][1]:
+			var texture := load(_path(String(modular_maps[title][0]) + file)) as Texture2D
+			var widest := maxf(texture.get_width(), texture.get_height()) if texture != null else 256.0
+			entries.append({"p": _path(String(modular_maps[title][0]) + file), "k": clampf(240.0 / widest, 0.05, 1.0), "label": file})
+		out.append([title, 1.0, entries])
+	var anims: Array = [
+		{"p": _path("road/modular/ondulacoes_oeste_anim_2x"), "k": 0.12, "h": 2, "v": 8, "frames": 16, "fps": 10.0, "label": "riacho oeste (16)"},
+		{"p": _path("road/modular/ondulacoes_leste_anim_2x"), "k": 0.12, "h": 2, "v": 8, "frames": 16, "fps": 10.0, "label": "riacho leste (16)"},
+		{"p": _path("mining/modular/poco_ondulacoes_anim_2x"), "k": 0.4, "h": 4, "v": 4, "frames": 16, "fps": 10.0, "label": "poço da pedreira (16)"},
+		{"p": _path("mine/modular/lago_4x3_ondulacoes_anim_2x"), "k": 0.4, "h": 4, "v": 4, "frames": 16, "fps": 10.0, "label": "lago 4×3 (16)"},
+		{"p": _path("mine/modular/lago_3x3_ondulacoes_anim_2x"), "k": 0.4, "h": 4, "v": 4, "frames": 16, "fps": 10.0, "label": "lago 3×3 (16)"},
+	]
+	for kind in ["jade", "ametista", "gelo"]:
+		anims.append({"p": _path("mine/modular/cristal_%s_brilho_anim_2x" % kind), "k": 0.8, "h": 4, "v": 4, "frames": 16, "fps": 10.0,
+			"label": "brilho %s (16)" % kind})
+	out.append(["Águas e brilhos animados dos mapas modulares (Codex, 23/12)", 1.0, anims])
 	out.append(["Eco final (1280×720 reduzido)", 0.22, [{"p": _path("ecos/eco_final"), "label": "eco_final"}]])
 	return out
 

@@ -106,6 +106,7 @@ func _build_mine_entrance() -> void:
 	cliff.add_child(gate)
 	GroundArt.upgrade(cliff) # paredao_norte_2x.png (29/11): a porta filha é compensada
 	GroundArt.upgrade(gate) # porta_lavrada_2x.png (03/12): mesmo lugar e tamanho no mundo
+	_use_modular(cliff, MODULAR_CLIFF) # Pedreira modular (Codex, 23/12): o paredão das quatro estações
 	var bounds := ground.get_used_rect()
 	var solid := obstacles.get_used_cells()[0]
 	for x in range(bounds.position.x, bounds.end.x):
@@ -198,3 +199,19 @@ func _refine_border() -> void:
 			sprite.offset *= 2
 			sprite.scale *= 0.5
 			GroundArt.upgrade(sprite) # borda_pedreira_2x.png (29/11), se houver
+			_use_modular(sprite, MODULAR_BORDER)
+
+
+## Pedreira modular (Codex, 23/12): mesma folha 2x (tamanho igual), redesenhada e com as variantes da
+## estação ao lado, que o SeasonArt troca. Só a textura muda: posição, escala, offset, recorte e a porta
+## filha ficam como o GroundArt deixou.
+const MODULAR_CLIFF := "res://assets/mining/modular/paredao_norte_2x.png"
+const MODULAR_BORDER := "res://assets/mining/modular/borda_pedreira_2x.png"
+
+
+static func _use_modular(sprite: Sprite2D, path: String) -> void:
+	if sprite.texture == null or not ResourceLoader.exists(path):
+		return
+	var modular := load(path) as Texture2D
+	if modular != null and modular.get_size() == sprite.texture.get_size():
+		sprite.texture = modular

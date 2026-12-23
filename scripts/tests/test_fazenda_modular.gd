@@ -1,5 +1,5 @@
 # Fazenda modular da primavera (Codex, 23/12): relva, terreiro, lavoura, lagoa animada e Estrada Sul em
-# camadas 2x só na primavera; o desenho antigo some, as regras (plantio, água, estrada) ficam.
+# camadas 2x nas quatro estações (variantes do Codex); o desenho antigo some, as regras (plantio, água, estrada) ficam.
 # Rodar: godot --headless --path . res://scripts/tests/test_runner.tscn -- test_fazenda_modular
 extends Node
 
@@ -102,19 +102,33 @@ func _test_expansion() -> void:
 
 
 func _test_other_seasons() -> void:
-	await _fresh(31)
-	var map: GameMap = _main.current_map
-	_check(map.get_node_or_null("PrimaveraModular") == null and (map.get_node("TerreiroDaCasa") as CanvasItem).visible
-		and (map.get_node("Agua") as CanvasItem).visible, "Verão: a fazenda de sempre")
-	# Troca de estação com o mapa aberto (dia 28 -> 29 é o primeiro do verão): sai a primavera modular.
+	# Verão, outono e inverno (Codex, 23/12): a mesma montagem com as variantes da estação.
+	for spec: Array in [[31, "_verao"], [59, "_outono"], [87, "_inverno"]]:
+		await _fresh(int(spec[0]))
+		var map: GameMap = _main.current_map
+		var art := map.get_node_or_null("PrimaveraModular") as FarmSpringArt
+		var ok := art != null and not (map.get_node("TerreiroDaCasa") as CanvasItem).visible
+		if ok:
+			for sprite in art.find_layers():
+				var path := sprite.texture.resource_path
+				# Toda camada com variante usa a da estação; a luz da soleira é a mesma o ano todo.
+				if ResourceLoader.exists(SeasonArt.base_path(path).get_basename() + String(spec[1]) + ".png") and not path.ends_with(String(spec[1]) + ".png"):
+					ok = false
+		_check(ok, "%s: fazenda modular com a arte da estação" % GameData.SEASON_NAMES[GameState.season()])
+	# Troca de estação com o mapa aberto: as texturas mudam sem duplicar camadas.
 	await _fresh(3)
-	GameState.day = 31
+	GameState.day = 87
 	_main._refresh_season_art()
 	await _wait()
 	var now: GameMap = _main.current_map
-	_check(now.get_node_or_null("PrimaveraModular") == null or now.get_node("PrimaveraModular").is_queued_for_deletion(), "Virou verão: a primavera modular sai")
-	_check((now.get_node("EstradaSul") as CanvasItem).visible and (now.get_node("MargemDaLavouraELagoa") as CanvasItem).visible,
-		"E a arte de sempre volta")
+	var arts := now.get_children().filter(func(n: Node) -> bool: return n is FarmSpringArt)
+	var lawn := now.get_node("RelvaPrimavera") as Sprite2D
+	_check(arts.size() == 1 and lawn.texture.resource_path.ends_with("_inverno.png"), "Virou inverno: a mesma montagem troca as texturas")
+	_check(now.find_children("RelvaPrimavera*", "", false, false).size() == 1, "Sem camadas repetidas")
+	GameState.day = 3
+	_main._refresh_season_art()
+	await _wait()
+	_check(not lawn.texture.resource_path.contains("_inverno"), "De volta à primavera: textura sem sufixo")
 
 
 ## Terra arada em peças de canto (sem o ladrilho quadrado) e a chuva molhando tudo na hora.

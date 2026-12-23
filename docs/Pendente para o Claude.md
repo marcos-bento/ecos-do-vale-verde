@@ -5544,3 +5544,117 @@ Conferir na Debug Room a fazenda antes e depois da expansão, o encaixe do terre
 - Código em `scripts/ui/dialogue_box.gd` (`_build_bust_frame`). Captura em `capture.gd`, grupo `dialogo_moldura`. Testes em `test_ilustracoes`.
 - **Para o Codex, se quiser:** uma moldura desenhada (madeira entalhada, 114×112, com a janela de 96×96 no meio) pode substituir a montada em código.
 
+
+## Fazenda modular — verão, outono e inverno | arte instalada, integração pendente
+
+42 PNGs em res://assets/farm/modular/. Cada estação tem 12 arquivos em primavera/ e 2 em terreiro/. Os nomes seguem os da primavera com sufixo antes da extensão, por exemplo primavera/lagoa_margem_2x_inverno.png e terreiro/piso_terreiro_2x_outono.png. As dimensões e o canal alfa foram conferidos pixel a pixel contra as bases.
+
+- Em scripts/maps/farm_spring_art.gd, ampliar a condição de FarmSpringArt.apply para as quatro estações. Usar spring sem sufixo, summer com _verao, autumn ou fall com _outono e winter com _inverno. Usar a chave que GameState.season() retorna. Manter o caminho original se não houver variante, inclusive para a luz da soleira, sombras de contato e máscara de expansão.
+- Atualizar as texturas também quando o nó já existe, ao mudar a estação e ao carregar outro save. Preservar as posições atuais, escala 0,5, filtro nearest, a ordem em torno dos reflexos e a ocultação da arte antiga. Manter árvores, cabana e objetos no sistema atual.
+- Trocar juntas as duas relvas, o piso, bordas e sulcos da lavoura normal e ampliada, água, ondulações, margem e os dois pares de bordas e pedras da Estrada Sul. Continuar alternando estrada e lavoura pela mesma melhoria. Solo cultivável e pedras continuam expostos no inverno.
+- A lagoa continua líquida para pesca. Manter a folha de 2944×2000 em grade 4×4, 16 quadros de 736×500, 10 fps em ciclo de 1,6 s.
+- No Debug Room, conferir as quatro estações com e sem expansão, transição terreiro/estrada, acesso à cabana, plantio, pesca e reflexos. Testar também a virada de estação e a recarga sem duplicar camadas. A conferência artística foi feita em composição externa, sem executar a cena.
+
+## Praça da Vila modular — 19 PNGs instalados, integração pendente
+
+Pasta res://assets/village/modular/ para scenes/maps/village.tscn. Composição de referência em 1344×960 no mundo (Ground de 42×30). Usar Sprite2D sem centralizar, escala 0,5 e filtro nearest. Coordenadas abaixo em pixels do mundo relativos ao mapa, sem o deslocamento de −16 dos TileMapLayer.
+
+| Ordem | PNG | Posição do canto superior esquerdo |
+| --- | --- | --- |
+| 1 | relva_2x.png | (0, 0) sobre Grama |
+| 2 | entrada_2x.png | (576, 0) |
+| 2 | rua_2x.png | (96, 400) |
+| 2 | passagem_2x.png | (464, 496) |
+| 2 | largo_2x.png | (320, 672) |
+| 3 | mosaico_2x.png | (527.5, 741.5), centro em (586, 800), opcional nas festas |
+| 4 | bordas_2x.png | (0, 0) |
+
+- Só relva e bordas variam. Usar SeasonArt com primavera sem sufixo e _verao, _outono, _inverno antes de .png. Atualizar as duas na troca de estação e ao carregar. As pedras são comuns às quatro estações.
+- Ocultar apenas o desenho de Caminho quando o conjunto estiver completo. Manter suas células para GameMap.is_road, coleta e demais consultas. Preservar Ground, obstáculos, saídas, portas, sombras existentes, árvores e construções. Manter o chafariz seco ou animado, coreto, bancas e postes sob ValleyRestoration. Não incluir objetos em pé no chão.
+- soleira_2x.png opcional sob as portas das construções de MapPlaces. Usar posição da base do prédio menos (48, 9) e acompanhar sua visibilidade. Na prévia foi usada na Carpintaria, casas do Rafa, Rosa e Tonho, Cooperativa, Ferraria, Escola, Posto e Pousada. Omitir na garagem do Elias e nas fachadas que já dão para a rua. Conferir interferência com vegetação e mesas de cada etapa.
+- contato_64_2x.png, contato_128_2x.png, contato_192_2x.png, contato_256_2x.png e contato_320_2x.png são sombras opcionais no solo. Escolher largura W em pixels da arte próxima à base do objeto em 2x. Posicionar na base menos (W/4, 14). Evitar duplicar sombra embutida ou dinâmica. Manter a ordenação por profundidade dos objetos originais.
+- No Debug Room e na vila, validar as quatro estações, antes e depois da restauração, festas, chuva, circulação dos NPCs, portas e saída norte. Conferir emendas em y = 400, 496 e 672. Prévia externa com seleção de objetos da vila. A cena ainda precisa de validação no Godot.
+
+## Estrada do Vale modular — 24 PNGs instalados, integração pendente
+
+Pasta res://assets/road/modular/ para scenes/maps/road.tscn. Ground de 40×26 células, área de 1280×832 no mundo. Sprites sem centralizar, escala 0,5 e filtro nearest. Posições abaixo em pixels do mundo, canto superior esquerdo relativo ao mapa. Não aplicar o deslocamento de −16 dos TileMapLayer.
+
+| Ordem | PNG de referência | Posição | Dimensão do PNG |
+| --- | --- | --- | --- |
+| 1 | relva_2x.png sobre Grama | (0, 0) | 2560×1664 |
+| 2 | recantos_2x.png para os bancos e o rancho | (320, 240) | 1152×512 |
+| 3 | bordas_2x.png | (256, 0) | 2048×1664 |
+| 4 | caminhos_2x.png | (256, 0) | 2048×1664 |
+| 5 | riacho_2x.png | (0, 432) | 2560×512 |
+| 6 | ondulacoes_oeste_anim_2x.png | (0, 432) | 2560×4096 |
+| 6 | ondulacoes_leste_anim_2x.png | (640, 432) | 2560×4096 |
+| 7 | margens_2x.png acima dos reflexos | (0, 400) | 2560×640 |
+| 8 | ponte_2x.png no Sprite2D Ponte existente | (632, 496) efetivos | 160×256 |
+
+- Relva, bordas, riacho, margens e ponte têm as quatro estações. Usar SeasonArt com primavera sem sufixo, _verao, _outono e _inverno antes de .png. Atualizar juntas ao mudar estação ou carregar save. Caminhos, recantos e ondulações são compartilhados.
+- Manter as duas folhas de ondulações sincronizadas pelo mesmo relógio. Cada uma tem 2 colunas e 8 linhas, 16 quadros de 1280×512 em ordem de leitura, 10 fps, ciclo de 1,6 s. Não usar a grade 4×4 da Fazenda. Importar sem redução. Água líquida o ano todo. Conservar reflexos dinâmicos entre a água e as margens.
+- Em scripts/main.gd, adaptar _set_bridge_art para resolver a ponte normal sazonal da pasta modular. Reutilizar Ponte com offset original (1264, 992) e escala 0,5, sem somar outra posição. Durante a cheia prevalece res://assets/road/ponte_cheia_anim_2x.png original em grade 4×4 a 10 fps. Após reparo ou fim do evento restaurar grade 1×1, quadro zero e textura da estação. Preservar get_rect e bloqueios.
+- Ocultar apenas a apresentação antiga de TerraArida, Caminho, Agua e AguaFunda quando o conjunto estiver disponível. Manter as células, colisões, pesca rasa e profunda, reflexos, rotas e saídas. Não duplicar objetos do mapa. Árvores, Rancho do Zeca, Casa da Marina, placa da vila, postes, bancos, canteiros e fazendinha do Juca permanecem no sistema atual.
+- Validar no Debug Room e em road as quatro estações, cheia e reparo, travessia em ambos os sentidos, pesca nas curvas e junto à ponte, emenda das folhas em x=640, fazendinha do Juca em (418, 567) e saídas Fazenda, Pedreira e Vila. Conferência artística em composição externa. Falta validar a cena no Godot.
+
+## Pedreira modular — 28 PNGs instalados, integração pendente
+
+Pasta res://assets/mining/modular/ para scenes/maps/quarry.tscn e scripts/maps/quarry_map.gd. Ground de 24×16 células, 768×512 no mundo mais 128 px de paredão acima da grade. A tabela usa posições absolutas do canto superior esquerdo no mapa, sem somar os 128 px da prévia. Para o chão usar centered = false, escala 0,5, filtro nearest e offset zero.
+
+| Ordem | PNG de referência | Posição | Dimensões |
+| --- | --- | --- | --- |
+| 1 | relva_2x.png sobre Grama | (0, 0) | 1536×1024 |
+| 2 | afloramento_2x.png | (144, 0) | 1152×960 |
+| 3 | trilhas_2x.png | (0, 0) | 1088×576 |
+| 4 | bordas_2x.png | (0, 0) | 1536×1024 |
+| 5 | poco_agua_2x.png | (16, 304) | 320×384 |
+| 6 | poco_ondulacoes_anim_2x.png | (16, 304) | folha 1280×1536 |
+| 7 | poco_margem_2x.png sobre os reflexos | (16, 304) | 320×384 |
+| 8 | sombra_paredao_2x.png | (0, 34) | 1536×112 |
+
+- Variantes de relva, bordas, poco_agua, poco_margem, paredao_norte e borda_pedreira. Primavera sem sufixo, depois _verao, _outono e _inverno antes de .png. Atualizar as seis texturas na troca de estação e ao carregar o save. Compartilhar as demais camadas. Manter as trilhas e a área de mineração expostas.
+- ParedaoNorte em Props conserva a base (0, 64), a ordem por profundidade e CLIFF_TOP. Trocar somente a textura após GroundArt.upgrade(cliff) pela variante modular de 3072×768. Escala final 0,25 e offset (0, −768), canto efetivo (0, −128). Não aplicar o upgrade novamente. Conservar PortaFechada, os transforms compensados, _sync_gate, _open_gate e as células (14, 1), (15, 1). A porta e a animação de abertura originais seguem independentes.
+- borda_pedreira_2x.png é o atlas sazonal de 1024×900 para _refine_border, não um piso. Usar nos sprites locais de Props e Copas depois do ajuste da região e da escala, sem mexer nos pivôs, nas árvores ou no atlas global. Manter os objetos com base acima da soleira atrás do paredão, para evitar plantas sobre a porta.
+- Ocultar os desenhos antigos Afloramento e Acesso após carregar o conjunto. Manter mine_area, MiningLayer, pedras diárias, colisões, chegada da Estrada e progressão. Não colocar rochas fixas sobre as que nascem no jogo.
+- Conservar _build_pond, POND, as células das camadas Agua e AguaFunda, bloqueios, pesca e reflexos. Ocultar apenas o desenho antigo da água. Usar 4×4 quadros de 320×384 a 10 fps, ciclo de 1,6 s. A água segue líquida no inverno.
+- Conferir na Pedreira e no Debug Room as quatro estações, portão fechado, abertura e retorno da mina, bordas da câmera, passagem oeste, mineração e pesca nas 20 células do poço, incluindo as 6 profundas. As prévias externas alternam os estados da porta apenas para comparação. O estado continua determinado pela história.
+
+## Mina Velha modular — 22 PNGs instalados, integração pendente
+
+Pasta res://assets/mine/modular/ para scripts/maps/mine_map.gd, scripts/mine/mine_floor.gd e scripts/fx/mine_lighting.gd. Artes em 2x, escala 0,5, filtro nearest. O mapa continua procedural, com 30×20 células de 32 px. Preservar as camadas lógicas, colisões, escadas, elevador, relíquias, névoa, visão e saves. As texturas são componentes opcionais para substituir o desenho atual. Não substituir diretamente mina_tiles_2x.png por uma destas folhas.
+
+### Piso, rochas e escavação
+
+- piso_2x.png (1920×1280) em (0, 0), sem centralizar, sob toda a área. rocha_continua_2x.png do mesmo tamanho é uma fonte para recorte. Para cada célula escavável ainda sólida em (x, y), exibir somente a região (64x, 64y, 64, 64) em (32x, 32y). Não cobrir as passagens. rocha_dura_2x.png de mesmo tamanho tem só a borda indestrutível, com centro transparente. Conservar BEDROCK e as cores por profundidade de MINE_ROCK_TINTS.
+- faces_2x.png (256×1024) contém quatro blocos verticais de 256×256. Cada bloco tem 16 máscaras de 64×64. Para uma célula sólida, somar norte 1, leste 2, sul 4 e oeste 8 se o vizinho estiver aberto. Fora da grade conta como sólido. Para a máscara m, coluna m % 4 e linha floor(m / 4) + 4 × (x % 4). Usar também na rocha dura. A face inferior recebe mais altura.
+- sombras_2x.png (256×256) usa a mesma grade 4×4 e os mesmos bits, agora em célula aberta contando vizinhos sólidos. Sem bloco de variante. Atualizar célula e quatro vizinhas ao escavar e ao restaurar o andar. Desativar o relevo antigo apenas ao montar o novo.
+- veios_jazidas_2x.png (576×256) é uma sobreposição transparente de 9×4 células de 64×64. Manter as coordenadas do atlas original para minérios, variações do cobre, diamante e depósitos. Veios sobre a rocha, jazidas sobre o piso. Não ocultar rachaduras e efeitos de quebra. Remover o veio junto da rocha.
+
+### Cristais e iluminação
+
+- Para cada nome jade, ametista e gelo, cristal_NOME_2x.png é a base de 96×96. Na prévia, canto superior esquerdo em (32x − 8, 32y − 14). Fixar em rocha exposta com espaço, sem cobrir minério, passagem, escada, relíquia ou jazida. Ocultar junto com o suporte quando escavado. São variantes visuais sem novos itens ou colisões.
+- cristal_NOME_brilho_anim_2x.png tem 384×384 em grade 4×4, quadros 96×96 sobre a base, 16 quadros em ciclo a 10 fps. Desfasar por célula. cristal_NOME_halo_2x.png e lampiao_halo_2x.png são halos opcionais de 256×256 centralizados na fonte. Ajustar opacidade sem somar luz em dobro. Manter tudo sob MineLighting e a máscara de visibilidade, sem revelar áreas ocultas ou alterar alcance de visão. Não ligar o brilho à textura do piso.
+
+### Lago subterrâneo
+
+- Montar apenas se layout.lake tiver células, a partir do andar 15. Obter o menor x e y e o tamanho real da área. Usar lago_4x3 ou lago_3x3 como prefixo. Posicionar as três peças com centered = false em (32x − 16, 32y − 16), incluindo meia célula de margem externa.
+- Ordem de baixo para cima em cada conjunto — _agua_2x.png, _ondulacoes_anim_2x.png e _margem_2x.png. Para 4×3 cada quadro mede 320×256 e a folha 1280×1024. Para 3×3 cada quadro mede 256×256 e a folha 1024×1024. Grade 4×4, 16 quadros a 10 fps em ciclo. Preservar WaterPond, pesca e profundidade. Ocultar apenas o desenho antigo quando todas as peças estiverem disponíveis.
+- Validar no Debug Room e no jogo os dois tamanhos de lago, um andar seco, escavação até a borda, mudança de andar, retorno por save, recolha de minério, brocas e luz ligada/desligada. As prévias são composições externas de um andar ilustrativo com luz simulada. Falta testar a integração no Godot.
+
+## Feito pelo Claude — chãos modulares instalados: fazenda nas 4 estações, Vila, Estrada, Pedreira e Mina (23/12)
+
+- **Fazenda:** `FarmSpringArt` agora monta nas quatro estações. As variantes `_verao`, `_outono` e `_inverno` são trocadas pelo `SeasonArt` na montagem, na virada da estação e ao carregar, sem duplicar camadas.
+- **Vila, Estrada e Pedreira:** montador único `scripts/maps/modular_map_art.gd` (`ModularMapArt`), com tabela por mapa (arquivo, canto no mundo, nó de referência). Fica chamado no `main.gd` junto com a fazenda.
+  - Vila: as 7 camadas da tabela, incluindo o mosaico do largo, que fica sempre à mostra. O `Caminho` fica escondido, com as células mantidas para `is_road`. A soleira entra sob as portas de Carpintaria, CasaRafa, CasaRosa, CasaTonho, Cooperativa, Ferraria, Escola, PostoSaude e Pousada, na base menos (48, 9), e é remontada junto com o MapPlaces.
+  - Estrada: as 8 camadas, com as duas folhas de ondulações (2×8) pelo mesmo relógio. Ficam escondidos `TerraArida`, `Caminho`, `Agua` e `AguaFunda`, e os reflexos continuam entre o riacho e as margens. A ponte normal agora é `road/modular/ponte_2x` da estação, no mesmo `Ponte` e no mesmo offset. Na cheia, entra a folha animada de sempre; no fim, volta a ponte da estação.
+  - Pedreira: as 8 camadas. Ficam escondidos `Afloramento`, `Acesso` e a água antiga do poço; a pesca continua nas mesmas células. O `ParedaoNorte` e a borda (`_refine_border`) trocam só a textura pela modular, depois do `GroundArt.upgrade`, e a porta, a escala e o offset ficam como estavam.
+- **Mina Velha:** `scripts/mine/mine_modular_art.gd` (`MineModularArt`) desenha o andar por cima das camadas de lógica, que ficam invisíveis.
+  - Piso, rocha contínua ou dura recortada por célula, faces e sombras por bits, e veios e jazidas nas coordenadas do atlas antigo. A rocha mantém a cor da faixa de andares.
+  - Cristais de enfeite (jade, ametista, gelo) com brilho animado, em rocha comum com a face de baixo exposta, sorteados pelo andar; somem ao cavar.
+  - Lago 4×3 ou 3×3 com água, ondulações e margem.
+  - Redesenha ao cavar e ao carregar. A escuridão do `MineLighting` cobre tudo como antes.
+- **Ficaram de fora (opcionais):**
+  - as sombras de contato da Vila e da Fazenda, para não somar com as sombras que já existem;
+  - os halos dos cristais e o do lampião da mina, porque a luz da mina vem da textura de luz do `MineLighting` e um halo por cima poderia acender o que está no escuro.
+- **Conferido:** capturas das quatro estações em cada mapa (grupo `mapas_modulares`) e dos andares da mina com e sem escuridão (grupo `mina_modular`), além da vitrine "Arte nova". Teste novo `test_mapas_modulares`; o `test_fazenda_modular` agora cobre as quatro estações.
+

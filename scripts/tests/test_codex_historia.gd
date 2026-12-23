@@ -108,7 +108,8 @@ func _test_bridge() -> void:
 	GameState.add_item("wood", GameData.FLOOD_WOOD)
 	GameState.fix_flooded_bridge()
 	_main._apply_flood()
-	_check(bridge != null and bridge.hframes == 1 and bridge.texture.resource_path.ends_with("ponte_2x.png") and _main._flood_cells.is_empty(), "Consertada: a ponte de sempre")
+	_check(bridge != null and bridge.hframes == 1 and SeasonArt.base_path(bridge.texture.resource_path) == "res://assets/road/modular/ponte_2x.png"
+		and _main._flood_cells.is_empty(), "Consertada: a ponte de sempre (a modular da estação)")
 
 
 func _test_decor() -> void:
