@@ -492,6 +492,8 @@ func _refresh_season_art() -> void:
 		if wind != null:
 			wind.scan()
 		SeasonArt.apply_map(current_map)
+		# Fazenda modular da primavera (Codex, 23/12): entra ou sai com a estação.
+		FarmSpringArt.apply(current_map)
 		for npc: Npc in current_map.find_children("*", "Npc", true, false):
 			npc.refresh_season()
 
@@ -540,6 +542,7 @@ func _on_map_loaded() -> void:
 	HouseExtras.attach(current_map)
 	# Arte da estação por cima de tudo que já foi trocado para 2x (grama, árvores, chãos, telhados).
 	SeasonArt.apply_map(current_map)
+	FarmSpringArt.apply(current_map)
 	player.apply_season()
 	# Arte do Codex (19/12): luzes noturnas das fachadas, fumaça das chaminés e a brasa da forja.
 	BuildingFx.attach(current_map)

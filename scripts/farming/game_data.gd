@@ -1956,14 +1956,17 @@ const LIGHT_LAYOUT := {
 	# Interiores modulares do Codex (22/12): as mesmas peças nos fundos "_neutro". A casa do Tião
 	# troca as velas daqui pelas velas modulares da mesa (tiao/velas_trio); a do Elias leva o lampião
 	# para cima da bancada nova.
-	"fundo_casa_cida_neutro": [["castical", Vector2(247, 364), "mesa"]],
+	# Halos sob medida do Codex (23/12): {"halo": png em assets/interior/, "halo_center": centro em px do fundo}.
+	"fundo_casa_cida_neutro": [["castical", Vector2(247, 364), "mesa", {"halo": "casa_cida/halo_castical", "halo_center": Vector2(256, 370)}]],
 	"fundo_cabana_neutro": [["vela_pires", Vector2(351, 97), "mesa"]],
 	"fundo_emporio_neutro": [["lampiao_cobre", Vector2(145, 124), "mesa"]],
-	"fundo_carpintaria_neutro": [["lareira_tijolo", Vector2(352, 102), "parede", Rect2(356, 174, 120, 40)]],
+	"fundo_carpintaria_neutro": [["lareira_tijolo", Vector2(352, 102), "parede", Rect2(356, 174, 120, 40),
+		{"halo": "dita/halo_lareira", "halo_center": Vector2(416, 188)}]],
 	"fundo_casa_marina_neutro": [["lampiao_parede", Vector2(388, 78), "parede"]],
 	"fundo_casa_rafa_neutro": [["lareira_reboco", Vector2(680, 372), "parede", Rect2(684, 444, 120, 40)]],
-	"fundo_casa_elias_neutro": [["lareira_pedra", Vector2(238, 102), "parede", Rect2(242, 174, 120, 40)],
-		["lampiao_ferro", Vector2(847, 167), "mesa"]],
+	"fundo_casa_elias_neutro": [["lareira_pedra", Vector2(238, 102), "parede", Rect2(242, 174, 120, 40),
+		{"halo": "elias/halo_lareira", "halo_center": Vector2(302, 190)}],
+		["lampiao_ferro", Vector2(847, 167), "mesa", {"halo": "elias/halo_lampiao", "halo_center": Vector2(859, 196)}]],
 }
 ## Caderno da Marina (Codex, 20/12): a ordem das águas nas páginas e as três borboletas do vale (as
 ## cores de scripts/fx/butterflies.gd, na mesma ordem dos tints).

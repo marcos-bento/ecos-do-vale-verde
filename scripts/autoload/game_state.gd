@@ -253,6 +253,22 @@ var farms: Dictionary
 
 func _init() -> void:
 	_reset()
+	weather_changed.connect(soak_rain)
+
+
+## Chuva (23/12): com o dia molhado, toda a terra arada de fora fica regada na hora, não só na virada
+## do dia (vale para o clima trocado no meio do dia e para o save carregado). A estufa não pega chuva.
+func soak_rain() -> void:
+	if not is_wet_today():
+		return
+	for map_id: String in farms:
+		if GameData.INDOOR_FIELDS.has(map_id):
+			continue
+		var tiles: Dictionary = farms[map_id]
+		for cell: Vector2i in tiles:
+			if tiles[cell]["tilled"] and not tiles[cell]["watered_today"]:
+				tiles[cell]["watered_today"] = true
+				farm_tile_changed.emit(map_id, cell)
 
 
 ## Começa uma sessão limpa. Não apaga o save em disco. Nomes em branco ficam com o padrão.

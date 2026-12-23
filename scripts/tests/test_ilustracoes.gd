@@ -170,8 +170,12 @@ func _test_portraits() -> void:
 	var box: DialogueBox = _main.dialogue
 	box.set_face(GameData.npc_face("tiao"))
 	_check(box.bust_rect.visible and not box.face_rect.visible and box.current_face().get_width() == 96, "Busto fora da caixa, retrato pequeno some")
+	_check(box.bust_frame.visible and box.bust_rect.get_parent().get_parent() == box.bust_frame
+		and is_equal_approx((box.get_node("Catcher/Panel") as Control).offset_left, box.PANEL_LEFT_WITH_BUST + box.safe_area.insets.get("left", 0.0)),
+		"Busto numa moldura de pergaminho, com a caixa da fala logo ao lado")
 	box.set_face(GameData.npc_portrait("tiao"))
 	_check(not box.bust_rect.visible and box.face_rect.visible, "Retrato 32×32 continua dentro da caixa")
+	_check(not box.bust_frame.visible, "Sem busto: a moldura some e a caixa volta ao lugar")
 	var faces := {}
 	for i in GameData.WEDDING_MOODS.size():
 		faces[i] = GameData.wedding_portrait("rafa", GameData.WEDDING_MOODS[i])

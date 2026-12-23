@@ -66,6 +66,21 @@ const FROST_TINT := Color(0.72, 0.84, 1.0)
 var _trellis := {}
 var _mulch_sprites := {}
 const MULCH_TEXTURE := preload("res://assets/farm/palha_2x.png")
+## Terra arada desenhada (23/12): em vez do ladrilho quadrado do SoilVisual (que continua com os
+## dados, invisível), a terra fértil em peças de canto (grade dupla, como a lavoura ampliada): canteiros
+## vizinhos se juntam e as bordas ficam irregulares. O molhado é uma segunda passada mais escura só nas
+## células regadas, com a mesma borda orgânica.
+const SOIL_SHEET := preload("res://assets/tilesets/terra_fertil_32_2x.png")
+const SOIL_CORNERS := preload("res://scripts/maps/terrain_corners.gd")
+const SOIL_DRY := Color(0.8, 0.68, 0.62)
+const SOIL_WET := Color(0.6, 0.51, 0.52)
+## Manchas suaves no tom (ruído em coordenadas do mundo), para a terra não ficar lisa.
+const SOIL_SHADER := preload("res://assets/shaders/solo_umido.gdshader")
+## Chão sem arar da lavoura num dia de chuva (encharcado, um pouco mais escuro).
+const RAIN_GROUND := Color(0.8, 0.76, 0.76)
+const RAIN_GROUND_LAYERS := ["TerraFertil", "LavouraAmpliada"]
+const RAIN_GROUND_SPRING := ["LavouraBordas", "LavouraSulcos", "LavouraAmpliadaBordas", "LavouraAmpliadaSulcos"]
+var soil_art: Node2D
 ## Quantas células o último uso bem-sucedido atingiu (ferramentas melhoradas atingem várias).
 var last_count := 0
 ## O que a última colheita deu (com a qualidade: "turnip", "turnip@ouro"...).
@@ -73,9 +88,101 @@ var last_harvest := ""
 
 
 func _ready() -> void:
+	soil_art = Node2D.new()
+	soil_art.name = "SoloArado"
+	soil_art.position = soil.position
+	soil_art.draw.connect(_draw_soil)
+	soil_art.material = _soil_material()
+	farm.add_child.call_deferred(soil_art)
+	_place_soil_art.call_deferred()
+	soil.visible = false
 	GameState.farm_tile_changed.connect(_on_farm_tile_changed)
 	GameState.state_replaced.connect(rebuild_visuals)
+	GameState.weather_changed.connect(_apply_rain_ground)
 	rebuild_visuals()
+	_apply_rain_ground.call_deferred()
+
+
+static var _soil_mat: ShaderMaterial
+
+
+static func _soil_material() -> ShaderMaterial:
+	if _soil_mat == null:
+		var noise := FastNoiseLite.new()
+		noise.seed = 23
+		noise.frequency = 0.02
+		noise.fractal_octaves = 3
+		var texture := NoiseTexture2D.new()
+		texture.noise = noise
+		texture.seamless = true
+		texture.width = 256
+		texture.height = 256
+		_soil_mat = ShaderMaterial.new()
+		_soil_mat.shader = SOIL_SHADER
+		_soil_mat.set_shader_parameter("noise", texture)
+	return _soil_mat
+
+
+## Logo acima do SoilVisual (abaixo das plantações).
+func _place_soil_art() -> void:
+	if is_instance_valid(soil_art) and soil_art.get_parent() == farm:
+		farm.move_child(soil_art, soil.get_index() + 1)
+
+
+## Desenha a terra arada (e, por cima, a molhada) em peças de canto.
+func _draw_soil() -> void:
+	var tilled := {}
+	var wet := {}
+	for cell: Vector2i in GameState.get_farm_cells(_map_id()):
+		var tile := GameState.get_tile(_map_id(), cell)
+		if tile.get("tilled", false):
+			tilled[cell] = true
+			if tile.get("watered_today", false):
+				wet[cell] = true
+	_draw_corners(tilled, SOIL_DRY)
+	_draw_corners(wet, SOIL_WET)
+
+
+func _draw_corners(cells: Dictionary, tint: Color) -> void:
+	if cells.is_empty():
+		return
+	var size := Vector2(soil.tile_set.tile_size)
+	var piece_px := Vector2(SOIL_SHEET.get_size()) / 16.0
+	var corners := [Vector2i(-1, -1), Vector2i.UP, Vector2i.LEFT, Vector2i.ZERO]
+	var done := {}
+	for cell: Vector2i in cells:
+		for offset: Vector2i in [Vector2i.ZERO, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.ONE]:
+			var vertex: Vector2i = cell + offset
+			if done.has(vertex):
+				continue
+			done[vertex] = true
+			var mask := 0
+			for i in corners.size():
+				if cells.has(vertex + corners[i]):
+					mask |= 1 << i
+			if mask == 0:
+				continue
+			var piece: Vector2i = SOIL_CORNERS.PIECES[mask]
+			var variant := Vector2i(posmod(vertex.x, 4), posmod(vertex.y, 4))
+			var src := Rect2(Vector2(variant * 4 + piece) * piece_px, piece_px)
+			soil_art.draw_texture_rect_region(SOIL_SHEET, Rect2(soil.map_to_local(vertex) - size, size), src, tint)
+
+
+## Dia de chuva: a terra da lavoura que não foi arada também fica encharcada (mais escura).
+func _apply_rain_ground() -> void:
+	if not is_instance_valid(farm) or GameData.INDOOR_FIELDS.has(_map_id()):
+		return
+	var tint := RAIN_GROUND if GameState.is_wet_today() else Color.WHITE
+	for layer_name: String in RAIN_GROUND_LAYERS:
+		var layer := farm.get_node_or_null(layer_name) as CanvasItem
+		if layer != null:
+			layer.self_modulate = tint
+	var spring := farm.get_node_or_null("ChaoPrimavera")
+	if spring != null:
+		for sprite_name: String in RAIN_GROUND_SPRING:
+			var sprite := spring.get_node_or_null(sprite_name) as CanvasItem
+			if sprite != null:
+				sprite.self_modulate = tint
 
 
 ## O que o botão Usar faria nesta célula com o item (padrão: o equipado). Planta madura sempre colhe;
@@ -315,12 +422,19 @@ func _on_farm_tile_changed(map_id: String, cell: Vector2i) -> void:
 		_update_cell(cell)
 
 
+func _exit_tree() -> void:
+	if GameState.weather_changed.is_connected(_apply_rain_ground):
+		GameState.weather_changed.disconnect(_apply_rain_ground)
+
+
 func _update_cell(cell: Vector2i) -> void:
 	var tile := GameState.get_tile(_map_id(), cell)
 	if tile.get("tilled", false):
 		soil.set_cell(cell, 0, tilled_atlas_coords, wet_alternative_tile if tile["watered_today"] else 0)
 	else:
 		soil.erase_cell(cell)
+	if is_instance_valid(soil_art):
+		soil_art.queue_redraw()
 	_update_crop_sprite(cell, tile)
 	_update_trellis(cell, tile)
 	_update_mulch(cell, tile)

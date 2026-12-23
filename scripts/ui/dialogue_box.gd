@@ -34,13 +34,29 @@ var _faces := {}
 ## 32×32 continuam dentro da caixa.
 var bust_rect: TextureRect
 const HD_MIN := 64
+## Moldura do busto (23/12): o busto não fica mais solto na tela. Fica num quadro de pergaminho,
+## com um fundo de janela quente, encostado à caixa da fala (que anda para a direita para dar lugar).
+var bust_frame: PanelContainer
+const BUST_SIZE := Vector2(96, 96)
+## Borda do pergaminho em volta da janela do retrato (compacto: 9 dos lados, 8 em cima e embaixo).
+const FRAME_LEFT := 4.0
+const FRAME_WIDTH := 114.0
+const FRAME_GAP := 3.0
+## Onde a caixa começa sem busto (cena) e com busto (logo depois da moldura).
+const PANEL_LEFT := 90.0
+const PANEL_LEFT_WITH_BUST := FRAME_LEFT + FRAME_WIDTH + FRAME_GAP
+## Fundo da janela do retrato: céu de fim de tarde que desce para um ocre, com borda de madeira.
+const BUST_BG_TOP := Color(0.96, 0.84, 0.6)
+const BUST_BG_BOTTOM := Color(0.78, 0.58, 0.36)
+const BUST_BORDER := Color(0.45, 0.29, 0.15)
 
 
 ## Pacote J: mantém os painéis fora do recorte da câmera e da barra de gestos.
 var safe_area: SafeAreaFitter
 
 func _ready() -> void:
-	safe_area = SafeAreaFitter.attach(self, [$Catcher/Panel])
+	_build_bust_frame()
+	safe_area = SafeAreaFitter.attach(self, [$Catcher/Panel, bust_frame])
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	# Interface tradicional (06/12): pergaminho, nome em madeira escura e aviso em tinta suave.
 	UiSkin.dress_panel($Catcher/Panel)
@@ -75,24 +91,86 @@ func _ready() -> void:
 	face_rect.visible = false
 	row.add_child(face_rect)
 	vbox.reparent(row, false)
-	bust_rect = TextureRect.new()
-	bust_rect.name = "Bust"
-	bust_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	bust_rect.stretch_mode = TextureRect.STRETCH_KEEP
-	bust_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bust_rect.anchor_left = 0.0
-	bust_rect.anchor_right = 0.0
-	bust_rect.anchor_top = 1.0
-	bust_rect.anchor_bottom = 1.0
-	bust_rect.offset_left = -4
-	bust_rect.offset_right = 92
-	bust_rect.offset_top = -104
-	bust_rect.offset_bottom = -8
-	bust_rect.visible = false
-	catcher.add_child(bust_rect)
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	Controls.device_changed.connect(func(_g: bool) -> void: _refresh_hints())
 	Controls.bindings_changed.connect(_refresh_hints)
+
+
+## Moldura de pergaminho (mesma pele da caixa) com a janela do retrato dentro, na mesma base da caixa.
+func _build_bust_frame() -> void:
+	bust_frame = PanelContainer.new()
+	bust_frame.name = "BustFrame"
+	bust_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiSkin.dress_panel(bust_frame, true)
+	bust_frame.anchor_left = 0.0
+	bust_frame.anchor_right = 0.0
+	bust_frame.anchor_top = 1.0
+	bust_frame.anchor_bottom = 1.0
+	bust_frame.offset_left = FRAME_LEFT
+	bust_frame.offset_right = FRAME_LEFT + FRAME_WIDTH
+	bust_frame.offset_bottom = -8
+	bust_frame.offset_top = -8 - (BUST_SIZE.y + 16)
+	bust_frame.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	bust_frame.visible = false
+	catcher.add_child(bust_frame)
+	var window := Panel.new()
+	window.name = "Window"
+	window.custom_minimum_size = BUST_SIZE
+	window.clip_contents = true
+	window.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var border := StyleBoxFlat.new()
+	border.draw_center = false
+	border.border_color = BUST_BORDER
+	border.set_border_width_all(2)
+	border.set_corner_radius_all(2)
+	bust_frame.add_child(window)
+	var sky := TextureRect.new()
+	sky.name = "Sky"
+	sky.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sky.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var gradient := Gradient.new()
+	gradient.colors = PackedColorArray([BUST_BG_TOP, BUST_BG_BOTTOM])
+	var gradient_texture := GradientTexture2D.new()
+	gradient_texture.gradient = gradient
+	gradient_texture.fill_from = Vector2(0, 0)
+	gradient_texture.fill_to = Vector2(0, 1)
+	gradient_texture.width = 8
+	gradient_texture.height = 64
+	sky.texture = gradient_texture
+	sky.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sky.stretch_mode = TextureRect.STRETCH_SCALE
+	window.add_child(sky)
+	bust_rect = TextureRect.new()
+	bust_rect.name = "Bust"
+	bust_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	bust_rect.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	bust_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bust_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bust_rect.visible = false
+	window.add_child(bust_rect)
+	# A borda de madeira por cima do busto, para o recorte ficar limpo.
+	var rim := Panel.new()
+	rim.name = "Rim"
+	rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rim.add_theme_stylebox_override("panel", border)
+	window.add_child(rim)
+	window.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+
+
+## Caixa da fala começa depois da moldura quando há busto (base guardada pela área segura).
+func _set_panel_left(left: float) -> void:
+	var panel := $Catcher/Panel as Control
+	if panel.has_meta(SafeArea.META_BASE):
+		var base: Array = panel.get_meta(SafeArea.META_BASE)
+		if is_equal_approx(float(base[0]), left):
+			return
+		base[0] = left
+		panel.set_meta(SafeArea.META_BASE, base)
+		if safe_area != null:
+			safe_area.refresh()
+	else:
+		panel.offset_left = left
 
 
 func is_open() -> bool:
@@ -158,6 +236,8 @@ func _clear_face() -> void:
 	face_rect.visible = false
 	bust_rect.texture = null
 	bust_rect.visible = false
+	bust_frame.visible = false
+	_set_panel_left(PANEL_LEFT)
 	_faces = {}
 
 
@@ -166,6 +246,8 @@ func _show_face(texture: Texture2D) -> void:
 	var hd := texture != null and texture.get_width() >= HD_MIN
 	bust_rect.texture = texture if hd else null
 	bust_rect.visible = hd
+	bust_frame.visible = hd
+	_set_panel_left(PANEL_LEFT_WITH_BUST if hd else PANEL_LEFT)
 	face_rect.texture = null if hd else texture
 	face_rect.visible = texture != null and not hd
 

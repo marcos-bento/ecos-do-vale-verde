@@ -24,6 +24,10 @@ const TALL_BUILDING_TILES := 2.0
 
 
 func _ready() -> void:
+	# Diretriz de profundidade (23/12): todo grupo "em pé" entra na ordem por y, inclusive os criados
+	# depois por código (NPCs do NpcDirector, Interactables de lugares em dados, animais...). Sem isso o
+	# grupo inteiro vira um bloco só na altura 0 e fica sempre atrás do jogador.
+	child_entered_tree.connect(_on_child_entered)
 	_setup_depth()
 	_add_place_entries()
 	for child in _children_of("Interactables"):
@@ -80,8 +84,26 @@ func _setup_depth() -> void:
 	for child in _children_of("Interactables"):
 		if child is Node2D:
 			(child as Node2D).y_sort_enabled = true
+	var holder := get_node_or_null("Interactables")
+	if holder != null and not holder.child_entered_tree.is_connected(_on_interactable_entered):
+		holder.child_entered_tree.connect(_on_interactable_entered)
 	_fix_canopies()
 	_open_behind_buildings()
+
+
+func _on_child_entered(node: Node) -> void:
+	if node.get_parent() != self or not node is Node2D:
+		return
+	if DEPTH_GROUPS.has(String(node.name)):
+		enable_depth(node as Node2D)
+		if String(node.name) == "Interactables":
+			node.child_entered_tree.connect(_on_interactable_entered)
+
+
+## Cada prédio/objeto do grupo ordena os próprios filhos (o sprite pela base do nó).
+func _on_interactable_entered(node: Node) -> void:
+	if node is Node2D and node.get_parent() != null and String(node.get_parent().name) == "Interactables":
+		(node as Node2D).y_sort_enabled = true
 
 
 ## Grupo criado depois (camadas de coleta, pedras, animais...): entra na ordenação por profundidade.

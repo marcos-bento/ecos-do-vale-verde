@@ -2000,6 +2000,35 @@ func _run() -> void:
 		await _shot("dialogo_hd", tag)
 		_main.dialogue.advance()
 		_main.dialogue.advance()
+	if _wants("dialogo_moldura"):
+		# Busto do morador numa moldura de pergaminho (23/12) e a ordem por profundidade na Estrada.
+		GameState.new_game()
+		GameState.clock_enabled = true
+		GameState.day = 16
+		GameState.set_minutes(900)
+		await _main.change_map("road", "", false, true)
+		await _frames(6)
+		var zeca: Npc = _main.current_map.find_npc("zeca")
+		if zeca != null:
+			_main.player.global_position = zeca.global_position + Vector2(0, -20)
+			(_main.get_viewport().get_camera_2d() as Camera2D).reset_smoothing()
+		GameState.clock_enabled = false
+		await _frames(4)
+		await _shot("estrada_zeca_atras", tag)
+		_main.dialogue.set_face(GameData.npc_face("zeca"))
+		var said: Array[String] = ["Já te contei causo demais por hoje. Amanhã tem mais, e maior."]
+		_main.dialogue.open("Seu Zeca", said, "fala", "Presentear (F)")
+		await get_tree().create_timer(2.5).timeout
+		await _shot("dialogo_moldura", tag)
+		_main.dialogue.advance()
+		_main.dialogue.set_face(GameData.npc_face("rafa"))
+		var small: Array[String] = ["Sem busto: a caixa volta ao lugar de sempre."]
+		_main.dialogue.set_face(null)
+		_main.dialogue.open("Placa", small)
+		await get_tree().create_timer(1.5).timeout
+		await _shot("dialogo_sem_busto", tag)
+		_main.dialogue.advance()
+		_main.dialogue.advance()
 	if _wants("efeitos_codex"):
 		# Arte do Codex 20/12 (2ª instalação): queda da árvore, mineração, colheita, descanso, ninhos e pelagens.
 		GameState.new_game()
@@ -2731,6 +2760,52 @@ func _run() -> void:
 				# Com o relógio ligado até a foto (desligado é sempre meio-dia para a luz).
 				await _shot("modular_%s_%s" % [spec[0], when[1]], tag)
 				GameState.clock_enabled = false
+	if _wants("fazenda_modular"):
+		# Fazenda modular da primavera (Codex, 23/12): a fazenda inteira de dia, de noite, com a lavoura
+		# ampliada e no verão (arte de sempre), e o terreiro de perto.
+		for spec: Array in [["primavera_dia", 3, 720, 1, 1.1], ["primavera_noite", 3, 1320, 1, 1.1],
+				["primavera_ampliada", 3, 720, 2, 1.1], ["verao_dia", 31, 720, 1, 1.1], ["terreiro_noite", 3, 1320, 1, 2.0],
+				["lagoa_dia", 3, 720, 1, 2.0], ["estrada_dia", 3, 720, 1, 2.0], ["estrada_ampliada", 3, 720, 2, 2.0],
+				["arado_sol", 3, 720, 1, 2.0], ["arado_chuva", 3, 870, 1, 2.0], ["arado_verao_sol", 31, 720, 1, 2.0]]:
+			GameState.new_game()
+			GameState.clock_enabled = true
+			GameState.day = int(spec[1])
+			GameState.weather_today = "sol"
+			GameState.upgrades["field"] = int(spec[3])
+			GameState.set_minutes(int(spec[2]))
+			if String(spec[0]).begins_with("arado"):
+				# Canteiros arados em formas variadas; metade regada (na chuva, tudo molha).
+				GameState.climate_enabled = true
+				GameState.weather_today = "chuva" if String(spec[0]).contains("chuva") else "sol"
+				for x in range(5, 12):
+					for y in range(5, 9):
+						if (x + y) % 7 != 0 and not (x > 9 and y > 7):
+							GameState.set_tilled("farm", Vector2i(x, y))
+							if x < 8:
+								GameState.set_watered("farm", Vector2i(x, y))
+			await _main.change_map("farm", "porta_casa", false, true)
+			GameState.weather_changed.emit()
+			await _frames(12)
+			var fcam := _main.player.get_node("Camera2D") as Camera2D
+			fcam.limit_left = -100000
+			fcam.limit_top = -100000
+			fcam.limit_right = 100000
+			fcam.limit_bottom = 100000
+			fcam.zoom = Vector2(float(spec[4]), float(spec[4]))
+			var focus := Vector2(480, 320)
+			if String(spec[0]).begins_with("terreiro"):
+				focus = Vector2(640, 150)
+			elif String(spec[0]).begins_with("lagoa"):
+				focus = Vector2(210, 500)
+			elif String(spec[0]).begins_with("estrada"):
+				focus = Vector2(560, 380)
+			elif String(spec[0]).begins_with("arado"):
+				focus = Vector2(270, 230)
+			_main.player.global_position = focus
+			fcam.reset_smoothing()
+			await _frames(10)
+			await _shot("fazenda_" + String(spec[0]), tag)
+			GameState.clock_enabled = false
 	_clear_saves()
 	get_tree().quit()
 

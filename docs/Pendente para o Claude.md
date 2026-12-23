@@ -5442,3 +5442,105 @@ Oito quadros em uma linha a 8 fps, loop de 1 s. Mesmo índice para chama e refle
   - O halo da forja passa um pouco da borda esquerda do fundo da oficina. De dia ele é fraco, mas um halo recortado na parede resolveria.
   - A Joana trabalha à esquerda da bigorna. Se a folha `joana_forja` foi desenhada para a posição (192,190) da prévia, vale conferir no jogo.
 
+## Feito pelo Claude — halos sob medida das casas (23/12)
+
+- `GameData.LIGHT_LAYOUT` aceita um dicionário no fim da entrada: `{"halo": png em assets/interior/, "halo_center": centro em px do fundo}`. O `InteriorLights` põe esse halo no lugar do genérico, com mistura normal, fora da noite escurecida, na força em que foi pintado (sem o fator 0,6 do halo genérico) e só com a peça acesa.
+- Em uso: `dita/halo_lareira` (416,188) na Carpintaria, `elias/halo_lareira` (302,190) e `elias/halo_lampiao` (859,196) na casa do Seu Elias, e `casa_cida/halo_castical` (256,370) no castiçal da Cida.
+- Teste: `test_luz_reflexos` confere a arte e o centro dos dois halos do Elias.
+- Continuam sem uso: `escola/carteira_livros_escola.png` (carteira alternativa) e `rafa/mascara_laboratorio.png` (a luz vermelha funciona sem ela).
+
+
+## Fazenda — piloto modular da primavera, terreiro da cabana
+
+Seis PNGs em res://assets/farm/modular/terreiro/. Montar primeiro na vitrine Arte nova da Debug Room. Prévia externa em escala 2× com grama ilustrativa, sem renderizar o mapa completo. Nenhuma mudança nas casas ou árvores. Manter os sprites originais de caixa de envio e bancada com suas escalas, interações e colisões. Não alterar a posição de entrada da casa.
+
+Na primavera, substituir visualmente apenas TerreiroDaCasa ao testar. Manter a grama do mapa por baixo e a EstradaSul em (448,304). As duas camadas maiores usam um retângulo expandido diferente da arte antiga. Usar centered=false, escala 0,5, nearest. Cantos em coordenadas locais do mapa, já convertidas para unidades do jogo.
+
+| PNG | Tamanho | Canto no mapa |
+|---|---|---|
+| relva_terreiro_2x.png | 960×576 | (400,16) |
+| piso_terreiro_2x.png | 960×576 | (400,16) |
+| contato_soleira_2x.png | 298×46 | (613.5,112.5) |
+| contato_caixa_2x.png | 94×24 | (696.5,154) |
+| contato_bancada_2x.png | 94×22 | (760.5,154.5) |
+| luz_soleira_2x.png | 236×124 | (629,117.5) |
+
+- Ordem de chão, relva e depois piso com as bordas vegetadas. Manter sob os objetos, lavoura e elementos jogáveis. A última linha visível de encaixe com a estrada coincide com a original nos 640 px. Não aplicar GroundArt.upgrade novamente.
+- As sombras de contato são opcionais e acompanham as bases. Se usadas, evitar somar o contato de sombra_terreiro.gdshader nas mesmas peças. Preservar a sombra projetada dinâmica. Não alterar material compartilhado globalmente.
+- Luz da soleira após modulação noturna, sob a casa e o jogador, alfa normal, sincronizada com entrada_casa_fazenda_2x. Não duplicar janelas ou lanternas. Desligar de dia.
+- Manter as artes anteriores nas demais estações até aprovação e produção das variantes. Conferir bordas, caminhos, transição dia/noite, passagem pela porta, Y-sort, acesso à caixa e bancada e sobreposição dos enfeites atuais. Integração e teste no Godot pendentes.
+
+[Comparação](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/exterior_fazenda/comparacao.png) · [Dia](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/exterior_fazenda/depois.png) · [Noite](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/exterior_fazenda/noite.png)
+
+## Fazenda — primavera modular aprovada, lavoura, lagoa e Estrada Sul
+
+13 PNGs instalados em res://assets/farm/modular/primavera/. Integração pendente no Godot. Usar junto dos seis arquivos em res://assets/farm/modular/terreiro/ da ficha anterior. A nova Estrada Sul substitui a estrada antiga somente na primavera. O canto (400,304) já inclui a margem lateral extra. Preservar casas, árvores, objetos, colisões e regras de plantio. Nas outras estações manter as artes em uso.
+
+Usar sprites sem centralização, escala 0,5, filtro nearest. Coordenadas abaixo são cantos superiores esquerdos em unidades locais da Fazenda, já convertidas. Usar apenas na primavera. As camadas não contêm sol, luar, sombras de nuvens ou iluminação de horário. Manter a modulação do mundo.
+
+| Camada em primavera/ | Tamanho PNG | Posição |
+|---|---|---|
+| relva_fazenda_2x.png | 1920×1280 | (0,0) |
+| lavoura_bordas_2x.png e lavoura_sulcos_2x.png | 896×672 | (16,80) |
+| lagoa_agua_2x.png e lagoa_margem_2x.png | 736×500 | (24,390) |
+| lagoa_ondulacoes_anim_2x.png | 2944×2000 | (24,390) por quadro |
+| estrada_sul_bordas_2x.png e estrada_sul_pedras_2x.png | 544×672 | (400,304) |
+| estrada_sul_bordas_ampliada_2x.png e estrada_sul_ampliada_2x.png | 544×672 | (400,304) |
+| mascara_expansao_2x.png | 544×672 | (400,304) |
+| lavoura_ampliada_bordas_2x.png e lavoura_ampliada_sulcos_2x.png | 576×320 | (560,400) |
+
+- Sobre a grama original aplicar a relva translúcida. Em seguida, o terreiro anterior, as bordas e o solo da lavoura, a lagoa e a estrada. Evitar duplicar os visuais antigos TerraFertil, Agua, AguaFunda, MargemDaLavouraELagoa e EstradaSul. Manter dados das camadas e todas as regras atuais. Não passar por GroundArt.upgrade novamente.
+- Lavoura com 11×8 células a partir de (2,4). Os sulcos são uma textura de fundo sem efeito no estado do solo. Manter marcações de preparo, rega, plantações e bloqueio da pedra (7,7) por cima. Validar a distinção visual do solo arado e não arado.
+- Lagoa em ordem de desenho da base para cima, água, ondulações, margem. Grade 4×4 com quadros 736×500, índices 0 a 15 em ordem de leitura, alfa normal a 10 fps, ciclo de 1,6 s. Evitar duplicar a animação de água existente. Manter reflexos dinâmicos abaixo da margem. Conferir junto à costa os limites reais de pesca, rega e colisão. A margem ilustrada é uma aproximação visual, não uma máscara de colisão.
+- Estrada principal com bordas e pedras em duas camadas. Quando a expansão da lavoura estiver ativa, testar em seu lugar as duas camadas com sufixo ampliada. A curva desvia para oeste. A máscara branca delimita a interseção com FIELD_EXPANSION, serve apenas para conferência e não deve aparecer em cena. Ambos os pares preservam a emenda da estrada original no topo e na saída.
+- A área adicional de 8×4 começa na célula (18,13). Os dois PNGs de lavoura ampliada são opcionais. Aplicar conforme a lógica atual de melhoria e respeitar células indisponíveis, rochas e objetos sobre o terreno. Não duplicar o desenho de LavouraAmpliada. Validar as duas etapas na Debug Room antes de qualquer ativação.
+
+Conferir na Debug Room a fazenda antes e depois da expansão, o encaixe do terreiro, a troca de estação e as passagens de dia e noite. Prévias montadas fora do Godot.
+
+[Panorama](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/fazenda_primavera_previa/panorama.png) · [Animação](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/fazenda_primavera_previa/lagoa.gif) · [Expansão](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/fazenda_primavera_previa/expansao.png)
+
+## Feito pelo Claude — fazenda modular da primavera (23/12)
+
+- **Instalado:** os 19 PNGs de `assets/farm/modular/` (terreiro e primavera) conferem com as tabelas: tamanhos e grade 4×4 das ondulações (quadros de 736×500).
+- **`FarmSpringArt`** (`scripts/maps/farm_spring_art.gd`, nó `PrimaveraModular` na fazenda): só na primavera. Entra ao abrir o mapa e sai ou volta na troca de estação (`main._refresh_season_art`). Escala 0,5, `centered=false`, filtro nearest, cantos da tabela.
+- **Ordem de baixo para cima:**
+  - grama e grama clara;
+  - relva da fazenda;
+  - terra árida e caminho;
+  - terreiro (relva e piso), lavoura (bordas e sulcos, mais a área ampliada com a melhoria), água da lagoa e ondulações (10 fps, alfa normal);
+  - reflexos dinâmicos;
+  - margem da lagoa, Estrada Sul e luz da soleira;
+  - solo arado, plantações e objetos.
+- **Desenho antigo escondido, dados intactos:** `TerreiroDaCasa`, `EstradaSul`, `MargemDaLavouraELagoa`, `TerraFertil`, `Agua`, `AguaFunda` e `LavouraAmpliada` só ficam invisíveis. Plantio, pesca, rega, colisão e estrada continuam iguais. Nas outras estações tudo volta como antes. A arte nova não passa pelo `GroundArt.upgrade`.
+- **Melhoria da lavoura:** com ela, entram as duas camadas da lavoura ampliada e a estrada troca pelo par "ampliada". A troca acontece na hora em que a melhoria é comprada (`upgrades_changed`). A máscara de expansão não aparece no jogo, só na vitrine.
+- **Luz da soleira:** só à noite, unshaded, com a mesma força da luz da porta da casa (`BuildingFx`).
+- **Não usados:** os três contatos de sombra do terreiro (soleira, caixa e bancada). A caixa e a bancada já têm o contato do `sombra_terreiro` e, com eles, a sombra ficaria dobrada.
+- **Vitrine "Arte nova":** nova seção com todas as camadas e as ondulações animadas.
+- **Testes e capturas:** nova suíte `test_fazenda_modular` (montagem, ordem, cantos, regras intactas, animação, luz da soleira, lavoura ampliada e troca de estação). Novo grupo de captura `fazenda_modular`: fazenda inteira de dia, de noite, ampliada e no verão, mais o terreiro, a lagoa e a estrada de perto.
+- **Para o Codex, se quiser:** a terra árida do canto sudeste continua com a arte antiga da primavera, por cima da relva. Se ela também deve mudar na primavera modular, falta essa camada.
+
+## Feito pelo Claude — terra arada natural e chuva que molha na hora (23/12)
+
+- **Terra arada:** o `FarmingController` desenha a terra arada no nó `SoloArado`, logo acima do `SoilVisual`. O `SoilVisual` continua com os dados, mas fica invisível. O desenho usa `terra_fertil_32_2x` em peças de canto (grade dupla): canteiros vizinhos se juntam e a borda fica irregular, sem o ladrilho quadrado. O molhado é uma segunda passada mais escura só nas células regadas. O shader `assets/shaders/solo_umido.gdshader` aplica um ruído suave em coordenadas do mundo, para a terra não ficar lisa.
+- **Chuva:** `GameState.soak_rain` (ligado ao `weather_changed`) molha na hora toda a terra arada de fora, inclusive quando o clima troca no meio do dia ou o save é carregado. A estufa não pega chuva. Em dia molhado, o chão da lavoura que não foi arada também escurece (`TerraFertil`, `LavouraAmpliada` e as camadas da lavoura da primavera modular).
+- **Para o Codex, se quiser:** a terra arada ainda usa a terra fértil antiga. Uma folha de "terra arada" e outra de "terra molhada" em peças de canto, no mesmo formato de `terra_fertil_32_2x` (4×4 variações de 4×4 peças), deixariam o solo ainda mais bonito, com sulcos e brilho de água.
+- **Testes:** `test_fazenda_modular` confere o desenho em peças de canto e a chuva molhando tudo na hora. Bateria completa passando (86 suítes).
+
+## Feito pelo Claude — diretriz de profundidade: quem está mais abaixo fica na frente (23/12)
+
+- **Bug:** na Estrada, o jogador acima do Seu Zeca aparecia por cima dele, e o mesmo acontecia com o rancho. Os grupos `NPCs` e `Interactables` dessa Estrada são criados por código depois que o mapa liga o y-sort. Ficavam sem ordenação e eram desenhados como um bloco só na altura 0, sempre atrás do jogador.
+- **Correção geral:** `GameMap` agora liga o y-sort de todo grupo de `DEPTH_GROUPS` que entra no mapa a qualquer momento, e de todo prédio ou objeto que entra em `Interactables`.
+- **Diretriz (vale para todo bloco do jogo):** jogador, moradores, bichos, prédios, árvores e objetos são ordenados juntos pela base. O que tem a base mais abaixo na tela é desenhado na frente.
+  - Grupo novo de coisas "em pé" entra em `GameMap.DEPTH_GROUPS`.
+  - A origem do nó fica na base (os pés), com o desenho subindo pelo `offset`.
+  - Nada de `z_index` para ficar "sempre por cima".
+- **Para o Codex:** sprites de personagens e prédios precisam ter a base (pés, chão do prédio) bem definida. É por ela que o jogo decide quem fica na frente.
+- **Testes:** `test_profundidade` percorre todos os mapas (de manhã e, nos mapas com moradores, de tarde) e confere a ordenação e o caso do Seu Zeca nos dois sentidos.
+
+## Feito pelo Claude — busto do diálogo numa moldura (23/12)
+
+- **Moldura:** o busto HD de quem fala não fica mais solto no canto da tela. Fica numa moldura de pergaminho (mesma pele da caixa), com uma janela de fundo quente em degradê e borda de madeira. A moldura fica encostada à caixa da fala, na mesma base.
+- **Caixa da fala:** com busto, a caixa anda para a direita, logo depois da moldura. Sem busto (placas, cartas, retrato pequeno de 32 px), a moldura some e a caixa volta ao lugar de sempre. A moldura também respeita a área segura do celular.
+- Código em `scripts/ui/dialogue_box.gd` (`_build_bust_frame`). Captura em `capture.gd`, grupo `dialogo_moldura`. Testes em `test_ilustracoes`.
+- **Para o Codex, se quiser:** uma moldura desenhada (madeira entalhada, 114×112, com a janela de 96×96 no meio) pode substituir a montada em código.
+

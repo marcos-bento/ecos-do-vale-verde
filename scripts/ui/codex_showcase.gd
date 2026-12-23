@@ -502,6 +502,17 @@ static func build_sections() -> Array:
 		{"p": _path("interior/brasas_oficina_joana_anim"), "h": 8, "v": 1, "frames": 8, "fps": 9.0, "label": "brasas da forja"},
 		{"p": _path("interior/halo_forja_oficina_joana"), "label": "halo da forja"},
 		{"p": _path("interior/rafa/luz_vermelha"), "k": 0.25, "label": "luz vermelha do Rafa (ter e sex, 19h-22h)"}]])
+	# 23/12: fazenda modular da primavera (camadas 2x do Codex, montadas no mapa só na primavera).
+	var farm_layers: Array = []
+	for rel: String in ["primavera/relva_fazenda_2x", "terreiro/relva_terreiro_2x", "terreiro/piso_terreiro_2x",
+			"terreiro/luz_soleira_2x", "primavera/lavoura_bordas_2x", "primavera/lavoura_sulcos_2x", "primavera/lagoa_agua_2x",
+			"primavera/lagoa_margem_2x", "primavera/estrada_sul_bordas_2x", "primavera/estrada_sul_pedras_2x",
+			"primavera/estrada_sul_bordas_ampliada_2x", "primavera/estrada_sul_ampliada_2x",
+			"primavera/lavoura_ampliada_bordas_2x", "primavera/lavoura_ampliada_sulcos_2x", "primavera/mascara_expansao_2x"]:
+		farm_layers.append({"p": _path("farm/modular/" + rel), "k": 0.1 if rel.contains("relva_fazenda") else 0.2, "label": rel.get_file()})
+	farm_layers.append({"p": _path("farm/modular/primavera/lagoa_ondulacoes_anim_2x"), "k": 0.2, "h": 4, "v": 4, "frames": 16, "fps": 10.0,
+		"label": "ondulações da lagoa (16 quadros)"})
+	out.append(["Fazenda modular da primavera (Codex, 23/12)", 1.0, farm_layers])
 	out.append(["Eco final (1280×720 reduzido)", 0.22, [{"p": _path("ecos/eco_final"), "label": "eco_final"}]])
 	return out
 

@@ -142,6 +142,11 @@ static func place_pieces(map: Node) -> void:
 			piece.name = "Luz_" + String(entry[0])
 			piece.texture = texture
 			piece.centered = false
+			# Halo sob medida (Codex): o centro vem em px do fundo; guardado a partir do canto da peça.
+			var options: Dictionary = entry[-1] if entry[-1] is Dictionary else {}
+			if options.has("halo"):
+				piece.set_meta("halo_proprio", {"path": "res://assets/interior/%s.png" % options["halo"],
+					"at": Vector2(options["halo_center"]) - Vector2(entry[1])})
 			var support: Sprite2D = null
 			if String(entry[2]) == "mesa":
 				support = _support_under(map, backdrop, backdrop.to_global(corner + Vector2(texture.get_width() / 2.0, texture.get_height() - 2.0)))
@@ -153,7 +158,7 @@ static func place_pieces(map: Node) -> void:
 				piece.position = at
 				piece.scale = backdrop.global_scale / support.global_scale
 				support.add_child(piece)
-			if entry.size() > 3 and map is GameMap:
+			if entry.size() > 3 and entry[3] is Rect2 and map is GameMap:
 				_block_base(map as GameMap, backdrop, top_left, entry[3])
 
 
@@ -338,11 +343,23 @@ func _add_source(sprite: Sprite2D, kind: String) -> void:
 	if sprite.flip_h:
 		flame.x = cell.x - flame.x
 	halo.position = top_left + flame
+	# Halo sob medida do Codex (LIGHT_LAYOUT): pintado para mistura normal, no centro da tabela, e
+	# fora da noite escurecida (como os halos modulares).
+	if sprite.has_meta("halo_proprio"):
+		var own: Dictionary = sprite.get_meta("halo_proprio")
+		halo.name = "HaloProprio"
+		halo.texture = load(String(own["path"]))
+		material.blend_mode = CanvasItemMaterial.BLEND_MODE_MIX
+		material.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		halo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		halo.position = top_left + Vector2(own["at"])
 	halo.modulate.a = 0.0
 	halo.visible = false
 	sprite.add_child(halo)
 	sources.append({"sprite": sprite, "kind": kind, "day_texture": sprite.texture, "day_hframes": sprite.hframes,
-		"day_vframes": sprite.vframes, "lit_texture": lit_texture, "halo": halo, "alpha": float(info[2]),
+		"day_vframes": sprite.vframes, "lit_texture": lit_texture, "halo": halo,
+		# O halo sob medida já vem com a força pintada (alfa até ~100): vai inteiro.
+		"alpha": 1.0 if sprite.has_meta("halo_proprio") else float(info[2]),
 		"phase": randf() * 16.0})
 
 

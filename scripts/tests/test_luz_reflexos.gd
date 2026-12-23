@@ -83,6 +83,15 @@ func _test_interior() -> void:
 	var iron: Dictionary = elias.sources.filter(func(s: Dictionary) -> bool: return s["kind"] == "lampiao_ferro")[0]
 	_check((iron["sprite"] as Sprite2D).hframes == 4 and (iron["sprite"] as Sprite2D).texture.resource_path.ends_with("acesos/lampiao_ferro_2x.png")
 		and (iron["halo"] as Sprite2D).visible, "De noite: a folha acesa 4×4 com halo")
+	# Halos sob medida do Codex (23/12): lampião e lareira do Elias com o halo próprio, no centro da tabela.
+	var fundo := _main.current_map.get_node("Fundo") as Sprite2D
+	var own_ok := true
+	for spec: Array in [["lampiao_ferro", "elias/halo_lampiao", Vector2(859, 196)], ["lareira_pedra", "elias/halo_lareira", Vector2(302, 190)]]:
+		var src: Dictionary = elias.sources.filter(func(s: Dictionary) -> bool: return s["kind"] == spec[0])[0]
+		var own: Sprite2D = src["halo"]
+		var at := fundo.to_local(own.to_global(Vector2.ZERO))
+		own_ok = own_ok and own.texture.resource_path.ends_with(String(spec[1]) + ".png") and at.distance_to(spec[2]) < 0.6
+	_check(own_ok, "Elias: halos próprios do lampião e da lareira, no centro da tabela")
 	InteriorLights.debug_night = 0.0
 	await _wait()
 	_check((iron["sprite"] as Sprite2D).hframes == 1 and (iron["sprite"] as Sprite2D).texture.resource_path.ends_with("apagados/lampiao_ferro_2x.png"),
