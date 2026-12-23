@@ -49,11 +49,13 @@ func _test_layout() -> void:
 					if row.size() > 2 and String(row[1]) == home_id:
 						ok = ok and map.is_inside(row[2]) and not map.is_blocked(row[2])
 		_check(ok, "%s: lugar dos moradores fora dos móveis" % home_id)
-		# Móveis na proporção dos moradores (arte em dobro, desenhada à metade): nada mais alto que 2 células.
+		# Móveis na proporção dos moradores (arte em dobro, desenhada à metade): nada mais alto que 2 células
+		# (sem contar a sombra de contato embaixo, "shadow_px", dos móveis modulares do Codex).
 		var sized := true
 		for sprite in map.get_node("Props").get_children():
 			var s2 := sprite as Sprite2D
-			sized = sized and s2.scale == Vector2(HomeMap.FURNITURE_SCALE, HomeMap.FURNITURE_SCALE) and s2.texture.get_height() * s2.scale.y <= 64.0
+			var art_h := s2.texture.get_height() - float(spec.get("shadow_px", 0))
+			sized = sized and s2.scale == Vector2(HomeMap.FURNITURE_SCALE, HomeMap.FURNITURE_SCALE) and art_h * s2.scale.y <= 64.0
 		_check(sized, "%s: móveis em escala de gente (metade da arte)" % home_id)
 		# Tapetes no chão: camada própria antes dos móveis e sem bloquear a passagem.
 		var rugs := map.get_node("Tapetes")

@@ -13,14 +13,20 @@ const COLLIDER := Vector2i(3, 2)
 const ART := "res://assets/interior/"
 ## Por abrigo: fundo, móveis [png, canto em px da textura 2x], células bloqueadas, cocho (células do
 ## Usar), chão dos bichos, porta e entrada.
+## Interiores modulares do Codex (22/12): fundo "_neutro" (sol e luar pelas frestas em camadas do
+## InteriorLights) e peças com a sombra no PNG, MARGIN px de cada lado e 10 embaixo. O canto da tabela é
+## o da parte útil; o desenho começa MARGIN px à esquerda e a base de ordenação é a da parte útil.
 const LAYOUTS := {
 	"galinheiro": {
 		"name": "Galinheiro",
-		"backdrop": "fundo_galinheiro_2x.png",
-		"props": [["ninhos_galinheiro.png", Vector2(372, 116)], ["poleiro_galinheiro.png", Vector2(724, 150)],
-			["comedouro_galinheiro.png", Vector2(176, 359)], ["bebedouro_galinheiro_anim.png", Vector2(718, 398), 8, 6.0]],
+		"backdrop": "fundo_galinheiro_neutro.png",
+		# Sacos de milho e fardo de palha (novos) atrás da área dos bichos, na linha de cima.
+		"props": [["galinheiro/ninhos_galinheiro.png", Vector2(372, 116), 1, 0.0, "ninhos_galinheiro"],
+			["galinheiro/poleiro_galinheiro.png", Vector2(724, 150)],
+			["galinheiro/sacos_milho.png", Vector2(75, 159)], ["galinheiro/fardo_palha.png", Vector2(206, 170)],
+			["galinheiro/comedouro_galinheiro.png", Vector2(176, 359)], ["galinheiro/bebedouro_galinheiro_anim.png", Vector2(718, 398), 8, 6.0]],
 		"blocked": [Vector2i(6, 3), Vector2i(7, 3), Vector2i(8, 3), Vector2i(9, 3), Vector2i(11, 3), Vector2i(12, 3), Vector2i(13, 3),
-			Vector2i(14, 3), Vector2i(11, 6), Vector2i(12, 6)],
+			Vector2i(14, 3), Vector2i(11, 6), Vector2i(12, 6), Vector2i(1, 3), Vector2i(2, 3), Vector2i(3, 3), Vector2i(4, 3)],
 		"trough": [Vector2i(3, 6), Vector2i(4, 6)],
 		"floor": Rect2i(1, 4, 14, 6),
 		"door": [Vector2i(7, 10), Vector2i(8, 10)],
@@ -29,10 +35,12 @@ const LAYOUTS := {
 	},
 	"curral": {
 		"name": "Curral",
-		"backdrop": "fundo_curral_2x.png",
-		"props": [["baia_feno_curral.png", Vector2(74, 136)], ["baia_vazia_curral.png", Vector2(710, 136)],
-			["cocho_feno_curral.png", Vector2(140, 376), 1, 0.0, "CochoEsquerdo"], ["cocho_vazio_curral.png", Vector2(662, 406), 1, 0.0, "CochoDireito"],
-			["monte_feno_curral.png", Vector2(80, 474)], ["balde_leite_curral.png", Vector2(354, 274)], ["tosquiador_curral.png", Vector2(514, 61)]],
+		"backdrop": "fundo_curral_neutro.png",
+		"props": [["curral/baia_feno_curral.png", Vector2(74, 136)], ["curral/baia_vazia_curral.png", Vector2(710, 136)],
+			["curral/cocho_feno_curral.png", Vector2(140, 376), 1, 0.0, "CochoEsquerdo"],
+			["curral/cocho_vazio_curral.png", Vector2(662, 406), 1, 0.0, "CochoDireito"],
+			["curral/monte_feno_curral.png", Vector2(80, 474)], ["curral/balde_leite_curral.png", Vector2(354, 274)],
+			["curral/tosquiador_curral.png", Vector2(514, 61)]],
 		"blocked": [Vector2i(1, 3), Vector2i(2, 3), Vector2i(3, 3), Vector2i(4, 3), Vector2i(1, 4), Vector2i(4, 4),
 			Vector2i(11, 3), Vector2i(12, 3), Vector2i(13, 3), Vector2i(14, 3), Vector2i(11, 4), Vector2i(14, 4),
 			Vector2i(5, 6), Vector2i(10, 6), Vector2i(11, 6), Vector2i(12, 6), Vector2i(13, 6), Vector2i(1, 8), Vector2i(2, 8), Vector2i(5, 4)],
@@ -43,12 +51,14 @@ const LAYOUTS := {
 		"exit_entry": "porta_curral",
 	},
 }
-const COCHO_FULL := preload("res://assets/interior/cocho_feno_curral.png")
-const COCHO_EMPTY := preload("res://assets/interior/cocho_vazio_curral.png")
-## Ovos nos ninhos (Codex, 20/12): 4 colunas (um por ninho) × 2 linhas (egg, egg_large), quadros 64×64;
-## canto de cada ninho em px da textura dos ninhos.
-const NEST_EGGS := "res://assets/interior/ovos_ninhos_galinheiro_2x.png"
-const NEST_SPOTS: Array[Vector2] = [Vector2(10, 24), Vector2(75, 24), Vector2(141, 24), Vector2(206, 24)]
+const COCHO_FULL := preload("res://assets/interior/curral/cocho_feno_curral.png")
+const COCHO_EMPTY := preload("res://assets/interior/curral/cocho_vazio_curral.png")
+const MARGIN := 8.0
+const SHADOW_BELOW := 10.0
+## Ovos nos ninhos (Codex, 22/12): 4 colunas (um por ninho) × 2 linhas (egg, egg_large), quadros 64×64;
+## canto de cada ninho em px do PNG dos ninhos (com a margem da sombra).
+const NEST_EGGS := "res://assets/interior/galinheiro/ovos_ninhos_galinheiro_2x.png"
+const NEST_SPOTS: Array[Vector2] = [Vector2(24, 21), Vector2(85, 21), Vector2(147, 21), Vector2(209, 21)]
 
 ## Qual abrigo esta cena é ("galinheiro" ou "curral"); a sala se monta ao entrar na árvore.
 @export var shelter := ""
@@ -110,16 +120,17 @@ func build(id: String) -> void:
 		var texture := load(ART + String(prop[0])) as Texture2D
 		var frames := int(prop[2]) if prop.size() > 2 else 1
 		var sprite := Sprite2D.new()
-		sprite.name = String(prop[4]) if prop.size() > 4 else String(prop[0]).get_basename()
+		sprite.name = String(prop[4]) if prop.size() > 4 else String(prop[0]).get_file().get_basename()
 		sprite.texture = texture
 		sprite.hframes = frames
 		sprite.centered = false
 		sprite.scale = Vector2(0.5, 0.5)
 		var corner: Vector2 = prop[1]
-		var size := Vector2(texture.get_width() / frames, texture.get_height())
-		# Nó na base (ordem de profundidade com os bichos e o jogador); o desenho sobe pelo offset.
-		sprite.position = (corner + Vector2(0, size.y)) * 0.5
-		sprite.offset = Vector2(0, -size.y)
+		var useful_h := texture.get_height() - SHADOW_BELOW
+		# Nó na base da parte útil (ordem de profundidade com os bichos e o jogador); o desenho sobe
+		# pelo offset e começa MARGIN px à esquerda, na sombra.
+		sprite.position = (corner + Vector2(0, useful_h)) * 0.5
+		sprite.offset = Vector2(-MARGIN, -useful_h)
 		if frames > 1:
 			sprite.set_meta("fps", float(prop[3]))
 			_animated.append(sprite)
@@ -217,7 +228,7 @@ func _show_trough(fed: bool) -> void:
 		var texture := COCHO_FULL if fed else COCHO_EMPTY
 		var bottom := sprite.position.y
 		sprite.texture = texture
-		sprite.offset = Vector2(0, -texture.get_height())
+		sprite.offset = Vector2(-MARGIN, SHADOW_BELOW - texture.get_height())
 		sprite.position.y = bottom
 
 

@@ -20,7 +20,25 @@ const COLLIDER := Vector2i(3, 2)
 ## Fundo pintado da estufa (arte 2× do Codex, a 0,5 a partir da origem): estrutura de madeira, vidro
 ## verde, piso de pedra e o canteiro contínuo alinhado a BEDS. O piso do tileset fica só como mapa
 ## lógico (invisível); terra arada e plantas continuam por cima (SoilVisual e CropsVisual).
-const BACKDROP := preload("res://assets/interior/estufa_fundo_2x.png")
+## Interior modular do Codex (22/12): fundo "_neutro" com os vidros transparentes (a vista da estação
+## vem do WindowView, o sol e o luar do InteriorLights), o reflexo dos vidros por cima do fundo e as peças
+## com a sombra no PNG (8 px de cada lado, 10 embaixo; canto da parte útil, em px 2×).
+const BACKDROP := preload("res://assets/interior/fundo_estufa_neutro.png")
+const ART := "res://assets/interior/estufa/"
+const MARGIN := 8.0
+## Penduradas na parede ou em suporte (sem colisão, atrás de tudo): [png, canto útil].
+const WALL_PIECES := [["prateleira_flores", Vector2(66, 6)], ["cesto_pendente", Vector2(243, 3)],
+	["prateleira_flores", Vector2(618, 6)], ["cesto_pendente", Vector2(582, 3)],
+	["girassois", Vector2(14, 332)], ["manjericao", Vector2(710, 324)], ["manjericao", Vector2(14, 117)], ["girassois", Vector2(706, 109)]]
+## Suportes dos vasos laterais (canto do PNG inteiro), por baixo dos vasos.
+const VASE_STANDS: Array[Vector2] = [Vector2(9, 386), Vector2(701, 367), Vector2(5, 160), Vector2(701, 163)]
+## No chão, na faixa de baixo (já bloqueada pela borda): ordenam com o jogador e as plantas.
+const FLOOR_PIECES := [["bancada_plantio", Vector2(118, 434)], ["bancada_mudas", Vector2(528, 444)],
+	["sacos_adubo", Vector2(42, 481)], ["caixa_ferramentas", Vector2(269, 493)]]
+## Três lampiões independentes: canto útil, halo recortado na parede (canto em px 2× do fundo) e fase.
+const LAMPS := [[Vector2(368, 13), "halo_lampiao_estufa_central", Vector2(275, 0), 0],
+	[Vector2(18, 202), "halo_lampiao_estufa_esquerdo", Vector2(0, 151), 5],
+	[Vector2(718, 202), "halo_lampiao_estufa_direito", Vector2(625, 151), 10]]
 
 var farming_controller: FarmingController
 
@@ -54,6 +72,29 @@ func _init() -> void:
 	art.centered = false
 	art.scale = Vector2(0.5, 0.5)
 	add_child(art)
+	var glare := Sprite2D.new()
+	glare.name = "ReflexoVidros"
+	glare.texture = load(ART + "reflexo_vidros.png")
+	glare.centered = false
+	art.add_child(glare)
+	var wall := Node2D.new()
+	wall.name = "Parede"
+	add_child(wall)
+	for corner: Vector2 in VASE_STANDS:
+		var stand := _piece("suporte_vaso", corner + Vector2(MARGIN, 0))
+		wall.add_child(stand)
+	for spec: Array in WALL_PIECES:
+		wall.add_child(_piece(String(spec[0]), spec[1]))
+	for spec: Array in LAMPS:
+		var lamp := _piece("lampiao_estufa_apagado", spec[0])
+		lamp.set_meta("luz_modular", {"kind": "lampiao_estufa", "phase": int(spec[3]), "halo": "estufa/" + String(spec[1]),
+			"halo_at": Vector2(spec[2]) - (Vector2(spec[0]) - Vector2(MARGIN, 0))})
+		wall.add_child(lamp)
+	var props := Node2D.new()
+	props.name = "Props"
+	add_child(props)
+	for spec: Array in FLOOR_PIECES:
+		props.add_child(_piece(String(spec[0]), spec[1]))
 	var soil_layer := TileMapLayer.new()
 	soil_layer.name = "SoilVisual"
 	soil_layer.tile_set = FARM_TILESET
@@ -84,6 +125,19 @@ func _init() -> void:
 	farming_controller = FarmingController.new()
 	farming_controller.name = "FarmingController"
 	add_child(farming_controller)
+
+
+## Peça da estufa com o nó na base da parte útil e o desenho a partir do canto do PNG (com a margem).
+static func _piece(file: String, corner: Vector2) -> Sprite2D:
+	var sprite := Sprite2D.new()
+	sprite.name = file
+	sprite.texture = load(ART + file + ".png")
+	sprite.centered = false
+	sprite.scale = Vector2(0.5, 0.5)
+	var useful_h := sprite.texture.get_height() - 10.0
+	sprite.position = (corner + Vector2(0, useful_h)) * 0.5
+	sprite.offset = Vector2(-MARGIN, -useful_h)
+	return sprite
 
 
 func is_plantable(cell: Vector2i) -> bool:

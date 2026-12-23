@@ -934,14 +934,19 @@ const SPOUSE_SCHEDULE := {
 	"doors": {"house": {"*": Vector2i(4, 6)}, "farm": {"*": Vector2i(21, 4)}, "village": {"*": Vector2i(20, 1)}},
 }
 
+## Oficina da Joana (22/12): onde ela trabalha, de frente para a bigorna.
+const JOANA_FORGE_CELL := Vector2i(3, 4)
+const JOANA_THURSDAY_ROWS := [[360, ""], [480, "oficina_joana", JOANA_FORGE_CELL, Vector2i.RIGHT],
+	[600, "village", Vector2i(34, 8), Vector2i.DOWN], [720, "oficina_joana", JOANA_FORGE_CELL, Vector2i.RIGHT], [1140, ""]]
 ## História 3: agenda de casado de quem continua no ofício (a Joana segue na forja de dia).
 const SPOUSE_SCHEDULES_BY := {
 	"joana": {
-		"dry": [[360, "house", Vector2i(3, 4), Vector2i.DOWN], [480, "village", Vector2i(34, 8), Vector2i.DOWN],
+		"dry": [[360, "house", Vector2i(3, 4), Vector2i.DOWN], [480, "oficina_joana", JOANA_FORGE_CELL, Vector2i.RIGHT],
 			[1140, "house", Vector2i(6, 4), Vector2i.DOWN]],
-		"wet": [[360, "house", Vector2i(3, 4), Vector2i.DOWN], [540, "village", Vector2i(34, 8), Vector2i.DOWN],
+		"wet": [[360, "house", Vector2i(3, 4), Vector2i.DOWN], [540, "oficina_joana", JOANA_FORGE_CELL, Vector2i.RIGHT],
 			[1080, "house", Vector2i(6, 4), Vector2i.DOWN]],
-		"doors": {"house": {"*": Vector2i(4, 6)}, "farm": {"*": Vector2i(21, 4)}, "village": {"*": Vector2i(20, 1)}},
+		"doors": {"house": {"*": Vector2i(4, 6)}, "farm": {"*": Vector2i(21, 4)}, "village": {"*": Vector2i(20, 1)},
+			"oficina_joana": {"*": Vector2i(4, 6)}},
 	},
 }
 
@@ -1948,6 +1953,17 @@ const LIGHT_LAYOUT := {
 		["lampiao_ferro", Vector2(812, 174), "mesa"]],
 	"fundo_quarto": [["vela_pires", Vector2(356, 94), "mesa"]],
 	"fundo_emporio": [["lampiao_cobre", Vector2(145, 124), "mesa"]],
+	# Interiores modulares do Codex (22/12): as mesmas peças nos fundos "_neutro". A casa do Tião
+	# troca as velas daqui pelas velas modulares da mesa (tiao/velas_trio); a do Elias leva o lampião
+	# para cima da bancada nova.
+	"fundo_casa_cida_neutro": [["castical", Vector2(247, 364), "mesa"]],
+	"fundo_cabana_neutro": [["vela_pires", Vector2(351, 97), "mesa"]],
+	"fundo_emporio_neutro": [["lampiao_cobre", Vector2(145, 124), "mesa"]],
+	"fundo_carpintaria_neutro": [["lareira_tijolo", Vector2(352, 102), "parede", Rect2(356, 174, 120, 40)]],
+	"fundo_casa_marina_neutro": [["lampiao_parede", Vector2(388, 78), "parede"]],
+	"fundo_casa_rafa_neutro": [["lareira_reboco", Vector2(680, 372), "parede", Rect2(684, 444, 120, 40)]],
+	"fundo_casa_elias_neutro": [["lareira_pedra", Vector2(238, 102), "parede", Rect2(242, 174, 120, 40)],
+		["lampiao_ferro", Vector2(847, 167), "mesa"]],
 }
 ## Caderno da Marina (Codex, 20/12): a ordem das águas nas páginas e as três borboletas do vale (as
 ## cores de scripts/fx/butterflies.gd, na mesma ordem dos tints).
@@ -2465,6 +2481,8 @@ const MAPS := {
 	"pousada": "res://scenes/maps/pousada.tscn",
 	"pousada_quartos": "res://scenes/maps/pousada_quartos.tscn",
 	"cooperativa": "res://scenes/maps/cooperativa.tscn",
+	# Oficina da Joana (22/12): a ferraria por dentro (ResidentHomeMap).
+	"oficina_joana": "res://scenes/maps/oficina_joana.tscn",
 	# Pacote U: a mina (um mapa só; o andar vem de GameState.mine_floor e é gerado por código).
 	"mine": "res://scenes/maps/mine.tscn",
 	# Só em builds de depuração (alçapão na casa); ver DebugTools e DebugRoom.
@@ -2482,71 +2500,78 @@ const HOMES := {
 		"village_entry": "porta_tiao", "residents": ["tiao", "lina"],
 		# v3 (Codex, 27/11): sala com cozinha à esquerda, quarto do Tião em cima à direita, quartinho
 		# da Lina embaixo. Medidas em px do jogo (metade de docs/arte_casa_tiao_v3_geometria.json).
-		"backdrop": "res://assets/interior/fundo_casa_tiao_v3_2x.png",
+		# Interior modular (Codex, 22/12): fundo com vidros transparentes e móveis de tiao/ com 10 px de
+		# sombra embaixo ("shadow_px"), nas mesmas células. Fogão, lampião e as três velas da mesa têm luz
+		# modular (InteriorLights.MODULAR), cada um com fase própria.
+		"backdrop": "res://assets/interior/fundo_casa_tiao_neutro.png", "shadow_px": 10,
 		"walls": [Rect2(0, 0, 512, 82), Rect2(0, 0, 16.5, 352), Rect2(496, 0, 16, 352),
 			Rect2(0, 331, 138.5, 21), Rect2(170.5, 331, 341.5, 21), Rect2(138.5, 343, 32, 9),
 			Rect2(295.5, 0, 9, 104), Rect2(295.5, 140.5, 9, 101), Rect2(295.5, 279.5, 9, 72.5),
 			Rect2(304.5, 172, 191.5, 62)],
 		"floors": [Rect2(16.5, 85.5, 279, 245.5), Rect2(304.5, 85.5, 191.5, 86.5), Rect2(304.5, 237, 191.5, 94)],
 		"passages": [Rect2(295.5, 104, 9, 36.5), Rect2(295.5, 241.5, 9, 38)],
-		"furniture": [["tapete_trancado", Vector2i(4, 7), 4, [], {"floor": true, "dy": -20}],
-			["radio_mesinha", Vector2i(1, 3), 1, [Vector2i(1, 3)]],
-			["cadeira_balanco", Vector2i(2, 3), 1, [Vector2i(2, 3)]],
-			["fogao", Vector2i(4, 3), 1, [Vector2i(4, 3)]],
-			["cesto_lenha", Vector2i(5, 3), 1, [Vector2i(5, 3)]],
-			["vaso", Vector2i(8, 9), 1, [Vector2i(8, 9)]],
-			["mesa", Vector2i(5, 6), 2, [Vector2i(5, 6), Vector2i(6, 6)]],
-			["cadeira_simples", Vector2i(4, 6), 1, [Vector2i(4, 6)]],
-			["cadeira_simples", Vector2i(7, 6), 1, [Vector2i(7, 6)], {"flip": true}],
-			["cadeira_simples_costas", Vector2i(5, 7), 1, [Vector2i(5, 7)], {"dx": 16}],
-			["estante", Vector2i(1, 9), 2, [Vector2i(1, 9), Vector2i(2, 9)]],
-			["guarda_roupa_frente", Vector2i(11, 3), 1, [Vector2i(11, 3)]],
-			["criado_mudo_frente", Vector2i(12, 3), 1, [Vector2i(12, 3)]],
-			["cama_lado", Vector2i(13, 3), 2, [Vector2i(13, 3), Vector2i(14, 3)]],
-			["lampiao_banquinho", Vector2i(6, 3), 1, [Vector2i(6, 3)]],
-			["cabideiro_chapeu", Vector2i(10, 4), 1, [Vector2i(10, 4)]],
-			["cama_lina_lado", Vector2i(13, 8), 2, [Vector2i(13, 8), Vector2i(14, 8)]],
-			["criado_mudo_frente", Vector2i(12, 8), 1, [Vector2i(12, 8)]],
-			["cadeira_simples", Vector2i(11, 8), 1, [Vector2i(11, 8)]]]},
+		"furniture": [["tiao/tapete_trancado", Vector2i(4, 7), 4, [], {"floor": true, "dy": -20}],
+			["tiao/radio_mesinha", Vector2i(1, 3), 1, [Vector2i(1, 3)]],
+			["tiao/cadeira_balanco", Vector2i(2, 3), 1, [Vector2i(2, 3)]],
+			["tiao/fogao_apagado", Vector2i(4, 3), 1, [Vector2i(4, 3)], {"luz": "fogao_tiao", "phase": 0}],
+			["tiao/cesto_lenha", Vector2i(5, 3), 1, [Vector2i(5, 3)]],
+			["tiao/vaso", Vector2i(8, 9), 1, [Vector2i(8, 9)]],
+			["tiao/mesa", Vector2i(5, 6), 2, [Vector2i(5, 6), Vector2i(6, 6)]],
+			# As velas ficam em cima da mesa: ordenam logo depois dela ("sort_dy" desce só a base).
+			["tiao/velas_trio_apagado", Vector2i(5, 5), 2, [], {"dy": 10, "sort_dy": 22.5, "luz": "velas_tiao", "phase": 6}],
+			["tiao/cadeira_simples", Vector2i(4, 6), 1, [Vector2i(4, 6)]],
+			["tiao/cadeira_simples", Vector2i(7, 6), 1, [Vector2i(7, 6)]],
+			["tiao/cadeira_simples", Vector2i(5, 7), 1, [Vector2i(5, 7)], {"dx": 16}],
+			["tiao/estante", Vector2i(1, 9), 2, [Vector2i(1, 9), Vector2i(2, 9)]],
+			["tiao/guarda_roupa", Vector2i(11, 3), 1, [Vector2i(11, 3)]],
+			["tiao/criado_mudo", Vector2i(12, 3), 1, [Vector2i(12, 3)]],
+			["tiao/cama_tiao", Vector2i(13, 3), 2, [Vector2i(13, 3), Vector2i(14, 3)]],
+			["tiao/lampiao_banquinho_apagado", Vector2i(6, 3), 1, [Vector2i(6, 3)], {"luz": "lampiao_tiao", "phase": 3}],
+			["tiao/cabideiro_chapeu", Vector2i(10, 4), 1, [Vector2i(10, 4)]],
+			["tiao/cama_lina", Vector2i(13, 8), 2, [Vector2i(13, 8), Vector2i(14, 8)]],
+			["tiao/criado_mudo", Vector2i(12, 8), 1, [Vector2i(12, 8)]],
+			["tiao/cadeira_simples", Vector2i(11, 8), 1, [Vector2i(11, 8)]]]},
 	"casa_cida": {"name": "Casa da Dona Cida", "size": Vector2i(16, 11), "door": Vector2i(11, 10), "entry": Vector2i(11, 9),
 		"door_cells": [Vector2i(11, 10), Vector2i(12, 10)],
 		"village_entry": "porta_cida", "residents": ["cida", "helena"],
 		# v3 (Codex, 27/11): cozinha à esquerda, quarto da Cida e da Helena em cima à direita, sala
 		# embaixo. Medidas em px do jogo (metade de docs/arte_casa_cida_v3_geometria.json).
-		"backdrop": "res://assets/interior/fundo_casa_cida_v3_2x.png",
+		# Interior modular (Codex, 22/12): móveis de casa_cida/ nas mesmas células, com 10 px de sombra
+		# embaixo; o fogão tem luz modular e o castiçal continua pelo LIGHT_LAYOUT.
+		"backdrop": "res://assets/interior/fundo_casa_cida_neutro.png", "shadow_px": 10,
 		"walls": [Rect2(0, 0, 256, 89), Rect2(256, 0, 256, 82), Rect2(0, 0, 16, 352), Rect2(497.5, 0, 14.5, 352),
 			Rect2(0, 332.5, 358, 19.5), Rect2(403.5, 332.5, 108.5, 19.5), Rect2(358, 344, 45.5, 8),
 			Rect2(253.5, 0, 5.5, 220), Rect2(259, 161.5, 96, 56), Rect2(405, 161.5, 92.5, 56)],
 		"floors": [Rect2(16, 92.5, 237.5, 240), Rect2(259, 85.5, 238.5, 76), Rect2(259, 220, 238.5, 112.5)],
 		"passages": [Rect2(355, 161.5, 50, 58.5), Rect2(253.5, 220, 5.5, 112.5)],
-		"furniture": [["tapete_retalhos_cida", Vector2i(10, 8), 4, [], {"floor": true}],
-			["guarda_louca_cida", Vector2i(1, 4), 1, [Vector2i(1, 3), Vector2i(1, 4)]],
-			["pia_bancada_cida_frente", Vector2i(2, 3), 2, [Vector2i(2, 3), Vector2i(3, 3)]],
-			["fogao", Vector2i(4, 3), 1, [Vector2i(4, 3)]],
-			["filtro_barro", Vector2i(5, 3), 1, [Vector2i(5, 3)]],
-			["bancada_canto_cida_frente", Vector2i(6, 3), 1, [Vector2i(6, 3)]],
-			["vaso_flores_amarelas", Vector2i(7, 3), 1, [Vector2i(7, 3)]],
-			["mesa_cozinha_cida", Vector2i(3, 6), 2, [Vector2i(3, 6), Vector2i(4, 6)]],
-			["cadeira_cozinha_cida", Vector2i(2, 6), 1, [Vector2i(2, 6)]],
-			["cadeira_cozinha_cida", Vector2i(5, 6), 1, [Vector2i(5, 6)], {"flip": true}],
-			["cadeira_cozinha_cida_costas", Vector2i(3, 7), 1, [Vector2i(3, 7)], {"dx": 16}],
-			["cama_lado", Vector2i(9, 3), 2, [Vector2i(9, 3), Vector2i(10, 3)]],
-			["bau", Vector2i(11, 3), 1, [Vector2i(11, 3)]],
-			["criado_mudo_frente", Vector2i(12, 3), 1, [Vector2i(12, 3)]],
-			["cama_helena_lado", Vector2i(13, 3), 2, [Vector2i(13, 3), Vector2i(14, 3)]],
-			["comoda", Vector2i(1, 9), 2, [Vector2i(1, 9), Vector2i(2, 9)]],
-			["sofa_cida_frente", Vector2i(13, 7), 2, [Vector2i(13, 7), Vector2i(14, 7)]],
-			["mesa_centro_cida", Vector2i(13, 8), 2, [Vector2i(13, 8), Vector2i(14, 8)], {"dy": -4}],
-			["maquina_costura_cida_frente", Vector2i(8, 7), 1, [Vector2i(8, 7)]],
-			["vaso_flores_rosas", Vector2i(9, 7), 1, [Vector2i(9, 7)]],
-			["vaso_margaridas", Vector2i(10, 7), 1, [Vector2i(10, 7)]]]},
+		"furniture": [["casa_cida/tapete_retalhos", Vector2i(10, 8), 4, [], {"floor": true}],
+			["casa_cida/guarda_louca", Vector2i(1, 4), 1, [Vector2i(1, 3), Vector2i(1, 4)]],
+			["casa_cida/pia", Vector2i(2, 3), 2, [Vector2i(2, 3), Vector2i(3, 3)]],
+			["casa_cida/fogao_apagado", Vector2i(4, 3), 1, [Vector2i(4, 3)], {"luz": "fogao_cida"}],
+			["casa_cida/filtro_barro", Vector2i(5, 3), 1, [Vector2i(5, 3)]],
+			["casa_cida/bancada", Vector2i(6, 3), 1, [Vector2i(6, 3)]],
+			["casa_cida/flores_amarelas", Vector2i(7, 3), 1, [Vector2i(7, 3)]],
+			["casa_cida/mesa_cozinha", Vector2i(3, 6), 2, [Vector2i(3, 6), Vector2i(4, 6)]],
+			["casa_cida/cadeira", Vector2i(2, 6), 1, [Vector2i(2, 6)]],
+			["casa_cida/cadeira", Vector2i(5, 6), 1, [Vector2i(5, 6)]],
+			["casa_cida/cadeira", Vector2i(3, 7), 1, [Vector2i(3, 7)], {"dx": 16}],
+			["casa_cida/cama_cida", Vector2i(9, 3), 2, [Vector2i(9, 3), Vector2i(10, 3)]],
+			["casa_cida/bau", Vector2i(11, 3), 1, [Vector2i(11, 3)]],
+			["casa_cida/criado_mudo", Vector2i(12, 3), 1, [Vector2i(12, 3)]],
+			["casa_cida/cama_helena", Vector2i(13, 3), 2, [Vector2i(13, 3), Vector2i(14, 3)]],
+			["casa_cida/comoda", Vector2i(1, 9), 2, [Vector2i(1, 9), Vector2i(2, 9)]],
+			["casa_cida/sofa", Vector2i(13, 7), 2, [Vector2i(13, 7), Vector2i(14, 7)]],
+			["casa_cida/mesa_centro", Vector2i(13, 8), 2, [Vector2i(13, 8), Vector2i(14, 8)], {"dy": -4}],
+			["casa_cida/maquina_costura", Vector2i(8, 7), 1, [Vector2i(8, 7)]],
+			["casa_cida/flores_rosas", Vector2i(9, 7), 1, [Vector2i(9, 7)]],
+			["casa_cida/margaridas", Vector2i(10, 7), 1, [Vector2i(10, 7)]]]},
 }
 const HOME_OPEN := 480
 const HOME_CLOSE := 1200
 const HOME_FRIEND_HEARTS := 6
 ## C2: lavouras de dentro (estufa): planta em qualquer estação, nada morre na virada, a chuva não rega.
 const INDOOR_FIELDS := ["greenhouse"]
-const MAP_MUSIC := {"galinheiro": "fazenda", "curral": "fazenda", "carpintaria": "casa", "casa_marina": "casa", "casa_rafa": "casa", "casa_elias": "casa", "posto_saude": "casa", "escola": "casa", "casa_rosa": "casa", "casa_tonho": "casa", "pousada": "casa", "pousada_quartos": "casa", "cooperativa": "casa", "casa_tiao": "casa", "casa_cida": "casa", "greenhouse": "fazenda", "farm": "fazenda", "house": "casa", "village": "vila", "shop": "emporio", "quarry": "vila", "road": "fazenda", "debug_room": "casa", "mine": "casa"}
+const MAP_MUSIC := {"galinheiro": "fazenda", "curral": "fazenda", "carpintaria": "casa", "casa_marina": "casa", "casa_rafa": "casa", "casa_elias": "casa", "posto_saude": "casa", "escola": "casa", "casa_rosa": "casa", "casa_tonho": "casa", "pousada": "casa", "pousada_quartos": "casa", "cooperativa": "casa", "oficina_joana": "casa", "casa_tiao": "casa", "casa_cida": "casa", "greenhouse": "fazenda", "farm": "fazenda", "house": "casa", "village": "vila", "shop": "emporio", "quarry": "vila", "road": "fazenda", "debug_room": "casa", "mine": "casa"}
 ## Pacote M: ao ar livre a música muda à noite (a partir das 19h) e nos dias de chuva.
 const OUTDOOR_MUSIC := ["farm", "village", "quarry", "road"]
 const NIGHT_MUSIC_FROM := 1140
@@ -2666,6 +2691,10 @@ static func _routine_rows(npc_id: String, schedule: Dictionary, wet: bool) -> Ar
 	# Ano 2: Seu Zeca doente fica na porta do rancho; o Tonho toca no apagão.
 	if npc_id == "zeca" and GameState.has_flag("zeca_doente"):
 		return ZECA_SICK_ROWS
+	# Oficina da Joana (23/12): nas manhãs secas de quinta ela sai à porta da ferraria (a conversa do
+	# prego com a Dita, PASSING "prego") e volta para a forja ao meio-dia.
+	if npc_id == "joana" and not wet and weekday(GameState.day) == 4 and GameState.spouse != "joana":
+		return JOANA_THURSDAY_ROWS
 	if npc_id == "tonho" and GameState.blackout_today():
 		return TONHO_BLACKOUT_ROWS
 	# Histórias de morador: a Helena na lagoa na lua cheia; a Rosa com a turma na fazenda.
@@ -3175,7 +3204,7 @@ const LOADING_REGION := {"farm": "farm", "greenhouse": "farm", "galinheiro": "fa
 	"mine": "mine", "casa_tiao": "village", "casa_cida": "village", "carpintaria": "village", "casa_marina": "village",
 	"casa_rafa": "village", "casa_elias": "village", "posto_saude": "village",
 	"escola": "village", "casa_rosa": "village", "casa_tonho": "village", "pousada": "village", "pousada_quartos": "village",
-	"cooperativa": "village"}
+	"cooperativa": "village", "oficina_joana": "village"}
 const LOADING_NAMES := {"farm": "Fazenda do Alto", "house": "Casa", "road": "Estrada do Vale", "village": "Vila",
 	"shop": "Empório", "quarry": "Pedreira", "mine": "Mina Velha"}
 

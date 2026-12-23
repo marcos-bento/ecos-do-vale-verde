@@ -86,17 +86,25 @@ func _enter_tree() -> void:
 	add_child(props)
 	for piece: Array in spec["furniture"]:
 		# [png, célula de base esquerda, largura em células, células bloqueadas, {opções}]
-		# Opções: "floor" (tapete: vai para o chão, sem bloquear), "flip" (espelhado), "dx" e "dy" (desloca N px).
+		# Opções: "floor" (tapete: vai para o chão, sem bloquear), "flip" (espelhado), "dx" e "dy" (desloca N px),
+		# "sort_dy" (desce só a base da ordenação: peça em cima de outro móvel), "luz" e "phase" (luz modular
+		# do InteriorLights). "shadow_px" na casa: o PNG tem tantos px de sombra abaixo da base.
 		var texture: Texture2D = load("res://assets/interior/%s.png" % piece[0])
 		var base: Vector2i = piece[1]
 		var width: int = piece[2]
 		var options: Dictionary = piece[4] if piece.size() > 4 else {}
 		var sprite := Sprite2D.new()
-		sprite.name = String(piece[0]).to_pascal_case()
+		sprite.name = String(piece[0]).get_file().to_pascal_case()
 		sprite.texture = texture
 		sprite.centered = false
 		sprite.position = Vector2(base.x * 32 + width * 16 + float(options.get("dx", 0)), (base.y + 1) * 32 + float(options.get("dy", 0)))
-		sprite.offset = Vector2(-texture.get_width() / 2.0, -texture.get_height())
+		var shadow := float(spec.get("shadow_px", 0))
+		sprite.offset = Vector2(-texture.get_width() / 2.0, shadow - texture.get_height())
+		var sort_dy := float(options.get("sort_dy", 0))
+		sprite.position.y += sort_dy
+		sprite.offset.y -= sort_dy / FURNITURE_SCALE
+		if options.has("luz"):
+			sprite.set_meta("luz_modular", {"kind": String(options["luz"]), "phase": int(options.get("phase", 0))})
 		sprite.scale = Vector2(FURNITURE_SCALE, FURNITURE_SCALE)
 		sprite.flip_h = bool(options.get("flip", false))
 		if options.get("floor", false):

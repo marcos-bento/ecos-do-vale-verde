@@ -1765,6 +1765,32 @@ func _run() -> void:
 			_main.dialogue.advance()
 			await _frames(1)
 		await _frames(40)
+	if _wants("abertura"):
+		# 22/12: a assinatura "Marcos Bento apresenta", a abertura do Vale Verde e o menu com o título novo.
+		var holder := CanvasLayer.new()
+		holder.layer = 100
+		add_child(holder)
+		var opening: Abertura = (load("res://scenes/ui/abertura.tscn") as PackedScene).instantiate()
+		opening.go_to_menu = false
+		holder.add_child(opening)
+		for moment: Array in [[0.9, "abertura_mb_desenhando"], [2.6, "abertura_assinatura"], [5.4, "abertura_muda"], [7.0, "abertura_titulo"]]:
+			var wait_for: float = float(moment[0]) - (Time.get_ticks_msec() - int(holder.get_meta("t0", Time.get_ticks_msec()))) / 1000.0
+			if not holder.has_meta("t0"):
+				holder.set_meta("t0", Time.get_ticks_msec())
+				wait_for = float(moment[0])
+			await get_tree().create_timer(maxf(wait_for, 0.0)).timeout
+			await _shot(String(moment[1]), tag)
+		holder.queue_free()
+		var menu_layer := CanvasLayer.new()
+		menu_layer.layer = 100
+		add_child(menu_layer)
+		var menu := (load("res://scenes/ui/main_menu.tscn") as PackedScene).instantiate()
+		menu.change_scene = false
+		menu_layer.add_child(menu)
+		await _frames(30)
+		await _shot("abertura_menu", tag)
+		menu_layer.queue_free()
+		await _frames(3)
 	if _wants("historias_moradores"):
 		for spec: Array in [["helena_lua_cheia", GameData.FULL_MOON_DAY, 1230, Vector2i(11, 15)],
 				["rosa_aula_campo", -1, 600, Vector2i(14, 16)]]:
@@ -2679,6 +2705,32 @@ func _run() -> void:
 		await _frames(4)
 		await _shot("mapa_mina", tag)
 		_main.map_screen.close()
+	if _wants("modulares"):
+		# Interiores modulares do Codex (22/12): cada sala ao meio-dia de sol e às 22h (lampiões, fogões,
+		# luar). Pousada e cooperativa precisam das bandeiras do Ano 3 só para a vila; aqui entra direto.
+		for spec: Array in [["posto_saude", Vector2i(9, 7)], ["escola", Vector2i(8, 8)], ["cooperativa", Vector2i(8, 7)],
+				["casa_rosa", Vector2i(4, 8)], ["casa_tonho", Vector2i(4, 8)], ["pousada", Vector2i(8, 7)],
+				["pousada_quartos", Vector2i(12, 9)], ["casa_marina", Vector2i(7, 8)], ["casa_rafa", Vector2i(7, 8)],
+				["casa_elias", Vector2i(7, 8)], ["carpintaria", Vector2i(7, 8)], ["casa_tiao", Vector2i(4, 8)],
+				["casa_cida", Vector2i(11, 8)], ["galinheiro", Vector2i(7, 8)], ["curral", Vector2i(7, 8)], ["greenhouse", Vector2i(6, 7)],
+				["house", Vector2i(4, 5)], ["shop", Vector2i(4, 5)], ["oficina_joana", Vector2i(5, 5)]]:
+			for when: Array in [[720, "dia"], [1320, "noite"]]:
+				GameState.new_game()
+				GameState.clock_enabled = true
+				GameState.day = 3
+				# Cabana com tudo (fogão, TV e cômoda do quarto novo).
+				GameState.upgrades["house"] = 3
+				GameState.weather_today = "sol"
+				GameState.set_minutes(int(when[0]))
+				await _main.change_map(String(spec[0]), "porta", false, true)
+				GameState.weather_changed.emit()
+				await _frames(12)
+				_main.player.global_position = _main.current_map.cell_to_world(spec[1])
+				(_main.player.get_node("Camera2D") as Camera2D).reset_smoothing()
+				await _frames(10)
+				# Com o relógio ligado até a foto (desligado é sempre meio-dia para a luz).
+				await _shot("modular_%s_%s" % [spec[0], when[1]], tag)
+				GameState.clock_enabled = false
 	_clear_saves()
 	get_tree().quit()
 

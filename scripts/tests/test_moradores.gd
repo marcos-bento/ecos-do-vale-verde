@@ -59,7 +59,7 @@ func _test_schedules() -> void:
 	_check(GameData.npc_slot("zeca", 480, false)["map"] == "" and GameData.npc_slot("juca", 900, false)["map"] == "village", "Inverno: Zeca abre mais tarde e o Juca fica na praça, longe do riacho")
 	GameState.day = 1
 	_check(GameData.npc_slot("juca", 900, false)["map"] == "road" and GameData.npc_slot("juca", 900, true)["map"] == "", "Juca: à tarde no riacho; com chuva, em casa")
-	_check(GameData.npc_slot("joana", 600, false)["cell"] == Vector2i(34, 8) and GameData.npc_door("juca", "road", "village") == Vector2i(20, 24), "Joana na forja; Juca passa pela Estrada")
+	_check(GameData.npc_slot("joana", 600, false)["map"] == "oficina_joana" and GameData.npc_door("juca", "road", "village") == Vector2i(20, 24), "Joana na forja; Juca passa pela Estrada")
 	var festival := GameData.npc_slot("joana", 700, false, true)
 	_check(festival["map"] == "village" and festival["cell"] == GameData.get_npc("joana").festival_cell, "Dia de festa: Joana vai para a praça")
 	_check(GameData.npc_schedules().has("zeca") and GameData.npc_schedules().has("tiao"), "Agendas: antigas e novas juntas")
@@ -132,13 +132,20 @@ func _test_village() -> void:
 	await _go("village", "saida_estrada")
 	var village: GameMap = _main.current_map
 	var forge := village.get_interactable(Vector2i(35, 7))
-	_check(forge != null and forge.shop_id == "ferraria" and village.is_blocked(Vector2i(34, 7)), "Ferraria na vila")
-	_check(village.find_npc("joana") != null and village.find_npc("juca") != null, "Joana na forja e Juca na praça às 10h")
+	# 23/12: a ferraria virou porta da oficina da Joana (mapa novo); o balcão e a forja ficam lá dentro.
+	_check(forge != null and forge.kind == Interactable.Kind.DOOR and forge.target_map == "oficina_joana"
+		and village.get_entry("porta_ferraria") != null and village.is_blocked(Vector2i(34, 7)), "Ferraria na vila: porta da oficina")
+	_check(village.find_npc("joana") == null and village.find_npc("juca") != null, "Às 10h a Joana está na oficina e o Juca na praça")
 	var director: NpcDirector = _main.npc_director
 	_check(not director.find_path(Vector2i(35, 8), Vector2i(34, 8)).is_empty() and not director.find_path(Vector2i(35, 8), Vector2i(15, 24)).is_empty()
 		and not director.find_path(Vector2i(35, 8), Vector2i(20, 1)).is_empty(), "Caminhos da ferraria até a forja, a praça e a saída")
 	_check(not director.find_path(Vector2i(20, 1), Vector2i(19, 26)).is_empty(), "Zeca chega à praça vindo da Estrada")
-	_check(not village.can_place_at(Vector2i(34, 8)) and village.forage_cells().has(Vector2i(34, 8)) == false, "O lugar da Joana fica reservado")
+	await _go("oficina_joana", "porta")
+	var shop: Interactable = _main.current_map.get_interactable(Vector2i(2, 3))
+	_check(_main.current_map.find_npc("joana") != null and shop != null and shop.shop_id == "ferraria",
+		"Oficina: a Joana na forja e o balcão da ferraria na bancada")
+	await _go("village", "porta_ferraria")
+	_check(_main.current_map.world_to_cell(_main.player.global_position) == Vector2i(35, 8), "Saindo da oficina, de volta à porta da ferraria")
 
 
 func _test_forge() -> void:

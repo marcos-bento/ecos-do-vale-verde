@@ -163,7 +163,7 @@ func _test_main_menu() -> void:
 	backdrop.animate = false
 	_check(backdrop.birds.is_empty() and not backdrop.is_processing() and float((backdrop.tufts[0].material as ShaderMaterial).get_shader_parameter("sway")) == 0.0 and float(field.get_shader_parameter("strength")) == 0.0, "Movimento reduzido: tudo parado e sem pássaros")
 	backdrop.animate = true
-	_check(menu.logo.texture != null and menu.logo.texture.resource_path.ends_with("v2/logo.png"), "Logo de madeira novo")
+	_check(menu.logo.texture != null and menu.logo.texture.resource_path.ends_with("ui/logo_titulo.png") and menu.logo.custom_minimum_size == Vector2(240, 80), "Logo do título do Codex (22/12), 240×80")
 	_check(menu.continue_button.get_theme_stylebox("normal") == UiSkin.button_style("verdes", "normal") and menu.new_game_button.get_theme_stylebox("normal") == UiSkin.button_style("madeira", "normal"), "Botões do kit: Continuar verde, os outros de madeira")
 	_check(menu.panel.get_theme_stylebox("panel") is UiNineBox, "Painel de pergaminho do kit")
 

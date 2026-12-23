@@ -44,29 +44,49 @@ func _test_interior() -> void:
 	_check(lights != null, "Casa do Tião ganha a luz da noite")
 	if lights == null:
 		return
-	_check(lights.moons.size() == 1 and lights.moons[0].texture.resource_path.ends_with("janelas/fundo_casa_tiao_v3_2x.png"), "Luar do fundo certo")
-	var lamp: Dictionary = lights.sources.filter(func(s: Dictionary) -> bool: return s["kind"] == "lampiao_banquinho")[0] if not lights.sources.is_empty() else {}
-	_check(not lamp.is_empty(), "Lampião no banquinho reconhecido")
+	_check(lights.moons.size() == 1 and lights.moons[0].texture.resource_path.ends_with("janelas/fundo_casa_tiao_neutro.png"), "Luar do fundo certo")
+	_check(lights.suns.size() == 1 and lights.suns[0].texture.resource_path.ends_with("sol/fundo_casa_tiao_neutro.png") and lights.suns[0].visible,
+		"Sol pintado do fundo modular, aceso de dia")
+	# Luzes modulares (Codex, 22/12): o móvel fica sempre apagado; aceso ganha halo, brilho e chama por cima.
+	var kinds: Array = lights.modular.map(func(m: Dictionary) -> String: return m["kind"])
+	_check(kinds.has("fogao_tiao") and kinds.has("lampiao_tiao") and kinds.has("velas_tiao") and lights.sources.is_empty(),
+		"Fogão, lampião e velas modulares, sem as velas antigas do LIGHT_LAYOUT")
+	var lamp: Dictionary = lights.modular.filter(func(m: Dictionary) -> bool: return m["kind"] == "lampiao_tiao")[0] if kinds.has("lampiao_tiao") else {}
 	if lamp.is_empty():
 		return
 	var sprite: Sprite2D = lamp["sprite"]
 	var halo: Sprite2D = lamp["halo"]
-	_check(sprite.texture.resource_path == "res://assets/interior/lampiao_banquinho.png" and not halo.visible and lights.moons[0].modulate.a == 0.0,
-		"De dia: arte original, sem halo e sem luar")
+	var flame: Sprite2D = lamp["flame"]
+	_check(sprite.texture.resource_path.ends_with("tiao/lampiao_banquinho_apagado.png") and not halo.visible and not flame.visible
+		and lights.moons[0].modulate.a == 0.0, "De dia: só o lampião apagado, sem halo e sem luar")
 	InteriorLights.debug_night = 1.0
 	await _wait()
-	_check(sprite.hframes == 4 and sprite.vframes == 4 and sprite.texture.resource_path.ends_with("acesos/lampiao_banquinho_2x.png"), "De noite: a folha acesa 4×4")
-	_check(halo.visible and halo.modulate.a > 0.2 and (halo.material as CanvasItemMaterial).blend_mode == CanvasItemMaterial.BLEND_MODE_ADD, "Halo somado e aceso")
+	_check(halo.visible and flame.visible and (lamp["glow"] as Sprite2D).visible and halo.modulate.a > 0.4
+		and (halo.material as CanvasItemMaterial).light_mode == CanvasItemMaterial.LIGHT_MODE_UNSHADED, "De noite: halo, brilho e chama, sem a noite por cima")
+	_check(sprite.texture.resource_path.ends_with("tiao/lampiao_banquinho_apagado.png") and flame.hframes == 8 and not lights.suns[0].visible,
+		"O móvel continua o mesmo; a chama tem 8 quadros; sem sol")
 	_check(lights.moons[0].modulate.a > 0.5, "Luar acende")
-	var f0 := sprite.frame
+	var f0 := flame.frame
 	await get_tree().create_timer(0.25).timeout
-	_check(sprite.frame != f0, "A chama anima")
+	_check(flame.frame != f0 and (lamp["glow"] as Sprite2D).frame == flame.frame, "A chama anima, com o brilho no mesmo quadro")
 	GameState.weather_today = "tempestade"
 	await _wait()
 	_check(lights.moons[0].modulate.a < 0.3, "Tempestade apaga quase todo o luar")
 	InteriorLights.debug_night = 0.0
 	await _wait()
-	_check(sprite.hframes == 1 and sprite.texture.resource_path == "res://assets/interior/lampiao_banquinho.png", "Amanhece: volta a arte de antes")
+	_check(not halo.visible and not flame.visible, "Amanhece: apaga")
+	# Peças do LIGHT_LAYOUT (lareira e lampião da casa do Seu Elias): a arte apagada troca pela folha acesa.
+	InteriorLights.debug_night = 1.0
+	await _main.change_map("casa_elias", "porta", false, true)
+	await _wait()
+	var elias := _main.current_map.get_node("InteriorLights") as InteriorLights
+	var iron: Dictionary = elias.sources.filter(func(s: Dictionary) -> bool: return s["kind"] == "lampiao_ferro")[0]
+	_check((iron["sprite"] as Sprite2D).hframes == 4 and (iron["sprite"] as Sprite2D).texture.resource_path.ends_with("acesos/lampiao_ferro_2x.png")
+		and (iron["halo"] as Sprite2D).visible, "De noite: a folha acesa 4×4 com halo")
+	InteriorLights.debug_night = 0.0
+	await _wait()
+	_check((iron["sprite"] as Sprite2D).hframes == 1 and (iron["sprite"] as Sprite2D).texture.resource_path.ends_with("apagados/lampiao_ferro_2x.png"),
+		"Amanhece: volta a arte apagada")
 	for kind: String in InteriorLights.SOURCES:
 		_check(ResourceLoader.exists(InteriorLights.DIR + "acesos/%s_2x.png" % kind), "Folha acesa: " + kind)
 	await _main.change_map("farm", "porta_casa", false, true)

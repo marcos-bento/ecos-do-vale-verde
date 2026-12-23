@@ -127,7 +127,7 @@ func _test_light_pieces() -> void:
 	GameState.new_game()
 	GameState.clock_enabled = false
 	InteriorLights.debug_night = 1.0
-	for room: Array in [["casa_tiao", ["velas_trio", "lampiao_banquinho"]], ["casa_cida", ["castical"]], ["carpintaria", ["lareira_tijolo"]],
+	for room: Array in [["casa_tiao", []], ["casa_cida", ["castical"]], ["carpintaria", ["lareira_tijolo"]],
 			["casa_marina", ["lampiao_parede"]], ["casa_rafa", ["lareira_reboco"]], ["casa_elias", ["lareira_pedra", "lampiao_ferro"]],
 			["house", ["vela_pires"]], ["shop", ["lampiao_cobre"]]]:
 		await _main.change_map(room[0], "", false, true)
@@ -143,7 +143,7 @@ func _test_light_pieces() -> void:
 	await _wait()
 	var lights := _main.current_map.get_node("InteriorLights") as InteriorLights
 	var lamp: Dictionary = lights.sources.filter(func(s: Dictionary) -> bool: return s["kind"] == "lampiao_ferro")[0]
-	_check(String((lamp["sprite"] as Sprite2D).get_parent().name) == "bancada_ferramentas_elias", "Lampião preso à bancada")
+	_check(String((lamp["sprite"] as Sprite2D).get_parent().name) == "bancada_ferramentas", "Lampião preso à bancada")
 	var map: GameMap = _main.current_map
 	_check(map.is_blocked(Vector2i(4, 3)) and map.is_blocked(Vector2i(6, 3)) and not map.is_blocked(Vector2i(5, 4)), "Lareira bloqueia só a base")
 	InteriorLights.debug_night = -1.0

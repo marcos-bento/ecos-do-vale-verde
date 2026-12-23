@@ -4689,3 +4689,756 @@ Incluir na Debug Room e testar a chegada, o diálogo e a saída da turma. [Compa
 - **Easter egg da roupa de praia:** sábado das 18h às 21h, metade das vezes (sorteio fixo pelo dia), quem entra na casa da Rosa a encontra provando o biquíni no quarto (`npc_rosa_praia`). Ela grita, com o retrato de irritação, e põe o jogador para fora, na porta. Na segunda vez a fala muda. Não acontece em festa nem com a Rosa casada com o jogador. Marca `rosa_biquini`.
 - **Debug Room:** os pais (caminhada, retratos e aceno) e a turma estão na vitrine "Arte nova". Captura: grupo `convidados`.
 - **Testes:** `test_pendencias` cobre o ícone, a visita dos pais, o aceno, a turma e o Easter egg.
+
+## Assinatura pessoal Marcos Bento — proposta geométrica aprovada
+
+Artes instaladas em `res://assets/marca_pessoal/`. Integrar antes da abertura do Vale Verde. Manter a marca independente do jogo.
+
+- `mb_simbolo_anim.png` (1024×128) contém 8 quadros horizontais de 128×128. Usar hframes=8 e vframes=1, sem repetição, 0,16 s por quadro. Manter o quadro 7, idêntico a `mb_simbolo.png` (128×128).
+- Em 1280×720, fundo #0C0C0E, símbolo centralizado em (640, 307), texto `marcos_bento_apresenta.png` (384×96) em (640, 406). Escala 1, filtro nearest e posições inteiras. Preservar a proporção do conjunto em outras resoluções.
+- Sugestão de ritmo da prévia — 0,30 s de fundo, 1,28 s de desenho do MB, entrada gradual do texto inteiro por opacidade em 0,60 s com uma nota suave de piano no início da entrada. Segurar por cerca de 1,5 s e passar para a abertura do jogo. Som e transição ficam com o Claude.
+- `marcos_bento.png` (384×48) traz só o nome para créditos. `marca_completa_1280x720.png` é a referência estática completa, alternativa sem animação.
+- Adicionar à vitrine Arte nova da Debug Room com opção de rever. Testar pulo das duas telas por tecla ou clique, inclusive durante o desenho e a entrada do texto.
+- [Prévia animada sem áudio](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/mb_geometrica/previa.gif)
+
+## Abertura do Ecos do Vale Verde — muda e título
+
+Artes instaladas. Claude, integrar depois da assinatura Marcos Bento e antes do menu. Usar a composição de referência em 1280×720, com pivôs centrais e escala uniforme do conjunto.
+
+- `res://assets/ui/abertura/fundo_abertura.png` (1280×720) preenche a tela, ao centro (640, 360).
+- `res://assets/ui/abertura/muda_anim.png` (768×96), 8 quadros horizontais de 96×96. Centro fixo (640, 524), sem recortar cada quadro. Mostrar o quadro 0 por 0,32 s e os quadros 1 a 7 por 0,14 s cada. Congelar no 7, sem repetir.
+- `res://assets/ui/logo_titulo.png` (960×320, transparente), centro (640, 308). Aos 1,30 s, revelar o título por opacidade em 0,60 s e manter por cerca de 1,5 s. Usar filtro nearest. Reaproveitar no topo do menu, mantendo a proporção 3:1. Sugestão inicial de 480×160 no menu em 1280×720. Substituir visualmente o logo antigo sem sobrepor as duas artes.
+- Prévia em loop apenas para comparação. No jogo, executar uma vez. Claude cuida de cenas, som, transição e pulo das duas aberturas por tecla ou clique. Expor na vitrine Arte nova da Debug Room com opção de repetir e conferir legibilidade no menu.
+- [Prévia animada sem áudio](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/abertura_vale/previa.gif) · [Composição final em PNG](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/abertura_vale/montagem.png)
+
+## Feito pelo Claude — assinatura Marcos Bento e abertura do Vale Verde (22/12)
+
+- **Sem o logo do Godot:** `project.godot` com `boot_splash/show_image=false` e fundo preto. O jogo agora começa por `scenes/ui/abertura.tscn` (antes era o menu).
+- **Assinatura pessoal, independente do jogo:** `assets/marca_pessoal/assinatura.tscn` + `assinatura.gd`, sem nenhuma dependência do Vale Verde (nem autoloads), com `LEIA-ME.txt` de uso. A pasta inteira pode ser copiada para outros projetos.
+  - Ritmo da prévia do Codex: 0,30 s de fundo #0C0C0E; o MB se desenha em 8 quadros de 0,16 s, parando no último; o texto entra em 0,60 s com uma nota suave de piano; segura 1,5 s; some em 0,40 s.
+  - Posições do Codex (MB em (640,307), texto em (640,406) na tela de 1280×720), escala uniforme, filtro nearest e posições inteiras.
+  - A nota de piano (`nota_assinatura.wav`) foi sintetizada pelo Claude para a marca: sem licença de terceiros.
+- **Abertura do Vale Verde (`scripts/ui/abertura.gd`):** depois da assinatura, o fundo entra em 0,30 s; a muda mostra o quadro 0 por 0,32 s e os outros por 0,14 s, parando no 7; aos 1,30 s o título aparece em 0,60 s; segura 1,5 s e some. A música do menu começa junto com o Vale Verde e continua no menu.
+- **Pulo:** qualquer tecla, clique, toque ou botão de controle pula as duas telas direto para o menu, também durante o desenho do MB e a entrada do texto.
+- **Menu:** o logo do título substituiu o logo de madeira antigo, em 240×80 (metade exata da arte na tela de 1280×720), com filtro nearest.
+- **Debug Room:** a assinatura e a abertura estão na vitrine "Arte nova"; a tecla A toca as duas de novo por cima da vitrine.
+- **Testes:** novo `test_abertura` (sequência, tempos, posições, pulo e independência da pasta da marca); `test_menu_audio` passou a conferir o logo novo. Captura: grupo `abertura`.
+
+## Teste visual da cabana do jogador — nível 3, dia
+
+`res://assets/interior/fundo_quarto_unico_n3.png` (512×496). Uma pintura única inclui móveis, vasos, tapetes, utensílios, sombras, fogo e luz solar. Máscara de transparência idêntica à de fundo_quarto.png. [Comparação sem shaders à esquerda e teste à direita](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/cabana_unica/comparacao.png).
+
+Claude, testar primeiro na vitrine Arte nova da Debug Room, fora do mapa ativo. Usar os parâmetros de FundoQuarto em house.tscn (centered false, offset 64,16, escala 0.5). Exibir somente a arte e o personagem no teste, sem duplicar sprites, sombras, iluminação ou vistas de janelas. Preservar interações, obstáculos e entradas. Checar cama, saída, baú, fogão, alinhamento da tela ativa da TV e oclusão junto aos vasos com o personagem. Alçapão de debug não pintado. Não substituir globalmente o fundo. O fogão só aparece a partir do nível 2 e a cômoda no 3. Outros níveis, noite e estações exigem tratamento próprio se o teste for aprovado.
+
+## Teste da cômoda isolada da cabana
+
+`res://assets/interior/comoda_cabana.png` — 124×64 RGBA, manta incluída, sem sombra projetada no piso. Na arte fundo_quarto_unico_n3.png, origem local (66, 114), canto superior esquerdo (65, 65) no mapa com escala 0,5 e centered=false. Conferir na Debug Room sobre piso livre, com sombra de contato separada. O fundo unificado ainda contém a cômoda. Não sobrepor nem trocar comoda.png nesta etapa. [Teste de transparência](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/cabana_unica/comoda_fundos.png)
+
+## Atualização da cômoda da cabana — sombra incorporada
+
+Substitui a orientação anterior de sombra separada. `res://assets/interior/comoda_cabana.png` agora mede 128×76 RGBA. A sombra de contato já está no canal alfa. Desativar a sombra de contato extra para este sprite. Manter o mesmo canto superior esquerdo, escala 0,5 e centered=false. A arte original ocupa 124×64, com margem nova de 4 px à direita e 12 px abaixo. Ancorar pela base dos pés em y=64, sem incluir a margem na colisão. Conferir na Debug Room sobre piso livre. [Teste à direita do tapete, origem local (385, 283)](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/cabana_unica/teste_png_sombra_2x.png).
+
+## Teste modular da cabana — PNGs com sombra de contato
+
+Instalados em `res://assets/interior/`. Usar `fundo_cabana_livre.png` (512×496, dia) como base vazia, mesma transformação do FundoQuarto. Os PNGs já têm sombra de contato no alfa. Não duplicar com shader ou SombrasDosMoveis. Compor primeiro os tapetes e utensílios, depois os móveis. Tabela da disposição original em pixels da arte, origem superior esquerda, escala 0,5. A última coluna é a base visual local antes da margem de sombra, não altera a colisão.
+
+| PNG | px | x, y | base y |
+|---|---|---|---|
+| cama_cabana.png | 72×124 | 0, 122 | 114 |
+| comoda_cabana.png | 128×76 | 66, 114 | 64 |
+| fogao_cabana.png | 80×120 | 250, 69 | 108 |
+| vaso_esq_cabana.png | 50×68 | 10, 366 | 61 |
+| mesa_cabana.png | 108×70 | 331, 115 | 59 |
+| vaso_dir_cabana.png | 50×68 | 456, 366 | 61 |
+| bau_cabana.png | 72×64 | 443, 120 | 54 |
+| tapete_cabana.png | 264×138 | 125, 237 | 133 |
+| capacho_cabana.png | 56×38 | 196, 445 | 33 |
+| tv_cabana.png | 60×90 | 199, 98 | 80 |
+| utensilios_cabana.png | 66×48 | 288, 31 | 43 |
+
+Claude, testar na vitrine Arte nova da Debug Room antes de integrar. A redistribuição serve só para validar os recortes. Não alterar posições lógicas da casa. Manter as condições de melhoria do fogão, suporte e cômoda. Conferir oclusão, encaixe da tela da TV e iluminação de janelas. O reflexo do fogo no piso deve ser um efeito à parte se necessário. O fogo no fogão é estático. A cômoda permanece a aprovada. [Disposição original](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/cabana_unica/pecas/original_2x.png) · [Redistribuição](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/cabana_unica/pecas/teste_2x.png)
+
+## Cabana modular — luz e vidros independentes
+
+13 PNGs de 512×496 instalados em `res://assets/interior/`. Testar na vitrine Arte nova da Debug Room antes de trocar a cena. Mesma origem de FundoQuarto, offset (64,16), escala 0,5, nearest. Manter móveis e sombras incorporadas. Fundo anterior preservado.
+
+- Usar `fundo_cabana_neutro.png` em vez de fundo_cabana_livre.png. Sem feixes fixos e com oito áreas de vidro transparentes. Máscara `fundo_cabana_neutro_janelas.png` (R vidro, G céu).
+- **Primavera** precisa de tratamento em WindowView.view_for. Ao receber fundo_cabana_neutro e sufixo vazio, escolher explicitamente `vistas/fundo_cabana_neutro_primavera.png` e o par _janelas.png. O fallback atual devolve o fundo transparente. Verão, outono e inverno seguem o padrão de sufixos _verao, _outono, _inverno e máscaras respectivas. Manter o shader de clima e noite sobre a vista sazonal. `vistas/fundo_cabana_neutro_noite.png` é a alternativa estática de céu limpo usada na prévia. Não acumular com a vista dinâmica nem escurecer duas vezes.
+- `iluminacao/sol/fundo_cabana_neutro.png` com alfa normal, controlar pela hora e pelo tempo. Zerar à noite, na chuva e sob céu fechado. Desabilitar as antigas manchas de luz e feixes redundantes neste mapa. `iluminacao/janelas/fundo_cabana_neutro.png` é o luar no caminho de InteriorLights, atenuado pelo clima. Sobrepor ambos ao fundo, abaixo dos móveis, sem duplicar.
+- A prévia noturna simula tonalidade ambiente fria e luz quente local junto ao fogo do fogão no nível 3. Aplicar a luz quente no Godot apenas se houver fogão aceso, sem iluminar a sala inteira. Rever LIGHT_LAYOUT para o novo nome e validar dia, noite, transições, estações e chuva na Debug Room.
+- [Dia](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/cabana_unica/luz/dia.png) · [Noite](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/cabana_unica/luz/noite.png) · [Comparação](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/cabana_unica/luz/dia_noite.png)
+
+## Empório da Cida — interior modular
+
+20 PNGs em `res://assets/interior/`. Testar na vitrine Arte nova da Debug Room antes de integrar em shop.tscn. Manter a cena original até validar. Base `fundo_emporio_neutro.png`, 512×496, centered=false, offset (64,16), escala 0,5. Todos os PNGs de luz e vistas têm o mesmo tamanho e origem do fundo. Usar nearest.
+
+Origem dos recortes em pixels locais do fundo. Para posição no mapa, usar (32,8) + origem × 0,5 com âncora superior esquerda. Base Y local é o apoio antes da margem da sombra. Manter as âncoras de ordenação e colisões originais ajustando o offset visual. As sete peças incluem sombra de contato no alfa. Desligar as antigas sombras extras, o tapete antigo e a sombra do shader dos vasos.
+
+| PNG | Tamanho | Origem x, y | Base Y |
+|---|---|---|---|
+| balcao_emporio.png | 208×96 | 122, 155 | 84 |
+| mercadorias_emporio.png | 134×128 | 0, 58 | 117 |
+| tapete_emporio.png | 262×128 | 127, 303 | 123 |
+| capacho_emporio.png | 56×36 | 196, 447 | 31 |
+| vaso_dir_emporio.png | 48×66 | 456, 369 | 59 |
+| vaso_esq_emporio.png | 48×66 | 9, 369 | 59 |
+| estante_emporio.png | 136×128 | 380, 58 | 116 |
+
+- Preservar o atendimento nas células (3,3) a (5,3), a saída (4,7) e a Cida independente atrás do balcão. Manter quadro_campeoes_emporio.png em (35,14) no mapa com nome dinâmico. Reaproveitar lampiao_cobre na entrada LIGHT_LAYOUT para fundo_emporio_neutro, canto (145,124) local, suporte mesa. Conferir o encaixe ao acender e o alcance da luz quente.
+- Vidros transparentes. Máscara fundo_emporio_neutro_janelas.png com R vidro e G céu. Usar em WindowView os pares vistas/fundo_emporio_neutro_{primavera,verao,outono,inverno}.png e respectivos _janelas.png. Selecionar primavera explicitamente quando o sufixo for vazio, pois o fundo neutro não tem paisagem. Conservar clima e estrelas do shader. A vista _noite.png é alternativa estática para céu limpo, usada na prévia, sem aplicar escurecimento duas vezes.
+- Usar iluminacao/sol/fundo_emporio_neutro.png em vez das antigas manchas e feixes, intensidade por hora e clima, zero à noite. InteriorLights pode localizar iluminacao/janelas/fundo_emporio_neutro.png para o luar. Camadas atrás dos objetos e personagens. Validar transições, chuva, estações e ordem de desenho andando perto do balcão.
+- [Dia e noite](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/emporio_modular/dia_noite.png) · [Estações](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/emporio_modular/estacoes.png) · [Peças](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/emporio_modular/pecas.png). Prévias compostas fora do jogo com Cida, quadro e lampião existentes.
+
+## Oficina da Joana — proposta modular para a ferraria
+
+23 PNGs instalados em `res://assets/interior/`. O fundo_oficina.png antigo foi preservado. A ferraria está na vila e a rotina de trabalho da Joana está associada a village. Não encontrei cena própria do interior. Claude, validar na vitrine Arte nova da Debug Room antes de ligar a entrada, saída, atendimento, colisões e agenda, evitando duplicar Joana na vila.
+
+Planta proposta em `fundo_oficina_joana.png`, 640×496 px a 0,5, filtro nearest, origem superior esquerda. Piso útil abaixo de y=176, saída central x=288..351 em y=432..495. Posições locais em pixels da arte. Multiplicar por 0,5 e somar a origem do fundo para ir ao mapa. Usar sombra de contato já presente no alfa, sem sombra adicional. Ajustar colisão pela base sólida e deixar tapete e painel livres.
+
+| PNG | Tamanho | Origem x, y | Base Y local |
+|---|---|---|---|
+| barril_oficina_joana.png | 90×92 | 397, 116 | 79 |
+| armario_oficina_joana.png | 154×182 | 490, 26 | 170 |
+| carvao_oficina_joana.png | 112×86 | 16, 316 | 74 |
+| bancada_oficina_joana.png | 144×92 | 153, 116 | 80 |
+| lenha_oficina_joana.png | 146×88 | 493, 312 | 74 |
+| forja_oficina_joana.png | 154×208 | 3, 0 | 195 |
+| painel_oficina_joana.png | 112×100 | 282, 42 | 89 |
+| tapete_oficina_joana.png | 234×70 | 204, 347 | 64 |
+
+- Forja apagada como base. Para acender, sobrepor `brasas_oficina_joana_anim.png` (1024×96, 8 quadros de 128×96, 9 fps em loop sugeridos) na origem local (13,92) da forja, ou (16,92) no fundo. Centralizar `halo_forja_oficina_joana.png` (320×240) em (79,151) no fundo. Recortar o halo no limite da sala. Apagar ambas as camadas quando a forja parar. Modular a luz quente da sala separadamente.
+- Reutilizar assets/characters/oficios/joana_forja_2x.png, inclusive variantes sazonais, e bigorna_joana_2x.png. Na prévia, canto do quadro da Joana (192,190) e bigorna (279,254). Testar sincronismo do martelo, acesso e circulação.
+- Usar fundo_oficina_joana_janelas.png e vistas/fundo_oficina_joana_{primavera,verao,outono,inverno}.png com respectivas máscaras _janelas. Selecionar primavera explicitamente em WindowView se sufixo vazio, pois o fundo tem vidros transparentes. Vista _noite é alternativa estática de céu limpo. Evitar dupla aplicação do shader noturno.
+- Sob os móveis, usar iluminacao/sol/fundo_oficina_joana.png só com luz solar, e iluminacao/janelas/fundo_oficina_joana.png para o luar de InteriorLights. Conferir estações, clima e transições.
+- Prévias externas com luz ambiente simulada e pose da Joana durante o trabalho, sem definir agenda noturna. [Dia e noite](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/oficina_joana/dia_noite.png) · [Estações](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/oficina_joana/estacoes.png) · [Peças](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/oficina_joana/pecas.png)
+
+## Casa do Seu Tião e da Lina — interior modular
+
+38 PNGs em `res://assets/interior/`, sem trocar a v3. Claude, montar na vitrine Arte nova da Debug Room antes de ativar. Fundo `fundo_casa_tiao_neutro.png` 1024×704, origem (0,0), escala 0,5, nearest. Manter o layout 16×11 e as células de home_map.gd. Testar soleira, duas passagens, oclusão e rotas dos moradores. As prévias são montagens externas.
+
+Usar os PNGs em `tiao/`. Manter coordenadas e opções da ficha casa_tiao, com cadeira simples de frente nas quatro posições. Todas as peças têm 10 px extras abaixo da base para a sombra, mesmo nos estados de luz. Usar offset local (-largura/2, 10-altura) com centered=false. Não duplicar a sombra. Para spritesheets considerar a largura de um quadro. Âncoras em pixels da arte (centro X, base Y) antes da escala.
+
+| Nome em tiao/ | Âncora |
+|---|---|
+| radio_mesinha | 96,256 |
+| cadeira_balanco | 160,256 |
+| fogao | 288,256 |
+| cesto_lenha | 352,256 |
+| lampiao_banquinho | 416,256 |
+| tapete_trancado | 384,472 (chão) |
+| mesa | 384,448 |
+| cadeira_simples | 288,448 e 480,448 e 384,512 e 736,576 |
+| velas_trio | 384,404 (sobre a mesa) |
+| estante | 128,640 |
+| vaso | 544,640 |
+| guarda_roupa | 736,256 |
+| criado_mudo | 800,256 e 800,576 |
+| cama_tiao | 896,256 |
+| cabideiro_chapeu | 672,320 |
+| cama_lina | 896,576 |
+
+Iluminação local. Para fogao, lampiao_banquinho e velas_trio usar o PNG simples como aceso estático, sufixo _apagado de dia ou _anim para oscilação luminosa, 8 quadros em linha, 8 fps sugeridos. Tamanhos por quadro 82×110, 48×82 e 52×44 respectivamente. Mostrar apenas um estado. Centrar os halo_* em (288,234), (416,207) e (384,388), ajustar intensidade e luz ambiente como na prévia. Evitar duplicar as velas do LIGHT_LAYOUT anterior.
+
+Vidros transparentes. Usar fundo_casa_tiao_neutro_janelas.png e vistas/fundo_casa_tiao_neutro_{primavera,verao,outono,inverno}.png com máscaras homônimas _janelas. Tratar o sufixo vazio de WindowView como primavera explicitamente. _noite é alternativa estática, não acumular com escurecimento do shader. Sobrepor iluminacao/sol/fundo_casa_tiao_neutro.png ou iluminacao/janelas/fundo_casa_tiao_neutro.png abaixo dos móveis conforme hora e clima, sem duplicar feixes. Quarto da Lina sem janela externa como na planta v3.
+
+[Dia](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/casa_tiao_modular/dia.png) · [Noite](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/casa_tiao_modular/noite.png) · [Vistas](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/casa_tiao_modular/estacoes.png) · [Peças](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/casa_tiao_modular/pecas.png)
+
+## Casa da Dona Cida e da Helena — interior modular
+
+36 PNGs instalados em `res://assets/interior/`. Testar primeiro na vitrine Arte nova da Debug Room. Mantidos os arquivos antigos da v3. Fundo `fundo_casa_cida_neutro.png` 1024×704, escala 0,5 e origem (0,0). Manter planta 16×11, células de uso, rotas e colisões. Conferir a soleira, os dois vãos e o acesso ao quarto. As prévias externas não testam colisões.
+
+Móveis em `res://assets/interior/casa_cida/`. Centro X e base Y da área sólida na escala da arte. Em HomeMap manter posição da ficha casa_cida e usar offset local (-largura/2, 10-altura) para estas peças, incluindo o tapete no chão. Usar medidas de um quadro para o fogão animado. Todos têm 10 px extras para sombra, sem duplicar a sombra de contato. Cadeiras de frente nas três posições, preservando o dx da terceira. Cama azul da Cida e floral da Helena. A cama azul, o criado e o fogão reaproveitam o padrão de Tião.
+
+| PNG | Tamanho | Centro X, base Y |
+|---|---|---|
+| bancada.png | 76×76 | 416,256 |
+| bau.png | 74×60 | 736,256 |
+| cadeira.png | 56×74 | 160,448 e 352,448 e 256,512 |
+| cama_cida.png | 144×102 | 640,256 |
+| cama_helena.png | 144×102 | 896,256 |
+| comoda.png | 136×86 | 128,640 |
+| criado_mudo.png | 56×60 | 800,256 |
+| filtro_barro.png | 56×93 | 352,256 |
+| flores_amarelas.png | 54×70 | 480,256 |
+| flores_rosas.png | 62×68 | 608,512 |
+| fogao.png | 82×110 | 288,256 |
+| guarda_louca.png | 102×138 | 96,320 |
+| maquina_costura.png | 78×84 | 544,512 |
+| margaridas.png | 62×70 | 672,512 |
+| mesa_centro.png | 86×58 | 896,568 |
+| mesa_cozinha.png | 116×74 | 256,448 |
+| pia.png | 118×90 | 192,256 |
+| sofa.png | 144×92 | 896,512 |
+| tapete_retalhos.png | 164×100 | 768,576 |
+
+- Fogão em casa_cida/ com fogao_apagado.png, fogao.png aceso estático ou fogao_anim.png (8 quadros horizontais de 82×110, 8 fps sugeridos). Halo halo_fogao.png centrado em (288,234). Para o castiçal reaproveitar os estados do castical_2x do projeto em LIGHT_LAYOUT, origem (247,364) da ficha anterior, suporte mesa. casa_cida/halo_castical.png opcional em (256,370), sem somar outro halo automático. Usar pasta casa_cida em minúsculas. Não aplicar margem de 10 px ao castiçal existente.
+- Vidros transparentes com fundo_casa_cida_neutro_janelas.png e vistas/fundo_casa_cida_neutro_{primavera,verao,outono,inverno}.png mais máscaras _janelas. Em WindowView selecionar primavera para o sufixo vazio. A vista _noite é alternativa estática para céu limpo. Não escurecer duas vezes. Ativar sol em iluminacao/sol/fundo_casa_cida_neutro.png e luar em iluminacao/janelas/fundo_casa_cida_neutro.png abaixo dos móveis conforme hora e clima, evitando duplicar o efeito. A sala de costura não tem janela na planta atual.
+- [Dia](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/casa_cida_modular/dia.png) · [Noite](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/casa_cida_modular/noite.png) · [Vistas](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/casa_cida_modular/estacoes.png) · [Peças](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/casa_cida_modular/pecas.png)
+
+## Carpintaria da Dita — interior modular
+
+23 PNGs instalados em `res://assets/interior/`. Integração pendente para o Claude em `scenes/maps/carpintaria.tscn` e no layout de `resident_home_map.gd`. Preservar a saída e circulação. Fundo novo `fundo_carpintaria_neutro.png` de 1024×704 na origem, escala 0,5, nearest. Manter o fundo anterior como reserva.
+
+Coordenadas em pixels da arte 2×, antes de aplicar a escala. Cada arquivo em `dita/` inclui a sombra de contato, com margem de 8 px por lado e 10 px abaixo. Desenhar a partir de (x−8, y). Calcular base_cells com a posição e tamanho sólido abaixo, excluindo a margem para evitar bloquear uma linha ou coluna extra. Para Y-sort usar a base (x, y+altura) × 0,5 com offset local (−8, −altura). Evitar sombra duplicada.
+
+| PNG | x,y sólido | área sem margem | modo |
+|---|---|---|---|
+| ferramentas.png | 67,60 | 128×70 | parede, deslocado 53 px para a esquerda para liberar a janela |
+| serrote.png | 560,92 | 80×26 | parede |
+| projeto.png | 862,55 | 66×60 | parede |
+| bancada.png | 96,180 | 128×74 | móvel |
+| tabuas.png | 820,190 | 128×54 | móvel |
+| cavaletes.png | 420,330 | 128×60 | móvel |
+| cadeira.png | 700,400 | 40×64 | móvel |
+| aparas.png | 122,261 e 527,397 | 38×24 | chão livre |
+| capacho.png | 459,599 | 106×58 | chão livre |
+
+- Usar `fundo_carpintaria_neutro_janelas.png` (R vidro, G céu) e as vistas em `vistas/fundo_carpintaria_neutro_{primavera,verao,outono,inverno}.png` com as respectivas máscaras de sufixo `_janelas`. Selecionar primavera explicitamente quando WindowView.view_for usar sufixo vazio, pois o fundo tem vidros transparentes. A vista `_noite.png` é alternativa estática ao shader noturno.
+- Aplicar abaixo dos móveis `iluminacao/sol/fundo_carpintaria_neutro.png` com sol diurno conforme o clima e `iluminacao/janelas/fundo_carpintaria_neutro.png` com luar via InteriorLights.
+- Replicar em GameData.LIGHT_LAYOUT a entrada da lareira para o novo fundo. Reutilizar `iluminacao/{apagados,acesos}/lareira_tijolo_2x.png` em (352,102), parede, 128×112, acesa em grade 4×4. Preservar Rect2(356,174,120,40). Centralizar `dita/halo_lareira.png` em (416,188) apenas se não houver halo equivalente.
+- Incluir na vitrine Arte nova do Debug Room. Testar saída, colisões, ordenação, estações, chuva e transição dia/noite. Dita na prévia é referência de escala com o terceiro quadro de `res://assets/characters/oficios/dita_plaina_2x.png` em (505,212), 128×96, já com mesinha. A rotina da NPC permanece inalterada.
+
+[Dia](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/carpintaria_modular/dia.png) · [Noite](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/carpintaria_modular/noite.png) · [Vistas](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/carpintaria_modular/estacoes.png) · [Peças](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/carpintaria_modular/pecas.png)
+
+## Casa da Marina — interior modular
+
+26 PNGs instalados sob `res://assets/interior/`. Integrar no layout casa_marina de resident_home_map.gd. Usar fundo_casa_marina_neutro.png (1024×704, origem zero, nearest, escala 0,5). Manter planta, passagem e saída atuais. Abaixo, canto e medidas da peça sem sombra em px 2×. Todos os PNGs da tabela ficam em marina/. Desenhar em (x−8,y) para compensar 8 px de cada lado e 10 abaixo. Calcular base_cells sem essas margens. Para Y-sort usar (x,y+altura) × 0,5 e offset local (−8,−altura). Sombra já incorporada.
+
+| PNG | x,y | tamanho útil | modo |
+|---|---|---|---|
+| mesa_microscopio.png | 300,150 | 112×86 | móvel |
+| prateleira_mudas.png | 51,110 | 104×100 | móvel, recuada 9 px |
+| cama.png | 760,170 | 64×112 | móvel |
+| quadro_borboletas.png | 260,43 | 96×72 | parede, liberando a janela |
+| tapete.png | 130,420 | 160×108 | chão livre |
+| mala.png | 900,420 | 56×36 | móvel |
+| ervas.png | 681,56 | 64×67 | parede |
+| samambaia.png | 557,159 | 62×64 | móvel novo |
+| criado.png | 842,206 | 60×60 | móvel novo |
+| aquario.png | 390,420 | 144×112 | móvel, alternativa estática |
+
+- Substituir o estático por marina/aquario_anim.png, grade 8×6 de 160×122, 48 quadros em loop a 12,5 fps. À noite sincronizar marina/aquario_luz_anim.png no mesmo frame e posição, sem modulação escura no vidro e respeitando a oclusão pelo jogador. Centralizar marina/halo_aquario.png em (462,462) atrás do móvel.
+- Registrar o novo fundo e a máscara de sufixo _janelas em WindowView. Usar vistas/fundo_casa_marina_neutro_{primavera,verao,outono,inverno}.png e as máscaras correspondentes _janelas. Escolher primavera explicitamente quando o sufixo for vazio pois os vidros são transparentes. _noite.png é opção estática ao shader.
+- Usar iluminacao/sol/fundo_casa_marina_neutro.png com sol e iluminacao/janelas/fundo_casa_marina_neutro.png com luar sob os móveis. Replicar em LIGHT_LAYOUT o lampiao_parede existente em (388,78).
+- Incluir em Arte nova do Debug Room. Conferir passagem, colisões dos novos móveis, janelas, tempo nublado, mudança dia/noite e sincronia do aquário. Prévias externas ao Godot.
+
+[Dia](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/marina_modular/dia.png) · [Noite](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/marina_modular/noite.png) · [Estações](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/marina_modular/estacoes.png)
+
+## Casa do Rafa — interior modular e luz de revelação
+
+24 PNGs instalados em `res://assets/interior/`. Integrar no layout casa_rafa de resident_home_map.gd. Fundo fundo_casa_rafa_neutro.png na origem, 1024×704, escala 0,5 e nearest. Preservar saída, paredes e acessos.
+
+As peças da tabela ficam em rafa/. Coordenadas do canto e dimensões úteis em px 2×. Desenhar em (x−8,y), descontando margens de sombra de 8 px por lado e 10 abaixo para calcular base_cells. Não duplicar sombra. Para Y-sort usar (x,y+altura) × 0,5 e offset local (−8,−altura).
+
+| PNG | x,y | tamanho útil | modo |
+|---|---|---|---|
+| camera_tripe.png | 300,330 | 44×80 | móvel |
+| estante_albuns.png | 488,114 | 100×112 | móvel reposicionado, conferir passagem do laboratório |
+| cama.png | 860,470 | 64×112 | móvel |
+| poltrona.png | 90,300 | 76×80 | móvel |
+| mesa_revelacao.png | 700,130 | 144×112 | móvel |
+| varal_fotos.png | 236,62 | 156×56 | parede entre janelas |
+| luz_seguranca.png | 648,64 | 28×52 | luminária fixa na parede |
+| tapete.png | 51,350 | 178×115 | chão livre sob a poltrona |
+| bolsa_filmes.png | 390,167 | 62×45 | acessório novo |
+
+- Manter a luminária fixa visível e alternar rafa/luz_vermelha.png na origem, 1024×704, mistura alfa normal sobre a composição do mundo após a modulação noturna, abaixo da interface. Controlar por estado da revelação, independentemente da hora, clima e lareira. O brilho já está incluído. rafa/mascara_laboratorio.png é a máscara alfa opcional de recorte para efeitos adicionais, não desenhar como camada visível. As prévias ligadas e desligadas foram comparadas pixel a pixel sem alterações fora dessa área.
+- Registrar fundo e máscara _janelas em WindowView. Usar vistas/fundo_casa_rafa_neutro_{primavera,verao,outono,inverno}.png com máscaras _janelas correspondentes. Selecionar primavera explicitamente se o sufixo for vazio pois os vidros são transparentes. _noite.png é opção estática ao shader.
+- Usar iluminacao/sol/fundo_casa_rafa_neutro.png e iluminacao/janelas/fundo_casa_rafa_neutro.png sob os móveis conforme horário e clima. Copiar para o novo fundo em LIGHT_LAYOUT a lareira_reboco em (680,372), parede, Rect2(684,444,120,40).
+- Adicionar à vitrine Arte nova do Debug Room. Testar as quatro combinações abaixo, as estações, a interação com a bancada e a circulação junto à estante e à bolsa. Prévias externas ao Godot.
+
+[Dia apagada](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/rafa_modular/dia_off.png) · [Dia acesa](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/rafa_modular/dia.png) · [Noite apagada](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/rafa_modular/noite_off.png) · [Noite acesa](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/rafa_modular/noite.png) · [Janelas](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/rafa_modular/estacoes.png)
+
+## Casa do Seu Elias — interior modular e oficina
+
+24 PNGs instalados em `res://assets/interior/`. Integrar no layout casa_elias de resident_home_map.gd. Usar fundo_casa_elias_neutro.png na origem, 1024×704, escala 0,5 e nearest. Manter paredes, saída e passagem central originais.
+
+Peças em elias/. Canto e dimensões úteis em px 2×. Desenhar em (x−8,y), sem duplicar sombra. Descontar margens de 8 px por lado e 10 abaixo ao calcular base_cells. Para Y-sort usar (x,y+altura) × 0,5 e offset local (−8,−altura).
+
+| PNG | x,y | tamanho útil | modo |
+|---|---|---|---|
+| rede.png | 70,200 | 156×96 | afastada da lareira |
+| cama.png | 440,450 | 64×112 | móvel |
+| fogareiro.png | 420,170 | 64×84 | móvel |
+| bancada_ferramentas.png | 760,140 | 148×130 | móvel |
+| pneu.png | 880,500 | 52×54 | móvel |
+| mapa_rodoviario.png | 257,35 | 90×65 | parede acima da lareira |
+| caixa_ferramentas.png | 683,224 | 60×50 | peça nova |
+| tambor_oleo.png | 902,401 | 58×94 | peça nova |
+| tapete.png | 304,488 | 148×100 | chão livre sob a cama |
+
+- Replicar em GameData.LIGHT_LAYOUT a lareira_pedra em (238,102), parede, Rect2(242,174,120,40). Mover lampiao_ferro de (812,174) para (847,167), modo mesa. Reusar as animações existentes. Centralizar elias/halo_lareira.png em (302,190) e elias/halo_lampiao.png em (859,196) apenas quando acesos, se não houver halo equivalente. Acionamento independente.
+- Registrar o fundo e a máscara _janelas em WindowView. Usar vistas/fundo_casa_elias_neutro_{primavera,verao,outono,inverno}.png e as máscaras _janelas correspondentes. Selecionar primavera explicitamente para sufixo vazio por causa dos vidros transparentes. _noite.png é alternativa estática ao shader.
+- Aplicar iluminacao/sol/fundo_casa_elias_neutro.png e iluminacao/janelas/fundo_casa_elias_neutro.png sob os móveis de acordo com horário e clima.
+- Adicionar à vitrine Arte nova do Debug Room. Testar colisão da rede, caixa e tambor, acesso à bancada, passagem entre ambientes, saída, estações e luzes separadas. Prévias montadas fora do Godot.
+
+[Dia](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/elias_modular/dia.png) · [Noite](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/elias_modular/noite.png) · [Janelas](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/elias_modular/estacoes.png)
+
+## Galinheiro — interior modular
+
+11 PNGs instalados em `res://assets/interior/`. Integrar no layout galinheiro de scripts/maps/shelter_map.gd. Fundo fundo_galinheiro_neutro.png na origem, 1024×704, escala 0,5 e nearest. Manter blocked, trough, floor, saída e entrada atuais. Os acessórios novos ficam atrás da área de circulação dos animais.
+
+Peças em galinheiro/. Coordenadas e dimensões úteis em px 2×. As sombras já estão incluídas com 8 px laterais e 10 abaixo. Para preservar a base na ordenação Y, usar position = (corner + Vector2(0, altura_util)) * 0.5 e offset = Vector2(-8, -altura_util). O canto desenhado é (x−8,y). Usar os nomes dos nós sem o diretório ou definir explicitamente o quinto campo do prop, em especial ninhos_galinheiro para a busca em _add_nest_eggs.
+
+| PNG | x,y útil | tamanho útil |
+|---|---|---|
+| ninhos_galinheiro.png | 372,116 | 280×94 |
+| poleiro_galinheiro.png | 724,150 | 220×88 |
+| comedouro_galinheiro.png | 176,359 | 172×46 |
+| bebedouro_galinheiro_anim.png | 718,398 | 128×46 |
+| sacos_milho.png | 75,159 | 110×66 |
+| fardo_palha.png | 206,170 | 104×56 |
+
+- Apontar NEST_EGGS para galinheiro/ovos_ninhos_galinheiro_2x.png. Grade 4×2, quadros 64×64, comum na primeira linha e grande na segunda. Usar NEST_SPOTS (24,21), (85,21), (147,21), (209,21) em relação ao PNG, somando nest.offset como hoje. Ocultar ao coletar. A prévia exibe dois tipos e um ninho vazio para conferência.
+- Bebedouro animado com 8 quadros horizontais de 144×56 a 6 fps em loop. Alternativa estática bebedouro_galinheiro.png. Só a água se movimenta.
+- Aplicar iluminacao/sol/fundo_galinheiro_neutro.png durante o dia conforme o clima e iluminacao/janelas/fundo_galinheiro_neutro.png à noite para o luar nas frestas. Alinhar ambos na origem do fundo. Sem janelas panorâmicas.
+- Incluir em Arte nova no Debug Room. Validar as quatro posições com ovos comuns e grandes, coleta, acesso ao comedouro, animação, ordenação das aves, saída e alternância de iluminação. Prévias externas ao Godot com galinhas existentes para referência.
+
+[Dia](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/galinheiro_modular/dia.png) · [Noite](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/galinheiro_modular/noite.png)
+
+## Curral e Celeiro — interior modular
+
+10 PNGs instalados em `res://assets/interior/`. Integrar no layout curral de scripts/maps/shelter_map.gd. Fundo fundo_curral_neutro.png na origem, 1024×704, escala 0,5 e nearest. Manter blocked, trough, floor, porta e entrada atuais.
+
+Peças em curral/. Canto e tamanho útil em px 2×. Já incluem sombra com 8 px laterais e 10 abaixo. Manter position = (corner + Vector2(0, altura_util)) * 0.5 e offset = Vector2(-8, -altura_util) para preservar a base na ordenação Y. Em _show_trough manter esse mesmo offset (-8,-56) ao alternar texturas para evitar deslocamento. Não aplicar a margem aos outros abrigos sem verificar as respectivas artes.
+
+| PNG | x,y útil | tamanho útil |
+|---|---|---|
+| baia_feno_curral.png | 74,136 | 232×152 |
+| baia_vazia_curral.png | 710,136 | 232×152 |
+| cocho_feno_curral.png | 140,376 | 228×56 |
+| cocho_vazio_curral.png | 662,406 | 228×56 |
+| monte_feno_curral.png | 80,474 | 126×78 |
+| balde_leite_curral.png | 354,274 | 34×42 |
+| tosquiador_curral.png | 514,61 | 24×62 |
+
+- Atualizar também COCHO_FULL e COCHO_EMPTY para os PNGs em curral/. Manter os nomes CochoEsquerdo e CochoDireito e o estado vinculado à alimentação. As prévias mostram ambos cheios de dia e vazios à noite só para comparar as artes. As baias usam a mesma base de 248×162 e os cochos de 244×66, com e sem feno.
+- Usar iluminacao/sol/fundo_curral_neutro.png e iluminacao/janelas/fundo_curral_neutro.png sobre o fundo, abaixo dos móveis, conforme hora e clima. A luz entra por frestas, sem janelas de paisagem.
+- Adicionar à vitrine Arte nova do Debug Room. Conferir troca de cochos, acesso à alimentação, passagem pelas baias, ordem de desenho dos animais, saída e iluminação. Vacas e ovelhas nas prévias são sprites existentes para referência de escala. Prévias externas ao Godot.
+
+[Dia](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/curral_modular/dia.png) · [Noite](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/curral_modular/noite.png) · [Estados](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/curral_modular/estados.png)
+
+## Posto de Saúde — interior modular
+
+24 PNGs instalados em `res://assets/interior/`. Integrar no layout posto_saude de resident_home_map.gd. Fundo fundo_posto_saude_neutro.png na origem, 1024×704, escala 0,5 e nearest. Preservar porta, entrada e balcão Remédios caseiros (shop_id posto, células 11,6 / 12,6 / 13,6).
+
+Peças em posto_saude/. Canto e tamanho útil em px 2×. Já incluem sombra com 8 px laterais e 10 abaixo. Usar base_cells com tamanho útil sem margens. Para Y-sort usar position = (corner + Vector2(0, altura_util)) * 0.5 e offset = Vector2(-8, -altura_util). Desenhar em x−8,y. Os cinco primeiros itens preservam as coordenadas e dimensões úteis atuais.
+
+| PNG | x,y útil | tamanho útil | uso |
+|---|---|---|---|
+| maca_posto.png | 186,176 | 60×124 | móvel |
+| armario_remedios_posto.png | 854,96 | 96×140 | móvel |
+| balanca_posto.png | 380,158 | 40×100 | móvel |
+| biombo_posto.png | 138,338 | 144×124 | móvel |
+| mesa_ervas_posto.png | 716,314 | 132×84 | atendimento |
+| banco_espera.png | 463,165 | 146×60 | opcional |
+| vaso.png | 628,168 | 52×54 | opcional |
+| ervas_suspensas.png | 79,60 | 92×58 | parede opcional |
+| lampiao.png | 349,61 e 645,61 | 30×56 | parede |
+
+- Trocar os lampiões por lampiao_aceso.png nas mesmas posições à noite. Centralizar halo_lampiao.png em (364,125) e (660,125) sem duplicar o brilho. A prévia mostra os halos após a modulação noturna, sob a luminária acesa.
+- Registrar fundo e máscara _janelas em WindowView. Usar vistas/fundo_posto_saude_neutro_{primavera,verao,outono,inverno}.png com máscaras _janelas correspondentes. Selecionar primavera explicitamente para sufixo vazio, pois os vidros são transparentes. _noite.png é alternativa estática ao shader.
+- Usar iluminacao/sol/fundo_posto_saude_neutro.png e iluminacao/janelas/fundo_posto_saude_neutro.png sob os móveis conforme horário e clima.
+- Adicionar à vitrine Arte nova do Debug Room. Testar o atendimento nas três células, a circulação da Bia e do jogador junto ao banco e ao biombo, saída, ordenação, estações e troca de luzes. Prévias externas ao Godot.
+
+[Dia](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/posto_saude_modular/dia.png) · [Noite](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/posto_saude_modular/noite.png) · [Janelas](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/posto_saude_modular/estacoes.png)
+
+## Escola da Vila — interior modular
+
+24 PNGs instalados em `res://assets/interior/`. Integrar no layout escola de resident_home_map.gd. Fundo fundo_escola_neutro.png na origem, 1024×704, escala 0,5 e nearest. Preservar porta, entrada e corredores.
+
+Peças em escola/. Canto e tamanho útil em px 2×. Sombra incorporada com margens de 8 px laterais e 10 abaixo. Calcular base_cells com tamanho útil sem margens. Para Y-sort usar position = (corner + Vector2(0, altura_util)) * 0.5 e offset = Vector2(-8, -altura_util). Desenhar em x−8,y.
+
+| PNG | x,y útil | tamanho útil | uso |
+|---|---|---|---|
+| quadro_negro_escola.png | 380,39 | 264×128 | parede |
+| mapa_brasil_escola.png | 870,38 | 106×122 | parede |
+| estante_livros_escola.png | 48,62 | 106×164 | móvel |
+| mesa_professora_escola.png | 651,181 | 126×86 | móvel |
+| carteira_escola.png | conforme grade | 74×72 | com banco |
+| carteira_caderno_escola.png | conforme grade | 74×72 | caderno aberto |
+| carteira_livros_escola.png | alternativa | 74×72 | livros empilhados |
+| vaso_escola.png | 58,532 e 920,180 | 40×60 | móvel |
+| lampiao.png | 329,61 e 667,61 | 28×60 | parede |
+
+- Manter as 12 posições atuais. Colunas x 184, 344, 606, 766. Fileiras y 306, 428, 550. Com caderno nas colunas 1 e 4 da primeira, 2 da segunda, 1 e 3 da última. Demais vazias. A versão com livros é opcional, com base idêntica.
+- À noite substituir os lampiões por lampiao_aceso.png e centralizar halo_lampiao.png em (344,125) e (682,125). A prévia usa os halos após a modulação noturna, sob as luminárias acesas.
+- Registrar fundo e máscara _janelas em WindowView. Usar vistas/fundo_escola_neutro_{primavera,verao,outono,inverno}.png com máscaras _janelas correspondentes. Selecionar primavera explicitamente para sufixo vazio, pois os vidros são transparentes. _noite.png é alternativa estática ao shader.
+- Usar iluminacao/sol/fundo_escola_neutro.png e iluminacao/janelas/fundo_escola_neutro.png sob os móveis conforme horário e clima.
+- Incluir em Arte nova do Debug Room. Testar corredores, circulação da Rosa e dos alunos, ordenação, saída, estações e luzes. Prévias externas ao Godot.
+
+[Dia](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/escola_modular/dia.png) · [Noite](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/escola_modular/noite.png) · [Janelas](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/escola_modular/estacoes.png) · [Carteiras](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/escola_modular/carteiras.png)
+
+## Casa da Rosa — interior modular
+
+37 PNGs em `res://assets/interior/`. Integrar no layout casa_rosa de resident_home_map.gd. Fundo fundo_casa_rosa_neutro.png 1024×704 na origem, escala 0,5 nearest. Preservar porta deslocada, entrada, divisória e passagem atuais. Mesmas posições e dimensões úteis da planta anterior. Peças em casa_rosa/. Sombra incorporada, 8 px extras por lado e 10 abaixo. Calcular base_cells com medidas úteis. Para Y-sort usar position = (corner + Vector2(0, altura_util)) * 0.5 e offset = Vector2(-8,-altura_util). Desenhar em x−8,y.
+
+| PNG | canto útil | tamanho útil |
+|---|---|---|
+| escrivaninha_rosa.png | 338,155 | 142×102 |
+| mural_alunos_rosa.png | 275,45 | 132×88 |
+| poltrona_rosa.png | 443,445 | 82×88 |
+| cama_rosa.png | 880,154 | 64×112 |
+| estante.png | 506,136 | 128×112 |
+| comoda.png | 683,140 | 128×64 |
+| vaso_flores_rosas.png | 550,447 | 40×60 |
+| lampiao_banquinho.png | 838,202 | 32×64 |
+| cabideiro_chapeu.png | 691,505 | 32×100 |
+| tapete_trancado.png | 409,498 | 160×96 |
+| tapete_retalhos.png | 798,286 | 144×88 |
+| fogao.png | 43,104 | 64×102 |
+| pia.png | 110,134 | 96×72 |
+| cadeira.png | 128,275 | 40×64 |
+| mesa_cozinha.png | 99,305 | 96×64 |
+| mesa_centro.png | 538,485 | 64×48 |
+| vaso.png | 44,549 | 40×60 |
+| vaso.png | 927,556 | 40×60 |
+
+- Mural na parede, tapetes no chão. Vaso de rosas sobre mesa_centro, ordenar em conjunto. Reaproveitadas e adaptadas peças da cozinha e sala da Cida. Para fogao_anim.png usar 8 quadros horizontais de 80×112, com fogao_apagado.png e fogao.png como estados estáticos. Centralizar halo_fogao.png em (75,184) apenas quando aceso.
+- Sobrepor luz_escrivaninha_rosa.png e luz_lampiao_banquinho.png nas origens dos respectivos PNGs (330,155) e (830,202) após modulação noturna, respeitando oclusão. Centralizar halo_escrivaninha.png em (436,214) e halo_lampiao.png em (854,222). Acionar em separado.
+- Registrar fundo e máscara _janelas em WindowView. Usar vistas/fundo_casa_rosa_neutro_{primavera,verao,outono,inverno}.png e respectivas máscaras _janelas. Primavera explícita para sufixo vazio por causa dos vidros transparentes. _noite.png é alternativa estática ao shader. Camadas iluminacao/sol/fundo_casa_rosa_neutro.png e iluminacao/janelas/fundo_casa_rosa_neutro.png sob os móveis conforme hora e clima.
+- Incluir na vitrine Arte nova do Debug Room. Testar circulação, saída, leitura da escrivaninha, sobreposição do vaso, luzes e estações. Prévias fora do Godot.
+
+[Dia](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/casa_rosa_modular/dia.png) · [Noite](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/casa_rosa_modular/noite.png) · [Janelas](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/casa_rosa_modular/estacoes.png)
+
+### Correção de caminhos dos interiores anteriores
+
+Os 143 PNGs de Marina, Rafa, Elias, Galinheiro, Curral, Posto de Saúde e Escola foram conferidos nos caminhos completos descritos nas respectivas seções. Ignorar duplicatas antigas com a primeira letra faltando (como scola, undo_*, istas e luminacao). Usar escola, fundo_*, vistas e iluminacao, por exemplo. Nenhum arquivo anterior removido.
+
+## Casa do Tonho — interior modular
+
+30 PNGs em `res://assets/interior/`. Integrar no layout casa_tonho de resident_home_map.gd. Fundo fundo_casa_tonho_neutro.png 1024×704 na origem, escala 0,5 nearest. Preservar porta deslocada, entrada, divisória e passagem atuais. Peças em casa_tonho/. Sombra incorporada, 8 px extras por lado e 10 abaixo. Calcular base_cells com medidas úteis. Para Y-sort usar position = (corner + Vector2(0, altura_util)) * 0.5 e offset = Vector2(-8,-altura_util). Desenhar em x−8,y.
+
+| PNG | canto útil | tamanho útil |
+|---|---|---|
+| violas_parede_tonho.png | 277,45 | 76×106 |
+| bau_partituras_tonho.png | 350,166 | 78×78 |
+| fogao_lenha_tonho.png | 841,95 | 92×128 |
+| rede_tonho.png | 76,457 | 156×104 |
+| comoda.png | 68,148 | 128×64 |
+| mesa_cozinha.png | 736,368 | 96×64 |
+| tapete_trancado.png | 76,513 | 160×96 |
+| cadeira.png | 230,189 | 40×64 |
+| vaso.png | 530,152 | 40×60 |
+| lampiao_banquinho.png | 47,489 | 32×64 |
+| cabideiro_chapeu.png | 520,479 | 32×100 |
+| pia.png | 676,148 | 96×72 |
+| cadeira.png | 765,336 | 40×64 |
+| vaso.png | 895,544 | 40×60 |
+
+- Violas na parede e tapete no chão sob a rede. A mesa xadrez fica à frente da cadeira. Algumas peças compartilhadas foram reaproveitadas da Casa da Rosa.
+- Fogão apagado fogao_lenha_tonho.png, aceso estático fogao_lenha_tonho_aceso.png e animado fogao_lenha_tonho_anim.png. Grade 4×4, 16 quadros de 108×138 em loop. Manter a cadência atual do InteriorLights. Mapear o novo caminho e evitar aplicar o atlas antigo sobre o novo móvel. Centro da chama local (54,82), global (887,177). Centralizar halo_fogao.png nesse ponto somente quando aceso, sem duplicar brilho.
+- Sobrepor luz_lampiao_banquinho.png à origem do lampião (39,489) após modulação noturna, respeitando oclusão. Centralizar halo_lampiao.png em (63,509). Os halos foram recortados para estas posições junto às paredes. Acionar lampião e fogão separadamente.
+- Registrar fundo e máscara _janelas em WindowView. Usar vistas/fundo_casa_tonho_neutro_{primavera,verao,outono,inverno}.png e respectivas máscaras _janelas. Primavera explícita para sufixo vazio por causa dos vidros transparentes. _noite.png é alternativa estática ao shader. Camadas iluminacao/sol/fundo_casa_tonho_neutro.png e iluminacao/janelas/fundo_casa_tonho_neutro.png sob os móveis conforme hora e clima.
+- Incluir na vitrine Arte nova do Debug Room. Testar circulação, saída, ordenação junto à rede, acesso ao baú, luzes, troca de estados do fogão e estações. Prévias externas ao Godot.
+
+[Dia](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/casa_tonho_modular/dia.png) · [Noite](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/casa_tonho_modular/noite.png) · [Janelas](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/casa_tonho_modular/estacoes.png)
+
+## Pousada da Praça — térreo e quartos modulares
+
+50 PNGs instalados em `res://assets/interior/`. Integrar em resident_home_map.gd nos layouts pousada e pousada_quartos. Usar fundo_pousada_neutro.png e fundo_pousada_quartos_neutro.png na origem, 1024×704, escala 0,5 nearest. Preservar paredes, entrada, saídas e links da escada entre os andares. Manter shop_id padaria nas células (6,4) a (9,4) junto à recepção.
+
+Peças em pousada/. Tabelas em px de arte 2×. Sombra incorporada, 8 px extras por lado e 10 abaixo. Calcular base_cells com medidas úteis. Para Y-sort usar position = (corner + Vector2(0, altura_util)) * 0.5 e offset = Vector2(-8,-altura_util). Desenhar em x−8,y. Tapetes no chão, chaveiro e arandelas na parede. Manter cadeiras de trás sob as mesas.
+
+### Térreo
+
+| PNG | canto útil | tamanho útil |
+|---|---|---|
+| tapete_trancado.png | 432,553 | 160×96 |
+| chaveiro_pousada.png | 465,54 | 94×74 |
+| arandela.png | 419,70 | 32×46 |
+| arandela.png | 572,70 | 32×46 |
+| forno_padaria_pousada.png | 51,72 | 112×154 |
+| prateleira_paes_pousada.png | 182,82 | 104×142 |
+| balcao_recepcao_pousada.png | 422,223 | 184×94 |
+| vitrine_padaria_pousada.png | 104,302 | 152×106 |
+| cabideiro_chapeu.png | 811,140 | 32×100 |
+| vaso.png | 638,244 | 40×60 |
+| cadeira_pousada.png | 164,453 | 36×68 |
+| mesa_cafe_pousada.png | 133,492 | 98×86 |
+| cadeira_pousada.png | 89,510 | 36×68 |
+| cadeira_pousada.png | 239,510 | 36×68 |
+| cadeira_pousada.png | 740,453 | 36×68 |
+| mesa_cafe_pousada.png | 709,492 | 98×86 |
+| cadeira_pousada.png | 665,510 | 36×68 |
+| cadeira_pousada.png | 815,510 | 36×68 |
+| vaso.png | 936,568 | 40×60 |
+| vaso.png | 48,569 | 40×60 |
+
+### Quartos
+
+| PNG | canto útil | tamanho útil |
+|---|---|---|
+| tapete_trancado.png | 94,309 | 160×96 |
+| tapete_oval.png | 429,311 | 160×108 |
+| tapete_retalhos.png | 761,310 | 144×88 |
+| cama_pousada.png | 61,158 | 64×112 |
+| criado_abajur_pousada.png | 138,191 | 36×78 |
+| comoda.png | 201,161 | 128×64 |
+| mala_pousada.png | 250,258 | 48×42 |
+| cama_terracota.png | 376,158 | 64×112 |
+| criado_abajur_pousada.png | 492,191 | 36×78 |
+| cama_terracota.png | 573,158 | 64×112 |
+| mala_pousada.png | 377,387 | 48×42 |
+| cama_verde.png | 708,158 | 64×112 |
+| cama_verde.png | 790,158 | 64×112 |
+| criado_abajur_pousada.png | 875,191 | 36×78 |
+| mala_pousada.png | 714,391 | 48×42 |
+| cabideiro_chapeu.png | 941,297 | 32×100 |
+| vaso.png | 53,534 | 40×60 |
+| vaso.png | 627,518 | 40×60 |
+
+- Abajures independentes. Sobrepor luz_abajur.png na origem de cada criado após modulação noturna. Centralizar halo_abajur.png em (156,212), (510,212) e (893,212). Para o forno, luz_forno.png em (43,72) e halo_forno.png centrado em (108,168). São realces estáticos. Arandelas opcionais com halo_arandela.png em (435,124) e (588,124), sob a luminária acesa. Evitar duplicar o brilho e respeitar oclusão.
+- Para cada fundo registrar a máscara de sufixo _janelas em WindowView. Usar vistas/<base>_{primavera,verao,outono,inverno}.png e respectivas máscaras _janelas. Primavera explícita para sufixo vazio por causa dos vidros transparentes. _noite.png é alternativa estática ao shader. Camadas iluminacao/sol/<base>.png e iluminacao/janelas/<base>.png sob os móveis conforme hora e clima. A camada solar dos quartos inclui luz no corredor.
+- Incluir ambos na vitrine Arte nova do Debug Room. Testar atendimento, escada nos dois sentidos, circulação dos hóspedes, portas dos três quartos, ordenação das mesas, estações e iluminação. Prévias externas ao Godot.
+
+[Térreo de dia](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/pousada_modular/terreo_dia.png) · [Térreo à noite](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/pousada_modular/terreo_noite.png) · [Quartos de dia](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/pousada_modular/quartos_dia.png) · [Quartos à noite](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/pousada_modular/quartos_noite.png) · [Janelas do térreo](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/pousada_modular/terreo_estacoes.png) · [Janelas dos quartos](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/pousada_modular/quartos_estacoes.png)
+
+## Cooperativa do Vale — interior modular
+
+24 PNGs em `res://assets/interior/`. Integrar no layout cooperativa de resident_home_map.gd. Fundo fundo_cooperativa_neutro.png na origem, 1024×704, escala 0,5 nearest. Preservar saída, entrada e corredor central. Manter QuadroCooperativa nas células (7,2) e (8,2). A balança continua como móvel de cenário.
+
+Peças em cooperativa/. Usar também os dois novos caixotes internos desta pasta em lugar das referências de buildings, sem alterar a fachada. Sombra incorporada, 8 px extras por lado e 10 abaixo. Calcular base_cells com medidas úteis. Para Y-sort usar position = (corner + Vector2(0, altura_util)) * 0.5 e offset = Vector2(-8,-altura_util). Desenhar em x−8,y. Quadro e lampiões na parede, sem colisão.
+
+| PNG | canto útil | tamanho útil |
+|---|---|---|
+| balanca_industrial_cooperativa.png | 233,291 | 118×128 |
+| quadro_pedidos_cooperativa.png | 435,42 | 154×124 |
+| pilha_caixotes_cooperativa.png | 58,132 | 144×138 |
+| pilha_hortifruti_cooperativa.png | 88,473 | 134×112 |
+| sacos_graos_cooperativa.png | 860,164 | 98×84 |
+| mesa_registro_cooperativa.png | 668,266 | 144×96 |
+| caixotes_cooperativa_fechados.png | 212,201 | 54×68 |
+| caixotes_cooperativa_laranjas.png | 235,541 | 52×40 |
+| lampiao.png | 347,61 | 36×62 |
+| lampiao.png | 641,61 | 36×62 |
+| sacos_graos_cooperativa.png | 62,288 | 98×84 |
+| pilha_caixotes_cooperativa.png | 810,429 | 144×138 |
+| caixotes_cooperativa_fechados.png | 747,499 | 54×68 |
+| sacos_graos_cooperativa.png | 827,553 | 98×84 |
+ 
+- Usar lampiao_apagado.png durante o dia. À noite trocar por lampiao.png e centralizar halo_lampiao.png em (365,136) e (659,136), sob as luminárias acesas após a modulação. Permitir controle independente dos fachos das janelas.
+- Registrar fundo e máscara _janelas em WindowView. Usar vistas/fundo_cooperativa_neutro_{primavera,verao,outono,inverno}.png e respectivas máscaras _janelas. Primavera explícita para sufixo vazio por causa dos vidros transparentes. _noite.png é alternativa estática ao shader. Camadas iluminacao/sol/fundo_cooperativa_neutro.png e iluminacao/janelas/fundo_cooperativa_neutro.png sob os móveis conforme hora e clima.
+- Incluir na vitrine Arte nova do Debug Room. Testar leitura do quadro nas duas células, circulação, saída, sobreposição dos sacos diante dos caixotes, estações e iluminação. Prévias externas ao Godot.
+
+[Dia](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/cooperativa_modular/dia.png) · [Noite](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/cooperativa_modular/noite.png) · [Janelas](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/cooperativa_modular/estacoes.png)
+
+## Estufa — interior modular
+
+26 PNGs em `res://assets/interior/`. Integrar em scripts/maps/greenhouse_map.gd no lugar de estufa_fundo_2x.png. Fundo fundo_estufa_neutro.png 768×576, origem (0,0), centered=false, escala 0,5, nearest. Manter SIZE 12×9, BEDS Rect2i(2,2,8,4), porta (6,8) e chegada (6,7). O canteiro em px 2× é Rect2i(128,128,512,256). Conferido pixel a pixel com a arte original. Preservar SoilVisual, CropsVisual, plantio em qualquer estação e rega manual. O cultivo da prévia não faz parte do fundo.
+
+Peças em estufa/. Tabela em px 2×. Cada peça inclui 8 px extras por lado e 10 abaixo. Desenhar em x−8,y. Para ordenação usar position = (corner + Vector2(0, altura_util)) * 0.5 e offset = Vector2(-8,-altura_util). As bases das bancadas, sacos e caixa ficam na faixa inferior já bloqueada, sem bloquear as linhas 6 e 7. Vasos, cestos, prateleiras e lanternas são de parede. Não adicionar colisão à margem da sombra.
+
+| PNG | canto útil | tamanho útil |
+|---|---|---|
+| bancada_plantio.png | 118,434 | 142×106 |
+| bancada_mudas.png | 528,444 | 144×96 |
+| sacos_adubo.png | 42,481 | 68×58 |
+| prateleira_flores.png | 66,6 | 83×61 |
+| cesto_pendente.png | 243,3 | 49×67 |
+| girassois.png | 14,332 | 47×58 |
+| lampiao.png | 368,13 | 34×51 |
+| caixa_ferramentas.png | 269,493 | 61×46 |
+| manjericao.png | 710,324 | 40×47 |
+| prateleira_flores.png | 618,6 | 83×61 |
+| cesto_pendente.png | 582,3 | 49×67 |
+| manjericao.png | 14,117 | 40×47 |
+| girassois.png | 706,109 | 47×58 |
+| lampiao.png | 18,202 | 34×51 |
+| lampiao.png | 718,202 | 34×51 |
+
+- Colocar suporte_vaso.png atrás dos vasos laterais. Origens dos PNGs completos em (9,386), (701,367), (5,160) e (701,163), respectivamente sob girassóis à esquerda, manjericão à direita, manjericão à esquerda e girassóis à direita.
+- Registrar fundo_estufa_neutro_janelas.png e vistas/fundo_estufa_neutro_{primavera,verao,outono,inverno}.png com respectivas máscaras _janelas. Primavera explícita se o sufixo for vazio. Usar a vista sob o fundo e estufa/reflexo_vidros.png acima dele, mesma origem. A vista _noite.png é alternativa estática ao shader. Evitar dupla modulação.
+- Sobrepor iluminacao/sol/fundo_estufa_neutro.png de dia conforme clima e iluminacao/janelas/fundo_estufa_neutro.png para luar. Iluminação abaixo dos móveis e culturas. Usar lampiao_apagado.png de dia. À noite usar lampiao.png e centralizar halo_lampiao.png em (385,45), (35,234) e (735,234). Recortar os halos nos limites da estufa. Luzes independentes.
+- Incluir na vitrine Arte nova do Debug Room. Validar entrada, saída, acesso a todas as células, oclusão das bancadas, estações, chuva e iluminação. Prévias externas ao Godot.
+
+[Primavera](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/estufa_modular/primavera.png) · [Verão](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/estufa_modular/verao.png) · [Outono](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/estufa_modular/outono.png) · [Inverno](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/estufa_modular/inverno.png) · [Noite](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/estufa_modular/noite.png) · [Cultivo](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/estufa_modular/cultivo.png)
+
+## Cabana do jogador — fogão modular apagado e chama animada
+
+Quatro PNGs instalados em `res://assets/interior/`. Integrar em scripts/maps/house_extras.gd com a cabana modular. Preservar a condição de melhoria da casa a partir do nível 2, HOUSE_STOVE_CELL, a interação de cozinha e os utensílios do nível 3. O original fogao_cabana.png foi preservado.
+
+- fogao_cabana_apagado.png, 80×120, estado sem fogo. Desligar também luz e halo.
+- fogao_cabana_anim.png, 320×480, grade 4×4, 16 quadros de 80×120 em ordem de leitura, loop sugerido de 10 fps (1,6 s). Cada quadro contém o fogão completo. Alternar com o apagado. Restaurar grade 1×1 e quadro 0 ao apagar.
+- luz_fogao_cabana_anim.png, mesma grade e mesmo índice de quadro, realce localizado para preservar a chama após modulação noturna. Sobrepor na mesma origem respeitando a oclusão. Evitar duplicar a luz se o material já compensar a modulação.
+- halo_fogao_cabana.png, 208×156, centro local (37,92), centro no fundo (287,161), canto (183,83). Usar somente aceso. Atenuar de dia.
+
+Posições em px 2× do fundo modular de 512×496. Canto do fogão (250,69), base de ordenação Y local 108, sombra já no alfa. Escala 0,5 nearest. Usar dimensões do quadro, não as da folha inteira. Conferir no Debug Room junto aos utensílios, TV, interação e transições de horário. A animação é visual e não define uma regra nova de consumo de lenha.
+
+[Animação](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/fogao_cabana_modular/chama.gif) · [Estados](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/fogao_cabana_modular/estados.png) · [Cabana acesa](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/fogao_cabana_modular/cabana.png) · [Cabana apagada](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/fogao_cabana_modular/apagado.png)
+
+## Pousada da Praça — forno da padaria modular
+
+Artes instaladas em res://assets/interior/pousada/. Integração pendente no térreo da Pousada e no Debug Room.
+
+- Usar forno_padaria_apagado.png (128×164) como base permanente no lugar de forno_padaria_pousada.png. Pães e sombra já incluídos. Manter a área útil de 112×154, sem alterar colisão. Na prévia 2×, canto superior esquerdo em (43, 72), âncora útil em (51, 226), deslocamento (-8, -154). Aplicar escala 0,5 e nearest.
+- Sobrepor chama_forno_padaria_anim.png e, após o escurecimento noturno, luz_forno_padaria_anim.png na mesma origem da base. Ambas as folhas têm 512×656, grade 4×4, quadros 128×164 em ordem de leitura, índices 0 a 15 sincronizados a 10 fps em loop de 1,6 s.
+- Halo independente halo_forno_padaria.png (178×190) em (23, 60), deslocado (-20, -12) em relação ao canto da base, sob a luz animada. Usar composição alfa normal. Regular luz e halo conforme a hora. Não acumular com halo_forno.png ou luz_forno.png.
+- Apagado mantém apenas a base. No Debug Room testar a troca de estado de dia e à noite. Prévias compostas fora do Godot.
+
+[Animação](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/forno_pousada_modular/chama.gif) · [Estados](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/forno_pousada_modular/estados.png) · [Salão](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/forno_pousada_modular/pousada.png)
+
+## Pousada da Praça — abajures modulares dos quartos
+
+Três PNGs instalados em res://assets/interior/pousada/. Reutilizar o conjunto nas três mesas de cabeceira de pousada_quartos, com controle independente por quarto.
+
+- criado_abajur_pousada_apagado.png (52×88) substitui visualmente criado_abajur_pousada.png. Manter a sombra incorporada e a área útil de 36×78. Cantos superiores esquerdos na arte 2× em (130,191), (484,191) e (867,191). Escala 0,5 e filtro nearest.
+- halo_abajur_pousada.png (210×190) fica em (-79,-70) em relação ao canto superior esquerdo de cada PNG base, antes da escala. Sobre ele, posicionar luz_abajur_pousada.png (52×88) na origem da base. Compor ambas as camadas após a tonalização noturna, com alfa normal. Regular o halo separadamente. Não acumular com halo_abajur.png e luz_abajur.png.
+- Apagado mostra apenas a base. Testar no Debug Room os três interruptores independentes e conferir que a luz das janelas continua separada. Integração e validação no Godot pendentes.
+
+[Estados](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/abajures_pousada_modular/estados.png) · [Quarto central apagado](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/abajures_pousada_modular/independentes.png) · [Todos acesos](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/abajures_pousada_modular/quartos.png)
+
+## Pousada da Praça — arandelas modulares da recepção
+
+Três PNGs em res://assets/interior/pousada/. Usar duas instâncias independentes no térreo, uma de cada lado do quadro de chaves. Coordenadas em pixels da arte 2×, antes da escala 0,5. Filtro nearest.
+
+- arandela_pousada_apagada.png (48×56) como base permanente em vez de arandela.png. Cantos superiores esquerdos em (411,70) e (564,70). Manter área útil de 32×46 e sombra incorporada.
+- halo_arandela_pousada.png (194×150) em (332,25) e (485,25), deslocamento (-79,-45) a partir do canto da base. Ajustar intensidade por instância. Desativar o halo antigo halo_arandela.png.
+- luz_arandela_pousada.png (48×56) alinhada à base, sobre o halo. Compor halo e luz com alfa normal após a tonalização noturna. Apagada mostra apenas a base. Manter forno e luz das janelas independentes.
+- Integração pendente. Conferir no Debug Room ambas apagadas, esquerda e direita isoladas e ambas acesas.
+
+[Comparação](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/arandelas_pousada_modular/estados.png) · [Recepção](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/arandelas_pousada_modular/recepcao.png)
+
+## Casa do Tonho — fogão a lenha com chama e luz independentes
+
+Atualiza a orientação anterior para o fogão de casa_tonho. Arquivos em res://assets/interior/casa_tonho/. Manter os PNGs antigos para compatibilidade, sem sobrepor fogao_lenha_tonho_aceso.png ou fogao_lenha_tonho_anim.png às novas camadas.
+
+- Base permanente existente fogao_lenha_tonho.png (108×138, apagado, com sombra). Canto do PNG (833,95), área útil 92×128 a partir de (841,95). Coordenadas 2× antes da escala 0,5, nearest. Preservar colisão e ordenação.
+- Ao acender, após a modulação noturna, compor com alfa normal o halo existente halo_fogao.png (260×216), depois luz_fogao_lenha_tonho_anim.png e por cima chama_fogao_lenha_tonho_anim.png. Centro do halo (887,177), canto (757,69). Prévia com opacidade do halo de 65%. Regular conforme hora, sem vincular ao lampião.
+- As duas novas folhas transparentes medem 432×552, grade 4×4 de 108×138. Alinhar ao canto da base, mesmo índice e fase nos dois sprites, da esquerda para a direita por linha, loop 0–15 a 10 fps (1,6 s). Controlar a intensidade do reflexo separadamente da chama. Apagado oculta as três camadas extras.
+- Integração pendente no InteriorLights e na Casa do Tonho. No Debug Room testar troca de estado, luz e chama isoladas, com e sem modulação noturna.
+
+[Animação](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/fogao_tonho_modular/chama.gif) · [Estados](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/fogao_tonho_modular/estados.png) · [Casa](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/fogao_tonho_modular/casa.png)
+
+## Casa do Tonho — lampião no banquinho com chama independente
+
+Substitui a orientação anterior do lampião em casa_tonho. PNGs em res://assets/interior/casa_tonho/. Integração pendente no Godot, separada do fogão.
+
+- Base permanente lampiao_banquinho_apagado.png (48×74, sombra incorporada) no canto (39,489) da arte 2×. Área útil 32×64 a partir de (47,489), escala 0,5 e nearest. Manter ordenação e colisão atuais. Não duplicar lampiao_banquinho.png nem luz_lampiao_banquinho.png.
+- Aceso, após a modulação noturna, usar halo_lampiao.png existente (258×206) centrado em (63,509), canto (-66,406), opacidade de referência 65%. Manter o recorte junto à parede. Sobrepor luz_lampiao_banquinho_anim.png e depois chama_lampiao_banquinho_anim.png na mesma origem da base com alfa normal. Ajustar brilho local e halo separadamente.
+- Ambas as folhas são transparentes, 192×296, grade 4×4 de 48×74. Mesmo índice e fase, quadros 0–15 por linha, loop a 10 fps (1,6 s). Apagado oculta halo, luz e chama.
+- Conferir no Debug Room os estados de dia e noite, inclusive com o fogão desligado e a rede próxima.
+
+[Animação](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/lampiao_tonho_modular/chama.gif) · [Estados](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/lampiao_tonho_modular/estados.png) · [Casa](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/lampiao_tonho_modular/casa.png)
+
+## Casa da Rosa — iluminação de leitura e fogão independentes
+
+Quatro novos PNGs em res://assets/interior/casa_rosa/. Esta orientação atualiza os dois móveis da ficha anterior. Coordenadas dos cantos superiores esquerdos na arte 2×, antes da escala 0,5, nearest. Preservar ordenação, sombras e colisões das bases. Usar alfa normal após a tonalização noturna para os realces e halos, respeitando a oclusão.
+
+- Escrivaninha permanente escrivaninha_rosa.png (158×112) em (330,155). Ao ligar, halo_leitura_rosa.png (238×160) em (323,106) e luz_leitura_rosa.png (158×112) na origem da base. Luz estável, sem cintilação. Não acumular com luz_escrivaninha_rosa.png nem halo_escrivaninha.png.
+- Fogão permanente fogao_apagado.png (80×112) em (35,104). Ao acender, halo_fogao.png existente (134×106) em (8,131), luz_fogao_rosa_anim.png e por cima chama_fogao_rosa_anim.png na origem da base. Ambas as folhas transparentes medem 640×112, 8 colunas e 1 linha, quadros de 80×112 em sincronia, 0–7 a 8 fps em loop. Não sobrepor fogao.png ou fogao_anim.png.
+- Desligar cada grupo sem ocultar o móvel. Regular halos separadamente. O lampião do quarto pode reutilizar as camadas da Casa do Tonho com origem (830,202) e o halo próprio da Rosa centrado em (854,222). Na prévia está apagado.
+- Integração e teste no Godot pendentes. Incluir as quatro combinações no Debug Room, verificando também dia, noite e passagem do jogador.
+
+[Estados](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/luzes_rosa_modular/estados.png) · [Controles separados](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/luzes_rosa_modular/independentes.png) · [Animação](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/luzes_rosa_modular/chama.gif) · [Casa](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/luzes_rosa_modular/casa.png)
+
+## Posto de Saúde — dois lampiões de parede independentes
+
+Quatro novos PNGs em res://assets/interior/posto_saude/. Instanciar o conjunto duas vezes no layout posto_saude. Esta ficha substitui a troca estática entre lampiao.png e lampiao_aceso.png. Não sobrepor os arquivos antigos nem halo_lampiao.png. Coordenadas em pixels da arte 2× antes da escala 0,5, filtro nearest.
+
+- lampiao_posto_apagado.png (46×66) permanece visível. Cantos superiores esquerdos (341,61) e (637,61). Manter áreas úteis de 30×56 a partir de (349,61) e (645,61).
+- Ao acender, compor halo_lampiao_posto.png (230×172) nos cantos (246,24) e (542,24), centros (361,110) e (657,110). Sobre cada halo, na mesma origem da respectiva base, aplicar luz_lampiao_posto_anim.png e por cima chama_lampiao_posto_anim.png. Usar alfa normal após a modulação noturna. Regular o halo separadamente do brilho do vidro.
+- As duas folhas transparentes têm 184×264, grade 4×4 de 46×66. Usar índices 0–15 por linha em loop a 10 fps, mesma fase entre chama e brilho de cada peça. A prévia adianta seis quadros no lampião direito para evitar sincronia entre as duas chamas.
+- Controlar cada lado separadamente. Apagado mantém apenas a base. Integração no Godot pendente. Testar as quatro combinações no Debug Room de dia e à noite, sem alterar luar e luz solar.
+
+[Animação](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/lampioes_posto_modular/chama.gif) · [Quatro estados](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/lampioes_posto_modular/estados.png) · [Posto](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/lampioes_posto_modular/posto.png)
+
+## Escola da Vila — dois lampiões de parede independentes
+
+Quatro novos PNGs em res://assets/interior/escola/. Usar duas instâncias do conjunto em escola. Substituir a troca estática anterior sem sobrepor lampiao.png, lampiao_aceso.png nem halo_lampiao.png. Coordenadas dos cantos superiores esquerdos em pixels 2× antes da escala 0,5, filtro nearest.
+
+- lampiao_escola_apagado.png (44×70) permanece em (321,61) e (659,61). Área útil de 28×60 a partir de (329,61) e (667,61).
+- Ao acender, compor halo_lampiao_escola.png (230×172) em (228,24) e (566,24), centros (343,110) e (681,110). Sobre cada halo, na origem da respectiva base, compor luz_lampiao_escola_anim.png e por cima chama_lampiao_escola_anim.png. Usar alfa normal após a modulação noturna. Regular halo e brilho local separadamente.
+- Ambas as folhas transparentes têm 176×280, grade 4×4 de 44×70. Índices 0–15 por linha, loop a 10 fps. Sincronizar brilho e chama por peça. A prévia adianta seis quadros no lampião direito.
+- Controlar os lados individualmente. Apagado mantém apenas a base. Integração pendente no Godot. Testar os quatro estados no Debug Room de dia e à noite, sem alterar o luar e a luz solar.
+
+[Animação](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/lampioes_escola_modular/chama.gif) · [Quatro estados](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/lampioes_escola_modular/estados.png) · [Escola](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/lampioes_escola_modular/escola.png)
+
+## Cooperativa do Vale — dois lampiões de parede independentes
+
+Quatro PNGs novos em res://assets/interior/cooperativa/. Usar duas instâncias no layout cooperativa, sem colisão. Substituir a troca estática anterior sem somar lampiao.png, lampiao_apagado.png ou halo_lampiao.png. Coordenadas dos cantos superiores esquerdos na arte 2× antes da escala 0,5, filtro nearest.
+
+- lampiao_cooperativa_apagado.png (52×72) permanece em (339,61) e (633,61). Áreas úteis de 36×62 em (347,61) e (641,61).
+- Ao acender, compor halo_lampiao_cooperativa.png (230×172) em (254,24) e (548,24), centros (369,110) e (663,110). Sobre cada halo, na origem da respectiva base, compor luz_lampiao_cooperativa_anim.png e por cima chama_lampiao_cooperativa_anim.png. Usar alfa normal após a modulação noturna. Regular o halo separadamente do brilho do vidro.
+- Folhas transparentes de 208×288, grade 4×4 com quadros de 52×72. Índices 0–15 por linha em loop a 10 fps. Sincronizar brilho e chama por lampião. A prévia adianta o lado direito em seis quadros.
+- Controlar os lados individualmente. Apagado mantém só a base. Integração pendente no Godot. Testar as quatro combinações no Debug Room de dia e à noite, mantendo os fachos das janelas independentes e o acesso ao quadro de pedidos.
+
+[Animação](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/lampioes_cooperativa_modular/chama.gif) · [Quatro estados](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/lampioes_cooperativa_modular/estados.png) · [Cooperativa](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/lampioes_cooperativa_modular/cooperativa.png)
+
+## Estufa — três lampiões independentes
+
+Seis novos PNGs em res://assets/interior/estufa/. Substituir a alternância estática em greenhouse_map.gd sem sobrepor lampiao.png, lampiao_apagado.png ou halo_lampiao.png antigos. Coordenadas de canto superior esquerdo em pixels 2×, antes da escala 0,5, nearest. Peças de parede sem colisão.
+
+- lampiao_estufa_apagado.png (50×61, área útil 34×51) é a base permanente nos três pontos. Ao acender, compor halo recortado, luz_lampiao_estufa_anim.png e chama_lampiao_estufa_anim.png nessa ordem após a modulação noturna, alfa normal. Alinhar ambas as folhas à origem da base. Regular o halo em separado.
+- Folhas transparentes 200×244, grade 4×4 com quadros 50×61. Loop 0–15 em ordem de leitura, 10 fps. Sincronizar luz e chama no mesmo lampião. Fases sugeridas na tabela. Halos já recortados no limite da Estufa, usar centered=false.
+
+| Posição | Base e folhas | Halo | Canto do halo | Fase |
+|---|---|---|---|---|
+| Central | (360,13) | halo_lampiao_estufa_central.png | (275,0) | 0 |
+| Esquerdo | (10,202) | halo_lampiao_estufa_esquerdo.png | (0,151) | +5 |
+| Direito | (710,202) | halo_lampiao_estufa_direito.png | (625,151) | +10 |
+
+Controlar cada um separadamente. Apagado mantém apenas a base. Preservar as camadas de reflexo, vistas, luar, sol e cultivo. Integração no Godot pendente. Conferir as oito combinações no Debug Room também com plantações.
+
+[Animação](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/lampioes_estufa_modular/chama.gif) · [Oito estados](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/lampioes_estufa_modular/estados.png) · [Estufa](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/lampioes_estufa_modular/estufa.png)
+
+## Casa da Cida e Helena — iluminação animada independente do fogão
+
+Dois PNGs novos em res://assets/interior/casa_cida/. Atualiza a orientação do fogão da ficha modular anterior. Preservar posição, colisão, ordenação e sombra da base. Não somar fogao.png ou fogao_anim.png ao novo conjunto.
+
+- Base existente fogao_apagado.png (82×110) sempre visível. Arte 2× antes da escala 0,5, nearest. Âncora (288,256), offset (-41,-100), canto superior esquerdo (247,156).
+- Ao acender, após a modulação noturna, sobrepor halo_fogao.png existente (238×184) com centro (288,234), canto (169,142), opacidade de referência 63%. Depois compor luz_fogao_cida_anim.png e por cima chama_fogao_cida_anim.png alinhadas ao canto da base, com alfa normal e respeitando a oclusão.
+- As duas folhas transparentes medem 656×110, 8 colunas e 1 linha de 82×110. Usar o mesmo índice 0–7 a 8 fps em loop de 1 s. O reflexo acompanha a chama. Regular seu brilho e o halo separadamente conforme o ambiente. Desligar as três camadas extras ao apagar o fogão, sem afetar castiçal ou janelas.
+- Integração e teste no Godot pendentes. Conferir no Debug Room de dia e à noite com os estados independentes do castiçal.
+
+[Animação](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/fogao_cida_modular/chama.gif) · [Apagado, só chama e completo](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/fogao_cida_modular/estados.png) · [Casa](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/fogao_cida_modular/casa.png)
+
+## Casa do Tião e Lina — fogão, lampião e velas independentes
+
+Seis novas folhas em res://assets/interior/tiao/. Atualizam a ficha modular de casa_tiao. Para cada nome abaixo manter a base <nome>_apagado.png com a sombra original. Não sobrepor os antigos móveis acesos ou suas folhas completas. Após a modulação noturna usar halo_<nome>.png existente, depois luz_<nome>_tiao_anim.png e por cima chama_<nome>_tiao_anim.png com alfa normal e oclusão. As duas folhas ficam no canto da base. Coordenadas 2× antes da escala 0,5, nearest.
+
+| Nome | Canto da base | Quadro | Folhas | Canto do halo | Opacidade de referência | Fase |
+|---|---|---|---|---|---|---|
+| fogao | 247,156 | 82×110 | 656×110 | 169,142 | 63% | 0 |
+| lampiao_banquinho | 392,184 | 48×82 | 384×82 | 294,91 | 61% | +3 |
+| velas_trio | 358,370 | 52×44 | 416×44 | 220,270 | 55% | +6 |
+
+Oito quadros em uma linha a 8 fps, loop de 1 s. Mesmo índice para chama e reflexo de cada peça. Controlar separadamente fogão, lampião e conjunto de três velas. Ao apagar manter apenas a base correspondente. Evitar duplicar velas de LIGHT_LAYOUT. Preservar a mesa, ordenação, colisão e luz das janelas. Integração no Godot pendente. Conferir as oito combinações na Debug Room de dia e à noite.
+
+[Animação](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/luzes_tiao_modular/chama.gif) · [Oito estados](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/luzes_tiao_modular/estados.png) · [Casa](C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/luzes_tiao_modular/casa.png)
+
+
+## Feito pelo Claude — interiores modulares do Codex (23/12)
+
+- **Validação:** os 525 PNGs das fichas conferem com as tabelas (tamanhos, margem de sombra 8/8/10, folhas animadas, fundos, máscaras `_janelas`, vistas das quatro estações e da noite, `iluminacao/sol` e `iluminacao/janelas`). Os 143 arquivos com a primeira letra cortada (`istas/`, `luminacao/`, `scola/`, `undo_*`...) são cópias idênticas byte a byte; o jogo não usa nenhum deles.
+- **Trocados no jogo:** Carpintaria, Marina, Rafa, Elias, Posto de Saúde, Escola, Casa da Rosa, Casa do Tonho, Pousada (térreo e quartos), Cooperativa (`ResidentHomeMap`, com `"margin": 8`), Casa do Tião e Casa da Cida (`HomeMap`, `"shadow_px": 10`, mesmas células), Galinheiro e Curral (`ShelterMap`) e Estufa (`GreenhouseMap`). Colisão e ordem de profundidade pela parte útil; desenho a partir de x−8. Os arquivos antigos continuam no projeto.
+- **Janelas:** `WindowView.view_for` escolhe `vistas/<fundo>_primavera.png` quando o sufixo é vazio e existe a vista; a vista vai logo acima do fundo, antes do sol, do luar e do reflexo da estufa. Nos fundos com sol pintado não há mais os feixes calculados.
+- **Sol:** `InteriorLights` põe `iluminacao/sol/<fundo>.png` como camada "Sol" do fundo, com a mesma conta de luz das janelas (hora e clima; zero à noite e com o céu fechado).
+- **Luzes modulares** (`InteriorLights.MODULAR`): o móvel fica sempre com a arte apagada; aceso ganha halo, brilho e chama por cima, unshaded e com alfa normal, cada peça com fase e interruptor próprios. Lampiões do Posto, da Escola, da Cooperativa e da Estufa (halos recortados por posição); fogão e lampião do Tonho; fogão, leitura e lampião da Rosa (com as camadas do Tonho e o halo da Rosa); fogão da Cida; fogão, lampião e velas do Tião (as velas antigas do `LIGHT_LAYOUT` saíram); forno da padaria (aceso o dia todo); arandelas e os três abajures da Pousada; aquário da Marina (a água anima sempre, luz e halo por trás só à noite).
+- **`LIGHT_LAYOUT`:** lareiras, lampião da Marina, castiçal da Cida e lampião do Elias (agora em (847,167), sobre a bancada) repetidos para os fundos `_neutro`.
+- **Abrigos:** ninhos, ovos (`NEST_SPOTS` novos), cochos (`COCHO_FULL`/`COCHO_EMPTY` em `curral/`, offset (−8,−56) na troca) e bebedouro animado. Sacos de milho e fardo de palha bloqueiam a linha de cima, atrás dos bichos.
+- **Casa do Rafa:** a luz vermelha está pronta (`ResidentHomeMap.set_darkroom`), mas ainda não liga sozinha: o jogo não tem um "estado da revelação". Falta decidir quando ela acende.
+- **Testes:** nova suíte `test_interiores_modulares`; `test_casas`, `test_janelas`, `test_luz_reflexos` e `test_reacoes_capitulos` atualizados para o desenho novo. Captura: grupo `modulares` (cada sala ao meio-dia e às 22h).
+- **Ainda não integrados:** cabana do jogador (`house.tscn`, com o fogão modular e as condições de melhoria), Empório (`shop.tscn`) e oficina da Joana (mapa novo, com entrada, agenda e atendimento). As três ficam para uma próxima etapa.
+
+## Feito pelo Claude — cabana, Empório, oficina da Joana e luz vermelha do Rafa (23/12)
+
+- **Cabana do jogador (`house.tscn` e `HouseExtras`):** fundo `fundo_cabana_neutro` (o nó continua `FundoQuarto`), sem as luzes de janela e as sombras antigas (o sol, o luar e a vista vêm em camadas). Cama, mesa, baú, vasos, tapete e capacho novos, nos lugares da tabela. A TV nova (`tv_cabana`) tem a tela deslocada (−8,−10) para cair no vidro. O fogão do nível 2 é o `fogao_cabana_apagado`, com o fogo animado, a luz da chama e o halo por cima (luz modular `fogao_cabana`, acesa o dia todo, com o halo mais fraco de dia). A cômoda do nível 3 é a `comoda_cabana`, e os utensílios vão na parede, acima do fogão. Saiu o material de acabamento antigo (`moveis_quarto.tres`) das peças novas. Há uma vela no pires sobre a mesa (`LIGHT_LAYOUT`).
+- **Empório (`shop.tscn`):** fundo `fundo_emporio_neutro`, balcão, mercadorias, estante, vasos, tapete e capacho novos. O atendimento, a porta, a Cida e o quadro de campeões continuam iguais. Há um lampião de cobre no balcão, aceso à noite.
+- **Oficina da Joana (mapa novo `oficina_joana`):**
+  - Montada pelo `ResidentHomeMap`, com uma sala de 10×8 células. As peças da tabela usam o canto do PNG e a base de cada uma (`base_y`).
+  - A forja tem as brasas e o halo, acesos das 8h às 19h (luz modular `forja_joana`, no modo "hours").
+  - A bigorna fica ao lado do lugar da Joana e não bloqueia.
+  - A ferraria da vila agora é a porta da oficina (`data/places/ferraria.tres`, entrada `porta_ferraria` em (35,8)). O balcão de encomendas de ferramenta passou para a bancada, em (2,3)–(3,3).
+  - A Joana trabalha lá dentro, na célula (3,4), com a animação da forja. Isso vale na agenda normal (`joana.tres`) e na de casada (`SPOUSE_SCHEDULES_BY`). Nas manhãs secas de quinta, das 10h às 12h, ela sai à porta da ferraria para a conversa do prego com a Dita (`JOANA_THURSDAY_ROWS`).
+  - O mapa entrou em `DayNight.INDOOR`, `MAP_MUSIC` ("casa"), `LOADING_REGION` (vila) e no teleporte de debug.
+- **Luz vermelha do Rafa:** acende sozinha às terças e sextas, das 19h às 22h, nas noites de revelação (`ResidentHomeMap.darkroom_lit`).
+- **Vitrine "Arte nova":** foram acrescentadas três seções. Uma mostra os fundos neutros de todas as salas (o luar aparece com N) e o fundo da oficina. Outra mostra as peças da cabana, do Empório e da oficina. A terceira mostra as luzes animadas: fogão, brasas, halos e a luz vermelha.
+- **Testes e capturas:**
+  - Em `test_interiores_modulares` entraram a cabana, o Empório, a oficina (forja, porta, balcão e entrada livre) e a regra do Rafa.
+  - `test_janelas` agora espera o sol pintado na cabana e no Empório. `test_moradores` e `test_historia3` esperam a Joana dentro da oficina.
+  - O grupo de captura `modulares` ganhou `house`, `shop` e `oficina_joana`.
+- **Para o Codex, se quiser:**
+  - O halo da forja passa um pouco da borda esquerda do fundo da oficina. De dia ele é fraco, mas um halo recortado na parede resolveria.
+  - A Joana trabalha à esquerda da bigorna. Se a folha `joana_forja` foi desenhada para a posição (192,190) da prévia, vale conferir no jogo.
+

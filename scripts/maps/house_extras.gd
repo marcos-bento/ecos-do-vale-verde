@@ -6,15 +6,21 @@ extends Node2D
 
 ## Dois pixels de arte por unidade do mundo, como no personagem.
 const ART_SCALE := Vector2(0.5, 0.5)
-const ROOM_FINISH := preload("res://assets/interior/moveis_quarto.tres")
-const STOVE_TEXTURE := preload("res://assets/interior/fogao.png")
-const SHELF_TEXTURE := preload("res://assets/interior/comoda.png")
+## Cabana modular (Codex, 22/12): fundo "fundo_cabana_neutro" (FundoQuarto, offset (64,16) a 0,5) e as
+## peças com a sombra de contato no PNG, postas pela origem na arte do fundo e pela base de cada uma.
+const STOVE_TEXTURE := preload("res://assets/interior/fogao_cabana_apagado.png")
+const SHELF_TEXTURE := preload("res://assets/interior/comoda_cabana.png")
+const UTENSILS_TEXTURE := preload("res://assets/interior/utensilios_cabana.png")
+## Canto da arte do fundo no mapa (offset (64,16) a 0,5).
+const ART_ORIGIN := Vector2(32, 8)
 ## Tile qualquer da camada Obstacles (ela é invisível; só a célula ocupada importa).
 const OBSTACLE_ATLAS := Vector2i(3, 2)
 
 var map: GameMap
 var stove: Interactable
 var shelf: Sprite2D
+## Utensílios na parede, acima do fogão (nível 3, com o quarto novo).
+var utensils: Sprite2D
 ## Baú de casa (mochila limitada): o sprite já existe no house.tscn; aqui ele vira objeto de Usar.
 var chest: Interactable
 
@@ -59,11 +65,23 @@ func refresh() -> void:
 			_block(cell, false)
 		shelf.queue_free()
 		shelf = null
+		utensils.queue_free()
+		utensils = null
+
+
+## Peça na arte do fundo: nó na base (ordem de profundidade), desenho a partir da origem do PNG.
+static func place_art(sprite: Sprite2D, origin: Vector2, base_y: float) -> void:
+	sprite.scale = ART_SCALE
+	sprite.centered = false
+	sprite.position = ART_ORIGIN + (origin + Vector2(0, base_y)) * ART_SCALE
+	sprite.offset = Vector2(0, -base_y)
 
 
 ## TV da sala: começa desligada; Usar liga e abre a escolha de canal (main.watch_tv). A tela (TvSet)
 ## fica por cima da arte, no mesmo lugar e tamanho.
-const TV_TEXTURE := preload("res://assets/interior/tv.png")
+const TV_TEXTURE := preload("res://assets/interior/tv_cabana.png")
+## A tela da TV da cabana fica 8 px à esquerda e 10 px acima da tela da TV antiga (a folha tv_tela).
+const TV_SCREEN_SHIFT := Vector2(-8, -10)
 var tv: Interactable
 var tv_set: TvSet
 
@@ -76,21 +94,14 @@ func _build_tv() -> void:
 	tv.cells.assign([GameData.TV_CELL])
 	var sprite := Sprite2D.new()
 	sprite.texture = TV_TEXTURE
-	sprite.material = ROOM_FINISH
-	sprite.set_instance_shader_parameter("saturation", 0.59)
-	sprite.set_instance_shader_parameter("foot_width", 0.65)
-	sprite.scale = ART_SCALE
-	sprite.centered = false
-	var tile := Vector2(map.ground.tile_set.tile_size)
-	sprite.position = map.ground.map_to_local(GameData.TV_CELL) + Vector2(-tile.x / 2, tile.y / 2)
-	sprite.offset = Vector2(0, -TV_TEXTURE.get_height())
+	place_art(sprite, Vector2(199, 98), 80)
 	tv.add_child(sprite)
 	tv_set = TvSet.new()
 	tv_set.name = "Tela"
 	tv_set.scale = sprite.scale
 	tv_set.centered = false
 	tv_set.position = sprite.position
-	tv_set.offset = sprite.offset
+	tv_set.offset = sprite.offset + TV_SCREEN_SHIFT
 	tv.add_child(tv_set)
 	map.add_interactable(tv)
 	_block(GameData.TV_CELL, true)
@@ -135,21 +146,10 @@ func _build_stove() -> void:
 	var sprite := Sprite2D.new()
 	sprite.name = "Sprite"
 	sprite.texture = STOVE_TEXTURE
-	sprite.material = ROOM_FINISH
-	sprite.set_instance_shader_parameter("saturation", 0.67)
-	sprite.scale = ART_SCALE
-	sprite.centered = false
-	# Pé do fogão no fundo da célula, como a cama e os móveis do build_interiors.
-	var tile := Vector2(map.ground.tile_set.tile_size)
-	# Posição na base (para a ordem de profundidade); o desenho sobe pelo offset.
-	sprite.position = map.ground.map_to_local(GameData.HOUSE_STOVE_CELL) + Vector2(-tile.x / 2, tile.y / 2)
-	sprite.offset = Vector2(0, -STOVE_TEXTURE.get_height())
+	place_art(sprite, Vector2(250, 69), 108)
+	# Fogo animado, luz da chama e halo (InteriorLights.MODULAR "fogao_cabana").
+	sprite.set_meta("luz_modular", {"kind": "fogao_cabana"})
 	stove.add_child(sprite)
-	var utensils := Sprite2D.new()
-	utensils.texture = preload("res://assets/interior/utensilios.png")
-	utensils.scale = ART_SCALE
-	utensils.position = sprite.position + Vector2(32, -STOVE_TEXTURE.get_height() * ART_SCALE.y - 10)
-	stove.add_child(utensils)
 	map.add_interactable(stove)
 	_block(GameData.HOUSE_STOVE_CELL, true)
 
@@ -158,16 +158,16 @@ func _build_shelf() -> void:
 	shelf = Sprite2D.new()
 	shelf.name = "EstanteQuarto"
 	shelf.texture = SHELF_TEXTURE
-	shelf.material = ROOM_FINISH
-	shelf.set_instance_shader_parameter("shadow_shift", -2.0)
-	shelf.scale = ART_SCALE
-	shelf.centered = false
-	var tile := Vector2(map.ground.tile_set.tile_size)
-	var first: Vector2i = GameData.HOUSE_SHELF_CELLS[0]
-	shelf.position = map.ground.map_to_local(first) + Vector2(-tile.x / 2, tile.y / 2)
-	shelf.offset = Vector2(0, -SHELF_TEXTURE.get_height())
+	place_art(shelf, Vector2(66, 114), 64)
 	var props := map.get_node_or_null("Props")
 	(props if props != null else map).add_child(shelf)
+	# Utensílios pendurados acima do fogão: na camada dos tapetes (logo acima do fundo, atrás de tudo).
+	utensils = Sprite2D.new()
+	utensils.name = "Utensilios"
+	utensils.texture = UTENSILS_TEXTURE
+	place_art(utensils, Vector2(288, 31), 43)
+	var wall := map.get_node_or_null("TapetesCabana")
+	(wall if wall != null else map).add_child(utensils)
 	for cell in GameData.HOUSE_SHELF_CELLS:
 		_block(cell, true)
 

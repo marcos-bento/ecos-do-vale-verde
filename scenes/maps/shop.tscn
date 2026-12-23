@@ -2,18 +2,17 @@
 
 [ext_resource type="Script" path="res://scripts/maps/game_map.gd" id="1_kq7ht"]
 [ext_resource type="TileSet" path="res://assets/tilesets/interior_tileset.tres" id="2_0adoa"]
-[ext_resource type="Texture2D" path="res://assets/interior/mercadorias.png" id="3_f7yac"]
-[ext_resource type="Texture2D" path="res://assets/interior/estante.png" id="4_acmm1"]
-[ext_resource type="Texture2D" path="res://assets/interior/vaso.png" id="5_7imlj"]
-[ext_resource type="Texture2D" path="res://assets/interior/balcao.png" id="6_d3u4o"]
+[ext_resource type="Texture2D" path="res://assets/interior/mercadorias_emporio.png" id="3_f7yac"]
+[ext_resource type="Texture2D" path="res://assets/interior/estante_emporio.png" id="4_acmm1"]
+[ext_resource type="Texture2D" path="res://assets/interior/vaso_esq_emporio.png" id="5_7imlj"]
+[ext_resource type="Texture2D" path="res://assets/interior/balcao_emporio.png" id="6_d3u4o"]
 [ext_resource type="PackedScene" path="res://scenes/npc/npc.tscn" id="7_uw6gw"]
 [ext_resource type="Script" path="res://scripts/npc/npc.gd" id="8_klco8"]
 [ext_resource type="Script" path="res://scripts/maps/interactable.gd" id="9_bw7wb"]
-[ext_resource type="Texture2D" path="res://assets/interior/fundo_emporio.png" id="bg_interior"]
-
-[ext_resource type="ShaderMaterial" path="res://assets/interior/vaso_luz.tres" id="vaso_luz"]
-
-[ext_resource type="PackedScene" path="res://assets/interior/luz_janela.tscn" id="janela_luz"]
+[ext_resource type="Texture2D" path="res://assets/interior/fundo_emporio_neutro.png" id="bg_interior"]
+[ext_resource type="Texture2D" path="res://assets/interior/vaso_dir_emporio.png" id="10_vasod"]
+[ext_resource type="Texture2D" path="res://assets/interior/tapete_emporio.png" id="11_tapete"]
+[ext_resource type="Texture2D" path="res://assets/interior/capacho_emporio.png" id="12_capacho"]
 
 [node name="Shop" type="Node2D" unique_id=1499702685]
 script = ExtResource("1_kq7ht")
@@ -37,81 +36,49 @@ tile_map_data = PackedByteArray("AAADAAUAAAAAAAIAAAAEAAUAAAABAAIAAAAFAAUAAAABAAI
 tile_set = ExtResource("2_0adoa")
 collision_enabled = false
 
-[node name="LuzDasJanelas" type="TileMapLayer" parent="." unique_id=1855222763]
-tile_map_data = PackedByteArray("AAAEAAIAAAACAAMAAAAFAAIAAAACAAMAAAA=")
-tile_set = ExtResource("2_0adoa")
-collision_enabled = false
+[node name="TapetesEmporio" type="Node2D" parent="."]
 
-[node name="Janela4" parent="LuzDasJanelas" instance=ExtResource("janela_luz")]
-position = Vector2(144, 74)
-
-[node name="Janela5" parent="LuzDasJanelas" instance=ExtResource("janela_luz")]
-position = Vector2(176, 74)
-
-[node name="SombrasDosMoveis" type="Node2D" parent="." unique_id=2021737249]
-
-[node name="@Sprite2D@8" type="Sprite2D" parent="SombrasDosMoveis" unique_id=1649458581]
-modulate = Color(0.23, 0.19, 0.18, 0.38)
-position = Vector2(33, 93)
-scale = Vector2(0.5, 0.25)
-texture = ExtResource("3_f7yac")
+[node name="Tapete" type="Sprite2D" parent="TapetesEmporio"]
+position = Vector2(95.5, 159.5)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("11_tapete")
 centered = false
-region_enabled = true
-region_rect = Rect2(0, 100, 126, 12)
 
-[node name="@Sprite2D@9" type="Sprite2D" parent="SombrasDosMoveis" unique_id=1632745055]
-modulate = Color(0.23, 0.19, 0.18, 0.38)
-position = Vector2(225, 93)
-scale = Vector2(0.5, 0.25)
-texture = ExtResource("4_acmm1")
+[node name="Capacho" type="Sprite2D" parent="TapetesEmporio"]
+position = Vector2(130, 231.5)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("12_capacho")
 centered = false
-region_enabled = true
-region_rect = Rect2(0, 100, 128, 12)
-
-
-
-[node name="@Sprite2D@13" type="Sprite2D" parent="SombrasDosMoveis" unique_id=329750082]
-modulate = Color(0.23, 0.19, 0.18, 0.38)
-position = Vector2(97, 125)
-scale = Vector2(0.5, 0.25)
-texture = ExtResource("6_d3u4o")
-centered = false
-region_enabled = true
-region_rect = Rect2(0, 68, 192, 12)
 
 [node name="Props" type="Node2D" parent="." unique_id=1480329258]
 
 [node name="Mercadorias" type="Sprite2D" parent="Props" unique_id=1907284279]
-position = Vector2(64, 94)
+position = Vector2(32, 95.5)
 texture = ExtResource("3_f7yac")
 scale = Vector2(0.5, 0.5)
 centered = false
-offset = Vector2(-64, -112)
+offset = Vector2(0, -117)
 
 [node name="Estante" type="Sprite2D" parent="Props" unique_id=1306773390]
-position = Vector2(256, 94)
+position = Vector2(222, 95)
 texture = ExtResource("4_acmm1")
 scale = Vector2(0.5, 0.5)
 centered = false
-offset = Vector2(-64, -112)
+offset = Vector2(0, -116)
 
 [node name="Vaso" type="Sprite2D" parent="Props" unique_id=811945683]
-position = Vector2(48, 222)
+position = Vector2(36.5, 222)
 texture = ExtResource("5_7imlj")
-material = ExtResource("vaso_luz")
-instance_shader_parameters/window_side = 1.0
 centered = false
 scale = Vector2(0.5, 0.5)
-offset = Vector2(-20, -60)
+offset = Vector2(0, -59)
 
 [node name="@Sprite2D@11" type="Sprite2D" parent="Props" unique_id=877585562]
-position = Vector2(272, 222)
-texture = ExtResource("5_7imlj")
-material = ExtResource("vaso_luz")
-instance_shader_parameters/window_side = -1.0
+position = Vector2(260, 222)
+texture = ExtResource("10_vasod")
 centered = false
 scale = Vector2(0.5, 0.5)
-offset = Vector2(-20, -60)
+offset = Vector2(0, -59)
 
 [node name="NPCs" type="Node2D" parent="." unique_id=1900772359]
 
@@ -129,11 +96,11 @@ display_name = "Balcão"
 cells = Array[Vector2i]([Vector2i(3, 3), Vector2i(4, 3), Vector2i(5, 3)])
 
 [node name="Balcao" type="Sprite2D" parent="Interactables/Balcão" unique_id=1807188721]
-position = Vector2(144, 126)
+position = Vector2(93, 127.5)
 texture = ExtResource("6_d3u4o")
 scale = Vector2(0.5, 0.5)
 centered = false
-offset = Vector2(-96, -80)
+offset = Vector2(0, -84)
 
 [node name="Porta" type="Node2D" parent="Interactables" unique_id=1843309313]
 script = ExtResource("9_bw7wb")

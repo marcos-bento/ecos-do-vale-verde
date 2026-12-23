@@ -1,0 +1,22 @@
+Assinatura pessoal "Marcos Bento apresenta"
+==========================================
+
+Pasta independente: copie assets/marca_pessoal/ inteira para outro projeto Godot 4
+(mantendo o caminho res://assets/marca_pessoal/, ou ajuste a constante DIR em assinatura.gd).
+
+Uso:
+  var assinatura = load("res://assets/marca_pessoal/assinatura.tscn").instantiate()
+  add_child(assinatura)
+  await assinatura.finished
+  assinatura.queue_free()
+
+Arquivos:
+  mb_simbolo.png               monograma MB parado (128x128)
+  mb_simbolo_anim.png          MB se desenhando, 8 quadros de 128x128
+  marcos_bento_apresenta.png   texto da abertura (384x96)
+  marcos_bento.png             só o nome, para créditos (384x48)
+  marca_completa_1280x720.png  composição estática (sem animação)
+  nota_assinatura.wav          nota suave de piano (sintetizada para esta marca, livre de licença)
+  assinatura.gd / .tscn        a cena pronta: fundo, desenho do MB, texto com a nota, pulo por tecla
+
+Opções da cena: skippable (qualquer tecla pula) e audio_bus (barramento da nota; usa Master se não existir).

@@ -25,7 +25,7 @@ const GESTURES := {"cumprimentar": [0, 10.0], "conversar": [1, 9.0], "rir": [2, 
 const WORK := {
 	"tiao": {"sheet": "tiao_horta", "fps": 6.0, "maps": ["village"], "from": 840, "to": 1080, "pause": 3.0},
 	"cida": {"sheet": "cida_atendimento", "fps": 6.0, "maps": ["shop"], "pause": 6.0},
-	"joana": {"sheet": "joana_forja", "fps": 12.0, "maps": ["village"], "pause": 2.0},
+	"joana": {"sheet": "joana_forja", "fps": 12.0, "maps": ["village", "oficina_joana"], "pause": 2.0},
 	"helena": {"sheet": "helena_cha", "fps": 6.0, "maps": ["casa_cida"], "pause": 4.0},
 	"juca": {"sheet": "juca_moeda", "fps": 7.0, "maps": ["village"], "pause": 5.0, "need": "moedinha"},
 	"lina": {"sheet": "lina_desenho", "fps": 8.0, "maps": ["village"], "pause": 2.0},

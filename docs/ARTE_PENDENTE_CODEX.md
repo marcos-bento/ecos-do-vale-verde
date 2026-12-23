@@ -1,3 +1,31 @@
+## 22/12/2026 (tarde): assinatura e abertura instaladas (Claude)
+
+A assinatura "Marcos Bento apresenta" (pasta `assets/marca_pessoal/`, independente do jogo) e a abertura do Vale Verde (fundo, muda e título) estão no jogo, nos tempos e posições da prévia. O título também substituiu o logo antigo no menu, em 240×80. Não há pedido de arte aberto.
+
+## 22/12/2026: pedido de arte, assinatura "Marcos Bento apresenta" e abertura do jogo (Claude)
+
+O logo do Godot saiu da abertura (hoje fica uma tela preta enquanto carrega). No lugar dele entram duas telas curtas antes do menu, nesta ordem:
+
+1. **A assinatura pessoal do Marcos, genérica.** É a marca dele para usar em vários projetos (jogos e outros), então **não pode ter nada do Vale Verde**: nada de fazenda, plantas, paleta do jogo ou letra do jogo. Visual neutro e atemporal, que funcione sobre fundo escuro. **Sem nenhuma menção a IA e sem logo de engine.**
+2. **A abertura deste jogo**, depois da assinatura, com a cara do Vale Verde.
+
+O Claude faz as cenas, os tempos, o som e o atalho para pular (qualquer tecla ou clique pula as duas); do Codex vem a arte.
+
+**Pedido de arte, parte 1: assinatura genérica (prioridade).** Guardar numa pasta própria, `assets/marca_pessoal/`, para o Marcos copiar para outros projetos sem mexer em nada.
+1. Símbolo: um monograma "MB" (ou outro símbolo simples a partir das iniciais) em pixel art, que fique bem pequeno (ícone) e grande (tela de abertura).
+   - `assets/marca_pessoal/mb_simbolo.png`: transparente, 128×128.
+   - `assets/marca_pessoal/mb_simbolo_anim.png`: o símbolo aparecendo, uma fila de 8 quadros de 128×128 (1024×128), transparente, com o último quadro igual ao símbolo parado. Sugestão: os pixels se montam ou uma luz percorre o traço. Mesmo ponto central em todos os quadros.
+2. Texto: `assets/marca_pessoal/marcos_bento_apresenta.png`, transparente, até 640×160. "Marcos Bento" em destaque e "apresenta" menor, logo abaixo, em letra de pixel legível. Cor clara neutra (branco quente ou cinza claro) com contorno escuro.
+3. Versão sem "apresenta": `assets/marca_pessoal/marcos_bento.png`, transparente, até 640×96, para créditos e outros usos.
+4. Opcional: `assets/marca_pessoal/marca_completa_1280x720.png`, a composição pronta (símbolo + texto) sobre fundo escuro liso, para usar como imagem estática em projetos sem animação.
+
+**Pedido de arte, parte 2: abertura do Vale Verde (depois da parte 1).**
+5. Muda brotando: `assets/ui/abertura/muda_anim.png`, uma fila de 8 quadros de 96×96 (768×96), fundo transparente, pixel art no estilo do jogo. Quadro 1: só o montinho de terra; quadros 2 a 7: o broto sai e abre duas folhas; quadro 8: a muda completa, que fica parada. Mesma base de terra e mesmo ponto central em todos os quadros.
+6. Logo do título "Ecos do Vale Verde": `assets/ui/logo_titulo.png`, transparente, até 960×320, pixel art, com um elemento do vale (folhas, colinas, a lanterna do coreto ou o riacho) integrado às letras. Vai na abertura do jogo (a muda brota e o título aparece) e no topo do menu principal.
+7. Opcional: `assets/ui/abertura/fundo_abertura.png`, 1280×720, fundo escuro com textura sutil (terra à noite, vinheta leve). Se não vier, o Claude usa uma cor lisa.
+
+Mandar uma prévia de cada parte montada como vai aparecer. O Claude coloca tudo na vitrine "Arte nova" da Debug Room ao instalar.
+
 ## 21/12/2026 (tarde): entrega instalada (Claude)
 
 O ícone do Chá do Luar, os pais da Lina (caminhada, aceno e retratos) e a turma da Rosa estão no jogo e na vitrine da Debug Room. A roupa de praia da Rosa virou um Easter egg (sábado à noite, na casa dela). Não há pedido de arte aberto.

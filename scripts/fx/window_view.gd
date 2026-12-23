@@ -95,7 +95,10 @@ static func attach(map: GameMap) -> WindowView:
 		view.free()
 		return null
 	map.add_child(view)
-	view._build_beams(map)
+	# Fundo modular com a luz do sol pintada (iluminacao/sol/, o InteriorLights acende): sem os feixes
+	# calculados por cima, para não somar duas luzes.
+	if not view._has_painted_sun():
+		view._build_beams(map)
 	view.update()
 	return view
 
@@ -150,6 +153,21 @@ func _scan(map: GameMap) -> void:
 				floor_light.append(patch)
 
 
+## Algum vidro deste mapa é de um fundo com a luz do sol pintada (InteriorLights.sun_path)?
+func _has_painted_sun() -> bool:
+	for glass in overlays:
+		if InteriorLights.sun_path(String(glass.get_meta("view_base"))) != "":
+			return true
+	return false
+
+
+## Luz do sol que entra agora (0..1): a do dia, sem a noite, e nada com o céu fechado. O InteriorLights
+## usa a mesma conta para a camada de sol pintada dos fundos modulares.
+static func sun_amount(minutes: float, weather_id: String) -> float:
+	var spec: Array = WEATHER.get(weather_id, WEATHER["sol"])
+	return (1.0 - DayNight.night_amount(minutes)) * float(spec[4]) * (1.0 - float(spec[0]))
+
+
 ## Põe a vista por cima de um sprite com janela pintada. `own` = o próprio sprite já é a cópia.
 func _cover(sprite: Sprite2D, region: Rect2, own := false) -> void:
 	var glass := sprite if own else Sprite2D.new()
@@ -158,6 +176,8 @@ func _cover(sprite: Sprite2D, region: Rect2, own := false) -> void:
 		glass.centered = sprite.centered
 		glass.offset = sprite.offset
 		sprite.add_child(glass)
+		# A vista vai logo acima do fundo, antes das outras camadas dele (sol, luar, reflexo dos vidros).
+		sprite.move_child(glass, 0)
 	if region.has_area():
 		glass.region_enabled = true
 		glass.region_rect = region
@@ -184,6 +204,10 @@ static func mask_for(path: String) -> Texture2D:
 ## Arte e máscara da vista na estação: [textura, máscara].
 static func view_for(base_path: String, season: String) -> Array:
 	var suffix: String = SeasonArt.SUFFIX.get(season, "")
+	# Fundos modulares do Codex (22/12, "_neutro" e a oficina): o vidro é transparente, sem paisagem
+	# pintada; a primavera também vem de vistas/ (<nome>_primavera.png), senão a janela ficaria vazia.
+	if suffix == "" and ResourceLoader.exists(VIEWS_DIR + base_path.get_file().get_basename() + "_primavera.png"):
+		suffix = "_primavera"
 	if suffix != "":
 		var art := VIEWS_DIR + base_path.get_file().get_basename() + suffix + ".png"
 		var mask := VIEWS_DIR + base_path.get_file().get_basename() + suffix + "_janelas.png"

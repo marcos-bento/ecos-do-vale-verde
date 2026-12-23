@@ -192,7 +192,7 @@ func _test_marriage() -> void:
 	_check(title == "noivo", "Na caixa de fala: noivo (e depois, seu marido)")
 	GameState.spouse = "joana"
 	var joana := GameData.npc_slot("joana", 600, false)
-	_check(joana.get("map", "") == "village" and joana.get("cell", Vector2i.ZERO) == Vector2i(34, 8), "Casada, a Joana continua na forja de dia")
+	_check(joana.get("map", "") == "oficina_joana" and joana.get("cell", Vector2i.ZERO) == GameData.JOANA_FORGE_CELL, "Casada, a Joana continua na forja de dia")
 	GameState.spouse = ""
 
 

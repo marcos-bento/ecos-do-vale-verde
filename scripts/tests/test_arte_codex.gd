@@ -53,10 +53,11 @@ func _npc(npc_id: String) -> Npc:
 
 func _test_oficios() -> void:
 	_fresh(5, 600)
-	await _main.change_map("village", "", false, true)
+	# 23/12: a Joana trabalha dentro da oficina (mapa novo).
+	await _main.change_map("oficina_joana", "", false, true)
 	await get_tree().process_frame
 	var joana := _npc("joana")
-	_check(joana != null and joana.can_work(), "Joana na Vila, de manhã: pode trabalhar na forja")
+	_check(joana != null and joana.can_work(), "Joana na oficina, de manhã: pode trabalhar na forja")
 	if joana != null:
 		joana.play_work()
 		_check(joana.anim.get("kind", "") == "work" and joana.sprite.hframes == 16, "Ofício toca: folha de 16 quadros")
@@ -190,7 +191,7 @@ func _test_entrega_2() -> void:
 	await _main.change_map("house", "", false, true)
 	await get_tree().process_frame
 	var view := _main.current_map.get_node_or_null("WindowView") as WindowView
-	_check(view != null and view.overlays.any(func(g: Sprite2D) -> bool: return g.texture.resource_path.ends_with("vistas/fundo_quarto_inverno.png")), "Janela do quarto com a vista de inverno")
+	_check(view != null and view.overlays.any(func(g: Sprite2D) -> bool: return g.texture.resource_path.ends_with("vistas/fundo_cabana_neutro_inverno.png")), "Janela do quarto com a vista de inverno")
 	_check(BedRoutine.begin(_main.current_map, _main.player, BedRoutine.WAKE) and not _main.player.visible \
 		and BedRoutine.bed(_main.current_map).texture.resource_path.ends_with("acordar_inverno.png"), "Acordar na cama, de pijama de inverno")
 	BedRoutine.finish(_main.current_map, _main.player)

@@ -114,7 +114,7 @@ func _ready() -> void:
 	title_label.add_theme_color_override("font_color", UiSkin.INK_TITLE)
 	box.add_child(title_label)
 	hint_label = Label.new()
-	hint_label.text = "←/→ página · ↑/↓ seção · 1–4 estação · N dia/noite · Esc fecha"
+	hint_label.text = "←/→ página · ↑/↓ seção · 1–4 estação · N dia/noite · A abertura · Esc fecha"
 	hint_label.add_theme_font_size_override("font_size", 9)
 	hint_label.add_theme_color_override("font_color", UiSkin.INK_SOFT)
 	box.add_child(hint_label)
@@ -133,6 +133,22 @@ func open() -> void:
 	get_tree().paused = true
 
 
+## Toca a abertura (assinatura + Vale Verde) por cima da vitrine, sem ir para o menu.
+func replay_opening() -> void:
+	if get_node_or_null("Abertura") != null:
+		return
+	var holder := CanvasLayer.new()
+	holder.name = "Abertura"
+	holder.layer = 60
+	holder.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(holder)
+	var opening: Abertura = (load("res://scenes/ui/abertura.tscn") as PackedScene).instantiate()
+	opening.go_to_menu = false
+	opening.size = VIEW
+	holder.add_child(opening)
+	opening.finished.connect(holder.queue_free)
+
+
 func close() -> void:
 	get_tree().paused = false
 	queue_free()
@@ -140,6 +156,18 @@ func close() -> void:
 
 static func _path(rel: String) -> String:
 	return "res://assets/%s.png" % rel
+
+
+## Interiores modulares do Codex (22/12): fundos "_neutro" (o luar aparece com N) e as peças novas.
+const MODULAR_ROOMS := ["cabana", "emporio", "casa_tiao", "casa_cida", "carpintaria", "casa_marina", "casa_rafa",
+	"casa_elias", "posto_saude", "escola", "casa_rosa", "casa_tonho", "pousada", "pousada_quartos", "cooperativa",
+	"galinheiro", "curral", "estufa"]
+const MODULAR_PIECES := ["cama_cabana", "comoda_cabana", "fogao_cabana_apagado", "mesa_cabana", "bau_cabana",
+	"tv_cabana", "utensilios_cabana", "vaso_esq_cabana", "vaso_dir_cabana", "tapete_cabana", "capacho_cabana",
+	"balcao_emporio", "mercadorias_emporio", "estante_emporio", "vaso_esq_emporio", "vaso_dir_emporio",
+	"tapete_emporio", "capacho_emporio", "forja_oficina_joana", "bancada_oficina_joana", "barril_oficina_joana",
+	"armario_oficina_joana", "carvao_oficina_joana", "lenha_oficina_joana", "painel_oficina_joana",
+	"tapete_oficina_joana"]
 
 
 ## Todas as seções da vitrine, na ordem em que aparecem.
@@ -160,6 +188,16 @@ static func build_sections() -> Array:
 	for i in range(1, 5):
 		guests.append({"p": _path("characters/npc_turma_rosa_0%d" % i), "label": "turma da Rosa %d" % i})
 	out.append(["Pais da Lina e turma da Rosa", 0.5, guests])
+	# 22/12: a assinatura pessoal (independente do jogo) e a abertura do Vale Verde. A tecla A toca as
+	# duas de novo, por cima da vitrine.
+	out.append(["Assinatura Marcos Bento (A: rever a abertura)", 0.5, [
+		{"p": "res://assets/marca_pessoal/mb_simbolo_anim.png", "label": "MB se desenhando (8 quadros)"},
+		{"p": "res://assets/marca_pessoal/mb_simbolo.png", "label": "MB parado"},
+		{"p": "res://assets/marca_pessoal/marcos_bento_apresenta.png", "label": "apresenta"},
+		{"p": "res://assets/marca_pessoal/marcos_bento.png", "label": "créditos"}]])
+	out.append(["Abertura do Vale Verde e título (A: rever)", 0.5, [
+		{"p": "res://assets/ui/abertura/muda_anim.png", "label": "muda brotando (8 quadros)"},
+		{"p": "res://assets/ui/logo_titulo.png", "label": "título (no menu, 240×80)"}]])
 	var expressions: Array = []
 	for id: String in EXPRESSION_NPCS:
 		var faces: Array = [_path("ui/retrato_" + id)]
@@ -446,6 +484,24 @@ static func build_sections() -> Array:
 			"mine/lampiao_dito", "mine/pedra_mae", "fx/noturno/lampiao_dito_rancho_2x", "fx/noturno/lampiao_dito_halo_2x", "road/ponte_cheia_2x"]:
 		hist.append({"p": _path(rel), "k": 1.0 if rel.begins_with("items/") else 0.5, "label": rel.get_file()})
 	out.append(["História 4, 5 e Ano 2 (Codex, 21/12)", 0.5, hist])
+	var rooms: Array = []
+	for room: String in MODULAR_ROOMS:
+		var base := "fundo_%s_neutro" % room
+		var layers: Array = []
+		if ResourceLoader.exists(_path("interior/iluminacao/janelas/" + base)):
+			layers.append(_path("interior/iluminacao/janelas/" + base))
+		rooms.append({"p": _path("interior/" + base), "k": 0.25, "layers": layers, "label": room})
+	rooms.append({"p": _path("interior/fundo_oficina_joana"), "k": 0.25, "label": "oficina da Joana (mapa novo)"})
+	out.append(["Interiores modulares: fundos neutros (luar com N)", 0.5, rooms])
+	out.append(["Cabana, Empório e oficina da Joana: peças (Codex, 22/12)", 0.5,
+		MODULAR_PIECES.map(func(f: String) -> Dictionary: return {"p": _path("interior/" + f), "label": f})])
+	out.append(["Luzes modulares animadas", 0.5, [
+		{"p": _path("interior/fogao_cabana_anim"), "h": 4, "v": 4, "frames": 16, "fps": 10.0, "label": "fogão da cabana"},
+		{"p": _path("interior/luz_fogao_cabana_anim"), "h": 4, "v": 4, "frames": 16, "fps": 10.0, "label": "luz do fogão"},
+		{"p": _path("interior/halo_fogao_cabana"), "label": "halo do fogão"},
+		{"p": _path("interior/brasas_oficina_joana_anim"), "h": 8, "v": 1, "frames": 8, "fps": 9.0, "label": "brasas da forja"},
+		{"p": _path("interior/halo_forja_oficina_joana"), "label": "halo da forja"},
+		{"p": _path("interior/rafa/luz_vermelha"), "k": 0.25, "label": "luz vermelha do Rafa (ter e sex, 19h-22h)"}]])
 	out.append(["Eco final (1280×720 reduzido)", 0.22, [{"p": _path("ecos/eco_final"), "label": "eco_final"}]])
 	return out
 
@@ -619,6 +675,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		set_season(SEASONS[event.keycode - KEY_1])
 	elif event is InputEventKey and event.keycode == KEY_N:
 		toggle_night()
+	elif event is InputEventKey and event.keycode == KEY_A:
+		replay_opening()
 	else:
 		return
 	get_viewport().set_input_as_handled()

@@ -32,6 +32,57 @@ const ORIGINALS := {
 	"res://assets/interior/fogao_lenha_tonho.png": "fogao_lenha_tonho",
 	"res://assets/interior/lampiao_banquinho.png": "lampiao_banquinho",
 }
+## Luzes modulares (Codex, 22/12): o móvel fica sempre com a arte apagada e, aceso, ganha por cima o
+## halo, a folha de brilho ("luz") e a folha da chama, nessa ordem, unshaded (a noite não apaga) e
+## com alfa normal. O mapa marca o móvel com a meta "luz_modular" = {"kind", "phase", e opcionalmente
+## "halo"/"halo_at" para um halo próprio daquela peça}. Posições em px da arte 2× a partir do canto
+## do PNG do móvel. "grid" = colunas × linhas das folhas (1×1 = realce parado, sem chama);
+## "mode": "night" acende no fim da tarde, "always" fica aceso o dia todo (o forno da padaria).
+const MODULAR := {
+	"lampiao_posto": {"dir": "posto_saude/", "glow": "luz_lampiao_posto_anim", "flame": "chama_lampiao_posto_anim",
+		"grid": Vector2i(4, 4), "fps": 10.0, "halo": "halo_lampiao_posto", "halo_at": Vector2(-95, -37), "alpha": 0.65},
+	"lampiao_escola": {"dir": "escola/", "glow": "luz_lampiao_escola_anim", "flame": "chama_lampiao_escola_anim",
+		"grid": Vector2i(4, 4), "fps": 10.0, "halo": "halo_lampiao_escola", "halo_at": Vector2(-93, -37), "alpha": 0.65},
+	"lampiao_cooperativa": {"dir": "cooperativa/", "glow": "luz_lampiao_cooperativa_anim", "flame": "chama_lampiao_cooperativa_anim",
+		"grid": Vector2i(4, 4), "fps": 10.0, "halo": "halo_lampiao_cooperativa", "halo_at": Vector2(-85, -37), "alpha": 0.65},
+	"lampiao_estufa": {"dir": "estufa/", "glow": "luz_lampiao_estufa_anim", "flame": "chama_lampiao_estufa_anim",
+		"grid": Vector2i(4, 4), "fps": 10.0, "halo": "halo_lampiao_estufa_central", "halo_at": Vector2(-85, -13), "alpha": 0.65},
+	"lampiao_banquinho": {"dir": "casa_tonho/", "glow": "luz_lampiao_banquinho_anim", "flame": "chama_lampiao_banquinho_anim",
+		"grid": Vector2i(4, 4), "fps": 10.0, "halo": "halo_lampiao", "halo_at": Vector2(-105, -83), "alpha": 0.65},
+	"fogao_tonho": {"dir": "casa_tonho/", "glow": "luz_fogao_lenha_tonho_anim", "flame": "chama_fogao_lenha_tonho_anim",
+		"grid": Vector2i(4, 4), "fps": 10.0, "halo": "halo_fogao", "halo_at": Vector2(-76, -26), "alpha": 0.65},
+	"fogao_rosa": {"dir": "casa_rosa/", "glow": "luz_fogao_rosa_anim", "flame": "chama_fogao_rosa_anim",
+		"grid": Vector2i(8, 1), "fps": 8.0, "halo": "halo_fogao", "halo_at": Vector2(-27, 27), "alpha": 0.65},
+	"leitura_rosa": {"dir": "casa_rosa/", "glow": "luz_leitura_rosa", "flame": "",
+		"grid": Vector2i(1, 1), "fps": 0.0, "halo": "halo_leitura_rosa", "halo_at": Vector2(-7, -49), "alpha": 0.7},
+	"fogao_cida": {"dir": "casa_cida/", "glow": "luz_fogao_cida_anim", "flame": "chama_fogao_cida_anim",
+		"grid": Vector2i(8, 1), "fps": 8.0, "halo": "halo_fogao", "halo_at": Vector2(-78, -14), "alpha": 0.63},
+	"fogao_tiao": {"dir": "tiao/", "glow": "luz_fogao_tiao_anim", "flame": "chama_fogao_tiao_anim",
+		"grid": Vector2i(8, 1), "fps": 8.0, "halo": "halo_fogao", "halo_at": Vector2(-78, -14), "alpha": 0.63},
+	"lampiao_tiao": {"dir": "tiao/", "glow": "luz_lampiao_banquinho_tiao_anim", "flame": "chama_lampiao_banquinho_tiao_anim",
+		"grid": Vector2i(8, 1), "fps": 8.0, "halo": "halo_lampiao_banquinho", "halo_at": Vector2(-98, -93), "alpha": 0.61},
+	"velas_tiao": {"dir": "tiao/", "glow": "luz_velas_trio_tiao_anim", "flame": "chama_velas_trio_tiao_anim",
+		"grid": Vector2i(8, 1), "fps": 8.0, "halo": "halo_velas_trio", "halo_at": Vector2(-138, -100), "alpha": 0.55},
+	"forno_padaria": {"dir": "pousada/", "glow": "luz_forno_padaria_anim", "flame": "chama_forno_padaria_anim",
+		"grid": Vector2i(4, 4), "fps": 10.0, "halo": "halo_forno_padaria", "halo_at": Vector2(-20, -12), "alpha": 0.6, "mode": "always"},
+	"abajur_pousada": {"dir": "pousada/", "glow": "luz_abajur_pousada", "flame": "",
+		"grid": Vector2i(1, 1), "fps": 0.0, "halo": "halo_abajur_pousada", "halo_at": Vector2(-79, -70), "alpha": 0.6},
+	"arandela_pousada": {"dir": "pousada/", "glow": "luz_arandela_pousada", "flame": "",
+		"grid": Vector2i(1, 1), "fps": 0.0, "halo": "halo_arandela_pousada", "halo_at": Vector2(-79, -45), "alpha": 0.6},
+	# Aquário da Marina: a água anima sempre (a "chama" é o aquário inteiro, 8×6 quadros); a luz do
+	# vidro e o halo, atrás do móvel, só à noite.
+	"aquario": {"dir": "marina/", "glow": "aquario_luz_anim", "flame": "aquario_anim", "grid": Vector2i(8, 6), "fps": 12.5,
+		"halo": "halo_aquario", "halo_center": Vector2(80, 42), "alpha": 0.7, "mode": "always", "night_glow": true,
+		"halo_behind": true},
+	# Cabana do jogador: a folha animada tem o fogão inteiro (cobre a base apagada); a luz da chama vai por
+	# cima e o halo fica fraco de dia.
+	"fogao_cabana": {"dir": "", "glow": "luz_fogao_cabana_anim", "flame": "fogao_cabana_anim", "grid": Vector2i(4, 4), "fps": 10.0,
+		"halo": "halo_fogao_cabana", "halo_at": Vector2(-67, 14), "alpha": 0.6, "mode": "always"},
+	# Oficina da Joana: brasas na forja e o halo enquanto ela trabalha ("hours", em minutos do dia).
+	"forja_joana": {"dir": "", "glow": "", "flame": "brasas_oficina_joana_anim", "flame_at": Vector2(13, 92), "grid": Vector2i(8, 1),
+		"fps": 9.0, "halo": "halo_forja_oficina_joana", "halo_center": Vector2(76, 151), "alpha": 0.7, "mode": "hours",
+		"hours": [480, 1140]},
+}
 ## Clima -> quanto do luar passa.
 const MOON_BY_WEATHER := {"sol": 1.0, "geada": 1.0, "nublado": 0.55, "neve": 0.6, "chuva": 0.3, "tempestade": 0.15}
 ## Acima disso a peça está acesa (fim de tarde em diante).
@@ -44,6 +95,11 @@ static var debug_night := -1.0
 ## [{sprite, day_texture, day_hframes, day_vframes, lit_texture, halo, alpha, phase}]
 var sources: Array[Dictionary] = []
 var moons: Array[Sprite2D] = []
+## Camadas de sol pintado dos fundos modulares (iluminacao/sol/<fundo>), acesas pela luz que entra.
+var suns: Array[Sprite2D] = []
+## [{sprite, kind, halo, glow, flame, frames, fps, alpha, phase, always}]
+var modular: Array[Dictionary] = []
+var sun := 0.0
 var night := 0.0
 var lit := false
 var _time := 0.0
@@ -59,7 +115,7 @@ static func attach(map: Node) -> InteriorLights:
 	var node := InteriorLights.new()
 	node.name = "InteriorLights"
 	node.scan(map)
-	if node.sources.is_empty() and node.moons.is_empty():
+	if node.sources.is_empty() and node.moons.is_empty() and node.suns.is_empty() and node.modular.is_empty():
 		node.free()
 		return null
 	map.add_child(node)
@@ -150,6 +206,14 @@ static func source_kind(texture: Texture2D) -> String:
 	return ""
 
 
+## Sol pintado (fundos modulares do Codex, 22/12) para a arte com este caminho ("" se não tem).
+static func sun_path(texture_path: String) -> String:
+	if not texture_path.begins_with("res://assets/interior/"):
+		return ""
+	var path := DIR + "sol/" + texture_path.get_file()
+	return path if ResourceLoader.exists(path) else ""
+
+
 ## Projeção de luar para o fundo com esta textura ("" se não tem).
 static func moon_path(texture: Texture2D) -> String:
 	if texture == null or not texture.resource_path.begins_with("res://assets/interior/"):
@@ -164,13 +228,81 @@ func scan(map: Node) -> void:
 		# As cópias de vidro do WindowView (com shader) ficam de fora: o luar vai uma vez, no fundo.
 		if sprite.has_meta("luz_noturna") or sprite.name == "Luar" or sprite.name == "Halo" or sprite.material is ShaderMaterial:
 			continue
+		if sprite.has_meta("luz_modular"):
+			_add_modular(sprite, sprite.get_meta("luz_modular"))
+			continue
 		var moon := moon_path(sprite.texture)
 		if moon != "":
+			var sun_art := sun_path(sprite.texture.resource_path)
+			if sun_art != "":
+				suns.append(_overlay(sprite, sun_art, "Sol"))
 			_add_moon(sprite, moon)
 			continue
 		var kind := source_kind(sprite.texture)
 		if kind != "":
 			_add_source(sprite, kind)
+
+
+## Cópia filha do fundo com outra arte, na mesma transformação (sol pintado), começando apagada.
+func _overlay(backdrop: Sprite2D, path: String, layer_name: String) -> Sprite2D:
+	var layer := Sprite2D.new()
+	layer.name = layer_name
+	layer.texture = load(path)
+	layer.centered = backdrop.centered
+	layer.offset = backdrop.offset
+	layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	layer.modulate.a = 0.0
+	backdrop.add_child(layer)
+	return layer
+
+
+## Camada da luz modular: filha do móvel, no canto do PNG + `at`, unshaded e começando escondida.
+static func _modular_layer(sprite: Sprite2D, texture: Texture2D, at: Vector2, grid: Vector2i, layer_name: String) -> Sprite2D:
+	var layer := Sprite2D.new()
+	layer.name = layer_name
+	layer.texture = texture
+	layer.centered = false
+	layer.hframes = grid.x
+	layer.vframes = grid.y
+	layer.position = sprite.offset + at
+	layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var material := CanvasItemMaterial.new()
+	material.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	layer.material = material
+	layer.visible = false
+	sprite.add_child(layer)
+	return layer
+
+
+func _add_modular(sprite: Sprite2D, spec: Dictionary) -> void:
+	sprite.set_meta("luz_noturna", true)
+	var info: Dictionary = MODULAR[String(spec["kind"])]
+	var folder := "res://assets/interior/" + String(info["dir"])
+	var grid: Vector2i = info["grid"]
+	var halo_file := String(spec.get("halo", String(info["dir"]) + String(info["halo"])))
+	var halo_texture: Texture2D = load("res://assets/interior/%s.png" % halo_file)
+	var halo_at: Vector2 = spec["halo_at"] if spec.has("halo_at") else \
+		(info["halo_at"] if info.has("halo_at") else Vector2(info["halo_center"]) - halo_texture.get_size() / 2.0)
+	var halo := _modular_layer(sprite, halo_texture, halo_at, Vector2i.ONE, "Halo")
+	halo.show_behind_parent = bool(info.get("halo_behind", false))
+	var glow: Sprite2D = null
+	if String(info["glow"]) != "":
+		glow = _modular_layer(sprite, load(folder + String(info["glow"]) + ".png"), Vector2.ZERO, grid, "Brilho")
+	var flame: Sprite2D = null
+	if String(info["flame"]) != "":
+		flame = _modular_layer(sprite, load(folder + String(info["flame"]) + ".png"), info.get("flame_at", Vector2.ZERO), grid, "Chama")
+	modular.append({"sprite": sprite, "kind": String(spec["kind"]), "halo": halo, "glow": glow, "flame": flame,
+		"frames": grid.x * grid.y, "fps": float(info["fps"]), "alpha": float(info["alpha"]),
+		"phase": float(spec.get("phase", 0)), "always": String(info.get("mode", "night")) == "always",
+		"hours": info.get("hours", []),
+		"night_glow": bool(info.get("night_glow", false))})
+
+
+## Clima que a luz de dentro considera (o mesmo das janelas: sem clima nos testes antigos, "sol").
+static func weather_now() -> String:
+	if not GameState.clock_enabled or not GameState.climate_enabled:
+		return "sol"
+	return String(GameState.weather_today)
 
 
 func _add_moon(backdrop: Sprite2D, path: String) -> void:
@@ -229,8 +361,17 @@ func night_now() -> float:
 
 func _apply(force: bool) -> void:
 	night = night_now()
-	var weather := String(GameState.weather_today)
-	var moon_alpha := night * float(MOON_BY_WEATHER.get(weather, 1.0)) * MOON_ALPHA
+	var weather := weather_now()
+	# Noite forçada (Debug Room, testes): o sol segue o inverso dela, como ao meio-dia.
+	if debug_night >= 0.0:
+		sun = (1.0 - debug_night) * WindowView.sun_amount(720.0, weather)
+	else:
+		sun = WindowView.sun_amount(DayNight.minutes_now(), weather)
+	for layer in suns:
+		if is_instance_valid(layer):
+			layer.modulate.a = sun
+			layer.visible = sun > 0.01
+	var moon_alpha := night * float(MOON_BY_WEATHER.get(String(GameState.weather_today), 1.0)) * MOON_ALPHA
 	for i in moons.size():
 		var moon = moons[i]
 		if is_instance_valid(moon):
@@ -239,6 +380,33 @@ func _apply(force: bool) -> void:
 	var swap := force or now_lit != lit
 	lit = now_lit
 	var glow := clampf((night - LIT_FROM) / 0.35, 0.0, 1.0)
+	for m in modular:
+		if not is_instance_valid(m["sprite"]):
+			continue
+		var on: bool = m["always"] or lit
+		var strength: float = lerpf(0.45, 1.0, night) if m["always"] else glow
+		# Acesa num horário (a forja enquanto a Joana trabalha), de dia ou de noite.
+		if not (m["hours"] as Array).is_empty():
+			var minutes := DayNight.minutes_now()
+			on = minutes >= float(m["hours"][0]) and minutes < float(m["hours"][1])
+			strength = lerpf(0.6, 1.0, night)
+		# Aquário: só a "chama" (a água) fica o dia todo; brilho e halo seguem a noite.
+		var glow_on: bool = lit if m["night_glow"] else on
+		if m["night_glow"]:
+			strength = glow
+		var frame := 0
+		if m["frames"] > 1:
+			frame = int(floor(_time * float(m["fps"]) + float(m["phase"]))) % int(m["frames"])
+		for key in ["halo", "glow", "flame"]:
+			var layer = m[key]
+			if layer == null:
+				continue
+			(layer as Sprite2D).visible = on if key == "flame" else glow_on
+			if key != "halo" and m["frames"] > 1:
+				(layer as Sprite2D).frame = frame
+		(m["halo"] as Sprite2D).modulate.a = float(m["alpha"]) * strength
+		if m["glow"] != null:
+			(m["glow"] as Sprite2D).modulate.a = strength
 	for s in sources:
 		if not is_instance_valid(s["sprite"]):
 			continue

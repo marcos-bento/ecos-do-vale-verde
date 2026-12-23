@@ -35,6 +35,8 @@ const HOVER_TIME := 0.08
 
 @onready var background: CanvasLayer = $Fundo
 @onready var backdrop: MenuBackdrop = %Cenario
+const TITLE_LOGO := "res://assets/ui/logo_titulo.png"
+const TITLE_LOGO_SIZE := Vector2(240, 80)
 @onready var logo: TextureRect = %Logo
 @onready var calendar: TextureRect = %Calendario
 @onready var day_number_label: Label = %LblDiaNumero
@@ -324,7 +326,11 @@ func _apply_art() -> void:
 		var theme_override := Theme.new()
 		theme_override.default_font = font
 		theme = theme_override
-	logo.texture = load(V2_DIR + "logo.png")
+	# 22/12: o logo do título do Codex (960×320) no lugar do logo de madeira antigo, em 240×80 (metade
+	# exata da arte na tela de 1280×720, com filtro nearest).
+	logo.texture = load(TITLE_LOGO)
+	logo.custom_minimum_size = TITLE_LOGO_SIZE
+	logo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	calendar.texture = load(V2_DIR + "calendario.png")
 	leaf_cursor.texture = _texture("icon_leaf", Vector2i(12, 12), Color("#60a840"))
 	(%IconMoeda as TextureRect).texture = _texture("icon_coin", Vector2i(12, 12), GOLD)

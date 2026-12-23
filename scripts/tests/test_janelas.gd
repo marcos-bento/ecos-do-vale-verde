@@ -85,13 +85,17 @@ func _test_house() -> void:
 	await _go("house", "cama")
 	var view := _at(720, "sol")
 	_check(view != null and view.overlays.size() == 1 and view.overlays[0].get_parent().name == "FundoQuarto", "Casa: a vista cobre as janelas do fundo do quarto")
-	_check(view.floor_light.size() == 1 and view.lights.size() == 2, "Casa: mancha de sol e as duas luzes de janela ligadas à vista")
-	var patches := view.floor_light[0]
-	var light := view.lights[0]
-	_check(is_equal_approx(view.daylight, 1.0) and view.night == 0.0 and patches.visible and patches.modulate.a > 0.99 and light.energy > 0.1,
+	# Cabana modular (23/12): o sol vem pintado na camada "Sol" (InteriorLights), sem feixes calculados.
+	await _wait_frames()
+	var lights := _main.current_map.get_node_or_null("InteriorLights") as InteriorLights
+	_check(view.beams.is_empty() and lights != null and lights.suns.size() == 1, "Casa: sol pintado da cabana, sem feixes calculados")
+	var patches: Sprite2D = lights.suns[0] if lights != null and not lights.suns.is_empty() else Sprite2D.new()
+	lights._apply(true)
+	_check(is_equal_approx(view.daylight, 1.0) and view.night == 0.0 and patches.visible and patches.modulate.a > 0.5,
 		"Meio-dia de sol: luz cheia entrando")
 	_check(_param(view, "overcast") == 0.0 and _param(view, "rain") == 0.0, "Sol: céu limpo, sem chuva no vidro")
 	_at(720, "chuva")
+	lights._apply(true)
 	_check(_param(view, "overcast") > 0.8 and _param(view, "rain") == 1.0 and view.daylight < 0.5 and view.daylight > 0.2 and patches.modulate.a < 0.1,
 		"Chuva: céu cinza, chuva escorrendo, sem mancha de sol no chão")
 	_check(_mask_inside_glass(), "Máscaras: o efeito fica só no vidro (sem alfa fora, sem pegar cortina)")
@@ -100,7 +104,8 @@ func _test_house() -> void:
 	_at(720, "geada")
 	_check(_param(view, "frost") == 1.0 and view.daylight > 0.9, "Geada: céu limpo e frio, quase toda a luz")
 	_at(23 * 60, "sol")
-	_check(view.night == 1.0 and view.daylight == 0.0 and not patches.visible and not light.visible, "Noite: vidro escuro e nenhuma luz entrando")
+	lights._apply(true)
+	_check(view.night == 1.0 and view.daylight == 0.0 and not patches.visible, "Noite: vidro escuro e nenhuma luz entrando")
 	_check(_param(view, "night") == 1.0, "Noite: o shader escurece a vista")
 	# Anoitecer: entre um extremo e o outro.
 	var halfway := _at(19 * 60 + 15, "sol")
@@ -120,16 +125,21 @@ func _test_house() -> void:
 func _test_other_rooms() -> void:
 	await _go("shop", "porta")
 	var view := _at(720, "sol")
-	_check(view != null and view.overlays.size() == 1 and view.overlays[0].get_parent().name == "FundoEmporio" and view.lights.size() == 2, "Empório: vista nas duas janelas do fundo e luzes ligadas")
+	_check(view != null and view.overlays.size() == 1 and view.overlays[0].get_parent().name == "FundoEmporio" and view.beams.is_empty(), "Empório: vista nas duas janelas do fundo modular, sem feixes calculados")
 	await _go("casa_tiao", "porta")
 	view = _at(720, "nublado")
-	_check(view != null and view.overlays.size() == 1 and view.overlays[0].get_parent().name == "FundoCasa" and view.beams.size() == 3,
-		"Casa do Tião: vista nas três janelas do fundo pintado, com raio de luz em cada uma")
+	# Fundo modular (22/12): a luz do sol vem pintada (InteriorLights), sem os feixes calculados.
+	_check(view != null and view.overlays.size() == 1 and view.overlays[0].get_parent().name == "FundoCasa" and view.beams.is_empty()
+		and String(view.overlays[0].texture.resource_path).ends_with("vistas/fundo_casa_tiao_neutro_primavera.png"),
+		"Casa do Tião: vista da primavera nas janelas do fundo modular, sem feixes calculados")
 	_check(not _main.current_map.ground.visible and _main.current_map.get_node("Paredes") != null, "Casa do Tião: tiles genéricos escondidos; paredes dos cômodos montadas")
 	_check(view.daylight > 0.4 and view.daylight < 0.7 and _param(view, "overcast") > 0.5, "Nublado: meia luz e céu cinza")
 	await _go("casa_cida", "porta")
 	view = _at(720, "sol")
-	_check(view != null and view.overlays.size() == 1 and view.beams.size() == 3, "Casa da Cida: vista e luz nas três janelas")
+	await _wait_frames()
+	var cida_lights := _main.current_map.get_node_or_null("InteriorLights") as InteriorLights
+	_check(view != null and view.overlays.size() == 1 and view.beams.is_empty() and cida_lights != null and cida_lights.suns.size() == 1
+		and cida_lights.suns[0].visible, "Casa da Cida: vista nas janelas e o sol pintado aceso ao meio-dia")
 	await _go("farm", "porta_casa")
 	_check(_main.current_map.get_node_or_null("WindowView") == null, "Lá fora não há WindowView")
 
@@ -189,3 +199,8 @@ func _mask_inside_glass() -> bool:
 					if c.h * 360.0 > 38.0 and c.h * 360.0 < 70.0 and c.s > 0.2 and c.s < 0.65:
 						return false
 	return true
+
+
+func _wait_frames(n: int = 3) -> void:
+	for i in n:
+		await get_tree().process_frame

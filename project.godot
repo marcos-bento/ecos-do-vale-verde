@@ -13,9 +13,11 @@ config_version=5
 config/name="Ecos do Vale Verde"
 config/description="Jogo de fazenda 2D top-down em pixel art."
 config/version="0.1.0"
-run/main_scene="res://scenes/ui/main_menu.tscn"
+run/main_scene="res://scenes/ui/abertura.tscn"
 config/quit_on_go_back=false
 config/features=PackedStringArray("4.7", "GL Compatibility")
+boot_splash/bg_color=Color(0, 0, 0, 1)
+boot_splash/show_image=false
 config/icon="res://assets/characters/icone_jogador.png"
 
 [autoload]
