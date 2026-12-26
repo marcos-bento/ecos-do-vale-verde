@@ -154,6 +154,13 @@ func _test_quarry() -> void:
 
 ## Virada de estação com o mapa aberto: troca as texturas, sem montar de novo.
 func _test_season_turn() -> void:
+	# Pedra com musgo (Codex, 26/12): margem transparente nos lados, nas quatro folhas (antes o corte era reto).
+	var whole := true
+	for suffix: String in ["", "_verao", "_outono", "_inverno"]:
+		var rock := (load("res://assets/tilesets/props_32_2x%s.png" % suffix) as Texture2D).get_image().get_region(Rect2i(0, 58, 90, 60))
+		var used := rock.get_used_rect()
+		whole = whole and used.position.x > 0 and used.end.x < 90 and used.end.y >= 58
+	_check(whole, "Pedra com musgo inteira nas quatro estações, com a base no lugar")
 	var map := await _open("road", 3)
 	var art := _art(map)
 	GameState.day = 87

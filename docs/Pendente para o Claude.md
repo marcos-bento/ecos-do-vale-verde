@@ -5903,3 +5903,18 @@ Prévias externas recantos.png e arvores.png ao lado de recantos_folhas.zip. A p
 - **Visto em jogo** (capturas novas em `tools/qa/capture.gd`, `--only=bordas_clima`): entrada, passagem e largo da Vila, inclusive no dia 17 com chuva às 17h50; Estrada com chuva nas três estações, com neve e à noite; casa da Marina; Debug Room. As faixas diagonais da Vila sumiram.
 - **De volta ao Codex** (topo de `ARTE_PENDENTE_CODEX.md`): flores de primavera na neve em `bordas_2x_inverno` da Vila e o tracejado diagonal nas `bordas_2x` da Estrada.
 - **Falta:** jogar no celular e medir o desempenho.
+
+
+## Pedra com musgo — correção pronta para o Claude instalar
+
+Origem externa: C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/pedra_musgo/
+Na subpasta png estão as quatro folhas props_32_2x.png e variantes _verao, _outono e _inverno para assets/tilesets/. Antes de instalar, comparar SHA-256 da folha atual com sha256_original em validacao.csv. Se coincidir, usar a folha corrigida. Caso a folha tenha recebido outra edição, substituir somente o retângulo (0,58,90,60) em 2x, inclusive a transparência, usando pedra_musgo.png para primavera, verão e outono e pedra_musgo_inverno.png para inverno. Manter o restante da folha atual.
+As quatro folhas foram comparadas pixel a pixel fora da região e não houve mudança. Margens laterais de 4 px e base na linha local 59. Preservar props_32.json e o recorte 1x (0,29,45,30). Reimportar, verificar a Estrada em (122,286) e a Debug Room, testar as estações. Prévia externa comparacao.png. Instalação e integração pendentes.
+
+
+## Feito pelo Claude — pedra com musgo instalada (26/12, noite)
+
+- As quatro folhas `props_32_2x` foram instaladas em `assets/tilesets/`. O SHA-256 das folhas antigas batia com `validacao.csv`, e nenhum pixel mudou fora do recorte (0, 58, 90, 60). A pedra agora tem margem dos dois lados e a mesma base. Vale para as pedras da Estrada, da Vila e da Pedreira.
+- Vista em jogo na Estrada, na primavera, no outono e no inverno (`--only=pedra_musgo`). A Vila, a Pedreira e a Debug Room não foram olhadas de novo; usam a mesma folha e o mesmo recorte.
+- Teste novo contra o corte reto nas quatro folhas. Bateria completa: 90 suítes, 5.996 verificações, 0 falhas.
+- **Ainda não chegaram** as `bordas_2x` pedidas no topo de `ARTE_PENDENTE_CODEX.md`: flores na neve da Vila e tracejado diagonal da Estrada.

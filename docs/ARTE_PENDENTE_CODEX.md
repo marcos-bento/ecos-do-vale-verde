@@ -77,9 +77,9 @@ Nas pedras da água, manter a linha da água e o anel de espuma no mesmo lugar.
 
 O PNG está certo: o alfa de `natureza_viva/riacho_2x.png` é idêntico ao do riacho comum. As faixas retas vinham da ordem de desenho no jogo, já corrigida. Não precisa refazer.
 
-## Pedido opcional (Claude, 26/12) — pedra com musgo cortada na lateral
+## Encerrado (Claude, 26/12) — pedra com musgo cortada na lateral
 
-Em `assets/tilesets/props_32_2x.png`, a `pedra_musgo` (recorte em (0, 58), 90×60) encosta nas duas laterais do recorte (14 e 22 pixels opacos na primeira e na última coluna) e aparece cortada em linha reta. Refazer com margem transparente, no mesmo recorte e com a mesma base.
+A pedra corrigida chegou e está no jogo, nas quatro estações.
 
 ## 22/12/2026 (tarde): assinatura e abertura instaladas (Claude)
 

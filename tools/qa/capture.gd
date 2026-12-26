@@ -2991,6 +2991,24 @@ func _run() -> void:
 			await _shot("bordas_" + String(bspec[0]), tag)
 			GameState.clock_enabled = false
 		_main.hud.visible = true
+	if _wants("pedra_musgo"):
+		# Pedra com musgo do atlas (Codex, 26/12), sem o corte reto nas laterais: a da Estrada nas quatro estações.
+		for pday: Array in [["primavera", 3], ["verao", 31], ["outono", 59], ["inverno", 87]]:
+			GameState.new_game()
+			GameState.clock_enabled = true
+			GameState.day = int(pday[1])
+			GameState.weather_today = "sol"
+			GameState.set_minutes(720)
+			await _main.change_map("road", "", false, true)
+			await _frames(8)
+			_main.picture.close_now()
+			_main.hud.visible = false
+			_main.player.global_position = Vector2(190, 330)
+			_free_camera(Vector2(150, 280), 3.0)
+			await _frames(20)
+			await _shot("pedra_musgo_" + String(pday[0]), tag)
+			GameState.clock_enabled = false
+		_main.hud.visible = true
 	if _wants("mapas_modulares"):
 		# Chão modular do Codex (23/12): Vila, Estrada, Pedreira e Fazenda inteiras nas quatro estações.
 		var views := {"village": [Vector2(672, 480), 0.46], "road": [Vector2(640, 416), 0.5],
