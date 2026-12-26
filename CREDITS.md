@@ -53,4 +53,5 @@ O menu principal procura uma fonte opcional em `assets/ui/main_menu/font.ttf`, q
 | Arte "do Codex": árvores grandes, casa, Empório, interior, moradores antigos, culturas, ícones, animais, mina, rochas, menu principal | Produzida com o Codex (ver `docs/ARTE_PENDENTE_CODEX.md`) | Gerado com IA. **A VERIFICAR:** ferramenta exata e os termos |
 | Placeholders gerados por código (`tools/generate_*.gd/.py`, incluindo `generate_vale_placeholders.gd` do roadmap A–F) | Desenhados por script (formas simples e recolor de artes existentes) | Próprio. Recolor de arte de IA herda a situação da arte original |
 | `icon.svg` | Ícone padrão do Godot | CC-BY-4.0 (logo do Godot) |
-| `assets/characters/icone_jogador.png` (ícone do app) | Recorte da folha do jogador | Mesma situação da folha do jogador (**A VERIFICAR**) |
+| `assets/ui/icone_broto.png` e `.ico` (ícone do app desde 26/12/2026) | Produzido com o Codex | Gerado com IA. **A VERIFICAR:** ferramenta exata e os termos |
+| `assets/characters/icone_jogador.png` (ícone do app até 26/12/2026) | Recorte da folha do jogador | Mesma situação da folha do jogador (**A VERIFICAR**) |

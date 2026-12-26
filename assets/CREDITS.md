@@ -17,7 +17,7 @@
 | `assets/mining/rochas.png`, `assets/items/{pickaxe,stone,copper_ore,iron_ore,quartz}.png` | Placeholders gerados por script (`tools/generate_mining_placeholders.py`, L-08) | Arte própria, temporária |
 | `assets/fx/folhas.png`, `borboleta.png`, `assets/shaders/*.gdshader` | Gerados por código (`tools/arte/gerar_arte.py`) e escritos para o projeto | Arte própria |
 | `assets/audio/sfx/regar.wav`, `dormir.wav` | Sintetizados por código (`tools/audio/gerar_sons.py`), sem amostras externas | Arte própria, temporária |
-| `assets/audio/sfx/*.ogg` (202 arquivos) | Adicionados pelo desenvolvedor em 08/11/2026. Os nomes coincidem com os pacotes da Kenney (Interface Sounds, UI Audio, RPG Audio — kenney.nl), que são CC0 | **A confirmar:** origem e licença (guardar o `License.txt` do pacote junto). Em uso: ver `scripts/autoload/sfx.gd` |
+| `assets/audio/sfx/*.ogg` (71 arquivos; eram 202, os 131 sem uso saíram em 26/12/2026) | Adicionados pelo desenvolvedor em 08/11/2026. Os nomes coincidem com os pacotes da Kenney (Interface Sounds, UI Audio, RPG Audio — kenney.nl), que são CC0 | **A confirmar:** origem e licença (guardar o `License.txt` do pacote junto). Em uso: ver `scripts/autoload/sfx.gd` |
 | `assets/audio/bgm/main-menu.ogg`, `Morning-on-the-Farm.ogg`, `Night-on-the-Farm.ogg`, `Village.ogg`, `Cozy-Rainy-Day.ogg` | Adicionados pelo desenvolvedor em 08/11/2026 | **A confirmar:** autor, origem e licença (atribuição exigida?) |
 | Fonte das telas | Fonte padrão embutida no Godot | Coberta pela licença do Godot Engine (MIT) e das fontes que ele embute; ver `Help > About > Third-party Licenses` no editor |
 | `icon.svg` | Ícone padrão do Godot | MIT (Godot Engine) |
