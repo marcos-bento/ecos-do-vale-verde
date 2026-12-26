@@ -127,7 +127,7 @@ func _test_chuva() -> void:
 	await get_tree().process_frame
 	layer = _main.current_map.get_node_or_null("Pocas") as PuddleLayer
 	_check(layer != null and not layer.visible, "Dia de sol: sem poças")
-	_check(_main.current_map.get_node_or_null("Pocas") != null and _main.current_map.get_node("Pocas").get_index() == _main.current_map.get_node("Caminho").get_index() + 1, "Poças logo acima do caminho (por baixo das pessoas)")
+	_check(_main.current_map.get_node_or_null("Pocas") != null and _main.current_map.get_node("Pocas").get_index() == _main.current_map.get_node("Ground").get_index() - 1, "Poças acima do piso acabado (por baixo das pessoas)")
 
 
 func _test_fauna() -> void:

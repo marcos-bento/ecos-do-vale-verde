@@ -102,10 +102,15 @@ func _rescan_later() -> void:
 	if _rescan_pending:
 		return
 	_rescan_pending = true
-	(func() -> void:
-		_rescan_pending = false
-		if is_instance_valid(_map) and is_inside_tree():
-			scan(_map)).call_deferred()
+	# Método, não lambda: se o mapa morrer neste quadro, o Godot descarta a chamada. A lambda rodava mesmo
+	# assim e escrevia num nó já liberado (26/12).
+	_rescan.call_deferred()
+
+
+func _rescan() -> void:
+	_rescan_pending = false
+	if is_instance_valid(_map) and is_inside_tree():
+		scan(_map)
 
 
 ## Põe as camadas em todas as fachadas conhecidas do mapa (chamar de novo é seguro).

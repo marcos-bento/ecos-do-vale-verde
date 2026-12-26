@@ -133,9 +133,16 @@ func _add_entry(place: PlaceDefinition) -> void:
 
 
 ## Terreno da obra (História 3): sai o que estava desenhado ali e o bloqueio dele; árvore não volta.
+## Árvore com o tronco no terreno sai inteira: a sombra e as folhas podem cair numa célula vizinha (26/12).
 func _clear(area: Rect2i) -> void:
 	if not map.keepout.has(area):
 		map.keepout.append(area)
+	var props := map.get_node_or_null("Props")
+	for trunk: Node in props.get_children() if props != null else []:
+		if trunk is Sprite2D and area.has_point(map.world_to_cell((trunk as Sprite2D).global_position)):
+			for part: Variant in TreeLayer.scene_parts(map, trunk):
+				if part != null:
+					(part as Node).free()
 	for group in ["Props", "Sombras", "Copas"]:
 		var holder := map.get_node_or_null(group)
 		if holder == null:

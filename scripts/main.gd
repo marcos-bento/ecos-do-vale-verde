@@ -420,6 +420,12 @@ func get_player_cell() -> Vector2i:
 	return current_map.world_to_cell(player.global_position)
 
 
+## Célula para guardar no save ou deixar o cavalo: a do jogador ou, na beira do rio (onde o centro dela
+## pode ser água), a de terra firme mais perto.
+func standing_cell() -> Vector2i:
+	return current_map.standing_cell(player.global_position)
+
+
 ## Tile à frente do jogador, no grid do mapa atual.
 func get_target_cell() -> Vector2i:
 	return get_player_cell() + player.facing
@@ -437,7 +443,7 @@ func change_map(map_id: String, entry_id: String, through_door: bool = true, rel
 	_stop_fishing()
 	# D2: porta ou lugar fechado: desce do cavalo e ele fica aqui fora.
 	if GameState.is_mounted() and (through_door or not GameData.OUTDOOR_MUSIC.has(map_id)):
-		GameState.dismount_horse(String(current_map.map_id), get_player_cell())
+		GameState.dismount_horse(String(current_map.map_id), standing_cell())
 		hud.show_message("%s fica esperando aqui fora." % GameState.horse["name"])
 	_transitioning = true
 	_open_modal()
@@ -496,6 +502,8 @@ func _refresh_season_art() -> void:
 		FarmSpringArt.apply(current_map)
 		ModularMapArt.apply(current_map)
 		_refresh_bridge_season()
+		if is_instance_valid(tree_layer):
+			tree_layer.refresh_season()
 		for npc: Npc in current_map.find_children("*", "Npc", true, false):
 			npc.refresh_season()
 
@@ -529,7 +537,8 @@ func _on_map_loaded() -> void:
 		_add_champion_board()
 	_add_story_decor()
 	# Luz da noite nos interiores (Codex, 20/12): luar nas janelas, chamas e halos.
-	InteriorLights.attach.call_deferred(current_map)
+	# Sem passar o mapa: trocando duas vezes no mesmo quadro, ele já teria sido destruído na hora da chamada (26/12).
+	_attach_interior_lights.call_deferred()
 	# Reflexos na água (Codex, 20/12): depois que plantas e obras do mapa estão no lugar.
 	_refresh_reflections.call_deferred()
 	_attach_silo()
@@ -598,7 +607,7 @@ func _place_player() -> void:
 	var other_floor := current_map is MineMap and (current_map as MineMap).floor_number != GameState.mine_floor
 	_load_map(map_id, other_floor)
 	if GameState.has_player_cell:
-		player.global_position = current_map.cell_to_world(GameState.player_cell)
+		player.global_position = current_map.cell_to_world(current_map.standing_cell(current_map.cell_to_world(GameState.player_cell)))
 		player.facing = GameState.player_facing
 		player.velocity = Vector2.ZERO
 		player.camera.reset_smoothing()
@@ -1419,7 +1428,7 @@ func toggle_mount() -> bool:
 		return false
 	var map_id := String(current_map.map_id)
 	if GameState.is_mounted():
-		GameState.dismount_horse(map_id, get_player_cell())
+		GameState.dismount_horse(map_id, standing_cell())
 		hud.show_message("Você desceu de %s." % GameState.horse["name"])
 		Sfx.play("passo")
 		return true
@@ -1924,6 +1933,13 @@ func _on_exhausted() -> void:
 func _refresh_reflections() -> void:
 	if current_map != null and is_instance_valid(current_map):
 		reflections = WaterReflections.attach(current_map)
+		# O do jogador, no rio e nas poças (26/12).
+		PlayerReflection.attach(current_map, player)
+
+
+func _attach_interior_lights() -> void:
+	if current_map != null and is_instance_valid(current_map) and current_map.get_node_or_null("InteriorLights") == null:
+		InteriorLights.attach(current_map)
 
 
 func _attach_silo() -> void:
@@ -2065,7 +2081,7 @@ func _on_save_requested() -> void:
 
 
 func _save_game() -> SaveManager.Result:
-	GameState.set_player_location(String(current_map.map_id), get_player_cell(), player.facing)
+	GameState.set_player_location(String(current_map.map_id), standing_cell(), player.facing)
 	return SaveManager.save_game()
 
 

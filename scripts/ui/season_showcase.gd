@@ -1,13 +1,14 @@
 ## Vitrine "Estações" da Debug Room (11/12): toda a arte sazonal do Codex lado a lado, na escala do
 ## jogo, trocando primavera/verão/outono/inverno com o mesmo código dos mapas (SeasonArt.apply_tree).
-## Páginas: plantas e enfeites, casas, prédios da vila, barracas e os chãos grandes (estes em metade do
-## tamanho, para caber). Abre pela alavanca "Estações"; pausa o jogo enquanto está aberta.
+## Páginas: plantas e enfeites, casas, prédios da vila, barracas, os chãos grandes (estes em metade do
+## tamanho, para caber) e a Natureza Viva da Estrada (peça sem arte na estação some, como no mapa). Abre pela alavanca "Estações"; pausa o jogo enquanto está aberta.
 ## Teclas: ←/→ página, 1–4 estação, Esc/Usar fecha.
 class_name SeasonShowcase
 extends CanvasLayer
 
 const SEASONS := ["spring", "summer", "autumn", "winter"]
 const SEASON_NAMES := {"spring": "Primavera", "summer": "Verão", "autumn": "Outono", "winter": "Inverno"}
+const NATUREZA := preload("res://scripts/maps/road_natureza_viva.gd")
 const GRASS := "res://assets/tilesets/grama_32_2x.png"
 ## Peça cheia de grama no atlas 2x (64 px).
 const GRASS_TILE := Vector2i(2, 1)
@@ -24,6 +25,16 @@ const PAGES := [
 		"res://assets/village/barraca_festa_2x.png", "res://assets/village/barraca_mascate_2x.png"]],
 	["Terreiro e Estrada Sul (metade do tamanho)", 0.25, ["res://assets/buildings/terreiro_fazenda_2x.png", "res://assets/buildings/estrada_sul_2x.png"]],
 	["Margem da lagoa e praça (metade do tamanho)", 0.25, ["res://assets/buildings/margem_lavoura_lagoa_2x.png", "res://assets/buildings/praca_vila_2x.png"]],
+	["Natureza Viva: árvores e moitas (reduzidas)", 0.38, [NATUREZA.DIR + "bosque_duplo_2x.png", NATUREZA.DIR + "arvore_mata_2x.png",
+		NATUREZA.DIR + "moita_alta_2x.png", NATUREZA.DIR + "moita_florida_2x.png"]],
+	["Natureza Viva: plantas baixas", 0.5, [NATUREZA.DIR + "arbusto_2x.png", NATUREZA.DIR + "arbusto_rosa_2x.png", NATUREZA.DIR + "samambaia_2x.png",
+		NATUREZA.DIR + "capim_2x.png", NATUREZA.DIR + "margaridas_2x.png", NATUREZA.DIR + "amarelas_2x.png", NATUREZA.DIR + "flor_rosa_2x.png",
+		NATUREZA.DIR + "lupinos_2x.png", NATUREZA.DIR + "pedras_2x.png", NATUREZA.DIR + "galho_2x.png"]],
+	["Natureza Viva: rio", 0.5, [NATUREZA.DIR + "taboas_2x.png", NATUREZA.DIR + "juncos_2x.png", NATUREZA.DIR + "nenufares_2x.png",
+		NATUREZA.DIR + "rocha_rio_2x.png", NATUREZA.DIR + "seixos_2x.png", NATUREZA.DIR + "cascalho_2x.png"]],
+	["Natureza Viva: recortes do chão", 0.5, [NATUREZA.DIR + "canteiro_lilas_2x.png", NATUREZA.DIR + "flores_barranco_2x.png",
+		NATUREZA.DIR + "erva_silvestre_2x.png", NATUREZA.DIR + "clareira_2x.png", NATUREZA.DIR + "pedras_floridas_2x.png",
+		NATUREZA.DIR + "tronco_clareira_2x.png", NATUREZA.DIR + "jardim_marina_2x.png", NATUREZA.DIR + "soleira_marina_2x.png", NATUREZA.DIR + "praia_2x.png"]],
 ]
 
 var page := 0
@@ -137,6 +148,10 @@ func show_page(index: int) -> void:
 func set_season(new_season: String) -> void:
 	season = new_season
 	SeasonArt.apply_tree(self, season)
+	for sprite in sprites:
+		var path := SeasonArt.base_path(sprite.texture.resource_path)
+		if path.begins_with(NATUREZA.DIR):
+			sprite.visible = NATUREZA.dress(sprite, path.get_file().trim_suffix("_2x.png"), season)
 	title_label.text = "Estações — %s · %s (%d/%d)" % [SEASON_NAMES[season], PAGES[page][0], page + 1, PAGES.size()]
 
 

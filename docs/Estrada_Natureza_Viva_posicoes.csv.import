@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://ck3gqgmdvfp70"
+
+[deps]
+
+files=["res://docs/Estrada_Natureza_Viva_posicoes.centro.translation", "res://docs/Estrada_Natureza_Viva_posicoes.base.translation", "res://docs/Estrada_Natureza_Viva_posicoes.percentual.translation", "res://docs/Estrada_Natureza_Viva_posicoes.espelhar.translation"]
+
+source_file="res://docs/Estrada_Natureza_Viva_posicoes.csv"
+dest_files=["res://docs/Estrada_Natureza_Viva_posicoes.centro.translation", "res://docs/Estrada_Natureza_Viva_posicoes.base.translation", "res://docs/Estrada_Natureza_Viva_posicoes.percentual.translation", "res://docs/Estrada_Natureza_Viva_posicoes.espelhar.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

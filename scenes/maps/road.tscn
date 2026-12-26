@@ -787,7 +787,7 @@ region_enabled = true
 region_rect = Rect2(192, 201, 24, 15)
 
 [node name="@Sprite2D@15" type="Sprite2D" parent="Props" unique_id=1867073248]
-position = Vector2(1121, 570)
+position = Vector2(1060, 580)
 texture = ExtResource("8_06b2u")
 centered = false
 offset = Vector2(0, -15)

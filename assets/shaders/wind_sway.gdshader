@@ -13,6 +13,8 @@ uniform float gust_period = 12.0;
 uniform float gust_speed = 140.0;
 // Largura da rajada (px de mundo).
 uniform float gust_width = 180.0;
+// Empurrão de quem passa encostado (px de mundo; FoliageFx anima e volta a 0).
+uniform float push_px = 0.0;
 
 void vertex() {
 	if (VERTEX.y < 0.0) { // só os vértices de cima; os da base (y = 0) ficam presos
@@ -23,6 +25,6 @@ void vertex() {
 		float gust = behind < gust_width ? sin(behind / gust_width * PI) * gust_px : 0.0;
 		// Em px do mundo: a copa 2x (escala 0,5) balança o mesmo tanto que a 1x.
 		float k = max(length(MODEL_MATRIX[0].xy), 0.001);
-		VERTEX.x += floor(sway + gust + 0.5) / k;
+		VERTEX.x += floor(sway + gust + push_px + 0.5) / k;
 	}
 }

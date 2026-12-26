@@ -18,7 +18,7 @@ var _warps := {}
 
 ## Grupos desenhados por profundidade junto com o jogador (y-sort): quem está mais abaixo na tela
 ## fica na frente. Assim o jogador some atrás de casas, troncos, copas, móveis e moradores.
-const DEPTH_GROUPS := ["Props", "Interactables", "NPCs", "Copas", "CropsVisual", "Animals", "ForageLayer", "Mining", "Factory", "Golems"]
+const DEPTH_GROUPS := ["Props", "Interactables", "NPCs", "Copas", "CropsVisual", "Animals", "ForageLayer", "Mining", "Factory", "Golems", "NaturezaViva"]
 ## Prédios mais altos que isto (em células) só bloqueiam a linha da base: dá para passar atrás.
 const TALL_BUILDING_TILES := 2.0
 
@@ -29,6 +29,7 @@ func _ready() -> void:
 	# grupo inteiro vira um bloco só na altura 0 e fica sempre atrás do jogador.
 	child_entered_tree.connect(_on_child_entered)
 	_setup_depth()
+	RiverBanks.apply(self)
 	_add_place_entries()
 	for child in _children_of("Interactables"):
 		if child is Interactable:
@@ -187,6 +188,26 @@ func is_inside(cell: Vector2i) -> bool:
 
 func is_blocked(cell: Vector2i) -> bool:
 	return obstacles.get_cell_source_id(cell) != -1
+
+
+## Célula em cujo centro dá para ficar em pé, a partir desta posição global. Só muda na Estrada: na margem o
+## jogador anda rente à água e a célula dele pode ter o centro dentro do rio; aí vale a mais próxima em terra.
+func standing_cell(from: Vector2) -> Vector2i:
+	var here := world_to_cell(from)
+	var banks := RiverBanks.of(self)
+	if banks == null or not banks.wets(to_local(cell_to_world(here))):
+		return here
+	var best := here
+	var best_distance := INF
+	for dy in range(-3, 4):
+		for dx in range(-3, 4):
+			var cell := here + Vector2i(dx, dy)
+			var distance := from.distance_to(cell_to_world(cell))
+			if distance < best_distance and is_inside(cell) and not is_blocked(cell) \
+					and get_interactable(cell) == null and get_warp(cell) == null and not banks.wets(to_local(cell_to_world(cell))):
+				best = cell
+				best_distance = distance
+	return best
 
 
 ## Só a fazenda tem solo cultivável (custom data "plantable" do TileSet).

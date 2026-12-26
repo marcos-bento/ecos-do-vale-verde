@@ -86,7 +86,8 @@ func night_now() -> float:
 ## Refaz tudo: miolo da água, reflexos dos objetos perto dela e os brilhos.
 func rebuild() -> void:
 	for child in get_children():
-		child.free()
+		if not child is PlayerReflection: # o do jogador não depende da estação
+			child.free()
 	items.clear()
 	sparkles.clear()
 	season = current_season()

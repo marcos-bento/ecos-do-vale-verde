@@ -53,6 +53,10 @@ const FOUNTAIN_DEMO := Vector2i(66, 7)
 const WATER_ROWS := Vector2i(12, 14)
 const WATER_COLUMNS := Vector2i(57, 70)
 const BRIDGE_DEMO_COLUMNS := [63, 64]
+## Alavanca da estação da Estrada viva.
+const ESTRADA_SEASON_SWITCH := Vector2i(66, 9)
+## Árvores da demonstração "Estrada viva": [porte do TreeLayer, base em células].
+const ESTRADA_TREES := [["g1", Vector2(70, 11.2)], ["m", Vector2(70.2, 16.6)], ["p", Vector2(68, 11.2)]]
 const WATER_FILL := preload("res://assets/tilesets/agua_rasa_miolo.png")
 ## Ala leste 2, linha 20: coreto (3x2 células, pé no meio), poste, poço, quadro de avisos e o interruptor
 ## de noite (só na Debug Room, para conferir as luzes do coreto e do poste).
@@ -184,6 +188,7 @@ func _ready() -> void:
 	_build_casas_e_vila()
 	_build_places_2x()
 	_build_wing_2x()
+	_build_estrada_viva()
 	_build_village_2x()
 	_build_floor_bench()
 	_build_people_and_things()
@@ -328,6 +333,10 @@ func toggle_demo(cell: Vector2i) -> String:
 		demo["index"] = (int(demo["index"]) + 1) % TV_STATES.size()
 		_apply_demo(demo)
 		return "TV: %s." % TV_STATES[demo["index"]]
+	if demo["kind"] == "estrada_estacao":
+		demo["index"] = (int(demo["index"]) + 1) % SeasonShowcase.SEASONS.size()
+		_apply_demo(demo)
+		return "Estrada viva: %s (teste)." % demo["states"][demo["index"]]
 	if demo["kind"] == "estacoes":
 		open_season_showcase()
 		return "Vitrine das estações: ←/→ página, 1–4 estação, Esc fecha."
@@ -351,6 +360,10 @@ func _apply_demo(demo: Dictionary) -> void:
 	elif demo["kind"] == "window_weather":
 		WindowView.debug_weather = WINDOW_WEATHERS[demo["index"]]
 		(demo["label"] as Label).text = "Janelas — %s" % demo["states"][demo["index"]]
+		return
+	elif demo["kind"] == "estrada_estacao":
+		_set_estrada_season(demo["holders"], SeasonShowcase.SEASONS[demo["index"]])
+		(demo["label"] as Label).text = "Estação — %s" % demo["states"][demo["index"]]
 		return
 	elif demo["kind"] == "tv":
 		var tv := demo["node"] as TvSet
@@ -1163,7 +1176,7 @@ func _build_wing_2x() -> void:
 			if not BRIDGE_DEMO_COLUMNS.has(x):
 				map.obstacles.set_cell(Vector2i(x, y), 0, OBSTACLE_ATLAS)
 	# Ponte: centro lógico no meio das colunas e da faixa (como build_farm), arte 2x em escala 0.5.
-	var bridge_tex := load("res://assets/road/ponte_2x.png") as Texture2D
+	var bridge_tex := load("res://assets/road/modular/ponte_2x.png") as Texture2D
 	var center := map.cell_to_world(Vector2i(BRIDGE_DEMO_COLUMNS[0], (WATER_ROWS.x + WATER_ROWS.y) / 2)) - global_position + Vector2(tile.x / 2.0, 0)
 	bridge_demo = Sprite2D.new()
 	bridge_demo.name = "PonteDemo"
@@ -1173,6 +1186,103 @@ func _build_wing_2x() -> void:
 	bridge_demo.position = (center - bridge_tex.get_size() * 0.25).round()
 	add_child(bridge_demo)
 	_label("Ponte 2x", Vector2i(BRIDGE_DEMO_COLUMNS[0], WATER_ROWS.x - 2), Vector2(16, -8))
+
+
+## Estrada do Vale, revisão de 26/12: plantas e pedras na água (abaixo da ponte), plantas que balançam e
+## reagem ao contato, a moita que abre diante do jogador, as três sombras de contato com as folhas da base e
+## uma poça. Usa as mesmas classes do mapa (FoliageFx) e as medidas do TreeLayer. A alavanca ao lado troca a
+## estação das peças e das árvores (26/12), com a mesma regra da Estrada e sem mexer no calendário.
+func _build_estrada_viva() -> void:
+	var origin := map.cell_to_world(Vector2i.ZERO)
+	var floor_art := Node2D.new()
+	floor_art.name = "EstradaVivaChao"
+	add_child(floor_art)
+	move_child(floor_art, bridge_demo.get_index())
+	for spec: Array in [["nenufares", Vector2(59, 13.4)], ["rocha_rio", Vector2(61.4, 14.2)], ["seixos", Vector2(67.5, 13.2)], ["nenufares", Vector2(69, 14)]]:
+		floor_art.add_child(_natureza(spec[0], floor_art.to_local(origin + spec[1] * 32.0)))
+	for spec: Array in ESTRADA_TREES:
+		var kind: String = spec[0]
+		var base := floor_art.to_local(origin + spec[1] * 32.0) + Vector2(float(TreeLayer.TRUNK_SHIFT[kind]), 0)
+		var shadow := _natureza(String(TreeLayer.CONTACT[kind]).trim_suffix("_2x"), base)
+		shadow.offset = -shadow.texture.get_size() / 2.0
+		floor_art.add_child(shadow)
+		var litter := _natureza("folhas_base", base + Vector2(0, TreeLayer.LITTER_DROP), float(TreeLayer.LITTER_SCALE[kind]))
+		litter.offset = -litter.texture.get_size() / 2.0
+		floor_art.add_child(litter)
+	var puddle := Sprite2D.new()
+	puddle.name = "PocaDemo"
+	puddle.texture = load("res://assets/fx/clima/poca_larga_anim_2x.png")
+	puddle.hframes = PuddleLayer.FRAMES
+	puddle.scale = Vector2(0.5, 0.5)
+	puddle.position = floor_art.to_local(origin + Vector2(60, 10.6) * 32.0)
+	floor_art.add_child(puddle)
+	# Em pé: filho direto do mapa com este nome entra na ordenação pela base (GameMap.DEPTH_GROUPS).
+	var standing := Node2D.new()
+	standing.name = ModularMapArt.DECOR_STANDING
+	map.add_child(standing)
+	for spec: Array in [["taboas", Vector2(57.6, 11.6)], ["juncos", Vector2(66, 11.6)], ["capim", Vector2(66, 16)], ["margaridas", Vector2(67.2, 16)],
+			["samambaia", Vector2(68.6, 16)], ["arbusto_rosa", Vector2(61, 16.4)], ["moita_alta", Vector2(58, 17)]]:
+		standing.add_child(_natureza(spec[0], standing.to_local(origin + spec[1] * 32.0)))
+	for spec: Array in ESTRADA_TREES:
+		var rect: Rect2 = TreeLayer.LOOKS[spec[0]]["rect"]
+		var tree := Sprite2D.new()
+		tree.name = "Arvore_" + String(spec[0])
+		tree.texture = load(TreeLayer.PROPS_HD)
+		tree.region_enabled = true
+		tree.region_rect = Rect2(rect.position * 2.0, rect.size * 2.0)
+		tree.centered = false
+		tree.scale = Vector2(0.5, 0.5)
+		tree.offset = Vector2(-rect.size.x, -rect.size.y * 2.0)
+		tree.position = standing.to_local(origin + spec[1] * 32.0)
+		tree.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		standing.add_child(tree)
+	var foliage := FoliageFx.new()
+	foliage.name = "Folhagem"
+	foliage.map = map
+	add_child(foliage)
+	foliage.setup([floor_art, standing] as Array[Node2D])
+	_label("Estrada viva: vento, contato e sombra", Vector2i(68, 9), Vector2(0, 0))
+	_add_toggle([ESTRADA_SEASON_SWITCH], {"kind": "estrada_estacao", "name": "Estrada viva", "index": 0,
+		"states": SeasonShowcase.SEASON_NAMES.values(), "holders": [floor_art, standing]}, Vector2(0, 12))
+	map.obstacles.set_cell(ESTRADA_SEASON_SWITCH, 0, OBSTACLE_ATLAS)
+	_apply_demo(toggle_demos[ESTRADA_SEASON_SWITCH])
+
+
+## Estação de demonstração nas peças da Estrada viva (as árvores e as folhas da base seguem o SeasonArt).
+func _set_estrada_season(holders: Array, season: String) -> void:
+	for holder: Node2D in holders:
+		for child in holder.get_children():
+			var piece := String(child.get_meta("piece", ""))
+			if piece.begins_with("contato") or not child is Sprite2D:
+				continue
+			if piece == "":
+				SeasonArt.apply_sprite(child, season)
+			else:
+				(child as Sprite2D).visible = ModularMapArt.NATUREZA.dress(child, piece, season)
+
+
+## Reflexo do jogador na faixa de água e na poça da demonstração (mesma classe da Estrada, 26/12).
+func attach_reflections(player: Player) -> void:
+	var demo_water := get_node_or_null("AguaDemo") as Sprite2D
+	if demo_water != null:
+		PlayerReflection.add_water(self, demo_water, player, demo_water, true)
+	var floor_art := get_node_or_null("EstradaVivaChao")
+	if floor_art != null:
+		var puddle := floor_art.get_node("PocaDemo") as Sprite2D
+		PlayerReflection.add_puddles(self, floor_art, player, func() -> Array[Sprite2D]: return [puddle] as Array[Sprite2D])
+
+
+## Peça da Natureza Viva com a origem embaixo, no meio (como no ModularMapArt).
+func _natureza(piece: String, at: Vector2, size := 1.0) -> Sprite2D:
+	var sprite := Sprite2D.new()
+	sprite.texture = load(ModularMapArt.NATUREZA.DIR + piece + "_2x.png")
+	sprite.centered = false
+	sprite.offset = Vector2(-sprite.texture.get_width() / 2.0, -sprite.texture.get_height())
+	sprite.scale = Vector2.ONE * 0.5 * size
+	sprite.position = at
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.set_meta("piece", piece)
+	return sprite
 
 
 ## Peças da praça em 2x, montadas como na vila (ValleyRestoration e build_farm): coreto velho/reformado

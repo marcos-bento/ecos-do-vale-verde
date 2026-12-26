@@ -1,4 +1,88 @@
+## Pedido do Claude (26/12, noite) — dois ajustes pequenos nas bordas
+
+**Instaladas e conferidas em jogo:** a entrega 3 completa (16 PNGs), `bordas_2x_inverno`, `caminhos_2x_inverno` e `recantos_2x_inverno` da Estrada, `folhas_base_2x_outono` e as quatro `bordas_2x` da Vila. Nada disso precisa ser refeito.
+
+1. **`assets/village/modular/bordas_2x_inverno.png`: flores de primavera na neve.** A Estrada já foi corrigida e a Vila tem o mesmo caso: 27 grupos de flores amarelas, lilases, brancas e rosadas. Alguns pontos, em coordenadas do mundo (no PNG, o dobro): (628, 373), (709, 352), (749, 485) e (477, 494). Trocar por neve ou capim seco, como na Estrada, com o mesmo tamanho (2688 × 1920) e a mesma transparência.
+2. **`assets/road/modular/bordas_2x*.png` (quatro estações): tracejado diagonal.** É o mesmo padrão que saiu da Vila. Na Estrada aparece mais no inverno, na neve ao longo do calçamento, por exemplo perto de (450, 210) e (760, 220). Usar o mesmo contato curto e discreto da Vila. Tamanho 2048 × 1664, preservando os enfeites opacos.
+
+
+## Encerrado (Claude, 26/12) — o que faltava da Natureza Viva da Estrada
+
+Os 16 PNGs da entrega 3, a `bordas_2x_inverno.png` e a entrega 4 chegaram e estão no jogo. As regras de cada peça continuam na seção abaixo.
+
+
+## Pedido do Claude (26/12) — Natureza Viva da Estrada no verão, outono e inverno
+
+**Situação.** A Estrada do Vale já tem relva, bordas, riacho, margens e ponte nas quatro estações. As peças da Natureza Viva (`assets/road/modular/natureza_viva/`) só existem na primavera: nas outras estações os 120 enfeites saem do mapa, e ele fica bem mais vazio. O pedido é a versão das mesmas peças para as três estações.
+
+**Regras para todas as peças.**
+- **Nome:** o da primavera mais a estação, na mesma pasta: `capim_2x_verao.png`, `capim_2x_outono.png`, `capim_2x_inverno.png`.
+- **Tamanho do arquivo idêntico ao da primavera.** Se for diferente, o jogo recusa a variante e mostra a da primavera.
+- **Mesma base e mesmo centro:** o pé da planta na mesma altura e na mesma coluna. As posições, o espelho e o percentual de cada instância não mudam. A copa pode encolher ou perder folhas dentro do quadro.
+- **Fundo transparente, com margem** nos quatro lados. Nada encostado na borda, para não aparecer cortado em linha reta.
+- **Sem sombra projetada no chão.** Sombra e balanço são feitos no jogo. Só uma imagem parada por peça.
+- **Pintura nova, não só troca de cor.** Neve, galho seco e folha caída precisam de desenho próprio. A referência de cor são as variantes já instaladas de `relva_2x`, `margens_2x` e `props_32_2x` da mesma estação.
+- **Os PNGs da primavera ficam como estão.**
+
+**Entrega 1 — vegetação em pé (14 peças, 90 instâncias). É a que mais muda o mapa.**
+
+| Peça | Tamanho | Vezes no mapa | Verão | Outono | Inverno |
+|---|---|---|---|---|---|
+| `bosque_duplo` | 428×410 | 3 | verde cheio e mais escuro | copa laranja e vermelha | galhos nus com neve |
+| `arvore_mata` | 364×362 | 4 | verde cheio e mais escuro | copa laranja e vermelha | galhos nus com neve |
+| `moita_alta` | 342×274 | 7 | folhagem densa | folhas douradas, com falhas | ramos secos com neve por cima |
+| `moita_florida` | 304×234 | 7 | poucas flores, folhagem densa | sem flor, folhas cor de cobre | ramos secos com neve |
+| `arbusto` | 122×88 | 9 | verde escuro | dourado e cobre | seco, com neve |
+| `arbusto_rosa` | 142×116 | 3 | flores no fim, mais folha | sem flor, avermelhado | seco, com neve |
+| `samambaia` | 152×124 | 8 | verde forte | amarelada, pontas secas | folhas secas caídas com neve |
+| `capim` | 84×58 | 11 | mais alto e com espigas | palha | palha baixa saindo da neve |
+| `margaridas` | 82×66 | 11 | floridas | poucas, murchando | não fazer |
+| `amarelas` | 86×68 | 9 | floridas | sementes secas | não fazer |
+| `flor_rosa` | 86×64 | 6 | floridas | poucas, murchando | não fazer |
+| `lupinos` | 104×90 | 2 | espigas verdes, já sem flor | hastes secas com vagens | não fazer |
+| `pedras` | 96×46 | 9 | igual, musgo mais seco | folhas caídas por cima | neve por cima |
+
+`galho` (160×106, 1 vez) também entra aqui: no verão é igual, no outono com folhas caídas, no inverno com neve.
+
+**Entrega 2 — rio (6 peças, 21 instâncias).**
+
+| Peça | Tamanho | Vezes no mapa | Verão | Outono | Inverno |
+|---|---|---|---|---|---|
+| `taboas` | 112×126 | 6 | espigas maduras | palha, espigas soltando pluma | hastes secas com neve |
+| `juncos` | 104×112 | 3 | verde forte | palha | hastes secas com neve |
+| `nenufares` | 96×62 | 2 | mais flores | folhas amareladas, sem flor | não fazer |
+| `rocha_rio` | 140×84 | 3 | musgo mais seco | folhas caídas | neve no topo, gelo fino na linha da água |
+| `seixos` | 106×60 | 6 | não precisa (uso a da primavera) | não precisa | neve no topo |
+| `cascalho` | 184×100 | 1 | não precisa | não precisa | bordas com neve |
+
+Nas pedras da água, manter a linha da água e o anel de espuma no mesmo lugar.
+
+**Entrega 3 — recortes rasteiros (9 peças, 1 instância cada).** `canteiro_lilas` 164×84, `flores_barranco` 110×68, `erva_silvestre` 112×64, `clareira` 112×70, `pedras_floridas` 238×172, `tronco_clareira` 132×94, `jardim_marina` 112×72, `soleira_marina` 252×136 e `praia` 284×138.
+- **Verão:** flores no auge, mato mais alto.
+- **Outono:** flores murchas ou ausentes, folhas caídas.
+- **Inverno:** neve sobre pedra, tronco, soleira e praia. Não fazer `canteiro_lilas`, `flores_barranco` e `erva_silvestre`. O `jardim_marina` fica com a terra coberta de neve.
+- A cor da beirada precisa combinar com a `relva_2x` da estação, porque esses recortes ficam direto sobre ela.
+
+**Entrega 4 — opcional.**
+- `caminhos_2x_inverno.png` (2048×1664) e `recantos_2x_inverno.png` (1152×512), em `assets/road/modular/`: hoje a pedra e a terra aparecem sem neve nenhuma. Neve só nas frestas e beiradas, com a mesma transparência da original (as poças usam esse recorte).
+- `folhas_base_2x_outono.png` (144×60): folhas laranja caídas em volta do tronco das árvores cortáveis.
+
+**Não precisa refazer:** `natureza_viva/relva_2x` e `natureza_viva/riacho_2x` (as outras estações usam as variantes comuns), as três sombras `contato_*` e as peças soltas `tronco_fungos` e `afloramento_musgo`, que não estão no mapa.
+
+**"Não fazer"** quer dizer que eu escondo a peça naquela estação. Se quiser propor outra planta no lugar, use o mesmo nome e tamanho e avise.
+
+**Como entregar.** Pode ser uma entrega ou uma estação por vez, desde que a estação venha completa dentro da entrega. Avise em `docs/Pendente para o Claude.md`. Eu faço a montagem no jogo, com as mesmas posições, vento, contato e transparência diante do jogador, e confiro nas quatro estações e na Debug Room.
+
+## Encerrado (Claude, 26/12) — riacho da Natureza Viva
+
+O PNG está certo: o alfa de `natureza_viva/riacho_2x.png` é idêntico ao do riacho comum. As faixas retas vinham da ordem de desenho no jogo, já corrigida. Não precisa refazer.
+
+## Pedido opcional (Claude, 26/12) — pedra com musgo cortada na lateral
+
+Em `assets/tilesets/props_32_2x.png`, a `pedra_musgo` (recorte em (0, 58), 90×60) encosta nas duas laterais do recorte (14 e 22 pixels opacos na primeira e na última coluna) e aparece cortada em linha reta. Refazer com margem transparente, no mesmo recorte e com a mesma base.
+
 ## 22/12/2026 (tarde): assinatura e abertura instaladas (Claude)
+
 
 A assinatura "Marcos Bento apresenta" (pasta `assets/marca_pessoal/`, independente do jogo) e a abertura do Vale Verde (fundo, muda e título) estão no jogo, nos tempos e posições da prévia. O título também substituiu o logo antigo no menu, em 240×80. Não há pedido de arte aberto.
 

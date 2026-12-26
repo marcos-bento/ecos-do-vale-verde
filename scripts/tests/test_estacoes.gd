@@ -188,7 +188,12 @@ func _test_showcase() -> void:
 		total += showcase.sprites.size()
 		winter_ok = winter_ok and showcase.sprites.all(func(s: Sprite2D) -> bool:
 			return s.texture.resource_path.ends_with("_inverno.png") or not ResourceLoader.exists(SeasonArt.base_path(s.texture.resource_path).get_basename() + "_inverno.png"))
-	_check(total == 24 and winter_ok and _path(showcase.get_node("Grama")).ends_with("grama_32_2x_inverno.png"), "Vitrine: %d desenhos e a grama no inverno" % total)
+	_check(total == 53 and winter_ok and _path(showcase.get_node("Grama")).ends_with("grama_32_2x_inverno.png"), "Vitrine: %d desenhos e a grama no inverno" % total)
+	showcase.show_page(SeasonShowcase.PAGES.size() - 2)
+	showcase.set_season("winter")
+	_check(not showcase.sprites[2].visible and showcase.sprites[0].visible, "Vitrine: no inverno a vitória-régia some e as taboas ficam")
+	showcase.set_season("summer")
+	_check(showcase.sprites[2].visible and _path(showcase.sprites[2]).ends_with("nenufares_2x_verao.png"), "Vitrine: no verão ela volta, com a arte da estação")
 	showcase.show_page(0)
 	showcase.set_season("autumn")
 	_check(showcase.sprites[0].texture.resource_path.ends_with("props_32_2x_outono.png"), "Vitrine: outono")

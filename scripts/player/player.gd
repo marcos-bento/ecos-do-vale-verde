@@ -33,7 +33,13 @@ var ride_multiplier := 1.0
 var _horse_sprite: Sprite2D
 
 
+## Parede inclinada a menos disto (graus) de quem vem de frente: para em vez de escorregar de lado.
+const BANK_STOP_ANGLE := 40.0
+
+
 func _ready() -> void:
+	# Margens do rio (26/12): indo de frente contra a água, para; indo ao longo dela, acompanha a curva.
+	wall_min_slide_angle = deg_to_rad(BANK_STOP_ANGLE)
 	# A sombra dos pés segue o sol como as do cenário.
 	SunShadow.register_blob(get_node_or_null("Sombra") as Node2D, 40.0)
 	apply_season()
@@ -45,13 +51,19 @@ func apply_season() -> void:
 	sprite.texture = SeasonArt.texture_for(sprite.texture, GameState.season())
 
 
+## A folha do cavalo termina 7 px abaixo da origem (vale para o cavalo parado, no centro da célula). Montado, o
+## conjunto sobe isto: os cascos ficam na base do jogador, que é a da colisão e da profundidade.
+const HOOF_LIFT := 7.0
+
+
 ## Mostra (ou tira) o cavalo embaixo do jogador.
 func set_riding(riding: bool, multiplier: float) -> void:
 	ride_multiplier = multiplier if riding else 1.0
-	sprite.position.y = -34.0 if riding else -18.0
+	sprite.position.y = -34.0 - HOOF_LIFT if riding else -18.0
 	if riding and _horse_sprite == null:
 		_horse_sprite = Sprite2D.new()
 		_horse_sprite.name = "Cavalo"
+		_horse_sprite.position.y = -HOOF_LIFT
 		var coat := String(GameState.horse.get("coat", ""))
 		_horse_sprite.texture = AnimalVisual.adult_sheet("horse", coat, HorseLayer.SHEET)
 		AnimalVisual.set_coat(_horse_sprite, coat)

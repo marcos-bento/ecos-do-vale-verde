@@ -5658,3 +5658,248 @@ Pasta res://assets/mine/modular/ para scripts/maps/mine_map.gd, scripts/mine/min
   - os halos dos cristais e o do lampião da mina, porque a luz da mina vem da textura de luz do `MineLighting` e um halo por cima poderia acender o que está no escuro.
 - **Conferido:** capturas das quatro estações em cada mapa (grupo `mapas_modulares`) e dos andares da mina com e sem escuridão (grupo `mina_modular`), além da vitrine "Arte nova". Teste novo `test_mapas_modulares`; o `test_fazenda_modular` agora cobre as quatro estações.
 
+
+## Estrada do Vale — Natureza Viva, primavera | 33 PNGs instalados, integração pendente
+
+Pasta res://assets/road/modular/natureza_viva/. Composição de referência em docs/Estrada_Natureza_Viva_posicoes.csv, com 120 instâncias de 29 peças, na ordem usada na prévia. O CSV é uma ficha de montagem para o editor. Caso use dados em execução, garantir a inclusão na exportação e evitar importação como tradução. Os PNGs combinam recortes da ilustração aprovada e elementos reconstruídos para uso independente.
+
+- Em scripts/maps/modular_map_art.gd ativar este conjunto apenas na primavera do mapa road. Na troca de estação ou de save, desmontar as instâncias antigas sem duplicar. Verão, outono e inverno continuam com as variantes já instaladas.
+- Na primavera, substituir visualmente apenas relva_2x.png em (0, 0), 2560×1664, e riacho_2x.png em (0, 432), 2560×512, pelos dois arquivos da subpasta. Mesmos recortes, escala 0,5 e centered falso. Não sobrepor duas bases. Manter recantos, caminho, bordas, margens, reflexos, as duas folhas de ondulações sincronizadas, ponte normal e cheia, árvores e construções originais.
+- Para cada linha do CSV, usar png na pasta acima. Centro horizontal e base do quadro em (centro_x, base_y) em pixels de mundo na grade de 1280×832. Escala uniforme 0,5 × percentual / 100, flip_h quando espelhar_x vale 1. Origem inferior central, com offset local (−largura/2, −altura) e centered falso. Os itens cortados pelo limite do mapa são intencionais.
+- Recortes rasteiros sobre o chão antes dos objetos em pé — canteiro_lilas, flores_barranco, erva_silvestre, clareira, pedras_floridas, tronco_clareira, jardim_marina, soleira_marina e praia. Os dois itens da Marina só aparecem junto da casa. tronco_fungos e afloramento_musgo são alternativas soltas para tronco_clareira e pedras_floridas. Não empilhar as duas versões.
+- Nenúfares, rocha_rio, seixos e cascalho sobre a água e ondulações, sem cobrir a ponte. Juncos e taboas apoiados na margem. Vegetação alta e bosques no grupo com ordenação pela base. São ornamentos sem colisão ou coleta. Não registrar árvores decorativas como derrubáveis. Verificar oclusão do personagem e evitar sombra duplicada. Preservar árvores interativas, acesso à pesca, bancos, entradas, fazendinha do Juca, placa e eventos.
+- No Debug Room e no mapa, conferir escala das peças, caminho oeste/norte, saída leste para Pedreira, travessia sul, cheia e reparo, pesca, Casa da Marina presente e ausente, luz noturna e troca de estação. A montagem artística foi conferida fora do Godot. Integração e validação em jogo ficam com o Claude.
+
+## Feito pelo Claude — Estrada do Vale, Natureza Viva da primavera (23/12)
+
+- **Montagem:** só na primavera da Estrada, no `ModularMapArt`. A relva da Natureza Viva entra no lugar de `relva_2x`. As 120 peças do CSV ficam em `scripts/maps/road_natureza_viva.gd` (dados no código; o CSV fica só como ficha), com origem na base e no meio, escala 0,5 × percentual e espelho.
+- **Grupos:**
+  - rasteiros (`NaturezaVivaChao`) e da água (`NaturezaVivaAgua`): acima das margens e dos reflexos, abaixo do Ground;
+  - em pé (`NaturezaViva`): entrou em `GameMap.DEPTH_GROUPS` e é ordenado pela base com o jogador.
+  - São ornamentos, sem colisão nem coleta.
+- O jardim e a soleira da Marina só aparecem com a casa dela no mapa. `tronco_fungos` e `afloramento_musgo` (alternativas soltas) ficaram só na vitrine.
+- Na virada para as outras estações os enfeites saem e volta a relva da estação; ao voltar à primavera, a montagem acontece uma vez só.
+- **Riacho novo fora, por enquanto:** a transparência do `natureza_viva/riacho_2x.png` vem em faixas retas de ponta a ponta e marca linhas na água. A primavera continua com o riacho de sempre. O pedido de correção está no topo de `ARTE_PENDENTE_CODEX.md`.
+- **Visto de passagem (não é desta entrega):** um contorno vermelho em volta dos vasos da varanda da Casa da Marina, que aparece também no verão.
+- **Conferido:** capturas no grupo `natureza_viva` (inteira, norte, riacho, Marina, verão), vitrine "Arte nova" e `test_mapas_modulares` (enfeites, ordem, Marina, virada de estação sem duplicar).
+
+
+## Ícone do aplicativo — broto do Vale Verde
+
+Artes instaladas em assets/ui. Para ativar, trocar config/icon em project.godot para res://assets/ui/icone_broto.png (512×512) e application/icon no preset Windows de export_presets.cfg para res://assets/ui/icone_broto.ico (16, 24, 32, 48, 64, 96, 128 e 256 px). Preservar assets/characters/icone_jogador.png. Conferir janela, barra de tarefas e executável após nova exportação. O ícone de 256 px está presente no ICO, mas o leitor System.Drawing.Icon escolheu a variante 128 ao solicitar 256. Validar no Windows e usar o PNG no preset se necessário.
+
+## Estrada do Vale — revisão das quatro capturas e árvores cortáveis
+
+Artes instaladas em res://assets/road/modular/natureza_viva/. Sem alteração de código ou cena.
+
+**Imagem 1 — ponte coberta pelo riacho, prioridade alta.** O problema ocorre com o riacho de sempre, pois spring_swap só troca relva. A raiz de GameMap tem y_sort_enabled. Ponte está com position zero e offset (1264, 992) a 0,5, mas ModularRiacho e ondulações têm position.y = 432 e margens 400. A ordem entre irmãos sozinha pode perder para a posição Y. Conferir a ordem efetiva. Agrupar o chão não ordenável em uma camada estável ou normalizar a origem de desenho das peças do chão levando a posição para offset compensado pela escala. Garantir água → ondulações e reflexos → margens → tablado → jogador. Não forçar a ponte na frente do jogador. Preservar posição efetiva (632, 496), get_rect, bloqueio e _set_bridge_art na cheia. Validar saída, travessia, chuva, cheia e reparo nas quatro estações. Rever test_mapas_modulares com captura da ponte, além de textura e offset.
+
+**Riacho da Natureza Viva.** Comparei os canais alfa completos dos PNGs riacho_2x.png em road/modular e road/modular/natureza_viva (2560×512). Zero diferenças nos 1.310.720 pixels das cópias locais. Não consegui reproduzir no PNG a divergência anotada em ARTE_PENDENTE_CODEX. Se houver faixas no Godot, comparar os recursos reimportados com o PNG, isolando reflexos, sobreposições e shaders. Não reativar a variante sem conferir as capturas e ajustar o teste que espera a versão antiga.
+
+**Imagem 2 — plantas encobrindo o protagonista.** Rever NaturezaViva em modular_map_art.gd e road_natureza_viva.gd, sobretudo moita_alta em (542, 265). Manter profundidade pela base para vegetação alta. Nas peças grandes, reduzir suavemente a opacidade da folhagem que intercepta rosto ou tronco do jogador, recuperando ao sair. Manter rasteiros sob os pés. Para as plantas flexíveis, aproveitar res://assets/shaders/wind_sway.gdshader, já compatível com base em y = 0. Testar balanço leve de 1–2 px e impulso curto no contato, com retorno amortecido. Não balançar troncos, chão, pedras ou sombras. Conferir a ordem de NaturezaVivaChao e NaturezaVivaAgua em relação ao piso modular após corrigir a ponte.
+
+**Imagens 3 e 4 — substituições prontas.** Manter PNGs com os nomes atuais, escala 0,5 × percentual e origem inferior central, sem redimensionar para os retângulos antigos. tronco_clareira 132×94, capim 84×58, erva_silvestre 112×64, canteiro_lilas 164×84, clareira 112×70, flores_barranco 110×68, pedras_floridas 238×172 e jardim_marina 112×72. Verificar após reimportação o tronco em (185, 295) junto à pedra em (122, 286), a árvore com base perto de (112, 382) e o canteiro em (888, 314). O espaço lateral do PNG do tronco é intencional. Não centralizar de novo pelo limite dos pixels visíveis.
+
+**Árvores cortáveis — quatro PNGs avulsos a integrar.** Para árvores do cenário e plantadas em TreeLayer, manter a sombra solar móvel e acrescentar uma sombra fixa de contato na base real do tronco, acima do piso e abaixo de personagens. Usar escala 0,5 e centro sobre base_of(cell), sem deslocamento lateral ou deformação solar. contato_grande_2x.png 192×76 para g1 e g2, contato_media_2x.png 132×54 para m e contato_pequena_2x.png 88×36 para p. Evitar registro automático como sombra projetada por SunShadow. Verificar também se a sombra atual no grupo Sombras fica encoberta pela relva e pelo chão modular, sobretudo à noite e na chuva. folhas_base_2x.png 144×60 é um detalhe opcional de primavera sob as raízes, centralizado com leve deslocamento para baixo de 2 px, reduzir para 70% e 45% nas menores. Não deixar vegetação em água ou estrada. Sincronizar tudo ao crescer, cortar, mudar estação e recarregar. Verificar toco e impedir sombra órfã. Incluir no Debug Room, comparar dia e noite chuvosa, conferir leitura ao contornar a copa. Prévia artística externa, sem execução no Godot.
+
+## Estrada do Vale — correnteza, poças e recortes na chuva
+
+Complementa a seção anterior de revisão das quatro capturas. Referência do jogador na primavera, dia 17, chuva, 07h40, na cabeceira norte da ponte.
+
+**Arte instalada pelo Codex.** Em assets/road/modular/ foram substituídos caminhos_2x.png (mesmo alfa e trajeto, pedras próximas às da Fazenda), ondulacoes_oeste_anim_2x.png e ondulacoes_leste_anim_2x.png (correnteza reforçada, cada folha com 16 quadros distintos), e natureza_viva/nenufares_2x.png (vitória-régia com margem transparente). Mesmas dimensões e nomes. Não requer nova escala. O rio ativo continua sendo o modular comum. Não alterar a Fazenda. Prévia externa, falta conferir a execução.
+
+**Ordem de desenho.** Conferir em scripts/maps/modular_map_art.gd, scripts/maps/game_map.gd e scripts/fx/water_reflections.gd. GameMap ordena por Y. Ponte tem origem em zero, deslocamento no offset. ModularRiacho e ondulações têm posição Y 432 e margens Y 400. NaturezaVivaAgua e Reflexos são grupos com origem em zero. Assim, só mudar índices pode deixar água sobre a ponte, a vitória-régia, os seixos e as rochas. Verificar a ordem efetiva na execução. Separar o chão da ordenação por pés ou uniformizar as origens de desenho, preservando o posicionamento e a ordem entre âncoras. Manter água sob ondulações e reflexos, margens e ornamentos aquáticos visíveis, ponte sobre água e sob o jogador. Preservar a cheia, a pesca, a máscara dos reflexos e as sombras. Validar nenufares nas bases (252, 553) e (1217, 564), rocha_rio e seixos. O PNG original não estava cortado nas bordas. Se só o centro aparecer, procurar cobertura por outra camada, importação ou recorte de shader.
+
+**Movimento.** ModularMapArt._process já atualiza os quadros a 10 fps. Validar visualmente duas capturas com 0,4 s de intervalo, sem pausar, e observar um ciclo completo de 1,6 s. Conferir emenda x = 640. Cada folha tem 2560×4096, 2 colunas por 8 linhas, quadro 1280×512. Ambas precisam do mesmo relógio. Evitar sobrepor outra água opaca e não ativar uma segunda base.
+
+**Poças.** scripts/fx/puddle_layer.gd posiciona Pocas depois de Caminho e usa as células dessa camada antiga. No mapa modular a posição desse nó já não representa necessariamente o topo do pavimento. Colocar poças acima do piso acabado e abaixo de vegetação, objetos e personagens, sem recortes por pavimento ou recantos. Filtrar o sorteio contra o piso efetivo para evitar água, ponte e transições indesejadas. Preservar estabilidade durante o dia, sumir no seco e testar também Fazenda e Vila.
+
+**Validação.** Reimportar os quatro PNGs, testar no Debug Room e na Estrada com chuva, sol, noite, cheia e troca de estação. Rodar test_mapas_modulares e incluir conferência visual das sobreposições. Registrar no arquivo o que foi concluído e o que segue pendente.
+
+## Feito pelo Claude — Estrada do Vale: ponte, correnteza, poças, folhagem e contato das árvores (26/12)
+
+Conclui as duas seções acima ("revisão das quatro capturas e árvores cortáveis" e "correnteza, poças e recortes na chuva"). Nenhum PNG foi alterado: os hashes dos 3.455 arquivos de `assets` são os mesmos de antes.
+
+**Ordem de desenho (ponte, nenúfares, seixos, rochas).**
+- **Causa:** o mapa ordena por Y, e o riacho (Y 432), as ondulações e as margens (Y 400) ganhavam da ponte, dos reflexos e dos enfeites da água (Y 0).
+- **Correção:** no `ModularMapArt`, toda camada do chão tem a origem em (0, 0) e o canto vai no `offset`, como já era na Ponte. A ordem passa a ser a da tabela: água, ondulações, reflexos, margens, enfeites, ponte, jogador. `ModularMapArt.corner_of()` devolve o canto no mundo.
+- Vale também para Vila e Pedreira, que tinham o mesmo problema (na Vila, as bordas ficavam abaixo das ruas).
+- A ponte segue em (632, 496) efetivos, com o mesmo `get_rect` e o mesmo bloqueio, nas quatro estações, na cheia e depois do conserto.
+
+**Riacho da Natureza Viva.** Confirmado: o alfa é idêntico ao do riacho comum (0 pixels de diferença; só a cor muda, em 547.464 pixels). As faixas retas que eu tinha anotado vinham da ordem de desenho, não do PNG. O pedido em `ARTE_PENDENTE_CODEX.md` foi encerrado. O rio ativo continua sendo o modular comum, como pedido.
+
+**Correnteza.** As 16 imagens da folha oeste são distintas, e as duas folhas andam juntas pelo mesmo relógio. Em capturas a 0,4 s uma da outra, 14 a 15% dos pixels da água mudam. A emenda em x = 640 não tem salto (diferença média de alfa de 0,001, menor que entre colunas vizinhas).
+
+**Poças (`puddle_layer.gd`).**
+- Ficam acima de todo o piso acabado e abaixo de enfeites, sombras, ponte, objetos e pessoas.
+- O sorteio só aceita ponto em que a poça inteira cabe na pedra pintada, longe de água, ponte e objetos. São as mesmas o dia todo e somem no seco.
+- A Fazenda não tinha nenhuma poça (a camada `Caminho` dela é vazia). Agora tem, só na Estrada Sul. O piso do terreiro ficou de fora, porque a folha dele tem grama pintada.
+
+**Folhagem (`scripts/fx/foliage_fx.gd`, novo).**
+- A moita continua na frente pela base, mas a peça grande que cobre o rosto ou o tronco do jogador fica translúcida aos poucos e volta quando ele sai. Com várias peças empilhadas, cada uma abre mais.
+- Capim, flores, samambaia, juncos, taboas e arbustos balançam até 2 px com o `wind_sway`. Ao contato, levam um empurrão curto para o lado do passo (cerca de 3 px) e voltam amortecidos.
+- Ficam parados: árvores, `moita_alta` e `moita_florida`, pedras, galhos e recortes rasteiros.
+
+**Árvores cortáveis (`tree_layer.gd`).**
+- Sombra de contato fixa (grupo `ContatoArvores`, acima das sombras do sol e abaixo das pessoas), fora do `SunShadow`, em Fazenda, Vila, Estrada e Pedreira. Acompanha crescer, cortar, carregar e virar a estação, sem sombra órfã.
+- `folhas_base` só na primavera e só sobre a grama.
+- **Diferença do pedido:** o contato fica sob o tronco pintado, não no meio de `base_of(cell)`. Na `g2`, o tronco está 13 px à esquerda do centro do recorte (21 px na Pedreira), e a sombra ficava ao lado dele. Os valores estão em `TRUNK_SHIFT`.
+
+**Debug Room e vitrine.** Na ala leste, junto da ponte (agora a modular): plantas da água, vento, contato, moita, poça e três portes de árvore com o contato. Na "Arte nova", os quatro PNGs de contato e folhas.
+
+**Conferido.**
+- Capturas no Godot (grupos `estrada_revisao`, `debug_estrada` e `mapas_modulares`): chuva às 7h40, sol, noite chuvosa, quatro estações, cheia, conserto, Vila, Fazenda e Pedreira.
+- `test_mapas_modulares` ganhou ordem de desenho, folhagem, poças e contato das árvores. Bateria completa: 88 suítes, 5.906 verificações, 0 falhas.
+
+**Segue pendente.**
+- Jogar no celular, para sentir o balanço e a transparência e medir o desempenho. Aqui só houve captura no PC.
+- Uma execução de teste caiu no encerramento do Godot, depois de as suítes passarem. Não se repetiu em 8 repetições da mesma combinação nem nas duas baterias completas. A causa não foi encontrada.
+- Para o Codex, opcional: em `props_32_2x.png`, a `pedra_musgo` toca as laterais do recorte e aparece cortada em linha reta (visível em (122, 286) na Estrada). As copas de `arvore_grande_1` e `arvore_grande_2` tocam menos.
+
+
+## Estrada do Vale — revisão dos recortes, margens e relva
+
+Artes instaladas pelo Codex. Manter a ponte, a ordem das camadas e as ondulações existentes. Nenhuma troca de caminho ou dimensão necessária.
+
+- Corrigidos os slots de vitória-régia e taboa em assets/tilesets/props_32.png e nas quatro folhas 2x. A região da vitória-régia continua (192,201,24,15) em 1x e (384,402,48,30) em 2x. Conferir especialmente (415,506) e (872,634) em scenes/maps/road.tscn. São sprites do atlas, distintos de natureza_viva/nenufares_2x.png.
+- assets/road/modular/ recebeu riacho, margens e relva nas quatro estações, mais natureza_viva/relva_2x.png e natureza_viva/praia_2x.png. A máscara do rio foi preservada. Relva da Fazenda em 1:1 com extensão espelhada. Manter escala 0,5.
+- Pendente para Claude após reimportar no Godot. Na prévia modular, a vitória-régia em (1121,570) coincide com rocha_rio em (1124,581) na primavera. Validar em jogo e, se confirmado, deslocar a planta para água livre (testar perto de 1060,580 e ajustar conforme a margem). Conferir também (98,602) e (992,602), com chuva e sem chuva, e a transição das quatro estações. Verificar os recortes compartilhados nos demais mapas e na Debug Room. A prévia é uma composição dos PNGs, sem execução da cena.
+
+
+## Estrada do Vale — colisão das margens e reflexo dinâmico do jogador (a executar pelo Claude)
+
+Referência do jogador na primavera, dia 17, chuva, 13h20. Na margem norte à esquerda da ponte, os pés avançam sobre o rio. Regra de trabalho daqui em diante: Codex prepara as artes e orientações. Claude instala as novas artes e integra no Godot.
+
+1. Corrigir a colisão do riacho. O player já usa move_and_slide() em scripts/player/player.gd. Conferir as formas de Obstacles em scenes/maps/road.tscn com colisões visíveis. Substituir apenas a barreira física quadriculada do rio por contornos contínuos simplificados nas duas margens, seguindo a linha de terra firme visível. Referência: assets/road/modular/riacho_2x.png (origem 0,432, escala 0,5), conferindo com margens_2x.png (0,400) e a base dos pés. Gerar uma vez e reutilizar. Evitar colisão duplicada, preservar os dados lógicos de is_blocked, pesca e NPCs, os demais obstáculos e a travessia livre no tablado da ponte. Manter a grade de mira das ferramentas independente. Testar as curvas nos dois sentidos, andando, correndo e a cavalo, sem prender nas emendas.
+2. Reflexo do jogador. Usar o quadro visível do personagem, sincronizando roupa, direção, flip e animação, invertido verticalmente a partir dos pés, ligeiramente comprimido, com transparência e atenuação pela distância. Não refletir sombra, HUD ou marcador de ferramenta. Em scripts/fx/water_reflections.gd o recorte atual só cobre o miolo. Para o jogador usar máscara até a água visível junto à margem, descontando terra, ponte e objetos opacos, com ondulação suave. Evitar projetar para cima na margem sul. Em scripts/fx/puddle_layer.gd usar a área molhada do quadro atual de cada poça próxima, excluindo bordas secas e sombra. Reflexo mais sutil e curto, abaixo dos respingos e dos pés. Não criar uma câmera por poça. Conferir dia, noite, chuva, fim da chuva e transições de mapa. Validar na Estrada e incluir teste na Debug Room. Sem arte nova prevista.
+
+
+## Feito pelo Claude — Estrada do Vale: colisão das margens e reflexo do jogador (26/12)
+
+Conclui a seção "colisão das margens e reflexo dinâmico do jogador". Nenhum PNG foi alterado (hashes iguais antes e depois).
+
+**1. Margens (`scripts/maps/river_banks.gd`, novo).**
+- O rio agora é um contorno contínuo, um pedaço de cada lado da ponte. Ele segue a borda da água à mostra: `riacho_2x` (0, 432) menos o que `margens_2x` (0, 400) cobre. O contorno foi gerado uma vez, com tolerância de 1,5 px, e serve para as quatro estações, que têm a mesma máscara.
+- As 109 células do rio continuam em `Obstacles`, com um tile sem colisão: não há barreira dupla, e `is_blocked`, pesca, rotas dos moradores e mira ficam como eram. A borda do mapa e os demais obstáculos não mudaram.
+- De frente para a água o jogador para, sem escorregar de lado (`wall_min_slide_angle` em 40 graus). Ao longo da margem, acompanha a curva.
+- **Save e cavalo:** rente à água, a célula do jogador pode ter o centro dentro do rio. Salvar, carregar e descer do cavalo usam a célula de terra mais próxima (`GameMap.standing_cell`). Vale também para saves antigos.
+- **A cavalo:** os cascos eram desenhados 7 px abaixo da base e entravam na água. O conjunto subiu 7 px (`Player.HOOF_LIFT`), em todos os mapas.
+
+**2. Reflexo (`scripts/fx/player_reflection.gd` e `assets/shaders/reflexo_jogador.gdshader`, novos).**
+- Copia o quadro à mostra (corpo ou ação, item na mão e cavalo), invertido a partir dos pés, com 85% da altura no rio e 60% nas poças. Sem sombra, HUD nem marcador.
+- **Rio:** recortado pelo alfa da água até a beira. Fica acima da água e abaixo das margens, plantas, pedras e ponte. Enfraquece com a distância, na chuva e na tempestade. Na margem sul não aparece nada.
+- **Poças:** recortado pelo quadro atual da poça, só na parte molhada (alfa a partir de 0,82; borda, sombra e folhas ficam abaixo disso). Até duas poças por vez, sem câmera nem viewport. Some com a chuva.
+- Vale também para a lagoa da Fazenda, o poço da Pedreira e a água da Mina, e para as poças da Vila e da Fazenda. Desses, os testes conferem só a montagem na Fazenda e na Pedreira; não houve captura de tela.
+- **Debug Room:** ala leste, na faixa de água ao lado da ponte e na poça.
+
+**Conferido.**
+- `test_margens_rio`: contorno contra os PNGs das quatro estações (diferença até 1,6 px), parada de frente nas duas margens, curvas nos dois sentidos a pé, correndo e a cavalo, ponte, pesca e save.
+- `test_reflexo_jogador`: ordem das camadas, sincronia do quadro, cavalo, distância, margem sul, clima, estação, troca de mapa, poças e Debug Room.
+- Capturas (`capture.tscn -- --only=margem_reflexo`): colisões visíveis, chuva às 13h20, sol, noite, inverno, cavalo, margem sul, ponte, poça de dia e de noite, Debug Room.
+- Bateria completa: 90 suítes, 5.966 verificações, 0 falhas.
+
+**Corrigido no caminho.**
+- A luz dos interiores era agendada com o mapa como argumento. Se o mapa trocasse duas vezes no mesmo quadro, a chamada recebia um mapa já destruído (mensagem `GDScript::attach: Cannot convert argument`, que não aparece mais).
+- O `test_runner` desliga clima e relógio antes de cada suíte. Uma suíte deixava o clima ligado e fazia `test_package_f` falhar conforme a ordem.
+
+**Segue pendente.**
+- **Queda intermitente do Godot nos testes (sinal 11), sem causa encontrada.** É a mesma já anotada na seção anterior: a pilha é idêntica e vem de antes deste trabalho. Reproduz às vezes com `test_aguas test_arte_codex`, ao destruir a cena principal. Em lotes sob a mesma carga caiu 3 de 16 vezes com folhagem, poças, contato das árvores, margens e reflexo ligados, e 0 de 16 com os cinco desligados. É indício, não prova, de que vem de uma dessas partes. Só a folhagem desligada não resolve (2 de 8). Montar e destruir a cena 28 vezes, com 140 trocas de mapa, não derrubou.
+- Jogar no celular e medir o desempenho.
+- A seção "revisão dos recortes, margens e relva" (vitória-régia em (1121, 570) sobre a rocha, e os outros pontos) não fazia parte deste pedido e continua aberta.
+
+
+## Natureza Viva da Estrada — entrega 1 de verão pronta para o Claude instalar
+
+Os 14 PNGs estão fora do projeto em C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/estrada_verao/png/
+Prévias verao.png e trecho.png na pasta acima. São composições externas, sem a sombra dinâmica.
+Copiar apenas os 14 arquivos *_2x_verao.png dessa pasta para assets/road/modular/natureza_viva/ e reimportar. Preservar a primavera. Peças: bosque_duplo, arvore_mata, moita_alta, moita_florida, arbusto, arbusto_rosa, samambaia, capim, margaridas, amarelas, flor_rosa, lupinos, pedras, galho.
+Dimensões, margem transparente, centro e base opaca conferidos contra a primavera. Ativar as 90 instâncias no verão com as mesmas posições, escalas e espelhos, ordenação, vento, sombras de contato e transparência. Validar troca de estação e retorno à primavera na Estrada e na Debug Room. Rio e recortes rasteiros não fazem parte deste lote. Instalação e código ficam com o Claude.
+
+
+## Natureza Viva da Estrada — entrega 1 de outono pronta para instalação pelo Claude
+
+Origem externa dos 14 PNGs: C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/estrada_outono/png/
+Copiar apenas os 14 *_2x_outono.png para assets/road/modular/natureza_viva/ e reimportar no Godot. Preservar a primavera e o verão. Peças: bosque_duplo, arvore_mata, moita_alta, moita_florida, arbusto, arbusto_rosa, samambaia, capim, margaridas, amarelas, flor_rosa, lupinos, pedras, galho.
+Validar no outono as 90 instâncias da lista de road_natureza_viva.gd com os mesmos espelhos, escalas e posições. Manter sombras de contato dinâmicas, vento e transparência. Conferir na Estrada e Debug Room inclusive ao trocar de estação. Rio e recortes rasteiros são lotes separados.
+Na pasta acima de png estão medidas.csv, outono.png, trecho.png e comparacao.png. Dimensões, centro e base da área opaca conferidos com a primavera, margem transparente mínima de 5 px. Prévias externas sem efeitos do motor. Instalação e integração pendentes.
+
+
+## Natureza Viva da Estrada — entrega 1 de inverno pronta para o Claude instalar
+
+Origem externa dos 10 arquivos: C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/estrada_inverno/png/
+Copiar apenas os 10 *_2x_inverno.png para assets/road/modular/natureza_viva/ e reimportar. Preservar todas as demais estações. Peças: bosque_duplo, arvore_mata, moita_alta, moita_florida, arbusto, arbusto_rosa, samambaia, capim, pedras, galho.
+Manter as 62 instâncias nas posições, escalas e espelhos atuais, com a sombra dinâmica, vento e transparência. No inverno ocultar as 28 instâncias de margaridas, amarelas, flor_rosa e lupinos, sem recorrer à primavera. Verificar a troca de estação nas duas direções na Estrada e na Debug Room. Rio e recortes rasteiros são entregas separadas.
+Dimensões, base e centro da região opaca validados contra primavera. Margens transparentes de pelo menos 5 px. Arquivos de conferência na pasta acima de png: inverno.png, trecho.png, comparacao.png e medidas.csv. Prévias externas sem efeitos do motor.
+Observação para a revisão artística do calçamento: bordas_2x_inverno.png tem flores incorporadas, inclusive à direita da estrada vertical perto de (360,170) no mapa. Continuam visíveis mesmo ocultando as flores avulsas. Não remover a camada inteira. Pendência de arte separada.
+
+
+## Natureza Viva da Estrada — entrega 2, rio nas três estações, pronta para instalação pelo Claude
+
+Pasta externa com os 13 PNGs: C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/estrada_rio_estacoes/png/
+Copiar somente esses PNGs para assets/road/modular/natureza_viva/ e reimportar. Manter originais da primavera, posições, escala, espelho e grupos pe/agua. Não mexer na ponte, na colisão ou no atlas props_32. Aplicar as variantes de taboas, juncos e rocha_rio nas três estações. Usar nenufares de verão e outono e ocultar as duas instâncias no inverno. Reutilizar seixos e cascalho da primavera no verão e outono, usando as variantes com neve no inverno.
+Conferir 21 instâncias no verão e outono e 19 no inverno na Estrada e testar trocas de estação e retorno à primavera no Godot e na Debug Room. Checar recorte das folhas flutuantes e alinhamento da espuma com ondulações e reflexos. Os PNGs preservam o tamanho, centro e base da área opaca. A rocha e os seixos conservam a espuma original. Prévias externas estacoes.png e variantes.png, medidas.csv e pacote rio_estacoes.zip na pasta acima de png. Instalação e integração pendentes.
+
+
+## Feito pelo Claude — Estrada do Vale: Natureza Viva no verão, outono e inverno (26/12)
+
+Instaladas as entregas 1 (três estações) e 2 (rio), mais os 8 recortes da entrega 3 que estavam prontos em `estrada_rasteiros/png` sem aviso neste documento. São 59 PNGs novos em `assets/road/modular/natureza_viva/`. Nenhum PNG existente mudou (hashes iguais antes e depois).
+
+**Validação da arte.** Os 59 têm o tamanho da primavera, base com até 1 px de diferença, centro com até 1,5 px (em 2x) e margem transparente de pelo menos 4 px.
+
+**No jogo.**
+- Os 120 enfeites são montados uma vez e só trocam de textura na virada: mesma posição, escala, espelho, vento, contato e transparência.
+- Verão: 120 peças. Outono: 115. Inverno: 82. O jardim e a soleira da Marina só contam com a casa dela no mapa.
+- `road_natureza_viva.gd` decide a arte: `SAME_AS_SPRING` (seixos e cascalho no verão e outono), `NO_WINTER` (flores, vitórias-régias e os três canteiros somem) e `STAND_IN` (provisórias). Peça sem PNG na estação fica escondida; quando o arquivo chegar, aparece sozinha.
+- **Provisórias com a arte da primavera:** no verão, `pedras_floridas`, `tronco_clareira`, `jardim_marina`, `soleira_marina` e `praia`; no outono, só a `praia`.
+- **Vitória-régia sobre a rocha** (seção "revisão dos recortes, margens e relva"): confirmada em jogo e movida de (1121, 570) para (1060, 580). As de (98, 602) e (992, 602) estão inteiras em água livre.
+- **Debug Room:** alavanca "Estação" na Estrada viva, que não mexe no calendário, e quatro páginas novas na vitrine Estações.
+
+**Conferido.** Seis viradas seguidas, nas duas direções, com os mesmos nós no mesmo lugar. Capturas ao sol, ao meio-dia, nas quatro estações, na Estrada e na Debug Room (`capture.tscn -- --only=natureza_viva,debug_estrada,vitrine_estacoes`). Bateria completa: 90 suítes, 5.987 verificações, 0 falhas.
+
+**Segue pendente.**
+- **Codex:** 16 PNGs da entrega 3 e as flores pintadas em `bordas_2x_inverno.png`. Lista no topo de `docs/ARTE_PENDENTE_CODEX.md`. Ao instalar, tirar as peças de `PENDING` em `test_mapas_modulares.gd`.
+- **Corrigido depois, a pedido do Marcos:** a sombra sem árvore ao lado da casa da Marina, perto de (1100, 805). `MapPlaces._clear` tirava a árvore peça por peça e deixava o que caía numa célula vizinha. Agora, com o tronco no terreno, sai a árvore inteira (`TreeLayer.scene_parts`). O mesmo defeito deixava na Vila uma sombra na casa do Tonho e folhas caindo do nada na escola e nas casas da Rosa e do Tonho. Teste novo nos 10 terrenos da Vila e da Estrada; bateria completa de novo: 90 suítes, 5.989 verificações, 0 falhas.
+- Capturas das novas estações com chuva e à noite, jogo no celular e desempenho.
+- **Queda intermitente do Godot (sinal 11): causa encontrada e corrigida.** Em `building_fx.gd`, uma função adiada (lambda com `call_deferred`) rodava depois de o mapa ser destruído e gravava em memória já liberada. Virou um método comum, que o Godot descarta quando o nó morre. Era o único lugar do projeto com esse padrão. Com `test_aguas test_arte_codex`: 8 quedas em 30 execuções com o código antigo, 0 em 48 com o novo. Vale para as notas anteriores sobre essa queda neste documento. Bateria final: 90 suítes, 5.988 verificações, 0 falhas.
+
+
+## Estrada do Vale — entrega 3 completa, 16 PNGs restantes para o Claude instalar
+
+Origem externa apenas dos 16 faltantes: C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/estrada_rasteiros/instalar_16/
+Copiar esses 16 PNGs para assets/road/modular/natureza_viva/ e reimportar no Godot. Os oito já instalados foram conferidos por hash e não precisam ser substituídos. Novos arquivos incluem clareira no outono e as três variantes de pedras_floridas, tronco_clareira, jardim_marina, soleira_marina e praia.
+Conferir o grupo chao sem alterar posições e escalas. Com a casa da Marina presente são 9 peças no verão, 9 no outono e 6 no inverno. Ocultar jardim e soleira quando a casa estiver ausente. No inverno manter canteiro_lilas, flores_barranco e erva_silvestre ocultos. Testar a transição de estação, o encontro da soleira com a porta, o encaixe da praia na curva do rio e a Debug Room.
+Na pasta acima de instalar_16 estão variantes.png, mapa.png, medidas.csv, instalar_16.zip e o pacote completo rasteiros_estacoes.zip. Dimensões e centro e base da área opaca conferidos contra a primavera. Prévias externas, sem execução do jogo. A correção de bordas_2x_inverno.png é outra demanda e continua pendente.
+
+
+## Estrada do Vale — bordas corrigidas e calçamento de inverno prontos para o Claude instalar
+
+Pasta de origem externa: C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/estrada_neve/png/
+Em assets/road/modular/ substituir bordas_2x_inverno.png e adicionar caminhos_2x_inverno.png. Manter caminhos_2x.png das demais estações e reimportar no Godot. Ambos são 2048 × 1664. Comparação pixel a pixel confirmou o alfa idêntico a bordas_2x_inverno.png anterior e caminhos_2x.png respectivamente. 20 grupos de flores substituídos por neve e capim seco. Preservar origem (256, 0), escala 0,5 e ordem das camadas.
+Conferir em inverno os pontos (360, 170) e (685, 480), a ligação com a ponte e o recorte das poças com clima forçado. Testar na Estrada e na Debug Room, inclusive a volta à primavera. Prévias externas antes_depois.png e ponte.png na pasta acima de png, à esquerda a versão antiga e à direita a nova. Recantos de terra e folhas de outono ficam fora deste lote.
+
+
+## Vila — retirar as faixas escuras diagonais nas laterais do calçamento
+
+Origem externa: C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/vila_bordas/png/
+Claude, instalar os quatro PNGs bordas_2x.png, bordas_2x_verao.png, bordas_2x_outono.png e bordas_2x_inverno.png exclusivamente em assets/village/modular/ e reimportar. Atenção aos arquivos homônimos da Estrada, que ficam como estão. O padrão diagonal estava na camada semitransparente de bordas. A nova versão usa um contato curto e discreto e pequenos tufos fora do inverno. Os pixels opacos originais dos enfeites foram preservados, inclusive as flores já existentes na vila. Mesmas dimensões 2688 × 1920 e origem (0,0). Não precisa modificar as texturas de piso, poças ou colisões.
+Conferir no cruzamento da entrada da vila com a rua, na passagem e no largo. Reproduzir a captura do jogador na primavera, dia 17, chuva às 17h50, além de conferir as outras estações e a Debug Room. Prévias externas comparacao.png e estacoes.png na pasta acima de png. Instalação e validação em jogo pendentes.
+
+
+## Estrada do Vale — recantos no inverno e folhas de outono para o Claude instalar
+
+Pasta de origem externa com a hierarquia pronta: C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/estrada_recantos_folhas/pacote/
+Copiar os dois PNGs abaixo para os mesmos caminhos no projeto e reimportar no Godot. Manter os arquivos das demais estações.
+- assets/road/modular/recantos_2x_inverno.png (1152 × 512). Neve nas beiradas dos dois recantos de terra. Alfa conferido pixel a pixel contra recantos_2x.png. Preservar a origem (320, 240), escala 0,5 e ordem de camadas. Conferir junto aos bancos, à barraca e ao acesso à ponte, inclusive com poças.
+- assets/road/modular/natureza_viva/folhas_base_2x_outono.png (144 × 60). Usar como variante de folhas_base_2x, mantendo TRUNK_SHIFT, LITTER_DROP, LITTER_SCALE e _litter_fits. Conferir os quatro tipos de árvore, troca da estação nos dois sentidos, recarga, crescimento e corte. Verificar que mudam para o laranja no outono e somem com o tronco, sem aparecer na estrada nem na água. Conferir também na Debug Room.
+Prévias externas recantos.png e arvores.png ao lado de recantos_folhas.zip. A prévia usa bordas e calçamento do pacote estrada_neve, sem aplicar esses arquivos ao projeto. Instalação e teste no jogo pendentes.
+
+
+## Feito pelo Claude — quatro entregas do Codex instaladas: Estrada e bordas da Vila (26/12, noite)
+
+- **Instalados 24 PNGs, sem alterar nenhum:** os 16 da entrega 3; `bordas_2x_inverno`, `caminhos_2x_inverno` e `recantos_2x_inverno` da Estrada; `folhas_base_2x_outono`; as quatro `bordas_2x` da Vila. Conferidos contra a arte anterior: mesmos tamanhos; base com até 3 px e centro com até 1,5 px de diferença nas peças (arte 2x); transparência idêntica nas três camadas de inverno da Estrada; enfeites opacos da Vila preservados.
+- **Código:** saiu a lista provisória que usava a arte da primavera no verão e no outono (`STAND_IN`). O chão tem 9 peças no verão, 9 no outono e 6 no inverno, com a casa da Marina.
+- **Corrigido:** uma árvore que nascia ou crescia no meio do outono recebia as folhas verdes da primavera na base até a próxima virada. Agora `TreeLayer._sync_contacts` já põe a arte da estação.
+- **Testes:** contagem das peças do chão por estação, neve nas três camadas da Estrada e folhas da base na virada, no corte e no crescimento. Bateria completa: 90 suítes, 5.993 verificações, 0 falhas, sem erro de script.
+- **Visto em jogo** (capturas novas em `tools/qa/capture.gd`, `--only=bordas_clima`): entrada, passagem e largo da Vila, inclusive no dia 17 com chuva às 17h50; Estrada com chuva nas três estações, com neve e à noite; casa da Marina; Debug Room. As faixas diagonais da Vila sumiram.
+- **De volta ao Codex** (topo de `ARTE_PENDENTE_CODEX.md`): flores de primavera na neve em `bordas_2x_inverno` da Vila e o tracejado diagonal nas `bordas_2x` da Estrada.
+- **Falta:** jogar no celular e medir o desempenho.

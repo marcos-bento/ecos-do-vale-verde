@@ -2796,6 +2796,201 @@ func _run() -> void:
 				# Com o relógio ligado até a foto (desligado é sempre meio-dia para a luz).
 				await _shot("modular_%s_%s" % [spec[0], when[1]], tag)
 				GameState.clock_enabled = false
+	if _wants("natureza_viva"):
+		# Estrada do Vale — Natureza Viva da primavera (Codex, 23/12): inteira, de perto e com a Marina.
+		for nspec: Array in [["inteira", Vector2(640, 416), 0.5, false], ["norte", Vector2(250, 200), 1.6, false],
+				["riacho", Vector2(620, 560), 1.6, false], ["marina", Vector2(1000, 740), 1.6, true], ["verao", Vector2(640, 416), 0.5, false],
+				["riacho_verao", Vector2(620, 560), 1.6, false], ["marina_verao", Vector2(1000, 740), 1.6, true], ["norte_verao", Vector2(250, 200), 1.6, false],
+				["outono", Vector2(640, 416), 0.5, false], ["norte_outono", Vector2(250, 200), 1.6, false], ["riacho_outono", Vector2(620, 560), 1.6, false],
+				["marina_outono", Vector2(1000, 740), 1.6, true], ["leste_outono", Vector2(1000, 250), 1.6, false],
+				["inverno", Vector2(640, 416), 0.5, false], ["norte_inverno", Vector2(250, 200), 1.6, false], ["riacho_inverno", Vector2(620, 560), 1.6, false],
+				["marina_inverno", Vector2(1000, 740), 1.6, true], ["leste_inverno", Vector2(1000, 250), 1.6, false],
+				["riacho_sem_ondas", Vector2(620, 560), 1.6, false], ["riacho_sem_reflexo", Vector2(620, 560), 1.6, false]]:
+			GameState.new_game()
+			GameState.clock_enabled = true
+			# A Marina chega no dia 38: a primavera com a casa dela é a do ano 2.
+			var turn := ["verao", "outono", "inverno"].find(String(nspec[0]).get_slice("_", String(nspec[0]).get_slice_count("_") - 1)) + 1
+			GameState.day = (115 if bool(nspec[3]) else 3) + 28 * turn
+			GameState.weather_today = "sol"
+			GameState.set_minutes(720)
+			await _main.change_map("road", "", false, true)
+			await _frames(12)
+			_main.picture.close_now()
+			await _frames(4)
+			if String(nspec[0]) == "riacho_sem_ondas":
+				for sprite in (_main.current_map.get_node(ModularMapArt.NODE_NAME) as ModularMapArt).ripples:
+					sprite.visible = false
+			if String(nspec[0]) == "riacho_sem_reflexo" and _main.current_map.get_node_or_null("Reflexos") != null:
+				(_main.current_map.get_node("Reflexos") as CanvasItem).visible = false
+			var ncam := _main.player.get_node("Camera2D") as Camera2D
+			ncam.limit_left = -100000
+			ncam.limit_top = -100000
+			ncam.limit_right = 100000
+			ncam.limit_bottom = 100000
+			ncam.zoom = Vector2.ONE * float(nspec[2])
+			_main.player.global_position = nspec[1]
+			ncam.reset_smoothing()
+			await _frames(10)
+			await _shot("natureza_viva_" + String(nspec[0]), tag)
+			GameState.clock_enabled = false
+	if _wants("debug_estrada"):
+		# Debug Room, ala leste: ponte, plantas da água, vento, folhagem e contato das árvores (26/12).
+		await _main.change_map("debug_room", "", false, true)
+		await _frames(4)
+		_main.picture.close_now()
+		_main.hud.visible = false
+		_main.player.global_position = _main.current_map.cell_to_world(Vector2i(63, 13))
+		_free_camera(_main.current_map.cell_to_world(Vector2i(64, 12)), 2.0)
+		await _frames(30)
+		var estrada := _main.current_map.get_node("DebugRoom") as DebugRoom
+		for estrada_season: String in ["primavera", "verao", "outono", "inverno"]:
+			await _shot("debug_estrada_" + estrada_season, tag)
+			estrada.toggle_demo(DebugRoom.ESTRADA_SEASON_SWITCH)
+			await _frames(4)
+		_main.hud.visible = true
+	if _wants("margem_reflexo"):
+		# Margens do rio e reflexo do jogador (26/12): [nome, dia, clima, minutos, jogador, direção, zoom, a cavalo].
+		# A primeira mostra as formas de colisão.
+		for rspec: Array in [["colisao", 17, "sol", 800, Vector2(560, 497), Vector2i.DOWN, 1.4, false],
+				["norte_chuva", 17, "chuva", 800, Vector2(560, 497), Vector2i.DOWN, 4.0, false],
+				["norte_sol", 3, "sol", 720, Vector2(300, 473), Vector2i.DOWN, 4.0, false],
+				["norte_lado", 3, "sol", 720, Vector2(596, 506), Vector2i.RIGHT, 4.0, false],
+				["cavalo", 3, "sol", 720, Vector2(336, 474), Vector2i.LEFT, 4.0, true],
+				["noite", 3, "sol", 1290, Vector2(300, 473), Vector2i.DOWN, 4.0, false],
+				["sul", 3, "sol", 720, Vector2(300, 586), Vector2i.UP, 4.0, false],
+				["ponte", 3, "sol", 720, Vector2(672, 560), Vector2i.DOWN, 3.0, false],
+				["inverno", 87, "sol", 720, Vector2(300, 473), Vector2i.DOWN, 4.0, false],
+				["poca_dia", 17, "chuva", 800, Vector2.ZERO, Vector2i.DOWN, 4.0, false],
+				["poca_noite", 17, "chuva", 1290, Vector2.ZERO, Vector2i.LEFT, 4.0, false]]:
+			get_tree().debug_collisions_hint = String(rspec[0]) == "colisao"
+			GameState.new_game()
+			GameState.clock_enabled = true
+			GameState.climate_enabled = true
+			GameState.day = int(rspec[1])
+			GameState.weather_today = String(rspec[2])
+			GameState.set_minutes(int(rspec[3]))
+			await _main.change_map("road", "", false, true)
+			await _frames(6)
+			_main.picture.close_now()
+			_main.hud.visible = false
+			var spot: Vector2 = rspec[4]
+			if spot == Vector2.ZERO:
+				var layer := _main.current_map.get_node("Pocas") as PuddleLayer
+				for puddle in layer.puddles:
+					if puddle.texture.resource_path.contains("larga"):
+						spot = puddle.global_position + Vector2(0, -7)
+						break
+			_main.player.global_position = spot
+			_main.player.facing = rspec[5]
+			_main.player.set_riding(bool(rspec[7]), 1.0)
+			_main.player.ride_multiplier = 1.4 if rspec[7] else 1.0
+			_free_camera(spot + Vector2(0, 14), float(rspec[6]))
+			await _frames(30)
+			await _shot("reflexo_" + String(rspec[0]), tag)
+			_main.player.set_riding(false, 1.0)
+			GameState.clock_enabled = false
+		get_tree().debug_collisions_hint = false
+		await _main.change_map("debug_room", "", false, true)
+		await _frames(6)
+		_main.picture.close_now()
+		_main.hud.visible = false
+		var room := _main.current_map.get_node("DebugRoom") as DebugRoom
+		var pool := PlayerReflection.world_rect(room.get_node("AguaDemo") as Sprite2D)
+		for dspec: Array in [["debug_agua", Vector2(pool.position.x + 290, pool.position.y - 3)], ["debug_poca", (room.get_node("EstradaVivaChao/PocaDemo") as Sprite2D).global_position + Vector2(0, -7)]]:
+			_main.player.global_position = dspec[1]
+			_main.player.facing = Vector2i.DOWN
+			_free_camera(dspec[1], 3.0)
+			await _frames(20)
+			await _shot("reflexo_" + String(dspec[0]), tag)
+		_main.hud.visible = true
+	if _wants("estrada_revisao"):
+		# Revisão da Estrada (26/12): ponte sobre a água, correnteza, poças, plantas da água, folhagem sobre
+		# o jogador e sombra de contato das árvores. [nome, dia, clima, minutos, centro, zoom, jogador].
+		var bridge_top := Vector2(672, 492)
+		for rspec: Array in [["ponte_chuva", 17, "chuva", 460, Vector2(672, 500), 2.0, bridge_top],
+				["ponte_travessia", 3, "sol", 720, Vector2(672, 560), 2.0, Vector2(672, 566)],
+				["ponte_verao", 31, "sol", 720, Vector2(672, 560), 2.0, Vector2(672, 566)],
+				["ponte_outono", 59, "sol", 720, Vector2(672, 560), 2.0, Vector2(672, 566)],
+				["ponte_inverno", 87, "sol", 720, Vector2(672, 560), 2.0, Vector2(672, 566)],
+				["nenufares_oeste", 3, "sol", 720, Vector2(252, 545), 2.4, Vector2(300, 640)],
+				["nenufares_leste", 17, "chuva", 720, Vector2(1160, 560), 2.4, Vector2(1100, 660)],
+				["moita_atras", 3, "sol", 720, Vector2(542, 250), 2.6, Vector2(542, 244)],
+				["moita_frente", 3, "sol", 720, Vector2(542, 250), 2.6, Vector2(542, 276)],
+				["substituicoes", 3, "sol", 720, Vector2(150, 330), 2.2, Vector2(230, 360)],
+				["canteiro", 3, "sol", 720, Vector2(888, 300), 2.6, Vector2(840, 320)],
+				["arvores_dia", 3, "sol", 540, Vector2(300, 360), 2.0, Vector2(330, 400)],
+				["arvores_noite_chuva", 17, "chuva", 1260, Vector2(300, 360), 2.0, Vector2(330, 400)],
+				["pocas", 17, "chuva", 720, Vector2(640, 416), 0.86, Vector2(672, 420)],
+				["inteira_seco", 3, "sol", 720, Vector2(640, 416), 0.86, Vector2(672, 420)]]:
+			GameState.new_game()
+			GameState.clock_enabled = true
+			GameState.day = int(rspec[1])
+			GameState.weather_today = String(rspec[2])
+			GameState.set_minutes(int(rspec[3]))
+			await _main.change_map("road", "", false, true)
+			await _frames(4)
+			_main.picture.close_now()
+			_main.hud.visible = false
+			_main.player.global_position = rspec[6]
+			_main.player.facing = Vector2i.DOWN
+			_free_camera(rspec[4], float(rspec[5]))
+			await _frames(40)
+			await _shot("estrada_" + String(rspec[0]), tag)
+			if String(rspec[0]) == "ponte_travessia":
+				# Correnteza: mais dois instantes, a 0,4 s um do outro, sem pausar; depois a cheia e o conserto.
+				await get_tree().create_timer(0.4).timeout
+				await _shot("estrada_correnteza_04", tag)
+				await get_tree().create_timer(0.4).timeout
+				await _shot("estrada_correnteza_08", tag)
+				var rbridge := _main.current_map.get_node("Ponte") as Sprite2D
+				_main._set_bridge_art(rbridge, true)
+				await _frames(10)
+				await _shot("estrada_ponte_cheia", tag)
+				_main._set_bridge_art(rbridge, false)
+				await _frames(4)
+				await _shot("estrada_ponte_reparada", tag)
+			GameState.clock_enabled = false
+		for vspec: Array in [["village", Vector2(672, 480), 0.75], ["farm", Vector2(480, 320), 1.0]]:
+			GameState.new_game()
+			GameState.clock_enabled = true
+			GameState.day = 17
+			GameState.weather_today = "chuva"
+			GameState.set_minutes(720)
+			await _main.change_map(String(vspec[0]), "", false, true)
+			await _frames(4)
+			_main.picture.close_now()
+			_free_camera(vspec[1], float(vspec[2]))
+			await _frames(30)
+			await _shot("pocas_" + String(vspec[0]), tag)
+			GameState.clock_enabled = false
+		_main.hud.visible = true
+	if _wants("bordas_clima"):
+		# Bordas do calçamento da Vila e a Estrada com chuva e à noite (Codex, 26/12):
+		# [nome, mapa, dia, clima, minutos, centro, zoom].
+		for bspec: Array in [["vila_entrada_chuva", "village", 17, "chuva", 1070, Vector2(672, 400), 1.6], ["vila_entrada", "village", 3, "sol", 720, Vector2(672, 400), 1.6],
+				["vila_passagem", "village", 3, "sol", 720, Vector2(560, 600), 1.6], ["vila_largo", "village", 3, "sol", 720, Vector2(620, 790), 1.6],
+				["vila_entrada_verao", "village", 31, "sol", 720, Vector2(672, 400), 1.6], ["vila_entrada_outono", "village", 59, "sol", 720, Vector2(672, 400), 1.6],
+				["vila_entrada_inverno", "village", 87, "sol", 720, Vector2(672, 400), 1.6], ["vila_largo_inverno", "village", 87, "sol", 720, Vector2(620, 790), 1.6],
+				["estrada_verao_chuva", "road", 143, "chuva", 800, Vector2(760, 400), 1.6], ["estrada_outono_chuva", "road", 171, "chuva", 800, Vector2(760, 400), 1.6],
+				["estrada_inverno_chuva", "road", 199, "chuva", 800, Vector2(760, 400), 1.6], ["estrada_inverno_neve", "road", 199, "neve", 800, Vector2(500, 330), 1.6],
+				["estrada_verao_noite", "road", 143, "sol", 1290, Vector2(1000, 740), 1.6], ["estrada_outono_noite", "road", 171, "sol", 1290, Vector2(1000, 740), 1.6],
+				["estrada_inverno_noite", "road", 199, "sol", 1290, Vector2(1000, 740), 1.6]]:
+			GameState.new_game()
+			GameState.clock_enabled = true
+			GameState.climate_enabled = true
+			GameState.day = int(bspec[2])
+			GameState.weather_today = String(bspec[3])
+			GameState.set_minutes(int(bspec[4]))
+			await _main.change_map(String(bspec[1]), "", false, true)
+			await _frames(8)
+			_main.picture.close_now()
+			_main.hud.visible = false
+			_main.player.global_position = bspec[5]
+			_free_camera(bspec[5], float(bspec[6]))
+			await _frames(30)
+			await _shot("bordas_" + String(bspec[0]), tag)
+			GameState.clock_enabled = false
+		_main.hud.visible = true
 	if _wants("mapas_modulares"):
 		# Chão modular do Codex (23/12): Vila, Estrada, Pedreira e Fazenda inteiras nas quatro estações.
 		var views := {"village": [Vector2(672, 480), 0.46], "road": [Vector2(640, 416), 0.5],
@@ -2895,3 +3090,15 @@ func _frames(count: int) -> void:
 func _clear_saves() -> void:
 	for suffix in ["", ".bak", ".tmp", ".corrupt"]:
 		DirAccess.remove_absolute(QA_DIR.path_join(SaveManager.SLOT_FILE + suffix))
+
+
+## Câmera solta do jogador (fotos de um ponto do mapa, sem os limites do mapa).
+func _free_camera(center: Vector2, zoom: float) -> void:
+	var camera := _main.player.get_node("Camera2D") as Camera2D
+	camera.limit_left = -100000
+	camera.limit_top = -100000
+	camera.limit_right = 100000
+	camera.limit_bottom = 100000
+	camera.zoom = Vector2.ONE * zoom
+	camera.offset = center - _main.player.global_position
+	camera.reset_smoothing()

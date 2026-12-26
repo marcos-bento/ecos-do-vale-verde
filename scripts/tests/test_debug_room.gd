@@ -570,6 +570,19 @@ func _test_wing_2x() -> void:
 	var rect := Rect2(bridge.global_position, bridge.texture.get_size() * bridge.scale)
 	var middle := room.cell_to_world(Vector2i(DebugRoom.BRIDGE_DEMO_COLUMNS[0], DebugRoom.WATER_ROWS.x + 1)) + Vector2(16, 0)
 	_check(rect.size == Vector2(80, 128) and rect.get_center().is_equal_approx(middle), "Ponte 2x: 80x128 centrada na faixa de água")
+	var living := room.get_node_or_null("NaturezaViva") as Node2D
+	var pads := content.get_node_or_null("EstradaVivaChao") as Node2D
+	_check(living != null and living.y_sort_enabled and pads != null and pads.get_index() < bridge.get_index()
+		and not (content.get_node("Folhagem") as FoliageFx).plants.is_empty(), "Estrada viva: enfeites da água abaixo da ponte, plantas com vento e ordenadas pela base")
+	var pad := pads.get_child(0) as Sprite2D
+	var reed := living.get_child(0) as Sprite2D
+	var seen := []
+	for i in 4:
+		content.toggle_demo(DebugRoom.ESTRADA_SEASON_SWITCH)
+		seen.append([reed.texture.resource_path.get_file(), pad.visible])
+	_check(seen == [["taboas_2x_verao.png", true], ["taboas_2x_outono.png", true], ["taboas_2x_inverno.png", false], ["taboas_2x.png", true]],
+		"Estrada viva: a alavanca passa pelas quatro estações e volta à primavera")
+	_check(GameState.season() == "spring" and room.is_blocked(DebugRoom.ESTRADA_SEASON_SWITCH), "Sem mexer no calendário")
 
 
 ## Praça 2x na sala: coreto antigo/reformado e poste apagado/aceso com as luzes, poço, quadro e a noite.

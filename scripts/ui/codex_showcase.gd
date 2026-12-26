@@ -548,6 +548,17 @@ static func build_sections() -> Array:
 		anims.append({"p": _path("mine/modular/cristal_%s_brilho_anim_2x" % kind), "k": 0.8, "h": 4, "v": 4, "frames": 16, "fps": 10.0,
 			"label": "brilho %s (16)" % kind})
 	out.append(["Águas e brilhos animados dos mapas modulares (Codex, 23/12)", 1.0, anims])
+	var natureza: Array = []
+	for file in ["relva_2x", "riacho_2x", "bosque_duplo_2x", "arvore_mata_2x", "moita_alta_2x", "moita_florida_2x", "arbusto_2x",
+			"arbusto_rosa_2x", "samambaia_2x", "lupinos_2x", "margaridas_2x", "amarelas_2x", "flor_rosa_2x", "capim_2x", "pedras_2x",
+			"galho_2x", "clareira_2x", "pedras_floridas_2x", "afloramento_musgo_2x", "tronco_clareira_2x", "tronco_fungos_2x",
+			"canteiro_lilas_2x", "flores_barranco_2x", "erva_silvestre_2x", "jardim_marina_2x", "soleira_marina_2x", "praia_2x",
+			"juncos_2x", "taboas_2x", "nenufares_2x", "rocha_rio_2x", "seixos_2x", "cascalho_2x",
+			"contato_grande_2x", "contato_media_2x", "contato_pequena_2x", "folhas_base_2x"]:
+		var texture := load(_path("road/modular/natureza_viva/" + file)) as Texture2D
+		var widest := maxf(texture.get_width(), texture.get_height()) if texture != null else 256.0
+		natureza.append({"p": _path("road/modular/natureza_viva/" + file), "k": clampf(200.0 / widest, 0.05, 0.6), "label": file})
+	out.append(["Estrada do Vale — Natureza Viva da primavera (Codex, 23/12)", 1.0, natureza])
 	out.append(["Eco final (1280×720 reduzido)", 0.22, [{"p": _path("ecos/eco_final"), "label": "eco_final"}]])
 	return out
 

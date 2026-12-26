@@ -166,6 +166,13 @@ func find_layers() -> Array[Sprite2D]:
 	return out
 
 
+## Pedra à mostra (onde ficam as poças da chuva): a Estrada Sul da vez. O piso do terreiro fica fora, porque
+## a folha dele tem grama pintada junto da pedra.
+func paving() -> Array[Sprite2D]:
+	var out: Array[Sprite2D] = [(road_wide if expanded() else road)[1]]
+	return out
+
+
 static func expanded() -> bool:
 	return GameState.upgrade_level("field") >= 2
 

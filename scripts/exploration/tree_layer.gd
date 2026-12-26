@@ -26,6 +26,19 @@ const LOOKS := {
 	"p": {"rect": Rect2(0, 155, 42, 45), "canopy": 32, "shadow": Rect2(65, 201, 42, 16)},
 }
 const CANOPY_SHADOW_SHIFT := 4
+## Sombra de contato (Codex, 26/12): presa na base do tronco, não segue o sol; sem ela a árvore parece solta à
+## noite e na chuva, quando a sombra projetada quase some. Fica fora de "Sombras" para o SunShadow não a mover.
+const CONTACT_DIR := "res://assets/road/modular/natureza_viva/"
+const CONTACT := {"g1": "contato_grande_2x", "g2": "contato_grande_2x", "m": "contato_media_2x", "p": "contato_pequena_2x"}
+const CONTACT_HOLDER := "ContatoArvores"
+## Quanto o tronco pintado foge do meio do recorte (px do mundo, medido nas folhas): o contato vai embaixo do
+## tronco, não do meio da copa. A Pedreira tem a folha própria (borda_pedreira).
+const TRUNK_SHIFT := {"g1": 1.0, "g2": -13.0, "m": 0.0, "p": 1.0}
+const TRUNK_SHIFT_QUARRY := {"g1": 2.0, "g2": -21.0, "m": -3.0, "p": -2.0}
+## Folhas e gravetos em volta das raízes, só sobre a grama: na primavera e na estação que tiver a arte dela.
+const LITTER := "folhas_base_2x"
+const LITTER_SCALE := {"g1": 1.0, "g2": 1.0, "m": 0.7, "p": 0.45}
+const LITTER_DROP := 2.0
 
 var map: GameMap
 ## Golpes já dados (Vector2i -> int); não são salvos (como na lenha).
@@ -37,6 +50,8 @@ var _visuals := {}
 var _shadows := {}
 var _drawn_stage := {}
 var _blocked := {}
+## Contato por árvore: Vector2i -> {"kind", "shadow", "litter"}.
+var _contacts := {}
 var _obstacle_tile := []
 var _texture: Texture2D = PROPS
 var _texture_scale := 1.0
@@ -368,8 +383,6 @@ func _scan_scene() -> void:
 	var props := map.get_node_or_null("Props")
 	if props == null:
 		return
-	var canopies := map.get_node_or_null("Copas")
-	var shadows := map.get_node_or_null("Sombras")
 	for node in props.get_children():
 		var trunk := node as Sprite2D
 		if trunk == null or not trunk.region_enabled:
@@ -381,41 +394,59 @@ func _scan_scene() -> void:
 			_texture = trunk.texture
 			_texture_scale = trunk.scale.x
 			_texture_from_scene = true
-		var width: float = LOOKS[kind]["rect"].size.x
-		var cell := map.world_to_cell(trunk.global_position + Vector2(width / 2.0, -4))
-		var crown: Sprite2D = null
-		if canopies != null:
-			for c in canopies.get_children():
-				var s := c as Sprite2D
-				if s != null and s.region_enabled and _kind_of(s, false) == kind and absf(s.global_position.x - trunk.global_position.x) < 1.0 \
-						and absf(s.global_position.y - trunk.global_position.y) < 80.0:
-					crown = s
-					if _wind == null:
-						_wind = s.material
-					break
-		var shade: Sprite2D = null
-		if shadows != null:
-			var wanted: Rect2 = LOOKS[kind]["shadow"]
-			for c in shadows.get_children():
-				var s := c as Sprite2D
-				if s != null and s.region_enabled and _norm(s).size == wanted.size and _norm(s).position == wanted.position \
-						and absf(s.global_position.x + wanted.size.x / 2.0 - (trunk.global_position.x + width / 2.0 + CANOPY_SHADOW_SHIFT)) < 3.0 \
-						and absf(s.global_position.y - trunk.global_position.y) < 40.0:
-					shade = s
-					break
-		var leaves: Node = canopies.get_node_or_null("Folhas_%d_%d" % [cell.x, cell.y]) if canopies != null else null
-		_scene[cell] = {"kind": kind, "nodes": [trunk, crown, shade, leaves]}
+		var cell := _trunk_cell(map, trunk, kind)
+		var nodes := scene_parts(map, trunk)
+		_scene[cell] = {"kind": kind, "nodes": nodes}
+		var crown: Sprite2D = nodes[1]
 		if crown != null:
+			if _wind == null:
+				_wind = crown.material
 			crown.set_meta("wind_tree", kind) # vento do Codex (WindFx)
 
 
-func _norm(sprite: Sprite2D) -> Rect2:
+static func _trunk_cell(game_map: GameMap, trunk: Sprite2D, kind: String) -> Vector2i:
+	return game_map.world_to_cell(trunk.global_position + Vector2(LOOKS[kind]["rect"].size.x / 2.0, -4))
+
+
+## Árvore desenhada no .tscn a partir do tronco: [tronco, copa, sombra, folhas], com null no que faltar; vazio
+## se o sprite não é tronco. Quem tira uma árvore do mapa tira as quatro partes (MapPlaces também usa).
+static func scene_parts(game_map: GameMap, trunk: Sprite2D) -> Array:
+	var kind := _kind_of(trunk, true) if trunk != null and trunk.region_enabled else ""
+	if kind == "":
+		return []
+	var canopies := game_map.get_node_or_null("Copas")
+	var shadows := game_map.get_node_or_null("Sombras")
+	var width: float = LOOKS[kind]["rect"].size.x
+	var cell := _trunk_cell(game_map, trunk, kind)
+	var crown: Sprite2D = null
+	if canopies != null:
+		for c in canopies.get_children():
+			var s := c as Sprite2D
+			if s != null and s.region_enabled and _kind_of(s, false) == kind and absf(s.global_position.x - trunk.global_position.x) < 1.0 \
+					and absf(s.global_position.y - trunk.global_position.y) < 80.0:
+				crown = s
+				break
+	var shade: Sprite2D = null
+	if shadows != null:
+		var wanted: Rect2 = LOOKS[kind]["shadow"]
+		for c in shadows.get_children():
+			var s := c as Sprite2D
+			if s != null and s.region_enabled and _norm(s).size == wanted.size and _norm(s).position == wanted.position \
+					and absf(s.global_position.x + wanted.size.x / 2.0 - (trunk.global_position.x + width / 2.0 + CANOPY_SHADOW_SHIFT)) < 3.0 \
+					and absf(s.global_position.y - trunk.global_position.y) < 40.0:
+				shade = s
+				break
+	var leaves: Node = canopies.get_node_or_null("Folhas_%d_%d" % [cell.x, cell.y]) if canopies != null else null
+	return [trunk, crown, shade, leaves]
+
+
+static func _norm(sprite: Sprite2D) -> Rect2:
 	var k := sprite.scale.x
 	return Rect2((sprite.region_rect.position * k).round(), (sprite.region_rect.size * k).round())
 
 
 ## "g1"/"g2"/"m"/"p" se o sprite é o tronco (trunk) ou a copa de uma árvore do props_32.
-func _kind_of(sprite: Sprite2D, trunk: bool) -> String:
+static func _kind_of(sprite: Sprite2D, trunk: bool) -> String:
 	var r := _norm(sprite)
 	for kind: String in LOOKS:
 		var look: Rect2 = LOOKS[kind]["rect"]
@@ -476,6 +507,92 @@ func _sync() -> void:
 	for cell: Vector2i in hits.keys():
 		if not cells.has(GameState.cell_to_key(cell)):
 			hits.erase(cell)
+	_sync_contacts()
+
+
+## Porte da árvore na célula (g1, g2, m, p) para a sombra de contato; "" = sem árvore, bolota ou broto.
+func contact_kind(cell: Vector2i) -> String:
+	return fall_kind(cell) if has_tree(cell) else ""
+
+
+## Pé do tronco pintado (coordenadas desta camada).
+func contact_at(cell: Vector2i, kind: String) -> Vector2:
+	var shifts := TRUNK_SHIFT_QUARRY if _texture.resource_path.contains("borda_pedreira") else TRUNK_SHIFT
+	return base_of(cell) + Vector2(float(shifts[kind]), 0)
+
+
+## Uma sombra de contato (e as folhas da primavera) por árvore de pé. Refaz só o que mudou: crescer, cortar,
+## carregar e virar a estação passam por aqui, então nada fica órfão.
+func _sync_contacts() -> void:
+	var wanted := {}
+	for cell: Vector2i in _scene.keys() + _visuals.keys():
+		var kind := contact_kind(cell)
+		if kind != "":
+			wanted[cell] = kind
+	for cell: Vector2i in _contacts.keys():
+		if wanted.get(cell, "") != _contacts[cell]["kind"]:
+			for part: String in ["shadow", "litter"]:
+				if is_instance_valid(_contacts[cell][part]):
+					(_contacts[cell][part] as Node).free()
+			_contacts.erase(cell)
+	var holder := _contact_holder()
+	for cell: Vector2i in wanted:
+		var kind: String = wanted[cell]
+		if not _contacts.has(cell):
+			var at := holder.to_local(to_global(contact_at(cell, kind)))
+			var entry := {"kind": kind, "shadow": _ground_sprite(CONTACT[kind], at, 1.0), "litter": null}
+			entry["shadow"].name = "Contato_%d_%d" % [cell.x, cell.y]
+			holder.add_child(entry["shadow"])
+			if _litter_fits(cell, kind):
+				entry["litter"] = _ground_sprite(LITTER, at + Vector2(0, LITTER_DROP), LITTER_SCALE[kind])
+				entry["litter"].name = "Folhas_%d_%d" % [cell.x, cell.y]
+				holder.add_child(entry["litter"])
+			_contacts[cell] = entry
+		if _contacts[cell]["litter"] != null:
+			var litter: Sprite2D = _contacts[cell]["litter"]
+			var litter_path := CONTACT_DIR + LITTER + ".png"
+			litter.visible = _season() == "spring" or SeasonArt.variant_path(litter_path, _season()) != litter_path
+			# Árvore que nasce no meio da estação já vem com as folhas dela, sem esperar a próxima virada.
+			SeasonArt.apply_sprite(litter, _season())
+
+
+## Virada de estação: as folhas da base só ficam na estação que tem a arte delas (ver LITTER).
+func refresh_season() -> void:
+	_sync_contacts()
+
+
+func _ground_sprite(file: String, at: Vector2, size: float) -> Sprite2D:
+	var sprite := Sprite2D.new()
+	sprite.texture = load(CONTACT_DIR + file + ".png")
+	sprite.scale = Vector2.ONE * 0.5 * size
+	sprite.position = at
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	return sprite
+
+
+## Grupo do contato: logo acima das sombras projetadas, abaixo das pegadas, dos objetos e das pessoas.
+func _contact_holder() -> Node2D:
+	var holder := map.get_node_or_null(CONTACT_HOLDER) as Node2D
+	if holder == null:
+		holder = Node2D.new()
+		holder.name = CONTACT_HOLDER
+		map.add_child(holder)
+		var anchor := map.get_node_or_null("Sombras")
+		if anchor != null:
+			map.move_child(holder, anchor.get_index() + 1)
+	return holder
+
+
+## As folhas não caem em cima de água nem de estrada.
+func _litter_fits(cell: Vector2i, kind: String) -> bool:
+	var half := 36.0 * float(LITTER_SCALE[kind])
+	var base := to_global(contact_at(cell, kind)) + Vector2(0, LITTER_DROP)
+	for dx in [-half, 0.0, half]:
+		for dy in [-half * 0.4, half * 0.4]:
+			var under := map.world_to_cell(base + Vector2(dx, dy))
+			if not map.is_inside(under) or map.is_water(under) or map.is_road(under):
+				return false
+	return true
 
 
 func _remove_visual(cell: Vector2i) -> void:

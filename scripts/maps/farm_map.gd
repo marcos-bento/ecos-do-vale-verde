@@ -138,6 +138,17 @@ func is_road(cell: Vector2i) -> bool:
 	return cell.x >= int(ROAD_ROWS[row][0]) - 1 and cell.x <= int(ROAD_ROWS[row][1]) + 1
 
 
+## Pontos ao longo da estrada de pedra (px do mapa), sem as pontas: onde as poças da chuva tentam cair.
+func road_spots() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for row in range(1, ROAD_ROWS.size() - 1):
+		var left := ground.map_to_local(Vector2i(int(ROAD_ROWS[row][0]), ROAD_TOP + row))
+		var right := ground.map_to_local(Vector2i(int(ROAD_ROWS[row][1]), ROAD_TOP + row))
+		for x in range(int(left.x) - 16, int(right.x) + 17, 8):
+			out.append(Vector2(x, left.y))
+	return out
+
+
 func _is_path(cell: Vector2i) -> bool:
 	var path := get_node_or_null("Caminho") as TileMapLayer
 	return path != null and path.get_cell_source_id(cell) != -1
