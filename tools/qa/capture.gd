@@ -3009,6 +3009,26 @@ func _run() -> void:
 			await _shot("pedra_musgo_" + String(pday[0]), tag)
 			GameState.clock_enabled = false
 		_main.hud.visible = true
+	if _wants("pedreira_bordas"):
+		# Bordas da Pedreira sem as marcas diagonais (Codex, 26/12): [nome, dia, clima, minutos, centro, zoom].
+		for qspec: Array in [["chuva", 17, "chuva", 1150, Vector2(190, 260), 1.6], ["primavera", 3, "sol", 720, Vector2(190, 260), 1.6],
+				["verao", 31, "sol", 720, Vector2(190, 260), 1.6], ["outono", 59, "sol", 720, Vector2(190, 260), 1.6],
+				["inverno", 87, "sol", 720, Vector2(190, 260), 1.6], ["poco", 3, "sol", 720, Vector2(190, 400), 1.6]]:
+			GameState.new_game()
+			GameState.clock_enabled = true
+			GameState.climate_enabled = true
+			GameState.day = int(qspec[1])
+			GameState.weather_today = String(qspec[2])
+			GameState.set_minutes(int(qspec[3]))
+			await _main.change_map("quarry", "saida_estrada", false, true)
+			await _frames(8)
+			_main.picture.close_now()
+			_main.hud.visible = false
+			_free_camera(qspec[4], float(qspec[5]))
+			await _frames(30)
+			await _shot("pedreira_bordas_" + String(qspec[0]), tag)
+			GameState.clock_enabled = false
+		_main.hud.visible = true
 	if _wants("mapas_modulares"):
 		# Chão modular do Codex (23/12): Vila, Estrada, Pedreira e Fazenda inteiras nas quatro estações.
 		var views := {"village": [Vector2(672, 480), 0.46], "road": [Vector2(640, 416), 0.5],

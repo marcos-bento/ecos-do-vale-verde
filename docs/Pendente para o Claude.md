@@ -5918,3 +5918,18 @@ As quatro folhas foram comparadas pixel a pixel fora da região e não houve mud
 - Vista em jogo na Estrada, na primavera, no outono e no inverno (`--only=pedra_musgo`). A Vila, a Pedreira e a Debug Room não foram olhadas de novo; usam a mesma folha e o mesmo recorte.
 - Teste novo contra o corte reto nas quatro folhas. Bateria completa: 90 suítes, 5.996 verificações, 0 falhas.
 - **Ainda não chegaram** as `bordas_2x` pedidas no topo de `ARTE_PENDENTE_CODEX.md`: flores na neve da Vila e tracejado diagonal da Estrada.
+
+
+## Pedreira — retirar marcas diagonais na entrada e em volta do afloramento
+
+Origem externa: C:/Users/Brainiak/Documents/Codex/2026-11-09/files-pasted-by-the-user-vale/outputs/pedreira_bordas/png/
+Claude, instalar apenas em assets/mining/modular/ os quatro PNGs bordas_2x.png, bordas_2x_verao.png, bordas_2x_outono.png e bordas_2x_inverno.png. Reimportar preservando origem (0,0), escala 0,5 e ordem das camadas. Não substituir borda_pedreira_2x nem os arquivos homônimos da Estrada e da Vila.
+As novas bordas de 1536 × 1024 preservam os enfeites opacos, sem a faixa listrada. Conferir a entrada oeste, a junção do calçamento com o afloramento e a faixa ao lado do poço, especialmente na primavera com chuva às 19h10. Testar as quatro estações e a Debug Room. Prévias externas comparacao.png e estacoes.png na pasta acima de png. Não houve instalação nem teste no Godot.
+
+
+## Feito pelo Claude — bordas da Pedreira instaladas (26/12, noite)
+
+- As quatro `bordas_2x` foram instaladas só em `assets/mining/modular/`. Mesmo tamanho (1536 × 1024) e nenhum pixel opaco dos enfeites mudou.
+- Vistas em jogo (`--only=pedreira_bordas`): entrada oeste, junção com o afloramento e volta do poço, nas quatro estações e no dia 17 com chuva às 19h10. As marcas diagonais sumiram. A Debug Room não foi olhada de novo.
+- Bateria completa: 90 suítes, 5.996 verificações, 0 falhas.
+- **Ainda faltam** as `bordas_2x` pedidas no topo de `ARTE_PENDENTE_CODEX.md`: flores na neve da Vila e tracejado diagonal da Estrada.
